@@ -1,0 +1,59 @@
+# Exclusion list for the oj7-compare report
+# (CompareTask 'excludesfile' attribute, all/build.xml, target oj7-compare).
+#
+# Identical semantics to oj-compare-excludes.txt (which stays in force for
+# the 6 baseline report oj-compare): upstream-only files matching these
+# patterns are hidden from the 7 report instead of showing up as
+# "missing in vm" rows, and files present in the JNode tree are always
+# compared, so a resurrected file still shows.
+#
+# The list is seeded from the 6 list: every pattern there describes an API
+# that is GONE from the classlib, and that boundary holds against any
+# upstream drop (CORBA is still present in the OpenJDK 7 forest; it was only
+# dropped in 8). New-in-7 APIs are deliberately NOT listed here until there
+# is a decision about them - they must first show up as work rows in the
+# report (java/lang/invoke/**, java/nio/file/**, java/util/Objects.java,
+# java/util/concurrent/{ForkJoin*,Phaser,TransferQueue,ThreadLocalRandom},
+# java/lang/AutoCloseable.java, ...).
+#
+# Candidate section below is inert (commented out) until the corresponding
+# decision is made; move a line out of the comment when the API is
+# intentionally not taken.
+
+# --- carried over from the 6 list: CORBA removal ---
+# package granularity
+org/omg/**
+com/sun/corba/**
+com/sun/tools/corba/**
+com/sun/org/omg/**
+com/sun/pept/**
+com/sun/jndi/cosnaming/**
+com/sun/jndi/toolkit/corba/**
+com/sun/jndi/url/corbaname/**
+com/sun/jndi/url/iiop/**
+com/sun/jndi/url/iiopname/**
+sun/corba/**
+sun/rmi/rmic/iiop/**
+javax/activity/**
+javax/rmi/CORBA/**
+# per-class granularity
+javax/rmi/PortableRemoteObject.java
+com/sun/jmx/remote/internal/ProxyInputStream.java
+javax/management/remote/rmi/RMIIIOPServerImpl.java
+
+# --- 7-level decisions still open: NOT excluded, deliberately visible ---
+# java/nio/file/**                    (NIO.2: needs a JNode filesystem provider)
+# java/nio/file/attribute/**
+# java/nio/file/spi/**
+# java/lang/invoke/**                 (MethodHandle/LambdaForm: needs VM support)
+# java/util/Objects.java
+# java/util/concurrent/ForkJoinPool.java
+# java/util/concurrent/ForkJoinWorkerThread.java
+# java/util/concurrent/ForkJoinTask.java
+# java/util/concurrent/Phaser.java
+# java/util/concurrent/ThreadLocalRandom.java
+# java/util/concurrent/TransferQueue.java
+# java/lang/AutoCloseable.java
+# java/lang/ClassValue.java
+# java/lang/CharacterName.java
+# javax/swing/plaf/nimbus/**

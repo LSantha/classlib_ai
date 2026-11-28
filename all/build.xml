@@ -10,9 +10,13 @@
     <!-- Include antlib -->
     <typedef file="${basedir}/lib/jnode.xml"/>
 
-    <!-- Java target and source version -->
-    <property name="java.target" value="1.6"/>
-    <property name="java.source" value="1.6"/>
+    <!-- Java target and source version (1.7: the classlib is being brought to
+         the OpenJDK 7 level; the JNode VM loader accepts class file version 51
+         and silently skips StackMapTable/BootstrapMethods attributes). The
+         build JDK's javac is what actually compiles these sources, so
+         source/target 1.7 requires javac 7+ (currently javac 8). -->
+    <property name="java.target" value="1.7"/>
+    <property name="java.source" value="1.7"/>
     <property name="java.encoding" value="US-ASCII"/>
 
     <property name="root.dir" value="${basedir}/.."/>
@@ -57,10 +61,16 @@
     </patternset>
 
     <target name="prepare">
-        <fail message="Java Runtime version 1.6 needed. Your version is: ${java.runtime.version}">
+        <!-- Accepted runtimes, anchored so substrings cannot match accidentally:
+             1.6/1.7/1.8 (JDK 6-8 numbering) and 9/10/11 (post-6 numbering),
+             optionally followed by a version suffix. The build compiles with
+             javac 8 (source/target 1.7), which is what the OpenJDK 7 level
+             upgrade needs (coin syntax). -->
+        <fail message="Java Runtime version 1.6, 1.7, 1.8, 9, 10 or 11 needed. Your version is: ${java.runtime.version}">
             <condition>
                 <not>
-                    <contains string="${java.runtime.version}" substring="1.6" casesensitive="false"/>
+                    <matches string="${java.runtime.version}"
+                        pattern="^(1\.[678]|9|10|11)($|[+.].*)" casesensitive="false"/>
                 </not>
             </condition>
         </fail>
@@ -543,6 +553,105 @@ clean             Remove all intermediate build results.
             </cp-compare>
         </target>
 
+    <!-- Compare the classlib against the OpenJDK 7 drop in ../openjdk7
+         (tag jdk7-b147). Same CompareTask as oj-compare - the task is
+         version agnostic, only the upstream filesets, the exclude list and
+         the report dir differ. Kept as a separate target so oj-compare
+         (6) stays the green regression guard for the tree as ported from
+         6 while this target generates the 7 upgrade worklist. -->
+    <target name="oj7-compare" depends="assemble" description="compare the classlibrary with OpenJDK 7">
+            <fail message="main.openjdk7.dir not set in jnode.properties">
+                <condition><not><isset property="main.openjdk7.dir"/></not></condition>
+            </fail>
+
+            <taskdef name="cp7-compare" classname="org.jnode.ant.taskdefs.classpath.CompareTask" classpathref="cp-jnode"/>
+
+            <patternset id="oj7-includes-pattern">
+                <include name="**/*.java"/>
+                <include name="**/*.properties"/>
+                <include name="**/package.html"/>
+            </patternset>
+
+            <!-- Upstream-side filesets that are out of scope for the compare
+                 (demo code, native tooling, ...). Starts as the oj-compare
+                 (6) list; entries that no longer exist upstream in 7 are
+                 inert, new 7-era noise gets added here. -->
+            <patternset id="oj7-sources-pattern">
+                <exclude name="com/sun/demo/**/*"/>
+                <exclude name="com/sun/imageio/plugins/jpeg/**/*"/>
+                <exclude name="com/sun/java/swing/plaf/gtk/**/*"/>
+                <exclude name="com/sun/java/swing/plaf/windows/**/*"/>
+                <exclude name="com/sun/jmx/snmp/**/*"/>
+                <exclude name="com/sun/script/javascript/**/*"/>
+                <exclude name="com/sun/tools/hat/**/*"/>
+                <exclude name="com/sun/tools/example/**/*"/>
+                <exclude name="com/sun/tools/javah/**/*"/>
+                <exclude name="com/sun/tools/internal/txw2/**/*"/>
+                <exclude name="sun/java2d/opengl/**/*"/>
+                <exclude name="sun/management/snmp/**/*"/>
+                <exclude name="sun/tools/attach/**/*"/>
+                <exclude name="sun/tools/jinfo/**/*"/>
+                <exclude name="sun/tools/jps/**/*"/>
+                <exclude name="sun/tools/jmap/**/*"/>
+                <exclude name="sun/tools/jstack/**/*"/>
+                <exclude name="sun/tools/jstat/**/*"/>
+                <exclude name="sun/tools/jstatd/**/*"/>
+            </patternset>
+
+            <delete dir="${build.dir}/openjdk7-compare"/>
+            <cp7-compare destdir="${build.dir}/openjdk7-compare" type="openjdk7"
+                excludesfile="${root.dir}/all/conf/oj7-compare-excludes.txt">
+                <vmsources>
+                    <fileset dir="${root.dir}/core/src/openjdk/com">
+                        <patternset refid="oj7-includes-pattern"/>
+                    </fileset>
+                    <fileset dir="${root.dir}/core/src/openjdk/java">
+                        <patternset refid="oj7-includes-pattern"/>
+                    </fileset>
+                    <fileset dir="${root.dir}/core/src/openjdk/javax">
+                        <patternset refid="oj7-includes-pattern"/>
+                    </fileset>
+                    <fileset dir="${root.dir}/core/src/openjdk/org">
+                        <patternset refid="oj7-includes-pattern"/>
+                    </fileset>
+                    <fileset dir="${root.dir}/core/src/openjdk/sun">
+                        <patternset refid="oj7-includes-pattern"/>
+                    </fileset>
+                    <fileset dir="${root.dir}/core/src/openjdk/jaxws">
+                        <patternset refid="oj7-includes-pattern"/>
+                    </fileset>
+                    <fileset dir="${root.dir}/core/src/openjdk/langtools">
+                        <patternset refid="oj7-includes-pattern"/>
+                    </fileset>
+                </vmsources>
+                <vmspecificsources>
+                    <!--
+                    <fileset dir="${root.dir}/core/src/openjdk/vm">
+                        <patternset refid="oj7-includes-pattern"/>
+                       </fileset>
+                       -->
+                </vmspecificsources>
+                <classpathsources>
+                    <fileset dir="${main.openjdk7.dir}/jdk/src/share/classes/">
+                        <patternset refid="oj7-includes-pattern"/>
+                        <patternset refid="oj7-sources-pattern"/>
+                    </fileset>
+                    <!-- Same reason as oj-compare: CORBA is still in the 7
+                         forest (it was dropped in 8), so the deleted files
+                         stay visible as 'openjdk-only' instead of slipping
+                         back in unnoticed. -->
+                    <fileset dir="${main.openjdk7.dir}/corba/src/share/classes/">
+                        <patternset refid="oj7-includes-pattern"/>
+                        <patternset refid="oj7-sources-pattern"/>
+                    </fileset>
+                    <fileset dir="${main.openjdk7.dir}/langtools/src/share/classes/">
+                        <patternset refid="oj7-includes-pattern"/>
+                        <patternset refid="oj7-sources-pattern"/>
+                    </fileset>
+                </classpathsources>
+            </cp7-compare>
+        </target>
+
     <!-- The java.nio SPP templates and the SPP preprocessor live in
          core/src/openjdk/tools (outside the compare filesets), so verify them
          against the upstream checkout manually - this target is not run by
@@ -554,6 +663,20 @@ clean             Remove all intermediate build results.
         <exec executable="sh" failonerror="true" dir="${root.dir}/core/src/openjdk/tools/nio">
             <arg value="./check-templates.sh"/>
             <arg value="${main.openjdk.dir}"/>
+        </exec>
+    </target>
+
+    <!-- Same check against the OpenJDK 7 drop. The 7 forest restructured
+         java/nio (several X-Buffer templates moved/deleted upstream), so
+         this run is expected to report 'upstream file missing' entries
+         rather than clean drift - the point is to see exactly that. -->
+    <target name="templates-check7" depends="prepare" description="check vendored java.nio SPP templates/spp tool against upstream OpenJDK 7">
+        <fail message="main.openjdk7.dir not set in jnode.properties">
+            <condition><not><isset property="main.openjdk7.dir"/></not></condition>
+        </fail>
+        <exec executable="sh" failonerror="false" dir="${root.dir}/core/src/openjdk/tools/nio">
+            <arg value="./check-templates.sh"/>
+            <arg value="${main.openjdk7.dir}"/>
         </exec>
     </target>
 

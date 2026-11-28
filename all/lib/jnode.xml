@@ -4,6 +4,14 @@
 
   <!-- Predefined way of using javac -->
   <presetdef name="jnode.compile">
+    <!-- includeAntRuntime="false": build.sh puts $JAVA_HOME/lib (tools.jar)
+         on the Ant runtime classpath for the javadoc task, but the compile
+         must NOT see it. The vendored com.sun.tools.doclets sources are
+         6-vintage (SourceToHTMLConverter.convertRoot(..., String)); with
+         tools.jar on the classpath javac resolves the doclet types from the
+         build JDK's tools.jar instead of our sources and the build breaks
+         (String cannot be converted to DocPath) on any JDK newer than 6.
+         ant.jar/asm/commons-net stay available via the 'cp' path. -->
     <javac destdir="${my-classes.dir}"
 	       debug="on"
 	       optimize="on"
@@ -11,6 +19,7 @@
            memoryMaximumSize="${memoryMaximumSize}"
            compiler="modern"
 	       includeJavaRuntime="false"
+           includeAntRuntime="false"
            target="${java.target}"
            source="${java.source}"
            encoding="${java.encoding}"
