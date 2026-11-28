@@ -29,10 +29,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import javax.imageio.stream.ImageInputStream;
 
-/**
- */
 public class InputStreamAdapter extends InputStream {
-    
+
     ImageInputStream stream;
 
     public InputStreamAdapter(ImageInputStream stream) {

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -36,7 +36,7 @@ package java.io;
  * @see java.io.ObjectInputStream
  * @since   JDK1.1
  */
-public interface ObjectOutput extends DataOutput {
+public interface ObjectOutput extends DataOutput, AutoCloseable {
     /**
      * Write an object to the underlying storage or stream.  The
      * class that implements this interface defines how the object is
@@ -51,7 +51,7 @@ public interface ObjectOutput extends DataOutput {
     /**
      * Writes a byte. This method will block until the byte is actually
      * written.
-     * @param b	the byte
+     * @param b the byte
      * @exception IOException If an I/O error has occurred.
      */
     public void write(int b) throws IOException;
@@ -59,16 +59,16 @@ public interface ObjectOutput extends DataOutput {
     /**
      * Writes an array of bytes. This method will block until the bytes
      * are actually written.
-     * @param b	the data to be written
+     * @param b the data to be written
      * @exception IOException If an I/O error has occurred.
      */
     public void write(byte b[]) throws IOException;
 
     /**
      * Writes a sub array of bytes.
-     * @param b	the data to be written
-     * @param off	the start offset in the data
-     * @param len	the number of bytes that are written
+     * @param b the data to be written
+     * @param off       the start offset in the data
+     * @param len       the number of bytes that are written
      * @exception IOException If an I/O error has occurred.
      */
     public void write(byte b[], int off, int len) throws IOException;

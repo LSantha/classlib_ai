@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2012, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,17 +26,15 @@
 package java.util;
 
 import java.security.*;
-import java.io.IOException;
-import java.io.UnsupportedEncodingException;
 
 /**
- * A class that represents an immutable universally unique identifier (UUID). 
+ * A class that represents an immutable universally unique identifier (UUID).
  * A UUID represents a 128-bit value.
  *
  * <p> There exist different variants of these global identifiers.  The methods
  * of this class are for manipulating the Leach-Salz variant, although the
  * constructors allow the creation of any variant of UUID (described below).
- * 
+ *
  * <p> The layout of a variant 2 (Leach-Salz) UUID is as follows:
  *
  * The most significant long consists of the following unsigned fields:
@@ -74,7 +72,7 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
     /**
      * Explicit serialVersionUID for interoperability.
      */
-     private static final long serialVersionUID = -4856846361193249489L;
+    private static final long serialVersionUID = -4856846361193249489L;
 
     /*
      * The most significant 64 bits of this UUID.
@@ -91,42 +89,10 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
     private final long leastSigBits;
 
     /*
-     * The version number associated with this UUID. Computed on demand.
-     */
-    private transient int version = -1;
-
-    /*
-     * The variant number associated with this UUID. Computed on demand.
-     */
-    private transient int variant = -1;
-
-    /*
-     * The timestamp associated with this UUID. Computed on demand.
-     */
-    private transient volatile long timestamp = -1;
-
-    /*
-     * The clock sequence associated with this UUID. Computed on demand.
-     */
-    private transient int sequence = -1;
-
-    /*
-     * The node number associated with this UUID. Computed on demand.
-     */
-    private transient long node = -1;
-
-    /*
-     * The hashcode of this UUID. Computed on demand.
-     */
-    private transient int hashCode = -1;
-
-    /*
      * The random number generator used by this class to create random
-     * based UUIDs. In a holder class to defer initialization until needed.
+     * based UUIDs.
      */
-    private static class Holder {
-        static final SecureRandom numberGenerator = new SecureRandom();
-    }
+    private static volatile SecureRandom numberGenerator = null;
 
     // Constructors and Factories
 
@@ -136,7 +102,7 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
     private UUID(byte[] data) {
         long msb = 0;
         long lsb = 0;
-        assert data.length == 16;
+        assert data.length == 16 : "data must be 16 bytes in length";
         for (int i=0; i<8; i++)
             msb = (msb << 8) | (data[i] & 0xff);
         for (int i=8; i<16; i++)
@@ -171,7 +137,10 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
      * @return  A randomly generated {@code UUID}
      */
     public static UUID randomUUID() {
-        SecureRandom ng = Holder.numberGenerator;
+        SecureRandom ng = numberGenerator;
+        if (ng == null) {
+            numberGenerator = ng = new SecureRandom();
+        }
 
         byte[] randomBytes = new byte[16];
         ng.nextBytes(randomBytes);
@@ -275,11 +244,8 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
      * @return  The version number of this {@code UUID}
      */
     public int version() {
-        if (version < 0) {
-            // Version is bits masked by 0x000000000000F000 in MS long
-            version = (int)((mostSigBits >> 12) & 0x0f);
-        }
-        return version;
+        // Version is bits masked by 0x000000000000F000 in MS long
+        return (int)((mostSigBits >> 12) & 0x0f);
     }
 
     /**
@@ -289,8 +255,7 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
      * The variant number has the following meaning:
      * <p><ul>
      * <li>0    Reserved for NCS backward compatibility
-     * <li>2 <a href="http://www.ietf.org/rfc/rfc4122.txt">IETF&nbsp;RFC&nbsp;4122</a>
-     * (Leach-Salz), used by this class
+     * <li>2    The Leach-Salz variant (used by this class)
      * <li>6    Reserved, Microsoft Corporation backward compatibility
      * <li>7    Reserved for future definition
      * </ul>
@@ -298,17 +263,13 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
      * @return  The variant number of this {@code UUID}
      */
     public int variant() {
-        if (variant < 0) {
-            // This field is composed of a varying number of bits
-            if ((leastSigBits >>> 63) == 0) {
-                variant = 0;
-            } else if ((leastSigBits >>> 62) == 2) {
-                variant = 2;
-            } else {
-                variant = (int)(leastSigBits >>> 61);
-            }
-        }
-        return variant;
+        // This field is composed of a varying number of bits.
+        // 0    -    -    Reserved for NCS backward compatibility
+        // 1    0    -    The Leach-Salz variant (used by this class)
+        // 1    1    0    Reserved, Microsoft backward compatibility
+        // 1    1    1    Reserved for future definition.
+        return (int) ((leastSigBits >>> (64 - (leastSigBits >>> 62)))
+                      & (leastSigBits >> 63));
     }
 
     /**
@@ -316,13 +277,13 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
      *
      * <p> The 60 bit timestamp value is constructed from the time_low,
      * time_mid, and time_hi fields of this {@code UUID}.  The resulting
-     * timestamp is measured in 100-nanosecond units since midnight, 
+     * timestamp is measured in 100-nanosecond units since midnight,
      * October 15, 1582 UTC.
      *
      * <p> The timestamp value is only meaningful in a time-based UUID, which
      * has version type 1.  If this {@code UUID} is not a time-based UUID then
      * this method throws UnsupportedOperationException.
-     * 
+     *
      * @throws UnsupportedOperationException
      *         If this UUID is not a version 1 UUID
      */
@@ -330,27 +291,23 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
         if (version() != 1) {
             throw new UnsupportedOperationException("Not a time-based UUID");
         }
-        long result = timestamp;
-        if (result < 0) {
-            result = (mostSigBits & 0x0000000000000FFFL) << 48;
-            result |= ((mostSigBits >> 16) & 0xFFFFL) << 32;
-            result |= mostSigBits >>> 32;
-            timestamp = result;
-        }
-        return result;
+
+        return (mostSigBits & 0x0FFFL) << 48
+             | ((mostSigBits >> 16) & 0x0FFFFL) << 32
+             | mostSigBits >>> 32;
     }
 
     /**
      * The clock sequence value associated with this UUID.
      *
      * <p> The 14 bit clock sequence value is constructed from the clock
-     * sequence field of this UUID. The clock sequence field is used to
+     * sequence field of this UUID.  The clock sequence field is used to
      * guarantee temporal uniqueness in a time-based UUID.
      *
      * <p> The {@code clockSequence} value is only meaningful in a time-based
      * UUID, which has version type 1.  If this UUID is not a time-based UUID
      * then this method throws UnsupportedOperationException.
-     * 
+     *
      * @return  The clock sequence of this {@code UUID}
      *
      * @throws  UnsupportedOperationException
@@ -360,10 +317,8 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
         if (version() != 1) {
             throw new UnsupportedOperationException("Not a time-based UUID");
         }
-        if (sequence < 0) {
-            sequence = (int)((leastSigBits & 0x3FFF000000000000L) >>> 48);
-        }
-        return sequence;
+
+        return (int)((leastSigBits & 0x3FFF000000000000L) >>> 48);
     }
 
     /**
@@ -378,7 +333,7 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
      * throws UnsupportedOperationException.
      *
      * @return  The node value of this {@code UUID}
-     * 
+     *
      * @throws  UnsupportedOperationException
      *          If this UUID is not a version 1 UUID
      */
@@ -386,17 +341,15 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
         if (version() != 1) {
             throw new UnsupportedOperationException("Not a time-based UUID");
         }
-        if (node < 0) {
-            node = leastSigBits & 0x0000FFFFFFFFFFFFL;
-        }
-        return node;
+
+        return leastSigBits & 0x0000FFFFFFFFFFFFL;
     }
 
     // Object Inherited Methods
 
     /**
      * Returns a {@code String} object representing this {@code UUID}.
-     * 
+     *
      * <p> The UUID string representation is as described by this BNF:
      * <blockquote><pre>
      * {@code
@@ -419,17 +372,17 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
      * @return  A string representation of this {@code UUID}
      */
     public String toString() {
-	return (digits(mostSigBits >> 32, 8) + "-" +
-		digits(mostSigBits >> 16, 4) + "-" +
-		digits(mostSigBits, 4) + "-" +
-		digits(leastSigBits >> 48, 4) + "-" +
-		digits(leastSigBits, 12));
+        return (digits(mostSigBits >> 32, 8) + "-" +
+                digits(mostSigBits >> 16, 4) + "-" +
+                digits(mostSigBits, 4) + "-" +
+                digits(leastSigBits >> 48, 4) + "-" +
+                digits(leastSigBits, 12));
     }
 
     /** Returns val represented by the specified number of hex digits. */
     private static String digits(long val, int digits) {
-	long hi = 1L << (digits * 4);
-	return Long.toHexString(hi | (val & (hi - 1))).substring(1);
+        long hi = 1L << (digits * 4);
+        return Long.toHexString(hi | (val & (hi - 1))).substring(1);
     }
 
     /**
@@ -438,13 +391,8 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
      * @return  A hash code value for this {@code UUID}
      */
     public int hashCode() {
-        if (hashCode == -1) {
-            hashCode = (int)((mostSigBits >> 32) ^
-                             mostSigBits ^
-                             (leastSigBits >> 32) ^
-                             leastSigBits);
-        }
-        return hashCode;
+        long hilo = mostSigBits ^ leastSigBits;
+        return ((int)(hilo >> 32)) ^ (int) hilo;
     }
 
     /**
@@ -460,12 +408,10 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
      *          otherwise
      */
     public boolean equals(Object obj) {
-	if (!(obj instanceof UUID))
-	    return false;
-        if (((UUID)obj).variant() != this.variant())
+        if ((null == obj) || (obj.getClass() != UUID.class))
             return false;
         UUID id = (UUID)obj;
-	return (mostSigBits == id.mostSigBits &&
+        return (mostSigBits == id.mostSigBits &&
                 leastSigBits == id.leastSigBits);
     }
 
@@ -473,7 +419,7 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
 
     /**
      * Compares this UUID with the specified UUID.
-     * 
+     *
      * <p> The first of two UUIDs is greater than the second if the most
      * significant field in which the UUIDs differ is greater for the first
      * UUID.
@@ -488,29 +434,10 @@ public final class UUID implements java.io.Serializable, Comparable<UUID> {
     public int compareTo(UUID val) {
         // The ordering is intentionally set up so that the UUIDs
         // can simply be numerically compared as two numbers
-        return (this.mostSigBits < val.mostSigBits ? -1 : 
+        return (this.mostSigBits < val.mostSigBits ? -1 :
                 (this.mostSigBits > val.mostSigBits ? 1 :
                  (this.leastSigBits < val.leastSigBits ? -1 :
                   (this.leastSigBits > val.leastSigBits ? 1 :
                    0))));
-    }
-
-    /**
-     * Reconstitute the {@code UUID} instance from a stream (that is,
-     * deserialize it).  This is necessary to set the transient fields to their
-     * correct uninitialized value so they will be recomputed on demand.
-     */
-    private void readObject(java.io.ObjectInputStream in)
-        throws java.io.IOException, ClassNotFoundException {
-
-        in.defaultReadObject();
-
-        // Set "cached computation" fields to their initial values
-        version = -1;
-        variant = -1;
-        timestamp = -1;
-        sequence = -1;
-        node = -1;
-        hashCode = -1;
     }
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -31,31 +31,32 @@ import java.beans.beancontext.BeanContext;
 
 /**
  * <p>
- * <code>BeanContextEvent</code> is the abstract root event class 
+ * <code>BeanContextEvent</code> is the abstract root event class
  * for all events emitted
  * from, and pertaining to the semantics of, a <code>BeanContext</code>.
- * This class introduces a mechanism to allow the propagation of 
- * <code>BeanContextEvent</code> subclasses through a hierarchy of 
- * <code>BeanContext</code>s. The <code>setPropagatedFrom()</code> 
- * and <code>getPropagatedFrom()</code> methods allow a 
- * <code>BeanContext</code> to identify itself as the source 
- * of a propagated event. 
+ * This class introduces a mechanism to allow the propagation of
+ * <code>BeanContextEvent</code> subclasses through a hierarchy of
+ * <code>BeanContext</code>s. The <code>setPropagatedFrom()</code>
+ * and <code>getPropagatedFrom()</code> methods allow a
+ * <code>BeanContext</code> to identify itself as the source
+ * of a propagated event.
  * </p>
  *
- * @author	Laurence P. G. Cable
- * @since	1.2
- * @see		java.beans.beancontext.BeanContext
+ * @author      Laurence P. G. Cable
+ * @since       1.2
+ * @see         java.beans.beancontext.BeanContext
  */
 
 public abstract class BeanContextEvent extends EventObject {
+    private static final long serialVersionUID = 7267998073569045052L;
 
     /**
      * Contruct a BeanContextEvent
      *
-     * @param bc	The BeanContext source
+     * @param bc        The BeanContext source
      */
     protected BeanContextEvent(BeanContext bc) {
-	super(bc);
+        super(bc);
     }
 
     /**
@@ -66,37 +67,37 @@ public abstract class BeanContextEvent extends EventObject {
 
     /**
      * Sets the <code>BeanContext</code> from which this event was propagated.
-     * @param bc the <code>BeanContext</code> from which this event 
+     * @param bc the <code>BeanContext</code> from which this event
      * was propagated
      */
     public synchronized void setPropagatedFrom(BeanContext bc) {
-	propagatedFrom = bc;
+        propagatedFrom = bc;
     }
 
     /**
      * Gets the <code>BeanContext</code> from which this event was propagated.
-     * @return the <code>BeanContext</code> from which this 
+     * @return the <code>BeanContext</code> from which this
      * event was propagated
      */
     public synchronized BeanContext getPropagatedFrom() {
-	return propagatedFrom;
+        return propagatedFrom;
     }
 
     /**
-     * Reports whether or not this event is 
+     * Reports whether or not this event is
      * propagated from some other <code>BeanContext</code>.
-     * @return <code>true</code> if propagated, <code>false</code> 
+     * @return <code>true</code> if propagated, <code>false</code>
      * if not
      */
     public synchronized boolean isPropagated() {
-	return propagatedFrom != null;
+        return propagatedFrom != null;
     }
 
     /*
      * fields
      */
 
-    /** 
+    /**
      * The <code>BeanContext</code> from which this event was propagated
      */
     protected BeanContext propagatedFrom;

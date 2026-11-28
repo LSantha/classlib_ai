@@ -34,17 +34,17 @@ import com.sun.tools.apt.mirror.AptEnv;
 /**
  * Implementation of VoidType.
  */
-
+@SuppressWarnings("deprecation")
 class VoidTypeImpl extends TypeMirrorImpl implements VoidType {
 
     VoidTypeImpl(AptEnv env) {
-	super(env, env.symtab.voidType);
+        super(env, env.symtab.voidType);
     }
 
     /**
      * {@inheritDoc}
      */
     public void accept(TypeVisitor v) {
-	v.visitVoidType(this);
+        v.visitVoidType(this);
     }
 }

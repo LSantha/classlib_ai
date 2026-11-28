@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -66,14 +66,14 @@ public final class CertAndKeyGen {
      *
      * @param keyType type of key, e.g. "RSA", "DSA"
      * @param sigAlg name of the signature algorithm, e.g. "MD5WithRSA",
-     *		"MD2WithRSA", "SHAwithDSA".
+     *          "MD2WithRSA", "SHAwithDSA".
      * @exception NoSuchAlgorithmException on unrecognized algorithms.
      */
     public CertAndKeyGen (String keyType, String sigAlg)
     throws NoSuchAlgorithmException
     {
-	keyGen = KeyPairGenerator.getInstance(keyType);
-	this.sigAlg = sigAlg;
+        keyGen = KeyPairGenerator.getInstance(keyType);
+        this.sigAlg = sigAlg;
     }
 
     /**
@@ -82,7 +82,7 @@ public final class CertAndKeyGen {
      *
      * @param keyType type of key, e.g. "RSA", "DSA"
      * @param sigAlg name of the signature algorithm, e.g. "MD5WithRSA",
-     *		"MD2WithRSA", "SHAwithDSA".
+     *          "MD2WithRSA", "SHAwithDSA".
      * @param providerName name of the provider
      * @exception NoSuchAlgorithmException on unrecognized algorithms.
      * @exception NoSuchProviderException on unrecognized providers.
@@ -90,17 +90,17 @@ public final class CertAndKeyGen {
     public CertAndKeyGen (String keyType, String sigAlg, String providerName)
     throws NoSuchAlgorithmException, NoSuchProviderException
     {
-	if (providerName == null) {
-	    keyGen = KeyPairGenerator.getInstance(keyType);
-	} else {
-	    try {
-		keyGen = KeyPairGenerator.getInstance(keyType, providerName);
-	    } catch (Exception e) {
-		// try first available provider instead
-		keyGen = KeyPairGenerator.getInstance(keyType);
-	    }
-	}
-	this.sigAlg = sigAlg;
+        if (providerName == null) {
+            keyGen = KeyPairGenerator.getInstance(keyType);
+        } else {
+            try {
+                keyGen = KeyPairGenerator.getInstance(keyType, providerName);
+            } catch (Exception e) {
+                // try first available provider instead
+                keyGen = KeyPairGenerator.getInstance(keyType);
+            }
+        }
+        this.sigAlg = sigAlg;
     }
 
     /**
@@ -111,9 +111,9 @@ public final class CertAndKeyGen {
      * because you may be able to take advantage of strong sources
      * of randomness/entropy in your environment.
      */
-    public void		setRandom (SecureRandom generator)
+    public void         setRandom (SecureRandom generator)
     {
-	prng = generator;
+        prng = generator;
     }
 
     // want "public void generate (X509Certificate)" ... inherit DSA/D-H param
@@ -133,26 +133,26 @@ public final class CertAndKeyGen {
      *
      * @param keyBits the number of bits in the keys.
      * @exception InvalidKeyException if the environment does not
-     *	provide X.509 public keys for this signature algorithm.
+     *  provide X.509 public keys for this signature algorithm.
      */
     public void generate (int keyBits)
     throws InvalidKeyException
     {
-	KeyPair	pair;
+        KeyPair pair;
 
-	try {
-	    if (prng == null) {
-		prng = new SecureRandom();
-	    }
-	    keyGen.initialize(keyBits, prng);
-	    pair = keyGen.generateKeyPair();
+        try {
+            if (prng == null) {
+                prng = new SecureRandom();
+            }
+            keyGen.initialize(keyBits, prng);
+            pair = keyGen.generateKeyPair();
 
-	} catch (Exception e) {
-	    throw new IllegalArgumentException(e.getMessage());
-	}
+        } catch (Exception e) {
+            throw new IllegalArgumentException(e.getMessage());
+        }
 
-	publicKey = pair.getPublic();
-	privateKey = pair.getPrivate();
+        publicKey = pair.getPublic();
+        privateKey = pair.getPrivate();
     }
 
 
@@ -168,10 +168,10 @@ public final class CertAndKeyGen {
      */
     public X509Key getPublicKey()
     {
-	if (!(publicKey instanceof X509Key)) {
-	    return null;
-	}
-	return (X509Key)publicKey;
+        if (!(publicKey instanceof X509Key)) {
+            return null;
+        }
+        return (X509Key)publicKey;
     }
 
 
@@ -185,42 +185,7 @@ public final class CertAndKeyGen {
      */
     public PrivateKey getPrivateKey ()
     {
-	return privateKey;
-    }
-
-
-    /**
-     * Returns a self-signed X.509v1 certificate for the public key.
-     * The certificate is immediately valid.
-     *
-     * <P>Such certificates normally are used to identify a "Certificate
-     * Authority" (CA).  Accordingly, they will not always be accepted by
-     * other parties.  However, such certificates are also useful when
-     * you are bootstrapping your security infrastructure, or deploying
-     * system prototypes.
-     *
-     * @deprecated Use the new <a href =
-     * "#getSelfCertificate(sun.security.x509.X500Name, long)">
-     *
-     * @param myname X.500 name of the subject (who is also the issuer)
-     * @param validity how long the certificate should be valid, in seconds
-     */
-    @Deprecated
-    public X509Cert             getSelfCert (X500Name myname, long validity)
-    throws InvalidKeyException, SignatureException, NoSuchAlgorithmException
-    {
-	X509Certificate cert;
-
-	try {
-	    cert = getSelfCertificate(myname, validity);
-	    return new X509Cert(cert.getEncoded());
-	} catch (CertificateException e) {
-	    throw new SignatureException(e.getMessage());
-	} catch (NoSuchProviderException e) {
-	    throw new NoSuchAlgorithmException(e.getMessage());
-	} catch (IOException e) {
-	    throw new SignatureException(e.getMessage());
-	}
+        return privateKey;
     }
 
 
@@ -248,14 +213,11 @@ public final class CertAndKeyGen {
     throws CertificateException, InvalidKeyException, SignatureException,
         NoSuchAlgorithmException, NoSuchProviderException
     {
-	X500Signer	issuer;
-	X509CertImpl	cert;
+        X509CertImpl    cert;
         Date            lastDate;
 
-	try {
-	    issuer = getSigner (myname);
-
-	    lastDate = new Date ();
+        try {
+            lastDate = new Date ();
             lastDate.setTime (firstDate.getTime () + validity * 1000);
 
             CertificateValidity interval =
@@ -265,34 +227,25 @@ public final class CertAndKeyGen {
             // Add all mandatory attributes
             info.set(X509CertInfo.VERSION,
                      new CertificateVersion(CertificateVersion.V3));
-            info.set(X509CertInfo.SERIAL_NUMBER,
-                 new CertificateSerialNumber((int)(firstDate.getTime()/1000)));
-            AlgorithmId algID = issuer.getAlgorithmId();
+            info.set(X509CertInfo.SERIAL_NUMBER, new CertificateSerialNumber(
+                    new java.util.Random().nextInt() & 0x7fffffff));
+            AlgorithmId algID = AlgorithmId.getAlgorithmId(sigAlg);
             info.set(X509CertInfo.ALGORITHM_ID,
                      new CertificateAlgorithmId(algID));
             info.set(X509CertInfo.SUBJECT, new CertificateSubjectName(myname));
             info.set(X509CertInfo.KEY, new CertificateX509Key(publicKey));
             info.set(X509CertInfo.VALIDITY, interval);
-            info.set(X509CertInfo.ISSUER,
-                     new CertificateIssuerName(issuer.getSigner()));
-            
-            if (System.getProperty("sun.security.internal.keytool.skid") != null) {
-            CertificateExtensions ext = new CertificateExtensions();
-                ext.set(SubjectKeyIdentifierExtension.NAME, 
-                        new SubjectKeyIdentifierExtension(
-                            new KeyIdentifier(publicKey).getIdentifier()));            
-            info.set(X509CertInfo.EXTENSIONS, ext);
-            }
+            info.set(X509CertInfo.ISSUER, new CertificateIssuerName(myname));
 
-	    cert = new X509CertImpl(info);
-	    cert.sign(privateKey, this.sigAlg);
+            cert = new X509CertImpl(info);
+            cert.sign(privateKey, this.sigAlg);
 
-	    return (X509Certificate)cert;
+            return (X509Certificate)cert;
 
-	} catch (IOException e) {
+        } catch (IOException e) {
              throw new CertificateEncodingException("getSelfCert: " +
                                                     e.getMessage());
-	}
+        }
     }
 
     // Keep the old method
@@ -320,39 +273,29 @@ public final class CertAndKeyGen {
     public PKCS10 getCertRequest (X500Name myname)
     throws InvalidKeyException, SignatureException
     {
-	PKCS10	req = new PKCS10 (publicKey);
+        PKCS10  req = new PKCS10 (publicKey);
 
-	try {
-	    req.encodeAndSign (getSigner (myname));
+        try {
+            Signature signature = Signature.getInstance(sigAlg);
+            signature.initSign (privateKey);
+            req.encodeAndSign(myname, signature);
 
-	} catch (CertificateException e) {
-	    throw new SignatureException (sigAlg + " CertificateException");
+        } catch (CertificateException e) {
+            throw new SignatureException (sigAlg + " CertificateException");
 
-	} catch (IOException e) {
-	    throw new SignatureException (sigAlg + " IOException");
+        } catch (IOException e) {
+            throw new SignatureException (sigAlg + " IOException");
 
-	} catch (NoSuchAlgorithmException e) {
-	    // "can't happen"
-	    throw new SignatureException (sigAlg + " unavailable?");
-	}
-	return req;
+        } catch (NoSuchAlgorithmException e) {
+            // "can't happen"
+            throw new SignatureException (sigAlg + " unavailable?");
+        }
+        return req;
     }
 
-    private X500Signer getSigner (X500Name me)
-    throws InvalidKeyException, NoSuchAlgorithmException
-    {
-	Signature signature = Signature.getInstance(sigAlg);
-
-	// XXX should have a way to pass prng to the signature
-	// algorithm ... appropriate for DSS/DSA, not RSA
-
-	signature.initSign (privateKey);
-	return new X500Signer (signature, me);
-    }
-    
-    private SecureRandom	prng;
-    private String		sigAlg;
-    private KeyPairGenerator	keyGen;
-    private PublicKey		publicKey;
-    private PrivateKey		privateKey;
+    private SecureRandom        prng;
+    private String              sigAlg;
+    private KeyPairGenerator    keyGen;
+    private PublicKey           publicKey;
+    private PrivateKey          privateKey;
 }

@@ -38,6 +38,9 @@ import java.util.Collections;
 import javax.security.auth.Subject;
 
 import com.sun.jmx.remote.internal.RMIExporter;
+import com.sun.jmx.remote.util.EnvHelp;
+import sun.rmi.server.UnicastServerRef;
+import sun.rmi.server.UnicastServerRef2;
 
 /**
  * <p>An {@link RMIServer} object that is exported through JRMP and that
@@ -75,44 +78,59 @@ public class RMIJRMPServerImpl extends RMIServerImpl {
                              RMIClientSocketFactory csf,
                              RMIServerSocketFactory ssf,
                              Map<String,?> env)
-	    throws IOException {
+            throws IOException {
 
         super(env);
 
-	if (port < 0)
-	    throw new IllegalArgumentException("Negative port: " + port);
+        if (port < 0)
+            throw new IllegalArgumentException("Negative port: " + port);
 
         this.port = port;
         this.csf = csf;
         this.ssf = ssf;
-	this.env = (env == null) ? Collections.<String, Object>emptyMap() : env;
+        this.env = (env == null) ? Collections.<String, Object>emptyMap() : env;
     }
 
     protected void export() throws IOException {
-	export(this);
+        export(this);
     }
 
     private void export(Remote obj) throws RemoteException {
-	RMIExporter exporter =
-	    (RMIExporter) env.get(RMIExporter.EXPORTER_ATTRIBUTE);
-	if (exporter == null)
-	    UnicastRemoteObject.exportObject(obj, port, csf, ssf);
-	else
-	    exporter.exportObject(obj, port, csf, ssf);
+        final RMIExporter exporter =
+            (RMIExporter) env.get(RMIExporter.EXPORTER_ATTRIBUTE);
+        final boolean daemon = EnvHelp.isServerDaemon(env);
+
+        if (daemon && exporter != null) {
+            throw new IllegalArgumentException("If "+EnvHelp.JMX_SERVER_DAEMON+
+                    " is specified as true, "+RMIExporter.EXPORTER_ATTRIBUTE+
+                    " cannot be used to specify an exporter!");
+        }
+
+        if (daemon) {
+            if (csf == null && ssf == null) {
+                new UnicastServerRef(port).exportObject(obj, null, true);
+            } else {
+                new UnicastServerRef2(port, csf, ssf).exportObject(obj, null, true);
+            }
+        } else if (exporter != null) {
+            exporter.exportObject(obj, port, csf, ssf);
+        } else {
+            UnicastRemoteObject.exportObject(obj, port, csf, ssf);
+        }
     }
 
     private void unexport(Remote obj, boolean force)
-	    throws NoSuchObjectException {
-	RMIExporter exporter =
-	    (RMIExporter) env.get(RMIExporter.EXPORTER_ATTRIBUTE);
-	if (exporter == null)
-	    UnicastRemoteObject.unexportObject(obj, force);
-	else
-	    exporter.unexportObject(obj, force);
+            throws NoSuchObjectException {
+        RMIExporter exporter =
+            (RMIExporter) env.get(RMIExporter.EXPORTER_ATTRIBUTE);
+        if (exporter == null)
+            UnicastRemoteObject.unexportObject(obj, force);
+        else
+            exporter.unexportObject(obj, force);
     }
 
     protected String getProtocol() {
-	return "rmi";
+        return "rmi";
     }
 
     /**
@@ -146,15 +164,15 @@ public class RMIJRMPServerImpl extends RMIServerImpl {
      * object cannot be created or exported.
      */
     protected RMIConnection makeClient(String connectionId, Subject subject)
-	    throws IOException {
+            throws IOException {
 
-	if (connectionId == null)
-	    throw new NullPointerException("Null connectionId");
+        if (connectionId == null)
+            throw new NullPointerException("Null connectionId");
 
         RMIConnection client =
             new RMIConnectionImpl(this, connectionId, getDefaultClassLoader(),
-				  subject, env);
-	export(client);
+                                  subject, env);
+        export(client);
         return client;
     }
 

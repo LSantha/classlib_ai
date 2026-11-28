@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -48,28 +48,28 @@ public final class SunNativeProvider extends Provider {
 
     private static final String NAME = "SunNativeGSS";
     private static final String INFO = "Sun Native GSS provider";
-    private static final String MF_CLASS = 
-	"sun.security.jgss.wrapper.NativeGSSFactory";
+    private static final String MF_CLASS =
+        "sun.security.jgss.wrapper.NativeGSSFactory";
     private static final String LIB_PROP = "sun.security.jgss.lib";
     private static final String DEBUG_PROP = "sun.security.nativegss.debug";
     private static HashMap MECH_MAP;
     static final Provider INSTANCE = new SunNativeProvider();
-    static boolean DEBUG; 
+    static boolean DEBUG;
     static void debug(String message) {
-	if (DEBUG) {
-	    if (message == null) {
-		throw new NullPointerException();
-	    }
-	    System.out.println(NAME + ": " + message);
-	}
+        if (DEBUG) {
+            if (message == null) {
+                throw new NullPointerException();
+            }
+            System.out.println(NAME + ": " + message);
+        }
     }
 
     static {
-	MECH_MAP = 
-	    AccessController.doPrivileged(new PrivilegedAction<HashMap>() {
-		    public HashMap run() {
-			DEBUG = Boolean.parseBoolean
-			    (System.getProperty(DEBUG_PROP));
+        MECH_MAP =
+            AccessController.doPrivileged(new PrivilegedAction<HashMap>() {
+                    public HashMap run() {
+                        DEBUG = Boolean.parseBoolean
+                            (System.getProperty(DEBUG_PROP));
                         try {
                             System.loadLibrary("j2gss");
                         } catch (Error err) {
@@ -77,38 +77,47 @@ public final class SunNativeProvider extends Provider {
                             if (DEBUG) err.printStackTrace();
                             return null;
                         }
-			String gssLib = System.getProperty(LIB_PROP);
-			if (gssLib == null || gssLib.trim().equals("")) {
-			    String osname = System.getProperty("os.name");
-			    if (osname.startsWith("SunOS")) {
-				gssLib = "libgss.so";
-			    } else if (osname.startsWith("Linux")) {
-				gssLib = "libgssapi.so";
-			    }
-			}
-			if (GSSLibStub.init(gssLib)) {
-			    debug("Loaded GSS library: " + gssLib);
-			    Oid[] mechs = GSSLibStub.indicateMechs();
-			    HashMap<String, String> map =
-					new HashMap<String, String>(); 
-			    for (int i = 0; i < mechs.length; i++) {
-				debug("Native MF for " + mechs[i]);
-				map.put("GssApiMechanism." + mechs[i], 
-				        MF_CLASS);
-			    }
-			    return map;
-			}
-			return null;
-		    }
-		});
+                        String gssLibs[] = new String[0];
+                        String defaultLib = System.getProperty(LIB_PROP);
+                        if (defaultLib == null || defaultLib.trim().equals("")) {
+                            String osname = System.getProperty("os.name");
+                            if (osname.startsWith("SunOS")) {
+                                gssLibs = new String[]{ "libgss.so" };
+                            } else if (osname.startsWith("Linux")) {
+                                gssLibs = new String[]{
+                                    "libgssapi.so",
+                                    "libgssapi_krb5.so",
+                                    "libgssapi_krb5.so.2",
+                                };
+                            }
+                        } else {
+                            gssLibs = new String[]{ defaultLib };
+                        }
+                        for (String libName: gssLibs) {
+                            if (GSSLibStub.init(libName)) {
+                                debug("Loaded GSS library: " + libName);
+                                Oid[] mechs = GSSLibStub.indicateMechs();
+                                HashMap<String, String> map =
+                                            new HashMap<String, String>();
+                                for (int i = 0; i < mechs.length; i++) {
+                                    debug("Native MF for " + mechs[i]);
+                                    map.put("GssApiMechanism." + mechs[i],
+                                            MF_CLASS);
+                                }
+                                return map;
+                            }
+                        }
+                        return null;
+                    }
+                });
     }
 
     public SunNativeProvider() {
-	/* We are the Sun NativeGSS provider */
-	super(NAME, 1.0, INFO);
+        /* We are the Sun NativeGSS provider */
+        super(NAME, 1.0, INFO);
 
-	if (MECH_MAP != null) {
-	    AccessController.doPrivileged(new PutAllAction(this, MECH_MAP));
-	}
+        if (MECH_MAP != null) {
+            AccessController.doPrivileged(new PutAllAction(this, MECH_MAP));
+        }
     }
 }

@@ -71,38 +71,38 @@ class RegularFileObject extends BaseFileObject {
         this.file = f;
     }
 
-    //@Override
+    @Override
     public URI toUri() {
         return file.toURI().normalize();
     }
 
-    //@Override
+    @Override
     public String getName() {
         return file.getPath();
     }
 
-    //@Override
+    @Override
     public String getShortName() {
         return name;
     }
 
-    //@Override
+    @Override
     public JavaFileObject.Kind getKind() {
         return getKind(name);
     }
 
-    //@Override
+    @Override
     public InputStream openInputStream() throws IOException {
         return new FileInputStream(file);
     }
 
-    //@Override
+    @Override
     public OutputStream openOutputStream() throws IOException {
         ensureParentDirectoriesExist();
         return new FileOutputStream(file);
     }
 
-    //@Override
+    @Override
     public CharBuffer getCharContent(boolean ignoreEncodingErrors) throws IOException {
         CharBuffer cb = fileManager.getCachedContent(this);
         if (cb == null) {
@@ -126,28 +126,28 @@ class RegularFileObject extends BaseFileObject {
         return cb;
     }
 
-    //@Override
+    @Override
     public Writer openWriter() throws IOException {
         ensureParentDirectoriesExist();
         return new OutputStreamWriter(new FileOutputStream(file), fileManager.getEncodingName());
     }
 
-    //@Override
+    @Override
     public long getLastModified() {
         return file.lastModified();
     }
 
-    //@Override
+    @Override
     public boolean delete() {
         return file.delete();
     }
 
-    //@Override
+    @Override
     protected CharsetDecoder getDecoder(boolean ignoreEncodingErrors) {
         return fileManager.getDecoder(fileManager.getEncodingName(), ignoreEncodingErrors);
     }
 
-    //@Override
+    @Override
     protected String inferBinaryName(Iterable<? extends File> path) {
         String fPath = file.getPath();
         //System.err.println("RegularFileObject " + file + " " +r.getPath());
@@ -167,7 +167,7 @@ class RegularFileObject extends BaseFileObject {
         return null;
     }
 
-    //@Override
+    @Override
     public boolean isNameCompatible(String cn, JavaFileObject.Kind kind) {
         cn.getClass();
         // null check
@@ -207,7 +207,7 @@ class RegularFileObject extends BaseFileObject {
      * Two RegularFileObjects are equal if the absolute paths of the underlying
      * files are equal.
      */
-    //@Override
+    @Override
     public boolean equals(Object other) {
         if (this == other)
             return true;
@@ -219,7 +219,7 @@ class RegularFileObject extends BaseFileObject {
         return getAbsoluteFile().equals(o.getAbsoluteFile());
     }
 
-    //@Override
+    @Override
     public int hashCode() {
         return getAbsoluteFile().hashCode();
     }

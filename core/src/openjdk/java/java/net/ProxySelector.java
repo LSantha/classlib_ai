@@ -49,6 +49,10 @@ import sun.security.util.SecurityConstants;
  * {@link #connectFailed connectFailed} method to notify the proxy
  * selector that the proxy server is unavailable. </p>
  *
+ * <P>The default proxy selector does enforce a
+ * <a href="doc-files/net-properties.html#Proxies">set of System Properties</a>
+ * related to proxy settings.</P>
+ *
  * @author Yingxian Wang
  * @author Jean-Christophe Collet
  * @since 1.5

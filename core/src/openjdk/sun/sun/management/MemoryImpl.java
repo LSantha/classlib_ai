@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,24 +25,16 @@
 
 package sun.management;
 
+import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryMXBean;
 import java.lang.management.MemoryUsage;
 import java.lang.management.MemoryNotificationInfo;
 import java.lang.management.MemoryManagerMXBean;
 import java.lang.management.MemoryPoolMXBean;
 import javax.management.ObjectName;
-import javax.management.MalformedObjectNameException;
 import javax.management.MBeanNotificationInfo;
 import javax.management.Notification;
-import javax.management.NotificationEmitter;
-import javax.management.NotificationFilter;
-import javax.management.NotificationListener;
-import javax.management.ListenerNotFoundException;
 import javax.management.openmbean.CompositeData;
-import java.util.List;
-import java.util.ArrayList;
-import java.util.ListIterator;
-import java.util.Collections;
 
 /**
  * Implementation class for the memory subsystem.
@@ -69,7 +61,7 @@ class MemoryImpl extends NotificationEmitterSupport
     public int getObjectPendingFinalizationCount() {
         return sun.misc.VM.getFinalRefCount();
     }
-    
+
     public void gc() {
         Runtime.getRuntime().gc();
     }
@@ -88,23 +80,23 @@ class MemoryImpl extends NotificationEmitterSupport
     }
 
     public void setVerbose(boolean value) {
-        ManagementFactory.checkControlAccess();
+        Util.checkControlAccess();
 
         setVerboseGC(value);
     }
 
-    // The current Hotspot implementation does not support 
+    // The current Hotspot implementation does not support
     // dynamically add or remove memory pools & managers.
     static synchronized MemoryPoolMXBean[] getMemoryPools() {
         if (pools == null) {
             pools = getMemoryPools0();
-        }  
+        }
         return pools;
     }
     static synchronized MemoryManagerMXBean[] getMemoryManagers() {
         if (mgrs == null) {
             mgrs = getMemoryManagers0();
-        }  
+        }
         return mgrs;
     }
     private static native MemoryPoolMXBean[] getMemoryPools0();
@@ -112,7 +104,7 @@ class MemoryImpl extends NotificationEmitterSupport
     private native MemoryUsage getMemoryUsage0(boolean heap);
     private native void setVerboseGC(boolean value);
 
-    private final static String notifName = 
+    private final static String notifName =
         "javax.management.Notification";
     private final static String[] notifTypes = {
         MemoryNotificationInfo.MEMORY_THRESHOLD_EXCEEDED,
@@ -140,7 +132,7 @@ class MemoryImpl extends NotificationEmitterSupport
         for (int i = 0; i < notifTypes.length; i++) {
             if (notifType == notifTypes[i]) {
                 return notifMsgs[i];
-            } 
+            }
         }
         return "Unknown message";
     }
@@ -148,19 +140,6 @@ class MemoryImpl extends NotificationEmitterSupport
     private static long seqNumber = 0;
     private static long getNextSeqNumber() {
         return ++seqNumber;
-    }
-
-    private static ObjectName objname = null;
-    private static synchronized ObjectName getObjectName() {
-        if (objname != null) return objname;
-
-        try {
-            objname = new ObjectName(java.lang.management.ManagementFactory.MEMORY_MXBEAN_NAME);
-        } catch (MalformedObjectNameException e) {
-            // should never reach here
-            throw Util.newInternalError(e);
-        }
-        return objname;
     }
 
     static void createNotification(String notifType,
@@ -173,20 +152,24 @@ class MemoryImpl extends NotificationEmitterSupport
             return;
         }
         long timestamp = System.currentTimeMillis();
-        String msg = getNotifMsg(notifType); 
+        String msg = getNotifMsg(notifType);
         Notification notif = new Notification(notifType,
-                                              getObjectName(),
+                                              mbean.getObjectName(),
                                               getNextSeqNumber(),
                                               timestamp,
                                               msg);
-        MemoryNotificationInfo info = 
+        MemoryNotificationInfo info =
             new MemoryNotificationInfo(poolName,
                                        usage,
                                        count);
-        CompositeData cd = 
+        CompositeData cd =
             MemoryNotifInfoCompositeData.toCompositeData(info);
         notif.setUserData(cd);
         mbean.sendNotification(notif);
+    }
+
+    public ObjectName getObjectName() {
+        return Util.newObjectName(ManagementFactory.MEMORY_MXBEAN_NAME);
     }
 
 }

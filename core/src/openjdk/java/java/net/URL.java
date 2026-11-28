@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 2012, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -28,8 +28,6 @@ package java.net;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.security.AccessController;
-import java.security.PrivilegedAction;
 import java.util.Hashtable;
 import java.util.StringTokenizer;
 import sun.security.util.SecurityConstants;
@@ -68,7 +66,7 @@ import sun.security.util.SecurityConstants;
  * </pre></blockquote>
  * <p>
  * The syntax of <code>URL</code> is defined by  <a
- * href="http://www.ietf.org/rfc/rfc2396.txt""><i>RFC&nbsp;2396: Uniform
+ * href="http://www.ietf.org/rfc/rfc2396.txt"><i>RFC&nbsp;2396: Uniform
  * Resource Identifiers (URI): Generic Syntax</i></a>, amended by <a
  * href="http://www.ietf.org/rfc/rfc2732.txt"><i>RFC&nbsp;2732: Format for
  * Literal IPv6 Addresses in URLs</i></a>. The Literal IPv6 address format
@@ -423,8 +421,8 @@ public final class URL implements java.io.Serializable {
      * constructor with a <code>null</code> first argument.
      *
      * @param      spec   the <code>String</code> to parse as a URL.
-     * @exception  MalformedURLException  If the string specifies an
-     *               unknown protocol.
+     * @exception  MalformedURLException  if no protocol is specified, or an
+     *               unknown protocol is found, or <tt>spec</tt> is <tt>null</tt>.
      * @see        java.net.URL#URL(java.net.URL, java.lang.String)
      */
     public URL(String spec) throws MalformedURLException {
@@ -471,7 +469,7 @@ public final class URL implements java.io.Serializable {
      * @param      context   the context in which to parse the specification.
      * @param      spec      the <code>String</code> to parse as a URL.
      * @exception  MalformedURLException  if no protocol is specified, or an
-     *               unknown protocol is found.
+     *               unknown protocol is found, or <tt>spec</tt> is <tt>null</tt>.
      * @see        java.net.URL#URL(java.lang.String, java.lang.String,
      *                  int, java.lang.String)
      * @see        java.net.URLStreamHandler
@@ -491,7 +489,7 @@ public final class URL implements java.io.Serializable {
      * @param      spec      the <code>String</code> to parse as a URL.
      * @param      handler   the stream handler for the URL.
      * @exception  MalformedURLException  if no protocol is specified, or an
-     *               unknown protocol is found.
+     *               unknown protocol is found, or <tt>spec</tt> is <tt>null</tt>.
      * @exception  SecurityException
      *        if a security manager exists and its
      *        <code>checkPermission</code> method doesn't allow
@@ -939,39 +937,45 @@ public final class URL implements java.io.Serializable {
     }
 
     /**
-     * Returns a <code>URLConnection</code> object that represents a
-     * connection to the remote object referred to by the <code>URL</code>.
+     * Returns a {@link java.net.URLConnection URLConnection} instance that
+     * represents a connection to the remote object referred to by the
+     * {@code URL}.
      *
-     * <p>A new connection is opened every time by calling the
-     * <code>openConnection</code> method of the protocol handler for
-     * this URL.
+     * <P>A new instance of {@linkplain java.net.URLConnection URLConnection} is
+     * created every time when invoking the
+     * {@linkplain java.net.URLStreamHandler#openConnection(URL)
+     * URLStreamHandler.openConnection(URL)} method of the protocol handler for
+     * this URL.</P>
      *
-     * <p>If for the URL's protocol (such as HTTP or JAR), there
+     * <P>It should be noted that a URLConnection instance does not establish
+     * the actual network connection on creation. This will happen only when
+     * calling {@linkplain java.net.URLConnection#connect() URLConnection.connect()}.</P>
+     *
+     * <P>If for the URL's protocol (such as HTTP or JAR), there
      * exists a public, specialized URLConnection subclass belonging
      * to one of the following packages or one of their subpackages:
      * java.lang, java.io, java.util, java.net, the connection
      * returned will be of that subclass. For example, for HTTP an
      * HttpURLConnection will be returned, and for JAR a
-     * JarURLConnection will be returned.
+     * JarURLConnection will be returned.</P>
      *
-     * @return     a <code>URLConnection</code> to the URL.
+     * @return     a {@link java.net.URLConnection URLConnection} linking
+     *             to the URL.
      * @exception  IOException  if an I/O exception occurs.
      * @see        java.net.URL#URL(java.lang.String, java.lang.String,
      *             int, java.lang.String)
-     * @see        java.net.URLConnection
-     * @see java.net.URLStreamHandler#openConnection(java.net.URL)
      */
     public URLConnection openConnection() throws java.io.IOException {
         return handler.openConnection(this);
     }
 
     /**
-     * Same as openConnection(), except that the connection will be
+     * Same as {@link #openConnection()}, except that the connection will be
      * made through the specified proxy; Protocol handlers that do not
      * support proxing will ignore the proxy parameter and make a
      * normal connection.
      *
-     * Calling this method preempts the system's default ProxySelector
+     * Invoking this method preempts the system's default ProxySelector
      * settings.
      *
      * @param      proxy the Proxy through which this connection
@@ -1112,21 +1116,6 @@ public final class URL implements java.io.Serializable {
     static Hashtable handlers = new Hashtable();
     private static Object streamHandlerLock = new Object();
 
-    // special case the gopher protocol, disabled by default
-    private static final String GOPHER = "gopher";
-    private static final String ENABLE_GOPHER_PROP = "jdk.net.registerGopherProtocol";
-    private static final boolean enableGopher = AccessController.doPrivileged(
-        new PrivilegedAction<Boolean>() {
-            public Boolean run() {
-                String prop = System.getProperty(ENABLE_GOPHER_PROP);
-                return prop == null ? false :
-                   (prop.equalsIgnoreCase("false") ? false : true);
-             }
-        });
-
-    // package name of the JDK implementation protocol handlers
-    private static final String JDK_PACKAGE_PREFIX =  "sun.net.www.protocol";
-
     /**
      * Returns the Stream Handler.
      * @param protocol the protocol to use
@@ -1158,7 +1147,7 @@ public final class URL implements java.io.Serializable {
 
                 // REMIND: decide whether to allow the "null" class prefix
                 // or not.
-                packagePrefixList += JDK_PACKAGE_PREFIX;
+                packagePrefixList += "sun.net.www.protocol";
 
                 StringTokenizer packagePrefixIter =
                     new StringTokenizer(packagePrefixList, "|");
@@ -1168,15 +1157,6 @@ public final class URL implements java.io.Serializable {
 
                     String packagePrefix =
                       packagePrefixIter.nextToken().trim();
-
-                    // do not try to instantiate the JDK gopher handler
-                    // unless the system property had been explicitly set
-                    if (protocol.equalsIgnoreCase(GOPHER) &&
-                        packagePrefix.equals(JDK_PACKAGE_PREFIX) &&
-                        !enableGopher) {
-                            continue;
-                    }
-
                     try {
                         String clsName = packagePrefix + "." + protocol +
                           ".Handler";

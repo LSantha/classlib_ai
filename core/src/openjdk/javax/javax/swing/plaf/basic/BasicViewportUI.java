@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -44,9 +44,9 @@ public class BasicViewportUI extends ViewportUI {
     private static ViewportUI viewportUI;
 
     public static ComponentUI createUI(JComponent c) {
-	if(viewportUI == null) {
+        if(viewportUI == null) {
             viewportUI = new BasicViewportUI();
-	}
+        }
         return viewportUI;
     }
 
@@ -56,15 +56,15 @@ public class BasicViewportUI extends ViewportUI {
     }
 
     public void uninstallUI(JComponent c) {
+        uninstallDefaults(c);
         super.uninstallUI(c);
-
     }
 
     protected void installDefaults(JComponent c) {
         LookAndFeel.installColorsAndFont(c,
-					 "Viewport.background",
-					 "Viewport.foreground",
-					 "Viewport.font");
+                                         "Viewport.background",
+                                         "Viewport.foreground",
+                                         "Viewport.font");
         LookAndFeel.installProperty(c, "opaque", Boolean.TRUE);
     }
 

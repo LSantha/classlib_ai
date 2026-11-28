@@ -53,7 +53,7 @@ import javax.swing.event.EventListenerList;
  * registering one or more action listeners on it,
  * and starting the timer using
  * the <code>start</code> method.
- * For example, 
+ * For example,
  * the following code creates and starts a timer
  * that fires an action event once per second
  * (as specified by the first argument to the <code>Timer</code> constructor).
@@ -88,7 +88,7 @@ import javax.swing.event.EventListenerList;
  * invoke <code>setRepeats(false)</code> on the timer.
  * <p>
  * Although all <code>Timer</code>s perform their waiting
- * using a single, shared thread 
+ * using a single, shared thread
  * (created by the first <code>Timer</code> object that executes),
  * the action event handlers for <code>Timer</code>s
  * execute on another thread -- the event-dispatching thread.
@@ -102,7 +102,7 @@ import javax.swing.event.EventListenerList;
  * to the Java platform: <code>java.util.Timer</code>.
  * Both it and <code>javax.swing.Timer</code>
  * provide the same basic functionality,
- * but <code>java.util.Timer</code> 
+ * but <code>java.util.Timer</code>
  * is more general and has more features.
  * The <code>javax.swing.Timer</code> has two features
  * that can make it a little easier to use with GUIs.
@@ -110,12 +110,12 @@ import javax.swing.event.EventListenerList;
  * and can make dealing with the event-dispatching thread
  * a bit simpler.
  * Second, its
- * automatic thread sharing means that you don't have to 
+ * automatic thread sharing means that you don't have to
  * take special steps to avoid spawning
  * too many threads.
  * Instead, your timer uses the same thread
  * used to make cursors blink,
- * tool tips appear, 
+ * tool tips appear,
  * and so on.
  *
  * <p>
@@ -125,9 +125,9 @@ import javax.swing.event.EventListenerList;
  * target = "_top">How to Use Timers</a>,
  * a section in <em>The Java Tutorial.</em>
  * For more examples and help in choosing between
- * this <code>Timer</code> class and 
- * <code>java.util.Timer</code>, 
- * see 
+ * this <code>Timer</code> class and
+ * <code>java.util.Timer</code>,
+ * see
  * <a href="http://java.sun.com/products/jfc/tsc/articles/timer/"
  * target="_top">Using Timers in Swing Applications</a>,
  * an article in <em>The Swing Connection.</em>
@@ -178,23 +178,6 @@ public class Timer implements Serializable
 
     private transient final Lock lock = new ReentrantLock();
 
-    /*
-     * The timer's AccessControlContext.
-     */
-     private transient volatile AccessControlContext acc =
-            AccessController.getContext();
-
-    /**
-      * Returns the acc this timer was constructed with.
-      */
-     final AccessControlContext getAccessControlContext() {
-       if (acc == null) {
-           throw new SecurityException(
-                   "Timer is missing AccessControlContext");
-       }
-       return acc;
-     }
-
     // This field is maintained by TimerQueue.
     // eventQueued can also be reset by the TimerQueue, but will only ever
     // happen in applet case when TimerQueues thread is destroyed.
@@ -212,7 +195,7 @@ public class Timer implements Serializable
      *
      * @param delay milliseconds for the initial and between-event delay
      * @param listener  an initial listener; can be <code>null</code>
-
+     *
      * @see #addActionListener
      * @see #setInitialDelay
      * @see #setRepeats
@@ -224,13 +207,30 @@ public class Timer implements Serializable
 
         doPostEvent = new DoPostEvent();
 
-	if (listener != null) {
-	    addActionListener(listener);
-	}
+        if (listener != null) {
+            addActionListener(listener);
+        }
     }
 
+    /*
+     * The timer's AccessControlContext.
+     */
+     private transient volatile AccessControlContext acc =
+            AccessController.getContext();
+
     /**
-     * DoPostEvent is a runnable class that fires actionEvents to 
+      * Returns the acc this timer was constructed with.
+      */
+     final AccessControlContext getAccessControlContext() {
+       if (acc == null) {
+           throw new SecurityException(
+                   "Timer is missing AccessControlContext");
+       }
+       return acc;
+     }
+
+    /**
+     * DoPostEvent is a runnable class that fires actionEvents to
      * the listeners on the EventDispatchThread, via invokeLater.
      * @see Timer#post
      */
@@ -259,7 +259,7 @@ public class Timer implements Serializable
      * Adds an action listener to the <code>Timer</code>.
      *
      * @param listener the listener to add
-     * 
+     *
      * @see #Timer
      */
     public void addActionListener(ActionListener listener) {
@@ -290,14 +290,13 @@ public class Timer implements Serializable
      * @since 1.4
      */
     public ActionListener[] getActionListeners() {
-        return (ActionListener[])listenerList.getListeners(
-                ActionListener.class);
+        return listenerList.getListeners(ActionListener.class);
     }
 
 
     /**
      * Notifies all listeners that have registered interest for
-     * notification on this event type.  
+     * notification on this event type.
      *
      * @param e the action event to fire
      * @see EventListenerList
@@ -311,7 +310,7 @@ public class Timer implements Serializable
         for (int i=listeners.length-2; i>=0; i-=2) {
             if (listeners[i]==ActionListener.class) {
                 ((ActionListener)listeners[i+1]).actionPerformed(e);
-            }          
+            }
         }
     }
 
@@ -324,7 +323,7 @@ public class Timer implements Serializable
      * <p>
      * You can specify the <code>listenerType</code> argument
      * with a class literal, such as <code><em>Foo</em>Listener.class</code>.
-     * For example, you can query a <code>Timer</code> 
+     * For example, you can query a <code>Timer</code>
      * instance <code>t</code>
      * for its action listeners
      * with the following code:
@@ -340,20 +339,20 @@ public class Timer implements Serializable
      * @return an array of all objects registered as
      *          <code><em>Foo</em>Listener</code>s
      *          on this timer,
-     *          or an empty array if no such 
-     *		listeners have been added
+     *          or an empty array if no such
+     *          listeners have been added
      * @exception ClassCastException if <code>listenerType</code> doesn't
-     *          specify a class or interface that implements 
-     *		<code>java.util.EventListener</code>
-     * 
+     *          specify a class or interface that implements
+     *          <code>java.util.EventListener</code>
+     *
      * @see #getActionListeners
      * @see #addActionListener
      * @see #removeActionListener
      *
      * @since 1.3
      */
-    public <T extends EventListener> T[] getListeners(Class<T> listenerType) { 
-	return listenerList.getListeners(listenerType); 
+    public <T extends EventListener> T[] getListeners(Class<T> listenerType) {
+        return listenerList.getListeners(listenerType);
     }
 
     /**
@@ -406,7 +405,7 @@ public class Timer implements Serializable
 
 
     /**
-     * Returns the delay, in milliseconds, 
+     * Returns the delay, in milliseconds,
      * between firings of action events.
      *
      * @see #setDelay
@@ -424,7 +423,7 @@ public class Timer implements Serializable
      * is set to be the same as the between-event delay,
      * but then its value is independent and remains unaffected
      * by changes to the between-event delay.
-     * 
+     *
      * @param initialDelay the initial delay, in milliseconds
      * @see #setDelay
      */
@@ -466,7 +465,7 @@ public class Timer implements Serializable
     /**
      * Returns <code>true</code> (the default)
      * if the <code>Timer</code> will send
-     * an action event 
+     * an action event
      * to its listeners multiple times.
      *
      * @see #setRepeats
@@ -608,18 +607,25 @@ public class Timer implements Serializable
 
 
     void post() {
-        if (notify.compareAndSet(false, true) || !coalesce) {
-            AccessController.doPrivileged(new PrivilegedAction<Void>() {
-                public Void run() {
-            SwingUtilities.invokeLater(doPostEvent);
-                    return null;
-                 }
+         if (notify.compareAndSet(false, true) || !coalesce) {
+             AccessController.doPrivileged(new PrivilegedAction<Void>() {
+                 public Void run() {
+                     SwingUtilities.invokeLater(doPostEvent);
+                     return null;
+                }
             }, getAccessControlContext());
         }
     }
 
     Lock getLock() {
         return lock;
+    }
+
+    private void readObject(ObjectInputStream in)
+        throws ClassNotFoundException, IOException
+    {
+        this.acc = AccessController.getContext();
+        in.defaultReadObject();
     }
 
     /*
@@ -636,11 +642,4 @@ public class Timer implements Serializable
         timer.actionCommand = actionCommand;
         return timer;
     }
-
-     private void readObject(ObjectInputStream in) 
-        throws ClassNotFoundException, IOException
-     {
-        this.acc = AccessController.getContext();
-        in.defaultReadObject();
-     }
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -35,24 +35,25 @@ import java.io.IOException;
  * @author  Michael McMahon
  * @since   1.5
  */
-public 
-class HttpRetryException extends IOException { 
+public
+class HttpRetryException extends IOException {
+    private static final long serialVersionUID = -9186022286469111381L;
 
     private int responseCode;
     private String location;
 
     /**
-     * Constructs a new <code>HttpRetryException</code> from the 
+     * Constructs a new <code>HttpRetryException</code> from the
      * specified response code and exception detail message
      *
      * @param   detail   the detail message.
      * @param   code   the HTTP response code from server.
      */
     public HttpRetryException(String detail, int code) {
-	super(detail);
-	responseCode = code;
+        super(detail);
+        responseCode = code;
     }
-    
+
     /**
      * Constructs a new <code>HttpRetryException</code> with detail message
      * responseCode and the contents of the Location response header field.
@@ -62,9 +63,9 @@ class HttpRetryException extends IOException {
      * @param   location   the URL to be redirected to
      */
     public HttpRetryException(String detail, int code, String location) {
-	super (detail);
-	responseCode = code;
-	this.location = location;
+        super (detail);
+        responseCode = code;
+        this.location = location;
     }
 
     /**

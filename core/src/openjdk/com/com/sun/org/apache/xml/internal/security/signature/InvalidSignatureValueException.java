@@ -2,7 +2,6 @@
  * reserved comment block
  * DO NOT REMOVE OR ALTER!
  */
-
 /*
  * Copyright  1999-2004 The Apache Software Foundation.
  *
@@ -32,9 +31,9 @@ package com.sun.org.apache.xml.internal.security.signature;
 public class InvalidSignatureValueException extends XMLSignatureException {
 
    /**
-	 * 
-	 */
-	private static final long serialVersionUID = 1L;
+         *
+         */
+        private static final long serialVersionUID = 1L;
 
    /**
     * Constructor InvalidSignatureValueException

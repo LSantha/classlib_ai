@@ -29,8 +29,6 @@ import java.io.IOException;
 import javax.imageio.stream.ImageInputStreamImpl;
 import javax.imageio.stream.ImageInputStream;
 
-/**
- */
 public final class SubImageInputStream extends ImageInputStreamImpl {
 
     ImageInputStream stream;
@@ -38,7 +36,7 @@ public final class SubImageInputStream extends ImageInputStreamImpl {
     int startingLength;
     int length;
 
-    public SubImageInputStream(ImageInputStream stream, int length) 
+    public SubImageInputStream(ImageInputStream stream, int length)
         throws IOException {
         this.stream = stream;
         this.startingPos = stream.getStreamPosition();

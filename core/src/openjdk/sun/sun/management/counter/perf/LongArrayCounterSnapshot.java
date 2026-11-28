@@ -36,16 +36,16 @@ class LongArrayCounterSnapshot extends AbstractCounter
     long[] value;
 
     // package private
-    LongArrayCounterSnapshot(String name, Units u, Variability v, int flags, 
+    LongArrayCounterSnapshot(String name, Units u, Variability v, int flags,
                              int vectorLength, long[] value) {
         super(name, u, v, flags, vectorLength);
         this.value = value;
     }
-    
+
     public Object getValue() {
         return value;
     }
-    
+
     public long[] longArrayValue() {
         return value;
     }
@@ -53,4 +53,6 @@ class LongArrayCounterSnapshot extends AbstractCounter
     public long longAt(int index) {
         return value[index];
     }
+
+    private static final long serialVersionUID = 3585870271405924292L;
 }

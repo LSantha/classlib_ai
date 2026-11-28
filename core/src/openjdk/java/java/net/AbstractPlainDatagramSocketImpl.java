@@ -66,10 +66,10 @@ abstract class AbstractPlainDatagramSocketImpl extends DatagramSocketImpl
      * Creates a datagram socket
      */
     protected synchronized void create() throws SocketException {
-        ResourceManager.beforeUdpCreate();
         fd = new FileDescriptor();
+        ResourceManager.beforeUdpCreate();
         try {
-        datagramSocketCreate();
+            datagramSocketCreate();
         } catch (SocketException ioe) {
             ResourceManager.afterUdpClose();
             fd = null;

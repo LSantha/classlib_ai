@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,7 +25,6 @@
 
 package com.sun.jmx.mbeanserver;
 
-import static com.sun.jmx.mbeanserver.Util.*;
 
 import javax.management.Attribute;
 import javax.management.AttributeList;
@@ -38,6 +37,7 @@ import javax.management.MBeanServer;
 import javax.management.NotCompliantMBeanException;
 import javax.management.ObjectName;
 import javax.management.ReflectionException;
+import com.sun.jmx.mbeanserver.MXBeanMappingFactory;
 
 /**
  * Base class for MBeans.  There is one instance of this class for
@@ -121,20 +121,20 @@ import javax.management.ReflectionException;
 public abstract class MBeanSupport<M>
         implements DynamicMBean2, MBeanRegistration {
 
-    <T> MBeanSupport(T resource, Class<T> mbeanInterface)
+    <T> MBeanSupport(T resource, Class<T> mbeanInterfaceType)
             throws NotCompliantMBeanException {
-	if (mbeanInterface == null)
-	    throw new NotCompliantMBeanException("Null MBean interface");
-	if (!mbeanInterface.isInstance(resource)) {
-	    final String msg =
-		"Resource class " + resource.getClass().getName() +
-		" is not an instance of " + mbeanInterface.getName();
-	    throw new NotCompliantMBeanException(msg);
-	}
-	this.resource = resource;
+        if (mbeanInterfaceType == null)
+            throw new NotCompliantMBeanException("Null MBean interface");
+        if (!mbeanInterfaceType.isInstance(resource)) {
+            final String msg =
+                "Resource class " + resource.getClass().getName() +
+                " is not an instance of " + mbeanInterfaceType.getName();
+            throw new NotCompliantMBeanException(msg);
+        }
+        this.resource = resource;
         MBeanIntrospector<M> introspector = getMBeanIntrospector();
-        this.perInterface = introspector.getPerInterface(mbeanInterface);
-	this.mbeanInfo = introspector.getMBeanInfo(resource, perInterface);
+        this.perInterface = introspector.getPerInterface(mbeanInterfaceType);
+        this.mbeanInfo = introspector.getMBeanInfo(resource, perInterface);
     }
 
     /** Return the appropriate introspector for this type of MBean. */
@@ -149,7 +149,7 @@ public abstract class MBeanSupport<M>
     abstract Object getCookie();
 
     public final boolean isMXBean() {
-	return perInterface.isMXBean();
+        return perInterface.isMXBean();
     }
 
     // Methods that javax.management.StandardMBean should call from its
@@ -162,9 +162,8 @@ public abstract class MBeanSupport<M>
     public final ObjectName preRegister(MBeanServer server, ObjectName name)
             throws Exception {
         if (resource instanceof MBeanRegistration)
-            return ((MBeanRegistration) resource).preRegister(server, name);
-        else
-            return name;
+            name = ((MBeanRegistration) resource).preRegister(server, name);
+        return name;
     }
 
     public final void preRegister2(MBeanServer server, ObjectName name)
@@ -199,62 +198,62 @@ public abstract class MBeanSupport<M>
     }
 
     public final Object getAttribute(String attribute)
-	    throws AttributeNotFoundException,
-		   MBeanException,
-		   ReflectionException {
-	return perInterface.getAttribute(resource, attribute, getCookie());
+            throws AttributeNotFoundException,
+                   MBeanException,
+                   ReflectionException {
+        return perInterface.getAttribute(resource, attribute, getCookie());
     }
 
     public final AttributeList getAttributes(String[] attributes) {
-	final AttributeList result = new AttributeList(attributes.length);
-	for (String attrName : attributes) {
-	    try {
-		final Object attrValue = getAttribute(attrName);
-		result.add(new Attribute(attrName, attrValue));
-	    } catch (Exception e) {
-		// OK: attribute is not included in returned list, per spec
-		// XXX: log the exception
-	    }
-	}
-	return result;
+        final AttributeList result = new AttributeList(attributes.length);
+        for (String attrName : attributes) {
+            try {
+                final Object attrValue = getAttribute(attrName);
+                result.add(new Attribute(attrName, attrValue));
+            } catch (Exception e) {
+                // OK: attribute is not included in returned list, per spec
+                // XXX: log the exception
+            }
+        }
+        return result;
     }
 
     public final void setAttribute(Attribute attribute)
-	    throws AttributeNotFoundException,
-		   InvalidAttributeValueException,
-		   MBeanException,
-		   ReflectionException {
-	final String name = attribute.getName();
-	final Object value = attribute.getValue();
-	perInterface.setAttribute(resource, name, value, getCookie());
+            throws AttributeNotFoundException,
+                   InvalidAttributeValueException,
+                   MBeanException,
+                   ReflectionException {
+        final String name = attribute.getName();
+        final Object value = attribute.getValue();
+        perInterface.setAttribute(resource, name, value, getCookie());
     }
 
     public final AttributeList setAttributes(AttributeList attributes) {
-	final AttributeList result = new AttributeList(attributes.size());
-	for (Object attrObj : attributes) {
-	    // We can't use AttributeList.asList because it has side-effects
-	    Attribute attr = (Attribute) attrObj;
-	    try {
-		setAttribute(attr);
-		result.add(new Attribute(attr.getName(), attr.getValue()));
-	    } catch (Exception e) {
-		// OK: attribute is not included in returned list, per spec
-		// XXX: log the exception
-	    }
-	}
-	return result;
+        final AttributeList result = new AttributeList(attributes.size());
+        for (Object attrObj : attributes) {
+            // We can't use AttributeList.asList because it has side-effects
+            Attribute attr = (Attribute) attrObj;
+            try {
+                setAttribute(attr);
+                result.add(new Attribute(attr.getName(), attr.getValue()));
+            } catch (Exception e) {
+                // OK: attribute is not included in returned list, per spec
+                // XXX: log the exception
+            }
+        }
+        return result;
     }
 
     public final Object invoke(String operation, Object[] params,
-			 String[] signature)
-	    throws MBeanException, ReflectionException {
-	return perInterface.invoke(resource, operation, params, signature,
-				   getCookie());
+                         String[] signature)
+            throws MBeanException, ReflectionException {
+        return perInterface.invoke(resource, operation, params, signature,
+                                   getCookie());
     }
 
     // Overridden by StandardMBeanSupport
     public MBeanInfo getMBeanInfo() {
-	return mbeanInfo;
+        return mbeanInfo;
     }
 
     public final String getClassName() {
@@ -262,7 +261,7 @@ public abstract class MBeanSupport<M>
     }
 
     public final Object getResource() {
-	return resource;
+        return resource;
     }
 
     public final Class<?> getMBeanInterface() {

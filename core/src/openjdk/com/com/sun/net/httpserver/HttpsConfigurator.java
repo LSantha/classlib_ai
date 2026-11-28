@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -46,24 +46,24 @@ import javax.net.ssl.*;
  * <pre><blockquote>
  * SSLContext sslContext = SSLContext.getInstance (....);
  * HttpsServer server = HttpsServer.create();
- * 
+ *
  * server.setHttpsConfigurator (new HttpsConfigurator(sslContext) {
  *     public void configure (HttpsParameters params) {
- * 
+ *
  *         // get the remote address if needed
  *         InetSocketAddress remote = params.getClientAddress();
- * 
+ *
  *         SSLContext c = getSSLContext();
- * 
+ *
  *         // get the default parameters
  *         SSLParameters sslparams = c.getDefaultSSLParameters();
  *         if (remote.equals (...) ) {
  *             // modify the default set for client x
  *         }
- * 
+ *
  *         params.setSSLParameters(sslparams);
  *     }
- * }); 
+ * });
  * </blockquote></pre>
  * @since 1.6
  */
@@ -77,10 +77,10 @@ public class HttpsConfigurator {
      * @throws NullPointerException if no SSLContext supplied
      */
     public HttpsConfigurator (SSLContext context) {
-	if (context == null) {
-	    throw new NullPointerException ("null SSLContext");
-	}
-	this.context = context;
+        if (context == null) {
+            throw new NullPointerException ("null SSLContext");
+        }
+        this.context = context;
     }
 
     /**
@@ -88,9 +88,10 @@ public class HttpsConfigurator {
      * @return the SSLContext
      */
     public SSLContext getSSLContext() {
-	return context;
+        return context;
     }
 
+//BEGIN_TIGER_EXCLUDE
    /**
     * Called by the HttpsServer to configure the parameters
     * for a https connection currently being established.
@@ -98,7 +99,7 @@ public class HttpsConfigurator {
     * {@link HttpsParameters#setSSLParameters(SSLParameters)}
     * in order to set the SSL parameters for the connection.
     * <p>
-    * The default implementation of this method uses the 
+    * The default implementation of this method uses the
     * SSLParameters returned from <p>
     * <code>getSSLContext().getDefaultSSLParameters()</code>
     * <p>
@@ -109,6 +110,7 @@ public class HttpsConfigurator {
     * @since 1.6
     */
     public void configure (HttpsParameters params) {
-	params.setSSLParameters (getSSLContext().getDefaultSSLParameters());
+        params.setSSLParameters (getSSLContext().getDefaultSSLParameters());
     }
+//END_TIGER_EXCLUDE
 }

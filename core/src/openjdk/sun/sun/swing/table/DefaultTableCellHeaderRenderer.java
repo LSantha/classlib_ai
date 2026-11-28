@@ -46,7 +46,7 @@ public class DefaultTableCellHeaderRenderer extends DefaultTableCellRenderer
     private EmptyIcon emptyIcon = new EmptyIcon();
 
     public DefaultTableCellHeaderRenderer() {
-	setHorizontalAlignment(JLabel.CENTER);
+        setHorizontalAlignment(JLabel.CENTER);
     }
 
     public void setHorizontalTextPosition(int textPosition) {
@@ -112,7 +112,7 @@ public class DefaultTableCellHeaderRenderer extends DefaultTableCellRenderer
         setText(value == null ? "" : value.toString());
         setIcon(sortIcon);
         sortArrow = sortIcon;
-        
+
         Border border = null;
         if (hasFocus) {
             border = DefaultLookup.getBorder(this, ui, "TableHeader.focusCellBorder");
@@ -121,13 +121,13 @@ public class DefaultTableCellHeaderRenderer extends DefaultTableCellRenderer
             border = DefaultLookup.getBorder(this, ui, "TableHeader.cellBorder");
         }
         setBorder(border);
-        
+
         return this;
     }
 
     public static SortOrder getColumnSortOrder(JTable table, int column) {
         SortOrder rv = null;
-        if (table.getRowSorter() == null) {
+        if (table == null || table.getRowSorter() == null) {
             return rv;
         }
         java.util.List<? extends RowSorter.SortKey> sortKeys =

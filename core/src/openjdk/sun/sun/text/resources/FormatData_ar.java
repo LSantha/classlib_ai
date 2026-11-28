@@ -23,7 +23,8 @@
  * questions.
  */
 
-
+/*
+ */
 
 /*
  * (C) Copyright Taligent, Inc. 1996, 1997 - All Rights Reserved

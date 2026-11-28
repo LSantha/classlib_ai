@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -41,10 +41,11 @@ import java.security.PrivilegedExceptionAction;
  * one machine to another may be routed differently, and may arrive in
  * any order.
  *
- * <p>UDP broadcasts sends are always enabled on a DatagramSocket.
- * In order to receive broadcast packets a DatagramSocket
- * should be bound to the wildcard address. In some
- * implementations, broadcast packets may also be received when
+ * <p> Where possible, a newly constructed {@code DatagramSocket} has the
+ * {@link SocketOptions#SO_BROADCAST SO_BROADCAST} socket option enabled so as
+ * to allow the transmission of broadcast datagrams. In order to receive
+ * broadcast packets a DatagramSocket should be bound to the wildcard address.
+ * In some implementations, broadcast packets may also be received when
  * a DatagramSocket is bound to a more specific address.
  * <p>
  * Example:
@@ -65,7 +66,7 @@ import java.security.PrivilegedExceptionAction;
  * @since JDK1.0
  */
 public
-class DatagramSocket {
+class DatagramSocket implements java.io.Closeable {
     /**
      * Various states of this socket.
      */
@@ -288,8 +289,9 @@ class DatagramSocket {
         // DatagramSocketImpl.peekdata() is a protected method, therefore we need to use
         // getDeclaredMethod, therefore we need permission to access the member
         try {
-            AccessController.doPrivileged(new PrivilegedExceptionAction() {
-                    public Object run() throws NoSuchMethodException {
+            AccessController.doPrivileged(
+                new PrivilegedExceptionAction<Void>() {
+                    public Void run() throws NoSuchMethodException {
                         Class[] cl = new Class[1];
                         cl[0] = DatagramPacket.class;
                         impl.getClass().getDeclaredMethod("peekData", cl);
@@ -399,29 +401,40 @@ class DatagramSocket {
      * send or receive may throw a PortUnreachableException. Note, there is no
      * guarantee that the exception will be thrown.
      *
-     * <p>A caller's permission to send and receive datagrams to a
-     * given host and port are checked at connect time. When a socket
-     * is connected, receive and send <b>will not
-     * perform any security checks</b> on incoming and outgoing
-     * packets, other than matching the packet's and the socket's
-     * address and port. On a send operation, if the packet's address
-     * is set and the packet's address and the socket's address do not
-     * match, an IllegalArgumentException will be thrown. A socket
-     * connected to a multicast address may only be used to send packets.
+     * <p> If a security manager has been installed then it is invoked to check
+     * access to the remote address. Specifically, if the given {@code address}
+     * is a {@link InetAddress#isMulticastAddress multicast address},
+     * the security manager's {@link
+     * java.lang.SecurityManager#checkMulticast(InetAddress)
+     * checkMulticast} method is invoked with the given {@code address}.
+     * Otherwise, the security manager's {@link
+     * java.lang.SecurityManager#checkConnect(String,int) checkConnect}
+     * and {@link java.lang.SecurityManager#checkAccept checkAccept} methods
+     * are invoked, with the given {@code address} and {@code port}, to
+     * verify that datagrams are permitted to be sent and received
+     * respectively.
+     *
+     * <p> When a socket is connected, {@link #receive receive} and
+     * {@link #send send} <b>will not perform any security checks</b>
+     * on incoming and outgoing packets, other than matching the packet's
+     * and the socket's address and port. On a send operation, if the
+     * packet's address is set and the packet's address and the socket's
+     * address do not match, an {@code IllegalArgumentException} will be
+     * thrown. A socket connected to a multicast address may only be used
+     * to send packets.
      *
      * @param address the remote address for the socket
      *
      * @param port the remote port for the socket.
      *
-     * @exception IllegalArgumentException if the address is null,
-     * or the port is out of range.
+     * @throws IllegalArgumentException
+     *         if the address is null, or the port is out of range.
      *
-     * @exception SecurityException if the caller is not allowed to
-     * send datagrams to and receive datagrams from the address and port.
+     * @throws SecurityException
+     *         if a security manager has been installed and it does
+     *         not permit access to the given remote address
      *
      * @see #disconnect
-     * @see #send
-     * @see #receive
      */
     public void connect(InetAddress address, int port) {
         try {
@@ -433,13 +446,25 @@ class DatagramSocket {
 
     /**
      * Connects this socket to a remote socket address (IP address + port number).
-     * <p>
+     *
+     * <p> If given an {@link InetSocketAddress InetSocketAddress}, this method
+     * behaves as if invoking {@link #connect(InetAddress,int) connect(InetAddress,int)}
+     * with the the given socket addresses IP address and port number.
+     *
      * @param   addr    The remote address.
-     * @throws  SocketException if the connect fails
-     * @throws  IllegalArgumentException if addr is null or addr is a SocketAddress
-     *          subclass not supported by this socket
+     *
+     * @throws  SocketException
+     *          if the connect fails
+     *
+     * @throws IllegalArgumentException
+     *         if {@code addr} is {@code null}, or {@code addr} is a SocketAddress
+     *         subclass not supported by this socket
+     *
+     * @throws SecurityException
+     *         if a security manager has been installed and it does
+     *         not permit access to the given remote address
+     *
      * @since 1.4
-     * @see #connect
      */
     public void connect(SocketAddress addr) throws SocketException {
         if (addr == null)
@@ -453,8 +478,8 @@ class DatagramSocket {
     }
 
     /**
-     * Disconnects the socket. This does nothing if the socket is not
-     * connected.
+     * Disconnects the socket. If the socket is closed or not connected,
+     * then this method has no effect.
      *
      * @see #connect
      */
@@ -473,6 +498,10 @@ class DatagramSocket {
 
     /**
      * Returns the binding state of the socket.
+     * <p>
+     * If the socket was bound prior to being {@link #close closed},
+     * then this method will continue to return <code>true</code>
+     * after the socket is closed.
      *
      * @return true if the socket successfully bound to an address
      * @since 1.4
@@ -483,6 +512,10 @@ class DatagramSocket {
 
     /**
      * Returns the connection state of the socket.
+     * <p>
+     * If the socket was connected prior to being {@link #close closed},
+     * then this method will continue to return <code>true</code>
+     * after the socket is closed.
      *
      * @return true if the socket successfully connected to a server
      * @since 1.4
@@ -494,6 +527,10 @@ class DatagramSocket {
     /**
      * Returns the address to which this socket is connected. Returns
      * <code>null</code> if the socket is not connected.
+     * <p>
+     * If the socket was connected prior to being {@link #close closed},
+     * then this method will continue to return the connected address
+     * after the socket is closed.
      *
      * @return the address to which this socket is connected.
      */
@@ -504,6 +541,10 @@ class DatagramSocket {
     /**
      * Returns the port number to which this socket is connected.
      * Returns <code>-1</code> if the socket is not connected.
+     * <p>
+     * If the socket was connected prior to being {@link #close closed},
+     * then this method will continue to return the connected port number
+     * after the socket is closed.
      *
      * @return the port number to which this socket is connected.
      */
@@ -514,6 +555,10 @@ class DatagramSocket {
     /**
      * Returns the address of the endpoint this socket is connected to, or
      * <code>null</code> if it is unconnected.
+     * <p>
+     * If the socket was connected prior to being {@link #close closed},
+     * then this method will continue to return the connected address
+     * after the socket is closed.
      *
      * @return a <code>SocketAddress</code> representing the remote
      *         endpoint of this socket, or <code>null</code> if it is
@@ -530,11 +575,10 @@ class DatagramSocket {
     }
 
     /**
-     * Returns the address of the endpoint this socket is bound to, or
-     * <code>null</code> if it is not bound yet.
+     * Returns the address of the endpoint this socket is bound to.
      *
      * @return a <code>SocketAddress</code> representing the local endpoint of this
-     *         socket, or <code>null</code> if it is not bound yet.
+     *         socket, or <code>null</code> if it is closed or not bound yet.
      * @see #getLocalAddress()
      * @see #getLocalPort()
      * @see #bind(SocketAddress)
@@ -580,6 +624,8 @@ class DatagramSocket {
      * @exception  java.nio.channels.IllegalBlockingModeException
      *             if this socket has an associated channel,
      *             and the channel is in non-blocking mode.
+     * @exception  IllegalArgumentException if the socket is connected,
+     *             and connected address and packet address differ.
      *
      * @see        java.net.DatagramPacket
      * @see        SecurityManager#checkMulticast(InetAddress)
@@ -592,7 +638,7 @@ class DatagramSocket {
         synchronized (p) {
             if (isClosed())
                 throw new SocketException("Socket is closed");
-	    checkAddress (p.getAddress(), "send");
+            checkAddress (p.getAddress(), "send");
             if (connectState == ST_NOT_CONNECTED) {
                 // check the address is ok wiht the security manager on every send.
                 SecurityManager security = System.getSecurityManager();
@@ -739,8 +785,10 @@ class DatagramSocket {
      * as its arguments to see if the operation is allowed.
      *
      * @see SecurityManager#checkConnect
-     * @return  the local address to which the socket is bound, or
-     *          an <code>InetAddress</code> representing any local
+     * @return  the local address to which the socket is bound,
+     *          <code>null</code> if the socket is closed, or
+     *          an <code>InetAddress</code> representing
+     *          {@link InetAddress#isAnyLocalAddress wildcard}
      *          address if either the socket is not bound, or
      *          the security manager <code>checkConnect</code>
      *          method does not allow the operation
@@ -769,7 +817,9 @@ class DatagramSocket {
      * Returns the port number on the local host to which this socket
      * is bound.
      *
-     * @return  the port number on the local host to which this socket is bound.
+     * @return  the port number on the local host to which this socket is bound,
+                <code>-1</code> if the socket is closed, or
+                <code>0</code> if it is not bound yet.
      */
     public int getLocalPort() {
         if (isClosed())
@@ -1004,9 +1054,18 @@ class DatagramSocket {
 
     /**
      * Enable/disable SO_BROADCAST.
-     * @param on     whether or not to have broadcast turned on.
-     * @exception SocketException if there is an error
-     * in the underlying protocol, such as an UDP error.
+     *
+     * <p> Some operating systems may require that the Java virtual machine be
+     * started with implementation specific privileges to enable this option or
+     * send broadcast datagrams.
+     *
+     * @param  on
+     *         whether or not to have broadcast turned on.
+     *
+     * @throws  SocketException
+     *          if there is an error in the underlying protocol, such as an UDP
+     *          error.
+     *
      * @since 1.4
      * @see #getBroadcast()
      */
@@ -1039,10 +1098,11 @@ class DatagramSocket {
      * <P> The tc <B>must</B> be in the range <code> 0 <= tc <=
      * 255</code> or an IllegalArgumentException will be thrown.
      * <p>Notes:
-     * <p> for Internet Protocol v4 the value consists of an octet
-     * with precedence and TOS fields as detailed in RFC 1349. The
-     * TOS field is bitset created by bitwise-or'ing values such
-     * the following :-
+     * <p>For Internet Protocol v4 the value consists of an
+     * <code>integer</code>, the least significant 8 bits of which
+     * represent the value of the TOS octet in IP packets sent by
+     * the socket.
+     * RFC 1349 defines the TOS values as follows:
      * <p>
      * <UL>
      * <LI><CODE>IPTOS_LOWCOST (0x02)</CODE></LI>

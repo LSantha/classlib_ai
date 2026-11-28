@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1994, 1997, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1994, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -33,21 +33,23 @@ package java.lang;
  */
 public
 class NegativeArraySizeException extends RuntimeException {
+    private static final long serialVersionUID = -8960118058596991861L;
+
     /**
-     * Constructs a <code>NegativeArraySizeException</code> with no 
-     * detail message. 
+     * Constructs a <code>NegativeArraySizeException</code> with no
+     * detail message.
      */
     public NegativeArraySizeException() {
-	super();
+        super();
     }
 
     /**
-     * Constructs a <code>NegativeArraySizeException</code> with the 
-     * specified detail message. 
+     * Constructs a <code>NegativeArraySizeException</code> with the
+     * specified detail message.
      *
      * @param   s   the detail message.
      */
     public NegativeArraySizeException(String s) {
-	super(s);
+        super(s);
     }
 }

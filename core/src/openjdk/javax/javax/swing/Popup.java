@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -156,7 +156,8 @@ public class Popup {
 
             component.setLocation(ownerX, ownerY);
             component.getContentPane().add(contents, BorderLayout.CENTER);
-            contents.invalidate();
+            component.invalidate();
+            component.validate();
             if(component.isVisible()) {
                 // Do not call pack() if window is not visible to
                 // avoid early native peer creation
@@ -227,12 +228,8 @@ public class Popup {
         HeavyWeightWindow(Window parent) {
             super(parent);
             setFocusableWindowState(false);
-            Toolkit tk = Toolkit.getDefaultToolkit();
-            if (tk instanceof SunToolkit) {
-                // all the short-lived windows like Popups should be
-                // OverrideRedirect on X11 platforms
-                ((SunToolkit)tk).setOverrideRedirect(this);
-            }
+            setType(Window.Type.POPUP);
+
             // Popups are typically transient and most likely won't benefit
             // from true double buffering.  Turn it off here.
             getRootPane().setUseTrueDoubleBuffering(false);
@@ -240,7 +237,7 @@ public class Popup {
             // Applets usually don't have sufficient permissions to do it.
             // In this case simply ignore the exception.
             try {
-            setAlwaysOnTop(true);
+                setAlwaysOnTop(true);
             } catch (SecurityException se) {
                 // setAlwaysOnTop is restricted,
                 // the exception is ignored
@@ -251,12 +248,12 @@ public class Popup {
             paint(g);
         }
 
-	public void show() {
-	    this.pack();
+        public void show() {
+            this.pack();
             if (getWidth() > 0 && getHeight() > 0) {
                 super.show();
-            }            
-	}
+            }
+        }
     }
 
 

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -33,16 +33,18 @@ import java.io.IOException;
  * @author  Jonathan Payne
  * @since   JDK1.0
  */
-public 
+public
 class SocketException extends IOException {
+    private static final long serialVersionUID = -5935874303556886934L;
+
     /**
-     * Constructs a new <code>SocketException</code> with the 
-     * specified detail message. 
+     * Constructs a new <code>SocketException</code> with the
+     * specified detail message.
      *
      * @param msg the detail message.
      */
     public SocketException(String msg) {
-	super(msg);
+        super(msg);
     }
 
     /**

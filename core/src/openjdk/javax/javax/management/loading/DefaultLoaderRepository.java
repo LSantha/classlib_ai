@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -69,12 +69,12 @@ public class DefaultLoaderRepository {
      * @exception ClassNotFoundException The specified class could not be
      *            found.
      */
-    public static Class loadClass(String className)
-	throws ClassNotFoundException {
+    public static Class<?> loadClass(String className)
+        throws ClassNotFoundException {
         MBEANSERVER_LOGGER.logp(Level.FINEST,
                 DefaultLoaderRepository.class.getName(),
                 "loadClass", className);
-	return load(null, className);
+        return load(null, className);
     }
 
     /**
@@ -93,29 +93,28 @@ public class DefaultLoaderRepository {
      * @exception ClassNotFoundException The specified class could not be
      *    found.
      */
-    public static Class loadClassWithout(ClassLoader loader,
-					 String className)
-	throws ClassNotFoundException {
+    public static Class<?> loadClassWithout(ClassLoader loader,
+                                         String className)
+        throws ClassNotFoundException {
         MBEANSERVER_LOGGER.logp(Level.FINEST,
                 DefaultLoaderRepository.class.getName(),
                 "loadClassWithout", className);
-	return load(loader, className);
+        return load(loader, className);
     }
 
-    private static Class load(ClassLoader without, String className)
-	    throws ClassNotFoundException {
-	final List mbsList = MBeanServerFactory.findMBeanServer(null);
+    private static Class<?> load(ClassLoader without, String className)
+            throws ClassNotFoundException {
+        final List<MBeanServer> mbsList = MBeanServerFactory.findMBeanServer(null);
 
-	for (Iterator it = mbsList.iterator(); it.hasNext(); ) {
-	    MBeanServer mbs = (MBeanServer) it.next();
-	    ClassLoaderRepository clr = mbs.getClassLoaderRepository();
-	    try {
-		return clr.loadClassWithout(without, className);
-	    } catch (ClassNotFoundException e) {
-		// OK : Try with next one...
-	    }
-	}
-	throw new ClassNotFoundException(className);
+        for (MBeanServer mbs : mbsList) {
+            ClassLoaderRepository clr = mbs.getClassLoaderRepository();
+            try {
+                return clr.loadClassWithout(without, className);
+            } catch (ClassNotFoundException e) {
+                // OK : Try with next one...
+            }
+        }
+        throw new ClassNotFoundException(className);
     }
-    
+
  }

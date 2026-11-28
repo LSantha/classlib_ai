@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -36,23 +36,21 @@ import javax.imageio.metadata.IIOMetadataFormatImpl;
 import javax.imageio.spi.ImageWriterSpi;
 import javax.imageio.stream.ImageOutputStream;
 
-/**
- */
 public class PNGImageWriterSpi extends ImageWriterSpi {
 
-    private static final String vendorName = "Sun Microsystems, Inc.";
-    
+    private static final String vendorName = "Oracle Corporation";
+
     private static final String version = "1.0";
-    
+
     private static final String[] names = { "png", "PNG" };
-    
+
     private static final String[] suffixes = { "png" };
-    
+
     private static final String[] MIMETypes = { "image/png", "image/x-png" };
-    
+
     private static final String writerClassName =
         "com.sun.imageio.plugins.png.PNGImageWriter";
-    
+
     private static final String[] readerSpiNames = {
         "com.sun.imageio.plugins.png.PNGImageReaderSpi"
     };
@@ -81,7 +79,7 @@ public class PNGImageWriterSpi extends ImageWriterSpi {
         ColorModel colorModel = type.getColorModel();
 
         // Find the maximum bit depth across all channels
-        int[] sampleSize = sampleModel.getSampleSize(); 
+        int[] sampleSize = sampleModel.getSampleSize();
         int bitDepth = sampleSize[0];
         for (int i = 1; i < sampleSize.length; i++) {
             if (sampleSize[i] > bitDepth) {

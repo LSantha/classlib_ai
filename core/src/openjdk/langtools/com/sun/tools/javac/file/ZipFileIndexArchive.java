@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2009, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -42,6 +42,7 @@ import java.nio.charset.CharsetDecoder;
 import com.sun.tools.javac.file.JavacFileManager.Archive;
 import com.sun.tools.javac.file.RelativePath.RelativeDirectory;
 import com.sun.tools.javac.file.RelativePath.RelativeFile;
+import com.sun.tools.javac.util.Assert;
 import com.sun.tools.javac.util.List;
 
 /**
@@ -123,41 +124,41 @@ public class ZipFileIndexArchive implements Archive {
             this.zipName = zipFileName;
         }
 
-        //@Override
+        @Override
         public URI toUri() {
             return createJarUri(zipName, getPrefixedEntryName());
         }
 
-        //@Override
+        @Override
         public String getName() {
             return zipName + "(" + getPrefixedEntryName() + ")";
         }
 
-        //@Override
+        @Override
         public String getShortName() {
             return zipName.getName() + "(" + entry.getName() + ")";
         }
 
-        //@Override
+        @Override
         public JavaFileObject.Kind getKind() {
             return getKind(entry.getName());
         }
 
-        //@Override
+        @Override
         public InputStream openInputStream() throws IOException {
             if (inputStream == null) {
-                assert entry != null; // see constructor
+                Assert.checkNonNull(entry); // see constructor
                 inputStream = new ByteArrayInputStream(zfIndex.read(entry));
             }
             return inputStream;
         }
 
-        //@Override
+        @Override
         public OutputStream openOutputStream() throws IOException {
             throw new UnsupportedOperationException();
         }
 
-        //@Override
+        @Override
         public CharBuffer getCharContent(boolean ignoreEncodingErrors) throws IOException {
             CharBuffer cb = fileManager.getCachedContent(this);
             if (cb == null) {
@@ -180,27 +181,27 @@ public class ZipFileIndexArchive implements Archive {
             return cb;
         }
 
-        //@Override
+        @Override
         public Writer openWriter() throws IOException {
             throw new UnsupportedOperationException();
         }
 
-        //@Override
+        @Override
         public long getLastModified() {
             return entry.getLastModified();
         }
 
-        //@Override
+        @Override
         public boolean delete() {
             throw new UnsupportedOperationException();
         }
 
-        //@Override
+        @Override
         protected CharsetDecoder getDecoder(boolean ignoreEncodingErrors) {
             return fileManager.getDecoder(fileManager.getEncodingName(), ignoreEncodingErrors);
         }
 
-        //@Override
+        @Override
         protected String inferBinaryName(Iterable<? extends File> path) {
             String entryName = entry.getName();
             if (zfIndex.symbolFilePrefix != null) {
@@ -211,7 +212,7 @@ public class ZipFileIndexArchive implements Archive {
             return removeExtension(entryName).replace('/', '.');
         }
 
-        //@Override
+        @Override
         public boolean isNameCompatible(String cn, JavaFileObject.Kind k) {
             cn.getClass(); // null check
             if (k == Kind.OTHER && getKind() != k)
@@ -224,7 +225,7 @@ public class ZipFileIndexArchive implements Archive {
          * Two ZipFileIndexFileObjects are equal if the absolute paths of the underlying
          * zip files are equal and if the paths within those zip files are equal.
          */
-        //@Override
+        @Override
         public boolean equals(Object other) {
             if (this == other)
                 return true;
@@ -237,7 +238,7 @@ public class ZipFileIndexArchive implements Archive {
                     && name.equals(o.name);
         }
 
-        //@Override
+        @Override
         public int hashCode() {
             return zfIndex.getAbsoluteFile().hashCode() + name.hashCode();
         }

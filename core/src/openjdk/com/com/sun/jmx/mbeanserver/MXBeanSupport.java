@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -68,18 +68,17 @@ public class MXBeanSupport extends MBeanSupport<ConvertingMethod> {
 
     @Override
     MBeanIntrospector<ConvertingMethod> getMBeanIntrospector() {
-	return MXBeanIntrospector.getInstance();
+        return MXBeanIntrospector.getInstance();
     }
 
     @Override
     Object getCookie() {
-	return mxbeanLookup;
+        return mxbeanLookup;
     }
 
-    static Class<?> findMXBeanInterface(Class<?> resourceClass) 
-        throws IllegalArgumentException {
-	if (resourceClass == null)
-	    throw new IllegalArgumentException("Null resource class");
+    static <T> Class<? super T> findMXBeanInterface(Class<T> resourceClass) {
+        if (resourceClass == null)
+            throw new IllegalArgumentException("Null resource class");
         final Set<Class<?>> intfs = transitiveInterfaces(resourceClass);
         final Set<Class<?>> candidates = newSet();
         for (Class<?> intf : intfs) {
@@ -104,7 +103,7 @@ public class MXBeanSupport extends MBeanSupport<ConvertingMethod> {
             throw new IllegalArgumentException(msg);
         }
         if (candidates.iterator().hasNext()) {
-            return candidates.iterator().next();
+            return Util.cast(candidates.iterator().next());
         } else {
             final String msg =
                 "Class " + resourceClass.getName() +
@@ -116,7 +115,7 @@ public class MXBeanSupport extends MBeanSupport<ConvertingMethod> {
     /* Return all interfaces inherited by this class, directly or
      * indirectly through the parent class and interfaces.
      */
-    private static Set<Class<?>> transitiveInterfaces(Class c) {
+    private static Set<Class<?>> transitiveInterfaces(Class<?> c) {
         Set<Class<?>> set = newSet();
         transitiveInterfaces(c, set);
         return set;
@@ -127,7 +126,7 @@ public class MXBeanSupport extends MBeanSupport<ConvertingMethod> {
         if (c.isInterface())
             intfs.add(c);
         transitiveInterfaces(c.getSuperclass(), intfs);
-        for (Class sup : c.getInterfaces())
+        for (Class<?> sup : c.getInterfaces())
             transitiveInterfaces(sup, intfs);
     }
 
@@ -155,13 +154,8 @@ public class MXBeanSupport extends MBeanSupport<ConvertingMethod> {
         if (name == null)
             throw new IllegalArgumentException("Null object name");
         // eventually we could have some logic to supply a default name
-        
+
         synchronized (lock) {
-            if (this.objectName != null) {
-                final String msg =
-                    "MXBean already registered with name " + this.objectName;
-                throw new InstanceAlreadyExistsException(msg);
-            }
             this.mxbeanLookup = MXBeanLookup.lookupFor(server);
             this.mxbeanLookup.addReference(name, getResource());
             this.objectName = name;
@@ -171,12 +165,14 @@ public class MXBeanSupport extends MBeanSupport<ConvertingMethod> {
     @Override
     public void unregister() {
         synchronized (lock) {
-            if (mxbeanLookup.removeReference(objectName, getResource()))
-                objectName = null;
+            if (mxbeanLookup != null) {
+                if (mxbeanLookup.removeReference(objectName, getResource()))
+                    objectName = null;
+            }
         }
     }
+    private final Object lock = new Object(); // for mxbeanLookup and objectName
 
-    private Object lock = new Object(); // for mxbeanLookup and objectName
     private MXBeanLookup mxbeanLookup;
     private ObjectName objectName;
 }

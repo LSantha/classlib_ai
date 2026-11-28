@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -36,22 +36,24 @@ package java.util;
  */
 public
 class InputMismatchException extends NoSuchElementException {
+    private static final long serialVersionUID = 8811230760997066428L;
+
     /**
-     * Constructs an <code>InputMismatchException</code> with <tt>null</tt> 
+     * Constructs an <code>InputMismatchException</code> with <tt>null</tt>
      * as its error message string.
      */
     public InputMismatchException() {
-	super();
+        super();
     }
 
     /**
-     * Constructs an <code>InputMismatchException</code>, saving a reference 
-     * to the error message string <tt>s</tt> for later retrieval by the 
+     * Constructs an <code>InputMismatchException</code>, saving a reference
+     * to the error message string <tt>s</tt> for later retrieval by the
      * <tt>getMessage</tt> method.
      *
      * @param   s   the detail message.
      */
     public InputMismatchException(String s) {
-	super(s);
+        super(s);
     }
 }

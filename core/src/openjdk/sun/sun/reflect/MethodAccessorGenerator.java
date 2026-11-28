@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2001, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2001, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -284,7 +284,7 @@ class MethodAccessorGenerator extends AccessorGenerator {
         numCPEntries += (short) (2 * numNonPrimitiveParameterTypes());
 
         asm.emitShort(add(numCPEntries, S1));
-    
+
         final String generatedName = generateName(isConstructor, forSerialization);
         asm.emitConstantPoolUTF8(generatedName);
         asm.emitConstantPoolClass(asm.cpi());
@@ -365,13 +365,13 @@ class MethodAccessorGenerator extends AccessorGenerator {
 
         // This class
         asm.emitShort(thisClass);
-    
+
         // Superclass
         asm.emitShort(superClass);
 
         // Interfaces count and interfaces
         asm.emitShort(S0);
-    
+
         // Fields count and fields
         asm.emitShort(S0);
 
@@ -392,11 +392,12 @@ class MethodAccessorGenerator extends AccessorGenerator {
         // same namespace as the target class. Since the generated code
         // is privileged anyway, the protection domain probably doesn't
         // matter.
-        return (MagicAccessorImpl)
-            AccessController.doPrivileged(new PrivilegedAction() {
-                    public Object run() {
+        return AccessController.doPrivileged(
+            new PrivilegedAction<MagicAccessorImpl>() {
+                public MagicAccessorImpl run() {
                         try {
-                            return ClassDefiner.defineClass
+                        return (MagicAccessorImpl)
+                        ClassDefiner.defineClass
                                 (generatedName,
                                  bytes,
                                  0,
@@ -610,7 +611,7 @@ class MethodAccessorGenerator extends AccessorGenerator {
                     throw new InternalError
                         ("Must have found at least identity conversion");
                 }
-      
+
                 // Fell through; given object is null or invalid. According to
                 // the spec, we can throw IllegalArgumentException for both of
                 // these cases.
@@ -686,7 +687,7 @@ class MethodAccessorGenerator extends AccessorGenerator {
         cb.opc_swap();
         cb.opc_invokespecial(illegalArgumentStringCtorIdx, 1, 0);
         cb.opc_athrow();
-    
+
         short invocationTargetHandler = cb.getLength();
 
         // InvocationTargetException exception handler
@@ -750,7 +751,7 @@ class MethodAccessorGenerator extends AccessorGenerator {
     private boolean isInterface() {
         return declaringClass.isInterface();
     }
-  
+
     private String buildInternalSignature() {
         StringBuffer buf = new StringBuffer();
         buf.append("(");

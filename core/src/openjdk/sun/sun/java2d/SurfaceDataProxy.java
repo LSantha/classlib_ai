@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2007, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -79,20 +79,20 @@ public abstract class SurfaceDataProxy
         }
 
         defaultThreshold = 1;
-	String num = (String)AccessController.doPrivileged(
+        String num = (String)AccessController.doPrivileged(
             new GetPropertyAction("sun.java2d.accthreshold"));
-	if (num != null) {
-	    try {
-		int parsed = Integer.parseInt(num);
-		if (parsed >= 0) {
-		    defaultThreshold = parsed;
-		    System.out.println("New Default Acceleration Threshold: " +
+        if (num != null) {
+            try {
+                int parsed = Integer.parseInt(num);
+                if (parsed >= 0) {
+                    defaultThreshold = parsed;
+                    System.out.println("New Default Acceleration Threshold: " +
                                        defaultThreshold);
-		}
-	    } catch (NumberFormatException e) {
-		System.err.println("Error setting new threshold:" + e);
-	    }
-	}
+                }
+            } catch (NumberFormatException e) {
+                System.err.println("Error setting new threshold:" + e);
+            }
+        }
     }
 
     public static boolean isCachingAllowed() {
@@ -324,7 +324,7 @@ public abstract class SurfaceDataProxy
      * properties of the display.
      */
     protected void activateDisplayListener() {
-        GraphicsEnvironment ge = 
+        GraphicsEnvironment ge =
             GraphicsEnvironment.getLocalGraphicsEnvironment();
         // We could have a HeadlessGE at this point, so double-check before
         // assuming anything.
@@ -521,7 +521,7 @@ public abstract class SurfaceDataProxy
                                             CompositeType.SrcNoEa,
                                             dstType);
         blitbg.BlitBg(srcData, dstData,
-                      AlphaComposite.Src, null, bgColor,
+                      AlphaComposite.Src, null, bgColor.getRGB(),
                       0, 0, 0, 0, w, h);
         dstData.markDirty();
     }

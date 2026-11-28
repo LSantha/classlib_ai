@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -74,6 +74,8 @@ public class PKIXExtensions {
     private static final int AuthInfoAccess_data [] = { 1, 3, 6, 1, 5, 5, 7, 1, 1};
     private static final int SubjectInfoAccess_data [] = { 1, 3, 6, 1, 5, 5, 7, 1, 11};
     private static final int FreshestCRL_data [] = { 2, 5, 29, 46 };
+    private static final int OCSPNoCheck_data [] = { 1, 3, 6, 1, 5, 5, 7,
+                                                    48, 1, 5};
 
     /**
      * Identifies the particular public key used to sign the certificate.
@@ -198,15 +200,15 @@ public class PKIXExtensions {
     public static final ObjectIdentifier CertificateIssuer_Id;
 
     /**
-     * This extension indicates how to access CA information and services for 
+     * This extension indicates how to access CA information and services for
      * the issuer of the certificate in which the extension appears.
-     * This information may be used for on-line certification validation 
+     * This information may be used for on-line certification validation
      * services.
      */
     public static final ObjectIdentifier AuthInfoAccess_Id;
 
     /**
-     * This extension indicates how to access CA information and services for 
+     * This extension indicates how to access CA information and services for
      * the subject of the certificate in which the extension appears.
      */
     public static final ObjectIdentifier SubjectInfoAccess_Id;
@@ -215,47 +217,54 @@ public class PKIXExtensions {
      * Identifies how delta CRL information is obtained.
      */
     public static final ObjectIdentifier FreshestCRL_Id;
-    
+
+    /**
+     * Identifies the OCSP client can trust the responder for the
+     * lifetime of the responder's certificate.
+     */
+    public static final ObjectIdentifier OCSPNoCheck_Id;
+
     static {
-	AuthorityKey_Id = ObjectIdentifier.newInternal(AuthorityKey_data);
-	SubjectKey_Id   = ObjectIdentifier.newInternal(SubjectKey_data);
-	KeyUsage_Id     = ObjectIdentifier.newInternal(KeyUsage_data);
-	PrivateKeyUsage_Id = ObjectIdentifier.newInternal(PrivateKeyUsage_data);
-	CertificatePolicies_Id =
-	    ObjectIdentifier.newInternal(CertificatePolicies_data);
-	PolicyMappings_Id = ObjectIdentifier.newInternal(PolicyMappings_data);
-	SubjectAlternativeName_Id =
-	    ObjectIdentifier.newInternal(SubjectAlternativeName_data);
-	IssuerAlternativeName_Id =
-	    ObjectIdentifier.newInternal(IssuerAlternativeName_data);
-	ExtendedKeyUsage_Id = ObjectIdentifier.newInternal(ExtendedKeyUsage_data);
-	InhibitAnyPolicy_Id = ObjectIdentifier.newInternal(InhibitAnyPolicy_data);
-	SubjectDirectoryAttributes_Id =
-	    ObjectIdentifier.newInternal(SubjectDirectoryAttributes_data);
-	BasicConstraints_Id =
-	    ObjectIdentifier.newInternal(BasicConstraints_data);
-	ReasonCode_Id = ObjectIdentifier.newInternal(ReasonCode_data);
-	HoldInstructionCode_Id  =
-	    ObjectIdentifier.newInternal(HoldInstructionCode_data);
-	InvalidityDate_Id = ObjectIdentifier.newInternal(InvalidityDate_data);
-	
-	NameConstraints_Id = ObjectIdentifier.newInternal(NameConstraints_data);
-	PolicyConstraints_Id =
-	    ObjectIdentifier.newInternal(PolicyConstraints_data);
-	CRLDistributionPoints_Id =
-	    ObjectIdentifier.newInternal(CRLDistributionPoints_data);
-	CRLNumber_Id =
-	    ObjectIdentifier.newInternal(CRLNumber_data);
-	IssuingDistributionPoint_Id =
-	    ObjectIdentifier.newInternal(IssuingDistributionPoint_data);
-	DeltaCRLIndicator_Id =
-	    ObjectIdentifier.newInternal(DeltaCRLIndicator_data);
-	CertificateIssuer_Id =
-	    ObjectIdentifier.newInternal(CertificateIssuer_data);
-	AuthInfoAccess_Id =
-	    ObjectIdentifier.newInternal(AuthInfoAccess_data);
-	SubjectInfoAccess_Id =
-	    ObjectIdentifier.newInternal(SubjectInfoAccess_data);
-	FreshestCRL_Id = ObjectIdentifier.newInternal(FreshestCRL_data);
+        AuthorityKey_Id = ObjectIdentifier.newInternal(AuthorityKey_data);
+        SubjectKey_Id   = ObjectIdentifier.newInternal(SubjectKey_data);
+        KeyUsage_Id     = ObjectIdentifier.newInternal(KeyUsage_data);
+        PrivateKeyUsage_Id = ObjectIdentifier.newInternal(PrivateKeyUsage_data);
+        CertificatePolicies_Id =
+            ObjectIdentifier.newInternal(CertificatePolicies_data);
+        PolicyMappings_Id = ObjectIdentifier.newInternal(PolicyMappings_data);
+        SubjectAlternativeName_Id =
+            ObjectIdentifier.newInternal(SubjectAlternativeName_data);
+        IssuerAlternativeName_Id =
+            ObjectIdentifier.newInternal(IssuerAlternativeName_data);
+        ExtendedKeyUsage_Id = ObjectIdentifier.newInternal(ExtendedKeyUsage_data);
+        InhibitAnyPolicy_Id = ObjectIdentifier.newInternal(InhibitAnyPolicy_data);
+        SubjectDirectoryAttributes_Id =
+            ObjectIdentifier.newInternal(SubjectDirectoryAttributes_data);
+        BasicConstraints_Id =
+            ObjectIdentifier.newInternal(BasicConstraints_data);
+        ReasonCode_Id = ObjectIdentifier.newInternal(ReasonCode_data);
+        HoldInstructionCode_Id  =
+            ObjectIdentifier.newInternal(HoldInstructionCode_data);
+        InvalidityDate_Id = ObjectIdentifier.newInternal(InvalidityDate_data);
+
+        NameConstraints_Id = ObjectIdentifier.newInternal(NameConstraints_data);
+        PolicyConstraints_Id =
+            ObjectIdentifier.newInternal(PolicyConstraints_data);
+        CRLDistributionPoints_Id =
+            ObjectIdentifier.newInternal(CRLDistributionPoints_data);
+        CRLNumber_Id =
+            ObjectIdentifier.newInternal(CRLNumber_data);
+        IssuingDistributionPoint_Id =
+            ObjectIdentifier.newInternal(IssuingDistributionPoint_data);
+        DeltaCRLIndicator_Id =
+            ObjectIdentifier.newInternal(DeltaCRLIndicator_data);
+        CertificateIssuer_Id =
+            ObjectIdentifier.newInternal(CertificateIssuer_data);
+        AuthInfoAccess_Id =
+            ObjectIdentifier.newInternal(AuthInfoAccess_data);
+        SubjectInfoAccess_Id =
+            ObjectIdentifier.newInternal(SubjectInfoAccess_data);
+        FreshestCRL_Id = ObjectIdentifier.newInternal(FreshestCRL_data);
+        OCSPNoCheck_Id = ObjectIdentifier.newInternal(OCSPNoCheck_data);
     }
 }

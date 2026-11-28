@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,15 +22,17 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-                                                                                  
+
 package sun.management;
-                                                                                  
-import java.util.*;
+
 import java.io.IOException;
-import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+import javax.management.ObjectName;
+
 import com.sun.management.HotSpotDiagnosticMXBean;
 import com.sun.management.VMOption;
-                                                                                  
+
 /**
  * Implementation of the diagnostic MBean for Hotspot VM.
  */
@@ -58,7 +60,7 @@ public class HotSpotDiagnostic implements HotSpotDiagnosticMXBean {
 
         Flag f = Flag.getFlag(name);
         if (f == null) {
-            throw new IllegalArgumentException("VM option \"" + 
+            throw new IllegalArgumentException("VM option \"" +
                 name + "\" does not exist");
         }
         return f.getVMOption();
@@ -72,17 +74,17 @@ public class HotSpotDiagnostic implements HotSpotDiagnosticMXBean {
             throw new NullPointerException("value cannot be null");
         }
 
-        ManagementFactory.checkControlAccess();
+        Util.checkControlAccess();
         Flag flag = Flag.getFlag(name);
         if (flag == null) {
-            throw new IllegalArgumentException("VM option \"" + 
+            throw new IllegalArgumentException("VM option \"" +
                 name + "\" does not exist");
         }
         if (!flag.isWriteable()){
-            throw new IllegalArgumentException("VM Option \"" + 
+            throw new IllegalArgumentException("VM Option \"" +
                 name + "\" is not writeable");
         }
-    
+
         // Check the type of the value
         Object v = flag.getValue();
         if (v instanceof Long) {
@@ -90,7 +92,7 @@ public class HotSpotDiagnostic implements HotSpotDiagnosticMXBean {
                 long l = Long.parseLong(value);
                 Flag.setLongValue(name, l);
             } catch (NumberFormatException e) {
-                IllegalArgumentException iae = 
+                IllegalArgumentException iae =
                     new IllegalArgumentException("Invalid value:" +
                         " VM Option \"" + name + "\"" +
                         " expects numeric value");
@@ -103,14 +105,18 @@ public class HotSpotDiagnostic implements HotSpotDiagnosticMXBean {
                 throw new IllegalArgumentException("Invalid value:" +
                     " VM Option \"" + name + "\"" +
                     " expects \"true\" or \"false\".");
-            } 
+            }
             Flag.setBooleanValue(name, Boolean.parseBoolean(value));
         } else if (v instanceof String) {
             Flag.setStringValue(name, value);
         } else {
-            throw new IllegalArgumentException("VM Option \"" + 
+            throw new IllegalArgumentException("VM Option \"" +
                 name + "\" is of an unsupported type: " +
                 v.getClass().getName());
-        } 
+        }
+    }
+
+    public ObjectName getObjectName() {
+        return Util.newObjectName("com.sun.management:type=HotSpotDiagnostic");
     }
 }

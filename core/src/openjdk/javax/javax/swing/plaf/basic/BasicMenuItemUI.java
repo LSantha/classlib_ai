@@ -22,7 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
- 
+
 package javax.swing.plaf.basic;
 
 import java.awt.*;
@@ -32,7 +32,6 @@ import java.beans.PropertyChangeListener;
 
 import javax.swing.*;
 import javax.swing.event.*;
-import javax.swing.border.*;
 import javax.swing.plaf.*;
 import javax.swing.text.View;
 
@@ -50,11 +49,16 @@ public class BasicMenuItemUI extends MenuItemUI
 {
     protected JMenuItem menuItem = null;
     protected Color selectionBackground;
-    protected Color selectionForeground;    
+    protected Color selectionForeground;
     protected Color disabledForeground;
     protected Color acceleratorForeground;
     protected Color acceleratorSelectionForeground;
-    private   String acceleratorDelimiter;
+
+    /**
+     * Accelerator delimiter string, such as {@code '+'} in {@code 'Ctrl+C'}.
+     * @since 1.7
+     */
+    protected String acceleratorDelimiter;
 
     protected int defaultTextIconGap;
     protected Font acceleratorFont;
@@ -75,7 +79,7 @@ public class BasicMenuItemUI extends MenuItemUI
     protected PropertyChangeListener propertyChangeListener;
     // BasicMenuUI also uses this.
     Handler handler;
-    
+
     protected Icon arrowIcon = null;
     protected Icon checkIcon = null;
 
@@ -89,7 +93,7 @@ public class BasicMenuItemUI extends MenuItemUI
 
     static void loadActionMap(LazyActionMap map) {
         // NOTE: BasicMenuUI also calls into this method.
-	map.put(new Actions(Actions.CLICK));
+        map.put(new Actions(Actions.CLICK));
         BasicLookAndFeel.installAudioActionMap(map);
     }
 
@@ -105,7 +109,7 @@ public class BasicMenuItemUI extends MenuItemUI
         installListeners();
         installKeyboardActions();
     }
-	
+
 
     protected void installDefaults() {
         String prefix = getPropertyPrefix();
@@ -124,12 +128,12 @@ public class BasicMenuItemUI extends MenuItemUI
         else {
             LookAndFeel.installProperty(menuItem, "opaque", Boolean.TRUE);
         }
-        if(menuItem.getMargin() == null || 
+        if(menuItem.getMargin() == null ||
            (menuItem.getMargin() instanceof UIResource)) {
             menuItem.setMargin(UIManager.getInsets(prefix + ".margin"));
         }
 
-        LookAndFeel.installProperty(menuItem, "iconTextGap", new Integer(4));
+        LookAndFeel.installProperty(menuItem, "iconTextGap", Integer.valueOf(4));
         defaultTextIconGap = menuItem.getIconTextGap();
 
         LookAndFeel.installBorder(menuItem, prefix + ".border");
@@ -140,37 +144,37 @@ public class BasicMenuItemUI extends MenuItemUI
                                          prefix + ".background",
                                          prefix + ".foreground",
                                          prefix + ".font");
-        
+
         // MenuItem specific defaults
-        if (selectionBackground == null || 
+        if (selectionBackground == null ||
             selectionBackground instanceof UIResource) {
-            selectionBackground = 
+            selectionBackground =
                 UIManager.getColor(prefix + ".selectionBackground");
         }
-        if (selectionForeground == null || 
+        if (selectionForeground == null ||
             selectionForeground instanceof UIResource) {
-            selectionForeground = 
+            selectionForeground =
                 UIManager.getColor(prefix + ".selectionForeground");
         }
-        if (disabledForeground == null || 
+        if (disabledForeground == null ||
             disabledForeground instanceof UIResource) {
-            disabledForeground = 
+            disabledForeground =
                 UIManager.getColor(prefix + ".disabledForeground");
         }
-        if (acceleratorForeground == null || 
+        if (acceleratorForeground == null ||
             acceleratorForeground instanceof UIResource) {
-            acceleratorForeground = 
+            acceleratorForeground =
                 UIManager.getColor(prefix + ".acceleratorForeground");
         }
-        if (acceleratorSelectionForeground == null || 
+        if (acceleratorSelectionForeground == null ||
             acceleratorSelectionForeground instanceof UIResource) {
-            acceleratorSelectionForeground = 
+            acceleratorSelectionForeground =
                 UIManager.getColor(prefix + ".acceleratorSelectionForeground");
         }
-	// Get accelerator delimiter
-	acceleratorDelimiter = 
-	    UIManager.getString("MenuItem.acceleratorDelimiter");
-	if (acceleratorDelimiter == null) { acceleratorDelimiter = "+"; }
+        // Get accelerator delimiter
+        acceleratorDelimiter =
+            UIManager.getString("MenuItem.acceleratorDelimiter");
+        if (acceleratorDelimiter == null) { acceleratorDelimiter = "+"; }
         // Icons
         if (arrowIcon == null ||
             arrowIcon instanceof UIResource) {
@@ -185,23 +189,23 @@ public class BasicMenuItemUI extends MenuItemUI
             boolean isColumnLayout = MenuItemLayoutHelper.isColumnLayout(
                     BasicGraphicsUtils.isLeftToRight(menuItem), menuItem);
             if (isColumnLayout) {
-            MenuItemCheckIconFactory iconFactory = 
-                (MenuItemCheckIconFactory) UIManager.get(prefix 
-                    + ".checkIconFactory");
+                MenuItemCheckIconFactory iconFactory =
+                    (MenuItemCheckIconFactory) UIManager.get(prefix
+                        + ".checkIconFactory");
                 if (iconFactory != null
                         && MenuItemLayoutHelper.useCheckAndArrow(menuItem)
-                    && iconFactory.isCompatible(checkIcon, prefix)) {
-                checkIcon = iconFactory.getIcon(menuItem);
+                        && iconFactory.isCompatible(checkIcon, prefix)) {
+                    checkIcon = iconFactory.getIcon(menuItem);
+                }
             }
         }
-    }
     }
 
     /**
      * @since 1.3
      */
     protected void installComponents(JMenuItem menuItem){
- 	BasicHTML.updateRenderer(menuItem, menuItem.getText());
+        BasicHTML.updateRenderer(menuItem, menuItem.getText());
     }
 
     protected String getPropertyPrefix() {
@@ -209,24 +213,24 @@ public class BasicMenuItemUI extends MenuItemUI
     }
 
     protected void installListeners() {
-	if ((mouseInputListener = createMouseInputListener(menuItem)) != null) {
-	    menuItem.addMouseListener(mouseInputListener);
-	    menuItem.addMouseMotionListener(mouseInputListener);
-	}
+        if ((mouseInputListener = createMouseInputListener(menuItem)) != null) {
+            menuItem.addMouseListener(mouseInputListener);
+            menuItem.addMouseMotionListener(mouseInputListener);
+        }
         if ((menuDragMouseListener = createMenuDragMouseListener(menuItem)) != null) {
-	    menuItem.addMenuDragMouseListener(menuDragMouseListener);
-	}
-	if ((menuKeyListener = createMenuKeyListener(menuItem)) != null) {
-	    menuItem.addMenuKeyListener(menuKeyListener);
-	}
-	if ((propertyChangeListener = createPropertyChangeListener(menuItem)) != null) {
-	    menuItem.addPropertyChangeListener(propertyChangeListener);
-	}
+            menuItem.addMenuDragMouseListener(menuDragMouseListener);
+        }
+        if ((menuKeyListener = createMenuKeyListener(menuItem)) != null) {
+            menuItem.addMenuKeyListener(menuKeyListener);
+        }
+        if ((propertyChangeListener = createPropertyChangeListener(menuItem)) != null) {
+            menuItem.addPropertyChangeListener(propertyChangeListener);
+        }
     }
 
     protected void installKeyboardActions() {
         installLazyActionMap();
-	updateAcceleratorBinding();
+        updateAcceleratorBinding();
     }
 
     void installLazyActionMap() {
@@ -235,13 +239,13 @@ public class BasicMenuItemUI extends MenuItemUI
     }
 
     public void uninstallUI(JComponent c) {
-	menuItem = (JMenuItem)c;
+        menuItem = (JMenuItem)c;
         uninstallDefaults();
         uninstallComponents(menuItem);
         uninstallListeners();
         uninstallKeyboardActions();
         MenuItemLayoutHelper.clearUsedParentClientProperties(menuItem);
-	menuItem = null;
+        menuItem = null;
     }
 
 
@@ -260,23 +264,23 @@ public class BasicMenuItemUI extends MenuItemUI
      * @since 1.3
      */
     protected void uninstallComponents(JMenuItem menuItem){
-	BasicHTML.updateRenderer(menuItem, "");
+        BasicHTML.updateRenderer(menuItem, "");
     }
 
     protected void uninstallListeners() {
-	if (mouseInputListener != null) {
-	    menuItem.removeMouseListener(mouseInputListener);
-	    menuItem.removeMouseMotionListener(mouseInputListener);
-	}
-	if (menuDragMouseListener != null) {
-	    menuItem.removeMenuDragMouseListener(menuDragMouseListener);
-	}
-	if (menuKeyListener != null) {
-	    menuItem.removeMenuKeyListener(menuKeyListener);
-	}
-	if (propertyChangeListener != null) {
-	    menuItem.removePropertyChangeListener(propertyChangeListener);
-	}
+        if (mouseInputListener != null) {
+            menuItem.removeMouseListener(mouseInputListener);
+            menuItem.removeMouseMotionListener(mouseInputListener);
+        }
+        if (menuDragMouseListener != null) {
+            menuItem.removeMenuDragMouseListener(menuDragMouseListener);
+        }
+        if (menuKeyListener != null) {
+            menuItem.removeMenuKeyListener(menuKeyListener);
+        }
+        if (propertyChangeListener != null) {
+            menuItem.removePropertyChangeListener(propertyChangeListener);
+        }
 
         mouseInputListener = null;
         menuDragMouseListener = null;
@@ -286,7 +290,7 @@ public class BasicMenuItemUI extends MenuItemUI
     }
 
     protected void uninstallKeyboardActions() {
-	SwingUtilities.replaceUIActionMap(menuItem, null);
+        SwingUtilities.replaceUIActionMap(menuItem, null);
         SwingUtilities.replaceUIInputMap(menuItem, JComponent.
                                          WHEN_IN_FOCUSED_WINDOW, null);
     }
@@ -300,7 +304,7 @@ public class BasicMenuItemUI extends MenuItemUI
     }
 
     protected MenuKeyListener createMenuKeyListener(JComponent c) {
-	return null;
+        return null;
     }
 
     /**
@@ -313,7 +317,7 @@ public class BasicMenuItemUI extends MenuItemUI
      */
     protected PropertyChangeListener
                                   createPropertyChangeListener(JComponent c) {
-	return getHandler();
+        return getHandler();
     }
 
     Handler getHandler() {
@@ -324,63 +328,63 @@ public class BasicMenuItemUI extends MenuItemUI
     }
 
     InputMap createInputMap(int condition) {
-	if (condition == JComponent.WHEN_IN_FOCUSED_WINDOW) {
-	    return new ComponentInputMapUIResource(menuItem);
-	}
-	return null;
+        if (condition == JComponent.WHEN_IN_FOCUSED_WINDOW) {
+            return new ComponentInputMapUIResource(menuItem);
+        }
+        return null;
     }
 
     void updateAcceleratorBinding() {
-	KeyStroke accelerator = menuItem.getAccelerator();
+        KeyStroke accelerator = menuItem.getAccelerator();
         InputMap windowInputMap = SwingUtilities.getUIInputMap(
                        menuItem, JComponent.WHEN_IN_FOCUSED_WINDOW);
 
-	if (windowInputMap != null) {
-	    windowInputMap.clear();
-	}
-	if (accelerator != null) {
-	    if (windowInputMap == null) {
-		windowInputMap = createInputMap(JComponent.
-						WHEN_IN_FOCUSED_WINDOW);
-		SwingUtilities.replaceUIInputMap(menuItem,
-			   JComponent.WHEN_IN_FOCUSED_WINDOW, windowInputMap);
-	    }
-	    windowInputMap.put(accelerator, "doClick");
-	}
+        if (windowInputMap != null) {
+            windowInputMap.clear();
+        }
+        if (accelerator != null) {
+            if (windowInputMap == null) {
+                windowInputMap = createInputMap(JComponent.
+                                                WHEN_IN_FOCUSED_WINDOW);
+                SwingUtilities.replaceUIInputMap(menuItem,
+                           JComponent.WHEN_IN_FOCUSED_WINDOW, windowInputMap);
+            }
+            windowInputMap.put(accelerator, "doClick");
+        }
     }
 
     public Dimension getMinimumSize(JComponent c) {
-	Dimension d = null;
- 	View v = (View) c.getClientProperty(BasicHTML.propertyKey);
- 	if (v != null) {
-	    d = getPreferredSize(c);
- 	    d.width -= v.getPreferredSpan(View.X_AXIS) - v.getMinimumSpan(View.X_AXIS);
- 	}
- 	return d;	
+        Dimension d = null;
+        View v = (View) c.getClientProperty(BasicHTML.propertyKey);
+        if (v != null) {
+            d = getPreferredSize(c);
+            d.width -= v.getPreferredSpan(View.X_AXIS) - v.getMinimumSpan(View.X_AXIS);
+        }
+        return d;
     }
 
     public Dimension getPreferredSize(JComponent c) {
         return getPreferredMenuItemSize(c,
-                                        checkIcon, 
-                                        arrowIcon, 
+                                        checkIcon,
+                                        arrowIcon,
                                         defaultTextIconGap);
     }
 
     public Dimension getMaximumSize(JComponent c) {
-	Dimension d = null;
- 	View v = (View) c.getClientProperty(BasicHTML.propertyKey);
- 	if (v != null) {
-	    d = getPreferredSize(c);
- 	    d.width += v.getMaximumSpan(View.X_AXIS) - v.getPreferredSpan(View.X_AXIS);
- 	}
- 	return d;
+        Dimension d = null;
+        View v = (View) c.getClientProperty(BasicHTML.propertyKey);
+        if (v != null) {
+            d = getPreferredSize(c);
+            d.width += v.getMaximumSpan(View.X_AXIS) - v.getPreferredSpan(View.X_AXIS);
+        }
+        return d;
     }
 
     protected Dimension getPreferredMenuItemSize(JComponent c,
-                                                     Icon checkIcon,
-                                                     Icon arrowIcon,
-                                                     int defaultTextIconGap) {
-        
+                                                 Icon checkIcon,
+                                                 Icon arrowIcon,
+                                                 int defaultTextIconGap) {
+
         // The method also determines the preferred width of the
         // parent popup menu (through DefaultMenuLayout class).
         // The menu width equals to the maximal width
@@ -389,7 +393,7 @@ public class BasicMenuItemUI extends MenuItemUI
         // Menu item width will be a sum of the widest check icon, label,
         // arrow icon and accelerator text among neighbor menu items.
         // For the latest menu item we will know the maximal widths exactly.
-        // It will be the widest menu item and it will determine 
+        // It will be the widest menu item and it will determine
         // the width of the parent popup menu.
 
         // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -449,14 +453,14 @@ public class BasicMenuItemUI extends MenuItemUI
         // if the height is even, bump it up one. This is critical
         // for the text to center properly
         if(result.height%2 == 0
-                && Boolean.TRUE != 
+                && Boolean.TRUE !=
                     UIManager.get(getPropertyPrefix() + ".evenHeight")) {
             result.height++;
         }
-	    
+
         return result;
     }
-	    
+
     /**
      * We draw the background in paintMenuItem()
      * so override update (which fills the background of opaque
@@ -504,7 +508,7 @@ public class BasicMenuItemUI extends MenuItemUI
         // Restore original graphics font and color
         g.setColor(holdc);
         g.setFont(holdf);
-	    }
+    }
 
     private void paintIcon(Graphics g, MenuItemLayoutHelper lh,
                            MenuItemLayoutHelper.LayoutResult lr, Color holdc) {
@@ -518,10 +522,10 @@ public class BasicMenuItemUI extends MenuItemUI
                 if (icon == null) {
                     // Use default icon
                     icon = lh.getMenuItem().getIcon();
-            }
+                }
             } else {
                 icon = lh.getMenuItem().getIcon();
-        }
+            }
 
             if (icon != null) {
                 icon.paintIcon(lh.getMenuItem(), g, lr.getIconRect().x,
@@ -571,7 +575,7 @@ public class BasicMenuItemUI extends MenuItemUI
                     SwingUtilities2.drawString(lh.getMenuItem(), g,
                         lh.getAccText(), lr.getAccRect().x - 1,
                         lr.getAccRect().y + lh.getFontMetrics().getAscent() - 1);
-                } 
+                }
             } else {
                 // *** paint the accText normally
                 if (model.isArmed()
@@ -585,8 +589,8 @@ public class BasicMenuItemUI extends MenuItemUI
                         lr.getAccRect().x, lr.getAccRect().y +
                         lh.getAccFontMetrics().getAscent());
             }
-            }
         }
+    }
 
     private void paintText(Graphics g, MenuItemLayoutHelper lh,
                            MenuItemLayoutHelper.LayoutResult lr) {
@@ -594,13 +598,13 @@ public class BasicMenuItemUI extends MenuItemUI
             if (lh.getHtmlView() != null) {
                 // Text is HTML
                 lh.getHtmlView().paint(g, lr.getTextRect());
- 	    } else {
+            } else {
                 // Text isn't HTML
                 paintText(g, lh.getMenuItem(), lr.getTextRect(), lh.getText());
-	    }
-	}
-	  }
-	  
+            }
+        }
+    }
+
     private void paintArrowIcon(Graphics g, MenuItemLayoutHelper lh,
                                 MenuItemLayoutHelper.LayoutResult lr,
                                 Color foreground) {
@@ -609,13 +613,13 @@ public class BasicMenuItemUI extends MenuItemUI
             if (model.isArmed() || (lh.getMenuItem() instanceof JMenu
                                 && model.isSelected())) {
                 g.setColor(foreground);
-                }
+            }
             if (lh.useCheckAndArrow()) {
                 lh.getArrowIcon().paintIcon(lh.getMenuItem(), g,
                         lr.getArrowRect().x, lr.getArrowRect().y);
-                }
             }
         }
+    }
 
     private void applyInsets(Rectangle rect, Insets insets) {
         if(insets != null) {
@@ -628,14 +632,14 @@ public class BasicMenuItemUI extends MenuItemUI
 
     /**
      * Draws the background of the menu item.
-     * 
+     *
      * @param g the paint graphics
      * @param menuItem menu item to be painted
      * @param bgColor selection background color
      * @since 1.4
      */
     protected void paintBackground(Graphics g, JMenuItem menuItem, Color bgColor) {
-	ButtonModel model = menuItem.getModel();
+        ButtonModel model = menuItem.getModel();
         Color oldColor = g.getColor();
         int menuWidth = menuItem.getWidth();
         int menuHeight = menuItem.getHeight();
@@ -668,33 +672,33 @@ public class BasicMenuItemUI extends MenuItemUI
      * @since 1.4
      */
     protected void paintText(Graphics g, JMenuItem menuItem, Rectangle textRect, String text) {
-	ButtonModel model = menuItem.getModel();
-	FontMetrics fm = SwingUtilities2.getFontMetrics(menuItem, g);
-	int mnemIndex = menuItem.getDisplayedMnemonicIndex();
+        ButtonModel model = menuItem.getModel();
+        FontMetrics fm = SwingUtilities2.getFontMetrics(menuItem, g);
+        int mnemIndex = menuItem.getDisplayedMnemonicIndex();
 
-	if(!model.isEnabled()) {
-	    // *** paint the text disabled
-	    if ( UIManager.get("MenuItem.disabledForeground") instanceof Color ) {
-		g.setColor( UIManager.getColor("MenuItem.disabledForeground") );
-		SwingUtilities2.drawStringUnderlineCharAt(menuItem, g,text,
+        if(!model.isEnabled()) {
+            // *** paint the text disabled
+            if ( UIManager.get("MenuItem.disabledForeground") instanceof Color ) {
+                g.setColor( UIManager.getColor("MenuItem.disabledForeground") );
+                SwingUtilities2.drawStringUnderlineCharAt(menuItem, g,text,
                           mnemIndex, textRect.x,  textRect.y + fm.getAscent());
-	    } else {
-		g.setColor(menuItem.getBackground().brighter());
-		SwingUtilities2.drawStringUnderlineCharAt(menuItem, g, text,
+            } else {
+                g.setColor(menuItem.getBackground().brighter());
+                SwingUtilities2.drawStringUnderlineCharAt(menuItem, g, text,
                            mnemIndex, textRect.x, textRect.y + fm.getAscent());
-		g.setColor(menuItem.getBackground().darker());
-		SwingUtilities2.drawStringUnderlineCharAt(menuItem, g,text,
+                g.setColor(menuItem.getBackground().darker());
+                SwingUtilities2.drawStringUnderlineCharAt(menuItem, g,text,
                            mnemIndex,  textRect.x - 1, textRect.y +
                            fm.getAscent() - 1);
-	    }
-	} else {
-	    // *** paint the text normally
-	    if (model.isArmed()|| (menuItem instanceof JMenu && model.isSelected())) {
-		g.setColor(selectionForeground); // Uses protected field.
-	    }
-	    SwingUtilities2.drawStringUnderlineCharAt(menuItem, g,text,
+            }
+        } else {
+            // *** paint the text normally
+            if (model.isArmed()|| (menuItem instanceof JMenu && model.isSelected())) {
+                g.setColor(selectionForeground); // Uses protected field.
+            }
+            SwingUtilities2.drawStringUnderlineCharAt(menuItem, g,text,
                            mnemIndex, textRect.x, textRect.y + fm.getAscent());
-	}
+        }
     }
 
     public MenuElement[] getPath() {
@@ -712,8 +716,8 @@ public class BasicMenuItemUI extends MenuItemUI
             newPath[i] = menuItem;
         } else {
             // A sibling menuitem is the current selection
-            // 
-            //  This probably needs to handle 'exit submenu into 
+            //
+            //  This probably needs to handle 'exit submenu into
             // a menu item.  Search backwards along the current
             // selection until you find the parent popup menu,
             // then copy up to that and add yourself...
@@ -742,8 +746,8 @@ public class BasicMenuItemUI extends MenuItemUI
         for(i=0,j=path.length; i<j ;i++){
             for (int k=0; k<=i; k++)
                 System.out.print("  ");
-            MenuElement me = (MenuElement) path[i];
-            if(me instanceof JMenuItem) 
+            MenuElement me = path[i];
+            if(me instanceof JMenuItem)
                 System.out.println(((JMenuItem)me).getText() + ", ");
             else if (me == null)
                 System.out.println("NULL , ");
@@ -792,23 +796,23 @@ public class BasicMenuItemUI extends MenuItemUI
             super(key);
         }
 
-	public void actionPerformed(ActionEvent e) {
-	    JMenuItem mi = (JMenuItem)e.getSource();
-	    MenuSelectionManager.defaultManager().clearSelectedPath();
-	    mi.doClick();
-	}
+        public void actionPerformed(ActionEvent e) {
+            JMenuItem mi = (JMenuItem)e.getSource();
+            MenuSelectionManager.defaultManager().clearSelectedPath();
+            mi.doClick();
+        }
     }
 
     /**
      * Call this method when a menu item is to be activated.
      * This method handles some of the details of menu item activation
-     * such as clearing the selected path and messaging the 
+     * such as clearing the selected path and messaging the
      * JMenuItem's doClick() method.
      *
-     * @param msm  A MenuSelectionManager. The visual feedback and 
-     *             internal bookkeeping tasks are delegated to 
+     * @param msm  A MenuSelectionManager. The visual feedback and
+     *             internal bookkeeping tasks are delegated to
      *             this MenuSelectionManager. If <code>null</code> is
-     *             passed as this argument, the 
+     *             passed as this argument, the
      *             <code>MenuSelectionManager.defaultManager</code> is
      *             used.
      * @see MenuSelectionManager
@@ -816,23 +820,23 @@ public class BasicMenuItemUI extends MenuItemUI
      * @since 1.4
      */
     protected void doClick(MenuSelectionManager msm) {
-	// Auditory cue
-	if (! isInternalFrameSystemMenu()) {
+        // Auditory cue
+        if (! isInternalFrameSystemMenu()) {
             BasicLookAndFeel.playSound(menuItem, getPropertyPrefix() +
                                        ".commandSound");
-	}
-	// Visual feedback
-	if (msm == null) {
-	    msm = MenuSelectionManager.defaultManager();
-	}
-	msm.clearSelectedPath();
-	menuItem.doClick(0);
+        }
+        // Visual feedback
+        if (msm == null) {
+            msm = MenuSelectionManager.defaultManager();
+        }
+        msm.clearSelectedPath();
+        menuItem.doClick(0);
     }
 
-    /** 
-     * This is to see if the menu item in question is part of the 
+    /**
+     * This is to see if the menu item in question is part of the
      * system menu on an internal frame.
-     * The Strings that are being checked can be found in 
+     * The Strings that are being checked can be found in
      * MetalInternalFrameTitlePaneUI.java,
      * WindowsInternalFrameTitlePaneUI.java, and
      * MotifInternalFrameTitlePaneUI.java.
@@ -840,20 +844,20 @@ public class BasicMenuItemUI extends MenuItemUI
      * @since 1.4
      */
     private boolean isInternalFrameSystemMenu() {
-	String actionCommand = menuItem.getActionCommand();
- 	if ((actionCommand == "Close") ||
-	    (actionCommand == "Minimize") ||
-	    (actionCommand == "Restore") ||
-	    (actionCommand == "Maximize")) {
-	  return true;
-	} else {
-	  return false;
-	} 
+        String actionCommand = menuItem.getActionCommand();
+        if ((actionCommand == "Close") ||
+            (actionCommand == "Minimize") ||
+            (actionCommand == "Restore") ||
+            (actionCommand == "Maximize")) {
+          return true;
+        } else {
+          return false;
+        }
     }
 
 
     // BasicMenuUI subclasses this.
-    class Handler implements MenuDragMouseListener, 
+    class Handler implements MenuDragMouseListener,
                           MouseInputListener, PropertyChangeListener {
         //
         // MouseInputListener
@@ -865,46 +869,46 @@ public class BasicMenuItemUI extends MenuItemUI
             if (!menuItem.isEnabled()) {
                 return;
             }
-            MenuSelectionManager manager = 
+            MenuSelectionManager manager =
                 MenuSelectionManager.defaultManager();
             Point p = e.getPoint();
             if(p.x >= 0 && p.x < menuItem.getWidth() &&
                p.y >= 0 && p.y < menuItem.getHeight()) {
-		doClick(manager);
+                doClick(manager);
             } else {
                 manager.processMouseEvent(e);
             }
         }
         public void mouseEntered(MouseEvent e) {
             MenuSelectionManager manager = MenuSelectionManager.defaultManager();
-	    int modifiers = e.getModifiers();
-	    // 4188027: drag enter/exit added in JDK 1.1.7A, JDK1.2	    
-	    if ((modifiers & (InputEvent.BUTTON1_MASK |
-			      InputEvent.BUTTON2_MASK | InputEvent.BUTTON3_MASK)) !=0 ) {
-		MenuSelectionManager.defaultManager().processMouseEvent(e);
-	    } else {
-	    manager.setSelectedPath(getPath());
-	     }
+            int modifiers = e.getModifiers();
+            // 4188027: drag enter/exit added in JDK 1.1.7A, JDK1.2
+            if ((modifiers & (InputEvent.BUTTON1_MASK |
+                              InputEvent.BUTTON2_MASK | InputEvent.BUTTON3_MASK)) !=0 ) {
+                MenuSelectionManager.defaultManager().processMouseEvent(e);
+            } else {
+            manager.setSelectedPath(getPath());
+             }
         }
         public void mouseExited(MouseEvent e) {
             MenuSelectionManager manager = MenuSelectionManager.defaultManager();
 
-	    int modifiers = e.getModifiers();
-	    // 4188027: drag enter/exit added in JDK 1.1.7A, JDK1.2
-	    if ((modifiers & (InputEvent.BUTTON1_MASK |
-			      InputEvent.BUTTON2_MASK | InputEvent.BUTTON3_MASK)) !=0 ) {
-		MenuSelectionManager.defaultManager().processMouseEvent(e);
-	    } else {
+            int modifiers = e.getModifiers();
+            // 4188027: drag enter/exit added in JDK 1.1.7A, JDK1.2
+            if ((modifiers & (InputEvent.BUTTON1_MASK |
+                              InputEvent.BUTTON2_MASK | InputEvent.BUTTON3_MASK)) !=0 ) {
+                MenuSelectionManager.defaultManager().processMouseEvent(e);
+            } else {
 
-		MenuElement path[] = manager.getSelectedPath();
-		if (path.length > 1 && path[path.length-1] == menuItem) {
-		    MenuElement newPath[] = new MenuElement[path.length-1];
-		    int i,c;
-		    for(i=0,c=path.length-1;i<c;i++)
-			newPath[i] = path[i];
-		    manager.setSelectedPath(newPath);
-		}
-		}
+                MenuElement path[] = manager.getSelectedPath();
+                if (path.length > 1 && path[path.length-1] == menuItem) {
+                    MenuElement newPath[] = new MenuElement[path.length-1];
+                    int i,c;
+                    for(i=0,c=path.length-1;i<c;i++)
+                        newPath[i] = path[i];
+                    manager.setSelectedPath(newPath);
+                }
+                }
         }
 
         public void mouseDragged(MouseEvent e) {
@@ -946,23 +950,23 @@ public class BasicMenuItemUI extends MenuItemUI
         //
         // PropertyChangeListener
         //
-	public void propertyChange(PropertyChangeEvent e) {
-	    String name = e.getPropertyName();
+        public void propertyChange(PropertyChangeEvent e) {
+            String name = e.getPropertyName();
 
-	    if (name == "labelFor" || name == "displayedMnemonic" ||
-		name == "accelerator") {
-		updateAcceleratorBinding();
-	    } else if (name == "text" || "font" == name ||
+            if (name == "labelFor" || name == "displayedMnemonic" ||
+                name == "accelerator") {
+                updateAcceleratorBinding();
+            } else if (name == "text" || "font" == name ||
                        "foreground" == name) {
-		// remove the old html view client property if one
-		// existed, and install a new one if the text installed
-		// into the JLabel is html source.
-		JMenuItem lbl = ((JMenuItem) e.getSource());
-		String text = lbl.getText();
-		BasicHTML.updateRenderer(lbl, text);
+                // remove the old html view client property if one
+                // existed, and install a new one if the text installed
+                // into the JLabel is html source.
+                JMenuItem lbl = ((JMenuItem) e.getSource());
+                String text = lbl.getText();
+                BasicHTML.updateRenderer(lbl, text);
             } else if (name  == "iconTextGap") {
                 defaultTextIconGap = ((Number)e.getNewValue()).intValue();
             }
-	}
+        }
     }
 }

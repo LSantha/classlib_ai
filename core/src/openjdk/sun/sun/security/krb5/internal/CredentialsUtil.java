@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2001, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2001, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -24,6 +24,7 @@
  */
 
 /*
+ *
  *  (C) Copyright IBM Corp. 1999 All Rights Reserved.
  *  Copyright 1997 The Open Group Research Institute.  All rights reserved.
  */
@@ -49,7 +50,7 @@ import java.net.InetAddress;
  * acquisition in both the normal and the x-realm case.
  */
 public class CredentialsUtil {
-    
+
     private static boolean DEBUG = sun.security.krb5.internal.Krb5.DEBUG;
 
    /**
@@ -89,23 +90,23 @@ rs.
             sname.setRealm(serviceRealm);
         }
 
-	/*
-	  if (!localRealm.equalsIgnoreCase(serviceRealm)) { //do cross-realm auth entication
-	  if (DEBUG) {
-	  System.out.println(">>>DEBUG: Credentails request cross realm ticket for " + "krbtgt/" + serviceRealm + "@" + localRealm);
-	  }
-	  Credentials crossCreds = serviceCreds(new ServiceName("krbtgt/" + serviceRealm + "@" + localRealm), ccreds);
-	  if (DEBUG) {
-	  printDebug(crossCreds);
-	  }
-	  Credentials result = serviceCreds(sname, crossCreds);
-	  if (DEBUG) {
-	  printDebug(result);
-	  }
-	  return result;
-	  }
-	  else return serviceCreds(sname, ccreds);
-	*/
+        /*
+          if (!localRealm.equalsIgnoreCase(serviceRealm)) { //do cross-realm auth entication
+          if (DEBUG) {
+          System.out.println(">>>DEBUG: Credentails request cross realm ticket for " + "krbtgt/" + serviceRealm + "@" + localRealm);
+          }
+          Credentials crossCreds = serviceCreds(new ServiceName("krbtgt/" + serviceRealm + "@" + localRealm), ccreds);
+          if (DEBUG) {
+          printDebug(crossCreds);
+          }
+          Credentials result = serviceCreds(sname, crossCreds);
+          if (DEBUG) {
+          printDebug(result);
+          }
+          return result;
+          }
+          else return serviceCreds(sname, ccreds);
+        */
 
         if (localRealm.equals(serviceRealm))
         {
@@ -116,6 +117,7 @@ rs.
 
         // Get a list of realms to traverse
         String[] realms = Realm.getRealmsList(localRealm, serviceRealm);
+        boolean okAsDelegate = true;
 
         if (realms == null || realms.length == 0)
         {
@@ -158,7 +160,7 @@ rs.
                  * That means traversing the realms list backwards.
                  */
 
-                for (newTgt = null, k = realms.length - 1; 
+                for (newTgt = null, k = realms.length - 1;
                      newTgt == null && k > i; k--)
                 {
 
@@ -193,10 +195,19 @@ rs.
              */
 
             newTgtRealm = newTgt.getServer().getInstanceComponent();
+            if (okAsDelegate && !newTgt.checkDelegate()) {
+                if (DEBUG)
+                {
+                    System.out.println(">>> Credentials acquireServiceCreds: " +
+                            "global OK-AS-DELEGATE turned off at " +
+                            newTgt.getServer());
+                }
+                okAsDelegate = false;
+            }
 
             if (DEBUG)
             {
-                System.out.println(">>> Credentials acquireServiceCreds: got tgt"); 
+                System.out.println(">>> Credentials acquireServiceCreds: got tgt");
                 //printDebug(newTgt);
             }
 
@@ -233,7 +244,7 @@ rs.
 
                 if (DEBUG)
                 {
-                    System.out.println(">>> Credentials acquireServiceCreds: continuing with main loop counter reset to " + i); 
+                    System.out.println(">>> Credentials acquireServiceCreds: continuing with main loop counter reset to " + i);
                 }
 
                 continue;
@@ -241,10 +252,10 @@ rs.
             else
             {
                 /*
-                 * The new tgt's realm is not in the heirarchy of realms. 
+                 * The new tgt's realm is not in the heirarchy of realms.
                  * It's probably not safe to get a tgt from
                  * a tgs that is outside the known list of realms.
-                 * Give up now. 
+                 * Give up now.
                  */
 
                 break;
@@ -269,9 +280,9 @@ rs.
             try {
                 theCreds = serviceCreds(sname, theTgt);
             } catch (Exception exc) {
-	      if (DEBUG)
-		System.out.println(exc);
-	      theCreds = null;
+              if (DEBUG)
+                System.out.println(exc);
+              theCreds = null;
             }
         }
 
@@ -282,18 +293,21 @@ rs.
                 System.out.println(">>> Credentials acquireServiceCreds: returning creds:");
                 Credentials.printDebug(theCreds);
             }
+            if (!okAsDelegate) {
+                theCreds.resetDelegate();
+            }
             return theCreds;
         }
         throw new KrbApErrException(Krb5.KRB_AP_ERR_GEN_CRED,
-				    "No service creds");
+                                    "No service creds");
     }
 
    /*
     * This method does the real job to request the service credential.
     */
     private static Credentials serviceCreds(
-                    ServiceName service, Credentials ccreds)
-    throws KrbException, IOException {
+            ServiceName service, Credentials ccreds)
+            throws KrbException, IOException {
         return new KrbTgsReq(ccreds, service).sendAndGetCreds();
     }
 }

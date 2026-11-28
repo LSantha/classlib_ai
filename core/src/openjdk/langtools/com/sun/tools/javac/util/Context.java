@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2001, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2001, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,7 +25,6 @@
 
 package com.sun.tools.javac.util;
 
-import com.sun.tools.javac.Main;
 import java.util.*;
 
 /**
@@ -48,19 +47,19 @@ import java.util.*;
  * <p><pre>
  * public class Phase {
  *     protected static final Context.Key<Phase> phaseKey =
- *	   new Context.Key<Phase>();
+ *         new Context.Key<Phase>();
  *
  *     public static Phase instance(Context context) {
- *	   Phase instance = context.get(phaseKey);
- *	   if (instance == null)
- *	       // the phase has not been overridden
- *	       instance = new Phase(context);
- *	   return instance;
+ *         Phase instance = context.get(phaseKey);
+ *         if (instance == null)
+ *             // the phase has not been overridden
+ *             instance = new Phase(context);
+ *         return instance;
  *     }
  *
  *     protected Phase(Context context) {
- *	   context.put(phaseKey, this);
- *	   // other intitialization follows...
+ *         context.put(phaseKey, this);
+ *         // other intitialization follows...
  *     }
  * }
  * </pre>
@@ -74,13 +73,13 @@ import java.util.*;
  * <p><pre>
  * public class NewPhase extends Phase {
  *     protected NewPhase(Context context) {
- *	   super(context);
+ *         super(context);
  *     }
  *     public static void preRegister(final Context context) {
  *         context.put(phaseKey, new Context.Factory<Phase>() {
- *	       public Phase make() {
- *		   return new NewPhase(context);
- *	       }
+ *             public Phase make() {
+ *                 return new NewPhase(context);
+ *             }
  *         });
  *     }
  * }
@@ -101,7 +100,7 @@ public class Context {
     /** The client creates an instance of this class for each key.
      */
     public static class Key<T> {
-	// note: we inherit identity equality from Object.
+        // note: we inherit identity equality from Object.
     }
 
     /**
@@ -109,7 +108,7 @@ public class Context {
      * instance.
      */
     public static interface Factory<T> {
-	T make();
+        T make(Context c);
     };
 
     /**
@@ -117,69 +116,85 @@ public class Context {
      * We maintain the invariant that this table contains only
      * mappings of the form
      * Key<T> -> T or Key<T> -> Factory<T> */
-    private Map<Key,Object> ht = new HashMap<Key,Object>();
+    private Map<Key<?>,Object> ht = new HashMap<Key<?>,Object>();
 
     /** Set the factory for the key in this context. */
     public <T> void put(Key<T> key, Factory<T> fac) {
-	checkState(ht);
-	Object old = ht.put(key, fac);
-	if (old != null)
-	    throw new AssertionError("duplicate context value");
+        checkState(ht);
+        Object old = ht.put(key, fac);
+        if (old != null)
+            throw new AssertionError("duplicate context value");
+        checkState(ft);
+        ft.put(key, fac); // cannot be duplicate if unique in ht
     }
 
     /** Set the value for the key in this context. */
     public <T> void put(Key<T> key, T data) {
-	if (data instanceof Factory)
-	    throw new AssertionError("T extends Context.Factory");
-	checkState(ht);
-	Object old = ht.put(key, data);
-	if (old != null && !(old instanceof Factory) && old != data && data != null)
-	    throw new AssertionError("duplicate context value");
+        if (data instanceof Factory<?>)
+            throw new AssertionError("T extends Context.Factory");
+        checkState(ht);
+        Object old = ht.put(key, data);
+        if (old != null && !(old instanceof Factory<?>) && old != data && data != null)
+            throw new AssertionError("duplicate context value");
     }
 
     /** Get the value for the key in this context. */
     public <T> T get(Key<T> key) {
-	checkState(ht);
-	Object o = ht.get(key);
-	if (o instanceof Factory) {
-	    Factory fac = (Factory)o;
-	    o = fac.make();
-	    if (o instanceof Factory)
-		throw new AssertionError("T extends Context.Factory");
-	    assert ht.get(key) == o;
-	}
+        checkState(ht);
+        Object o = ht.get(key);
+        if (o instanceof Factory<?>) {
+            Factory<?> fac = (Factory<?>)o;
+            o = fac.make(this);
+            if (o instanceof Factory<?>)
+                throw new AssertionError("T extends Context.Factory");
+            Assert.check(ht.get(key) == o);
+        }
 
-	/* The following cast can't fail unless there was
-	 * cheating elsewhere, because of the invariant on ht.
-	 * Since we found a key of type Key<T>, the value must
-	 * be of type T.
-	 */
-	return Context.<T>uncheckedCast(o);
+        /* The following cast can't fail unless there was
+         * cheating elsewhere, because of the invariant on ht.
+         * Since we found a key of type Key<T>, the value must
+         * be of type T.
+         */
+        return Context.<T>uncheckedCast(o);
     }
 
     public Context() {}
 
+    /**
+     * The table of preregistered factories.
+     */
+    private Map<Key<?>,Factory<?>> ft = new HashMap<Key<?>,Factory<?>>();
+
+    public Context(Context prev) {
+        kt.putAll(prev.kt);     // retain all implicit keys
+        ft.putAll(prev.ft);     // retain all factory objects
+        ht.putAll(prev.ft);     // init main table with factories
+    }
+
+    /*
+     * The key table, providing a unique Key<T> for each Class<T>.
+     */
     private Map<Class<?>, Key<?>> kt = new HashMap<Class<?>, Key<?>>();
-    
+
     private <T> Key<T> key(Class<T> clss) {
-	checkState(kt);
-	Key<T> k = uncheckedCast(kt.get(clss));
-	if (k == null) {
-	    k = new Key<T>();
-	    kt.put(clss, k);
-	}
-	return k;
+        checkState(kt);
+        Key<T> k = uncheckedCast(kt.get(clss));
+        if (k == null) {
+            k = new Key<T>();
+            kt.put(clss, k);
+        }
+        return k;
     }
 
     public <T> T get(Class<T> clazz) {
-	return get(key(clazz));
+        return get(key(clazz));
     }
 
     public <T> void put(Class<T> clazz, T data) {
-	put(key(clazz), data);
+        put(key(clazz), data);
     }
     public <T> void put(Class<T> clazz, Factory<T> fac) {
-	put(key(clazz), fac);
+        put(key(clazz), fac);
     }
 
     /**
@@ -192,17 +207,18 @@ public class Context {
     }
 
     public void dump() {
-	for (Object value : ht.values())
-	    System.err.println(value == null ? null : value.getClass());
+        for (Object value : ht.values())
+            System.err.println(value == null ? null : value.getClass());
     }
 
     public void clear() {
-	ht = null;
-	kt = null;
+        ht = null;
+        kt = null;
+        ft = null;
     }
-    
+
     private static void checkState(Map<?,?> t) {
-	if (t == null)
-	    throw new IllegalStateException();
+        if (t == null)
+            throw new IllegalStateException();
     }
 }

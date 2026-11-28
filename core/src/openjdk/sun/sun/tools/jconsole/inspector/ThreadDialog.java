@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package sun.tools.jconsole.inspector;
 
 // java import
@@ -37,10 +38,10 @@ public class ThreadDialog implements Runnable {
     String title;
     int messageType;
 
-    public ThreadDialog (Component parentComponent,
-                         Object message,
-                         String title,
-                         int messageType) {
+    public ThreadDialog(Component parentComponent,
+                        Object message,
+                        String title,
+                        int messageType) {
         this.parentComponent = parentComponent;
         this.message = message;
         this.title = title;
@@ -48,9 +49,9 @@ public class ThreadDialog implements Runnable {
     }
 
     public void run() {
-        JOptionPane.showMessageDialog(parentComponent,
-                                      message,
-                                      title,
-                                      messageType);
+        JOptionPane pane = new JOptionPane(message, messageType);
+        JDialog dialog = pane.createDialog(parentComponent, title);
+        dialog.setResizable(true);
+        dialog.setVisible(true);
     }
 }

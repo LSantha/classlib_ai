@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2012, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2005, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -129,7 +129,7 @@ abstract class FileSystem {
      */
     public abstract boolean checkAccess(File f, int access);
     /**
-     * Set on or off the access permission (to owner only or to all) to the file 
+     * Set on or off the access permission (to owner only or to all) to the file
      * or directory denoted by the given abstract pathname, based on the parameters
      * enable, access and oweronly.
      */
@@ -157,14 +157,9 @@ abstract class FileSystem {
      * <code>true</code> if the file was created and <code>false</code> if a
      * file or directory with the given pathname already exists.  Throw an
      * IOException if an I/O error occurs.
-     *
-     * <p>
-     * The resulting file may have more restrictive access permission
-     * on some platforms, if restrictive is true. 
      */
-    public abstract boolean createFileExclusively(String pathname,
-                                                  boolean restrictive)
-	throws IOException;
+    public abstract boolean createFileExclusively(String pathname)
+        throws IOException;
 
     /**
      * Delete the file or directory denoted by the given abstract pathname,
@@ -220,7 +215,7 @@ abstract class FileSystem {
     public static final int SPACE_USABLE = 2;
 
     public abstract long getSpace(File f, int t);
-    
+
     /* -- Basic infrastructure -- */
 
     /**

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,6 +25,8 @@
 
 package javax.lang.model.type;
 
+import javax.lang.model.UnknownEntityException;
+
 /**
  * Indicates that an unknown kind of type was encountered.  This can
  * occur if the language evolves and new kinds of types are added to
@@ -38,7 +40,7 @@ package javax.lang.model.type;
  * @see TypeVisitor#visitUnknown
  * @since 1.6
  */
-public class UnknownTypeException extends RuntimeException {
+public class UnknownTypeException extends UnknownEntityException {
 
     private static final long serialVersionUID = 269L;
 
@@ -56,9 +58,9 @@ public class UnknownTypeException extends RuntimeException {
      * @param p an additional parameter, may be {@code null}
      */
     public UnknownTypeException(TypeMirror t, Object p) {
-	super("Unknown type: " + t);
-	type = t;
-	this.parameter = p;
+        super("Unknown type: " + t);
+        type = t;
+        this.parameter = p;
     }
 
     /**
@@ -69,7 +71,7 @@ public class UnknownTypeException extends RuntimeException {
      * @return the unknown type, or {@code null} if unavailable
      */
     public TypeMirror getUnknownType() {
-	return type;
+        return type;
     }
 
     /**
@@ -78,6 +80,6 @@ public class UnknownTypeException extends RuntimeException {
      * @return the additional argument
      */
     public Object getArgument() {
-	return parameter;
+        return parameter;
     }
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 2012, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,6 +26,8 @@
 package sun.tools.jar;
 
 import java.io.*;
+import java.nio.file.Path;
+import java.nio.file.Files;
 import java.util.*;
 import java.util.zip.*;
 import java.util.jar.*;
@@ -34,6 +36,7 @@ import java.text.MessageFormat;
 import sun.misc.JarIndex;
 import static sun.misc.JarIndex.INDEX_NAME;
 import static java.util.jar.JarFile.MANIFEST_NAME;
+import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
 /**
  * This class implements a simple utility for creating files in the JAR
@@ -127,7 +130,7 @@ class Main {
 
     /**
      * Creates a new empty temporary file in the same directory as the
-     * specified file.  A variant of sun.misc.IOUtils.createTempFile.
+     * specified file.  A variant of File.createTempFile.
      */
     private static File createTempFileInSameDirectoryAs(File file)
         throws IOException {
@@ -243,7 +246,7 @@ class Main {
                 } else {
                     InputStream in = new FileInputStream(FileDescriptor.in);
                     try{
-                    list(new BufferedInputStream(in), files);
+                        list(new BufferedInputStream(in), files);
                     } finally {
                         in.close();
                     }
@@ -259,7 +262,7 @@ class Main {
                     try {
                         extract(new BufferedInputStream(in), files);
                     } finally {
-                in.close();
+                        in.close();
                     }
                 }
             } else if (iflag) {
@@ -304,28 +307,28 @@ class Main {
             for (int i = 0; i < flags.length(); i++) {
                 switch (flags.charAt(i)) {
                 case 'c':
-                    if (xflag || tflag || uflag) {
+                    if (xflag || tflag || uflag || iflag) {
                         usageError();
                         return false;
                     }
                     cflag = true;
                     break;
                 case 'u':
-                    if (cflag || xflag || tflag) {
+                    if (cflag || xflag || tflag || iflag) {
                         usageError();
                         return false;
                     }
                     uflag = true;
                     break;
                 case 'x':
-                    if (cflag || uflag || tflag) {
+                    if (cflag || uflag || tflag || iflag) {
                         usageError();
                         return false;
                     }
                     xflag = true;
                     break;
                 case 't':
-                    if (cflag || uflag || xflag) {
+                    if (cflag || uflag || xflag || iflag) {
                         usageError();
                         return false;
                     }
@@ -347,6 +350,10 @@ class Main {
                     flag0 = true;
                     break;
                 case 'i':
+                    if (cflag || uflag || xflag || tflag) {
+                        usageError();
+                        return false;
+                    }
                     // do not increase the counter, files will contain rootjar
                     rootjar = args[count++];
                     iflag = true;
@@ -438,9 +445,9 @@ class Main {
             } else if (f.isDirectory()) {
                 if (entries.add(f)) {
                     if (isUpdate) {
-                String dirPath = f.getPath();
-                dirPath = (dirPath.endsWith(File.separator)) ? dirPath :
-                    (dirPath + File.separator);
+                        String dirPath = f.getPath();
+                        dirPath = (dirPath.endsWith(File.separator)) ? dirPath :
+                            (dirPath + File.separator);
                         entryMap.put(entryName(dirPath), f);
                     }
                     expand(f, f.list(), isUpdate);
@@ -534,7 +541,7 @@ class Main {
             boolean isManifestEntry = equalsIgnoreCase(name, MANIFEST_NAME);
 
             if ((jarIndex != null && equalsIgnoreCase(name, INDEX_NAME))
-                    || (Mflag && isManifestEntry)) {
+                || (Mflag && isManifestEntry)) {
                 continue;
             } else if (isManifestEntry && ((newManifest != null) ||
                         (ename != null))) {
@@ -582,8 +589,8 @@ class Main {
 
         // add the remaining new files
         for (File f: entries) {
-                    addFile(zos, f);
-                }
+            addFile(zos, f);
+        }
         if (!foundManifest) {
             if (newManifest != null) {
                 Manifest m = new Manifest(newManifest);
@@ -987,8 +994,8 @@ class Main {
              */
             zis.closeEntry();
             printEntry(e, files);
-                }
-            }
+        }
+    }
 
     /**
      * Lists contents of JAR file, via ZipFile.
@@ -1008,17 +1015,20 @@ class Main {
      */
     void dumpIndex(String rootjar, JarIndex index) throws IOException {
         File jarFile = new File(rootjar);
-        File tmpFile = createTempFileInSameDirectoryAs(jarFile);
+        Path jarPath = jarFile.toPath();
+        Path tmpPath = createTempFileInSameDirectoryAs(jarFile).toPath();
         try {
-            if (update(new FileInputStream(jarFile),
-                       new FileOutputStream(tmpFile),
+            if (update(Files.newInputStream(jarPath),
+                       Files.newOutputStream(tmpPath),
                        null, index)) {
-        jarFile.delete();
-                if (! tmpFile.renameTo(jarFile))
-            throw new IOException(getMsg("error.write.file"));
-        }
+                try {
+                    Files.move(tmpPath, jarPath, REPLACE_EXISTING);
+                } catch (IOException e) {
+                    throw new IOException(getMsg("error.write.file"), e);
+                }
+            }
         } finally {
-            tmpFile.delete();
+            Files.deleteIfExists(tmpPath);
         }
     }
 
@@ -1170,21 +1180,21 @@ class Main {
     /**
      * An OutputStream that doesn't send its output anywhere, (but could).
      * It's here to find the CRC32 of an input file, necessary for STORED
- * mode in ZIP.
- */
+     * mode in ZIP.
+     */
     private static class CRC32OutputStream extends java.io.OutputStream {
         final CRC32 crc = new CRC32();
         long n = 0;
 
         CRC32OutputStream() {}
 
-    public void write(int r) throws IOException {
-        crc.update(r);
-        n++;
-    }
+        public void write(int r) throws IOException {
+            crc.update(r);
+            n++;
+        }
 
-    public void write(byte[] b, int off, int len) throws IOException {
-        crc.update(b, off, len);
+        public void write(byte[] b, int off, int len) throws IOException {
+            crc.update(b, off, len);
             n += len;
         }
 

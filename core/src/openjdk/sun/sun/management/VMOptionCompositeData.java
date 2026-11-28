@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -34,18 +34,18 @@ import javax.management.openmbean.OpenDataException;
 
 /**
  * A CompositeData for VMOption for the local management support.
- * This class avoids the performance penalty paid to the 
+ * This class avoids the performance penalty paid to the
  * construction of a CompositeData use in the local case.
  */
 public class VMOptionCompositeData extends LazyCompositeData {
     private final VMOption option;
 
     private VMOptionCompositeData(VMOption option) {
-	this.option = option;
+        this.option = option;
     }
 
     public VMOption getVMOption() {
-	return option;
+        return option;
     }
 
     public static CompositeData toCompositeData(VMOption option) {
@@ -54,34 +54,34 @@ public class VMOptionCompositeData extends LazyCompositeData {
     }
 
     protected CompositeData getCompositeData() {
-	// CONTENTS OF THIS ARRAY MUST BE SYNCHRONIZED WITH
-	// vmOptionItemNames!
-	final Object[] vmOptionItemValues = {
-	    option.getName(),
-	    option.getValue(),
-	    new Boolean(option.isWriteable()),
-	    option.getOrigin().toString(),
-	};
+        // CONTENTS OF THIS ARRAY MUST BE SYNCHRONIZED WITH
+        // vmOptionItemNames!
+        final Object[] vmOptionItemValues = {
+            option.getName(),
+            option.getValue(),
+            new Boolean(option.isWriteable()),
+            option.getOrigin().toString(),
+        };
 
-	try {
-	    return new CompositeDataSupport(vmOptionCompositeType,
-	  			    	    vmOptionItemNames,
-					    vmOptionItemValues);
-	} catch (OpenDataException e) {
+        try {
+            return new CompositeDataSupport(vmOptionCompositeType,
+                                            vmOptionItemNames,
+                                            vmOptionItemValues);
+        } catch (OpenDataException e) {
             // Should never reach here
-            throw Util.newInternalError(e);
-	}
+            throw new AssertionError(e);
+        }
     }
 
     private static final CompositeType vmOptionCompositeType;
     static {
-	try {
-	    vmOptionCompositeType = (CompositeType)
-		MappedMXBeanType.toOpenType(VMOption.class);
-	} catch (OpenDataException e) {
+        try {
+            vmOptionCompositeType = (CompositeType)
+                MappedMXBeanType.toOpenType(VMOption.class);
+        } catch (OpenDataException e) {
             // Should never reach here
-            throw Util.newInternalError(e);
-	}
+            throw new AssertionError(e);
+        }
     }
 
     static CompositeType getVMOptionCompositeType() {
@@ -94,10 +94,10 @@ public class VMOptionCompositeData extends LazyCompositeData {
     private static final String ORIGIN    = "origin";
 
     private static final String[] vmOptionItemNames = {
-	NAME,
-	VALUE,
-	WRITEABLE,
-	ORIGIN,
+        NAME,
+        VALUE,
+        WRITEABLE,
+        ORIGIN,
     };
 
     public static String getName(CompositeData cd) {
@@ -117,7 +117,7 @@ public class VMOptionCompositeData extends LazyCompositeData {
     /** Validate if the input CompositeData has the expected
      * CompositeType (i.e. contain all attributes with expected
      * names and types).
-     */ 
+     */
     public static void validateCompositeData(CompositeData cd) {
         if (cd == null) {
             throw new NullPointerException("Null CompositeData");
@@ -128,4 +128,6 @@ public class VMOptionCompositeData extends LazyCompositeData {
                 "Unexpected composite type for VMOption");
         }
     }
+
+    private static final long serialVersionUID = -2395573975093578470L;
 }

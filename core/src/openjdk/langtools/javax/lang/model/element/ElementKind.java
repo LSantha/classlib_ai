@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -84,11 +84,17 @@ public enum ElementKind {
     /** A type parameter. */
     TYPE_PARAMETER,
 
-    /** 
+    /**
      * An implementation-reserved element.  This is not the element
      * you are looking for.
      */
-    OTHER;
+    OTHER,
+
+    /**
+     * A resource variable.
+     * @since 1.7
+     */
+    RESOURCE_VARIABLE;
 
 
     /**
@@ -98,7 +104,7 @@ public enum ElementKind {
      * @return {@code true} if this is a kind of class
      */
     public boolean isClass() {
-	return this == CLASS || this == ENUM;
+        return this == CLASS || this == ENUM;
     }
 
     /**
@@ -108,7 +114,7 @@ public enum ElementKind {
      * @return {@code true} if this is a kind of interface
      */
     public boolean isInterface() {
-	return this == INTERFACE || this == ANNOTATION_TYPE;
+        return this == INTERFACE || this == ANNOTATION_TYPE;
     }
 
     /**
@@ -118,6 +124,6 @@ public enum ElementKind {
      * @return {@code true} if this is a kind of field
      */
     public boolean isField() {
-	return this == FIELD || this == ENUM_CONSTANT;
+        return this == FIELD || this == ENUM_CONSTANT;
     }
 }

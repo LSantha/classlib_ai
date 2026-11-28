@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -31,12 +31,14 @@ package java.lang;
  * @author  unascribed
  * @since   JDK1.1
  */
-public class NoSuchFieldException extends Exception {
+public class NoSuchFieldException extends ReflectiveOperationException {
+    private static final long serialVersionUID = -6143714805279938260L;
+
     /**
      * Constructor.
      */
     public NoSuchFieldException() {
-	super();
+        super();
     }
 
     /**
@@ -45,6 +47,6 @@ public class NoSuchFieldException extends Exception {
      * @param s the detail message
      */
     public NoSuchFieldException(String s) {
-	super(s);
+        super(s);
     }
 }

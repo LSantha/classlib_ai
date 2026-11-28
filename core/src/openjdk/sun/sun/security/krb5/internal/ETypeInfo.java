@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -28,13 +28,14 @@ package sun.security.krb5.internal;
 import sun.security.util.*;
 import sun.security.krb5.Asn1Exception;
 import java.io.IOException;
+import sun.security.krb5.internal.util.KerberosString;
 
 /**
  * Implements the ASN.1 ETYPE-INFO-ENTRY type.
  *
- * ETYPE-INFO-ENTRY	::= SEQUENCE {
- *	   etype	[0] Int32,
- *	   salt		[1] OCTET STRING OPTIONAL
+ * ETYPE-INFO-ENTRY     ::= SEQUENCE {
+ *         etype        [0] Int32,
+ *         salt         [1] OCTET STRING OPTIONAL
  *   }
  *
  * @author Seema Malkani
@@ -43,7 +44,7 @@ import java.io.IOException;
 public class ETypeInfo {
 
     private int etype;
-    private byte[] salt = null;
+    private String salt = null;
 
     private static final byte TAG_TYPE = 0;
     private static final byte TAG_VALUE = 1;
@@ -51,55 +52,62 @@ public class ETypeInfo {
     private ETypeInfo() {
     }
 
-    public ETypeInfo(int etype, byte[] salt) {
-	this.etype = etype;
-	if (salt != null) {
-	    this.salt = salt.clone();
-	}
+    public ETypeInfo(int etype, String salt) {
+        this.etype = etype;
+        this.salt = salt;
     }
 
     public Object clone() {
-	ETypeInfo etypeInfo = new ETypeInfo();
-	etypeInfo.etype = etype;
-	if (salt != null) {
-	    etypeInfo.salt = new byte[salt.length];
-	    System.arraycopy(salt, 0, etypeInfo.salt, 0, salt.length);
-	}
-	return etypeInfo;
+        return new ETypeInfo(etype, salt);
     }
 
     /**
      * Constructs a ETypeInfo object.
      * @param encoding a DER-encoded data.
-     * @exception Asn1Exception if an error occurs while decoding an 
+     * @exception Asn1Exception if an error occurs while decoding an
      *            ASN1 encoded data.
      * @exception IOException if an I/O error occurs while reading encoded data.
      */
-    public ETypeInfo(DerValue encoding) throws Asn1Exception, IOException { 
-	DerValue der = null; 
+    public ETypeInfo(DerValue encoding) throws Asn1Exception, IOException {
+        DerValue der = null;
 
-	if (encoding.getTag() != DerValue.tag_Sequence) {
+        if (encoding.getTag() != DerValue.tag_Sequence) {
             throw new Asn1Exception(Krb5.ASN1_BAD_ID);
-	}
+        }
 
-	// etype
-	der = encoding.getData().getDerValue();
-	if ((der.getTag() & 0x1F) == 0x00) {
-	    this.etype = der.getData().getBigInteger().intValue();
-	}
-	else
+        // etype
+        der = encoding.getData().getDerValue();
+        if ((der.getTag() & 0x1F) == 0x00) {
+            this.etype = der.getData().getBigInteger().intValue();
+        }
+        else
             throw new Asn1Exception(Krb5.ASN1_BAD_ID);
 
-	// salt
-	if (encoding.getData().available() > 0) {
-	    der = encoding.getData().getDerValue();
-	    if ((der.getTag() & 0x1F) == 0x01) {
-		this.salt = der.getData().getOctetString();
-	    }
-	}
+        // salt
+        if (encoding.getData().available() > 0) {
+            der = encoding.getData().getDerValue();
+            if ((der.getTag() & 0x1F) == 0x01) {
+                byte[] saltBytes = der.getData().getOctetString();
 
-	if (encoding.getData().available() > 0) 
-	    throw new Asn1Exception(Krb5.ASN1_BAD_ID);
+                // Although salt is defined as an OCTET STRING, it's the
+                // encoding from of a string. As RFC 4120 says:
+                //
+                // "The salt, ..., is also completely unspecified with respect
+                // to character set and is probably locale-specific".
+                //
+                // It's known that this field is using the same encoding as
+                // KerberosString in most implementations.
+
+                if (KerberosString.MSNAME) {
+                    this.salt = new String(saltBytes, "UTF8");
+                } else {
+                    this.salt = new String(saltBytes);
+                }
+            }
+        }
+
+        if (encoding.getData().available() > 0)
+            throw new Asn1Exception(Krb5.ASN1_BAD_ID);
     }
 
     /**
@@ -111,32 +119,36 @@ public class ETypeInfo {
      */
     public byte[] asn1Encode() throws Asn1Exception, IOException {
 
-	DerOutputStream bytes = new DerOutputStream();		 
-	DerOutputStream temp = new DerOutputStream();
-		
-	temp.putInteger(etype);
-	bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, 
-					TAG_TYPE), temp);
+        DerOutputStream bytes = new DerOutputStream();
+        DerOutputStream temp = new DerOutputStream();
 
-	if (salt != null) {
-	    temp = new DerOutputStream();
-	    temp.putOctetString(salt);
-	    bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, 
-					TAG_VALUE), temp);
-	}
-	
-	temp = new DerOutputStream();
-	temp.write(DerValue.tag_Sequence, bytes);
-	return temp.toByteArray();
+        temp.putInteger(etype);
+        bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true,
+                                        TAG_TYPE), temp);
+
+        if (salt != null) {
+            temp = new DerOutputStream();
+            if (KerberosString.MSNAME) {
+                temp.putOctetString(salt.getBytes("UTF8"));
+            } else {
+                temp.putOctetString(salt.getBytes());
+            }
+            bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true,
+                                        TAG_VALUE), temp);
+        }
+
+        temp = new DerOutputStream();
+        temp.write(DerValue.tag_Sequence, bytes);
+        return temp.toByteArray();
     }
 
     // accessor methods
     public int getEType() {
-	return etype;
+        return etype;
     }
 
-    public byte[] getSalt() {
-	return ((salt == null) ? null : salt.clone());
+    public String getSalt() {
+        return salt;
     }
 
 }

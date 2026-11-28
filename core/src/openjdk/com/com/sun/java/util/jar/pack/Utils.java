@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,11 +25,28 @@
 
 package com.sun.java.util.jar.pack;
 
-import java.util.*;
-import java.util.jar.*;
-import java.util.zip.*;
-import java.util.logging.*;
-import java.io.*;
+import com.sun.java.util.jar.pack.ConstantPool.ClassEntry;
+import com.sun.java.util.jar.pack.ConstantPool.DescriptorEntry;
+import com.sun.java.util.jar.pack.ConstantPool.LiteralEntry;
+import com.sun.java.util.jar.pack.ConstantPool.MemberEntry;
+import com.sun.java.util.jar.pack.ConstantPool.SignatureEntry;
+import com.sun.java.util.jar.pack.ConstantPool.Utf8Entry;
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.File;
+import java.io.FilterOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.Date;
+import java.util.Enumeration;
+import java.util.Map;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import java.util.jar.JarInputStream;
+import java.util.jar.JarOutputStream;
+import java.util.zip.ZipEntry;
+import sun.util.logging.PlatformLogger;
 
 class Utils {
     static final String COM_PREFIX = "com.sun.java.util.jar.pack.";
@@ -62,7 +79,7 @@ class Utils {
      * Property indicating that the unpacker should
      * ignore the transmitted PACK_MODIFICATION_TIME,
      * replacing it by the given value. The value can
-     * be a numeric string, representing the number of 
+     * be a numeric string, representing the number of
      * mSecs since the epoch (UTC), or the special string
      * {@link #NOW}, meaning the current time (UTC).
      * The default value is the special string {@link #KEEP},
@@ -89,7 +106,7 @@ class Utils {
     /*
      * A possible value for MODIFICATION_TIME
      */
-    static final String NOW 				= "now";
+    static final String NOW                             = "now";
     // Other debug options:
     //   com...debug.bands=false      add band IDs to pack file, to verify sync
     //   com...dump.bands=false       dump band contents to local disk
@@ -112,165 +129,215 @@ class Utils {
      */
     static final String PACK_ZIP_ARCHIVE_MARKER_COMMENT = "PACK200";
 
-   // Keep a TLS point to the current Packer or Unpacker.
-   // This makes it simpler to supply environmental options
+    // Keep a TLS point to the global data and environment.
+    // This makes it simpler to supply environmental options
     // to the engine code, especially the native code.
-    static final ThreadLocal currentInstance = new ThreadLocal();
+    static final ThreadLocal<TLGlobals> currentInstance = new ThreadLocal<>();
+
+    // convenience methods to access the TL globals
+    static TLGlobals getTLGlobals() {
+        return currentInstance.get();
+    }
+
+    static Map<String, Utf8Entry> getUtf8Entries() {
+        return getTLGlobals().getUtf8Entries();
+    }
+
+    static Map<String, ClassEntry> getClassEntries() {
+        return getTLGlobals().getClassEntries();
+    }
+
+    static Map<Object, LiteralEntry> getLiteralEntries() {
+        return getTLGlobals().getLiteralEntries();
+    }
+
+    static Map<String, DescriptorEntry> getDescriptorEntries() {
+         return getTLGlobals().getDescriptorEntries();
+    }
+
+    static Map<String, SignatureEntry> getSignatureEntries() {
+        return getTLGlobals().getSignatureEntries();
+    }
+
+    static Map<String, MemberEntry> getMemberEntries() {
+        return getTLGlobals().getMemberEntries();
+    }
 
     static PropMap currentPropMap() {
-	Object obj = currentInstance.get();
-	if (obj instanceof PackerImpl)
-	    return ((PackerImpl)obj)._props;
-	if (obj instanceof UnpackerImpl)
-	    return ((UnpackerImpl)obj)._props;
-	return null;
+        Object obj = currentInstance.get();
+        if (obj instanceof PackerImpl)
+            return ((PackerImpl)obj).props;
+        if (obj instanceof UnpackerImpl)
+            return ((UnpackerImpl)obj).props;
+        return null;
     }
 
     static final boolean nolog
-	= Boolean.getBoolean(Utils.COM_PREFIX+"nolog");
+        = Boolean.getBoolean(Utils.COM_PREFIX+"nolog");
 
 
-    static final Logger log
-	= new Logger("java.util.jar.Pack200", null) {
-	    public void log(LogRecord record) {
-		int verbose = currentPropMap().getInteger(DEBUG_VERBOSE);
-		if (verbose > 0) {
-		    if (nolog &&
-			record.getLevel().intValue() < Level.WARNING.intValue()) {
-			System.out.println(record.getMessage());
-		    } else {
-			super.log(record);
-		    }
-		}
-	    }
+    static class Pack200Logger {
+        private final String name;
+        private PlatformLogger log;
+        Pack200Logger(String name) {
+            this.name = name;
+        }
 
-	    public void fine(String msg) {
-		int verbose = currentPropMap().getInteger(DEBUG_VERBOSE);
-		if (verbose > 0) {
-			System.out.println(msg);
-		}
-	    }
-	};
-    static {
-	LogManager.getLogManager().addLogger(log);
+        private synchronized PlatformLogger getLogger() {
+            if (log == null) {
+                log = PlatformLogger.getLogger(name);
+            }
+            return log;
+        }
+
+        public void warning(String msg, Object param) {
+                getLogger().warning(msg, param);
+            }
+
+        public void warning(String msg) {
+            warning(msg, null);
+        }
+
+        public void info(String msg) {
+            int verbose = currentPropMap().getInteger(DEBUG_VERBOSE);
+            if (verbose > 0) {
+                if (nolog) {
+                    System.out.println(msg);
+                } else {
+                    getLogger().info(msg);
+                }
+            }
+        }
+
+        public void fine(String msg) {
+            int verbose = currentPropMap().getInteger(DEBUG_VERBOSE);
+            if (verbose > 0) {
+                    System.out.println(msg);
+            }
+        }
     }
+
+    static final Pack200Logger log
+        = new Pack200Logger("java.util.jar.Pack200");
 
     // Returns the Max Version String of this implementation
     static String getVersionString() {
-	return "Pack200, Vendor: Sun Microsystems, Version: " + 
-	    Constants.JAVA6_PACKAGE_MAJOR_VERSION + "." + 
-	    Constants.JAVA6_PACKAGE_MINOR_VERSION;	
+        return "Pack200, Vendor: " +
+            System.getProperty("java.vendor") +
+            ", Version: " +
+            Constants.JAVA6_PACKAGE_MAJOR_VERSION + "." +
+            Constants.JAVA6_PACKAGE_MINOR_VERSION;
     }
 
     static void markJarFile(JarOutputStream out) throws IOException {
-	out.setComment(PACK_ZIP_ARCHIVE_MARKER_COMMENT);
+        out.setComment(PACK_ZIP_ARCHIVE_MARKER_COMMENT);
     }
 
     // -0 mode helper
     static void copyJarFile(JarInputStream in, JarOutputStream out) throws IOException {
-	if (in.getManifest() != null) {
-	    ZipEntry me = new ZipEntry(JarFile.MANIFEST_NAME);
-	    out.putNextEntry(me);
-	    in.getManifest().write(out);
-	    out.closeEntry();
-	}
-	byte[] buffer = new byte[1 << 14];
-	for (JarEntry je; (je = in.getNextJarEntry()) != null; ) {
-	    out.putNextEntry(je);
-	    for (int nr; 0 < (nr = in.read(buffer)); ) {
-		out.write(buffer, 0, nr);
-	    }
-	}
-	in.close();
-	markJarFile(out);  // add PACK200 comment
+        if (in.getManifest() != null) {
+            ZipEntry me = new ZipEntry(JarFile.MANIFEST_NAME);
+            out.putNextEntry(me);
+            in.getManifest().write(out);
+            out.closeEntry();
+        }
+        byte[] buffer = new byte[1 << 14];
+        for (JarEntry je; (je = in.getNextJarEntry()) != null; ) {
+            out.putNextEntry(je);
+            for (int nr; 0 < (nr = in.read(buffer)); ) {
+                out.write(buffer, 0, nr);
+            }
+        }
+        in.close();
+        markJarFile(out);  // add PACK200 comment
     }
     static void copyJarFile(JarFile in, JarOutputStream out) throws IOException {
-	byte[] buffer = new byte[1 << 14];
-	for (Enumeration e = in.entries(); e.hasMoreElements(); ) {
-	    JarEntry je = (JarEntry) e.nextElement();
-	    out.putNextEntry(je);
-	    InputStream ein = in.getInputStream(je);
-	    for (int nr; 0 < (nr = ein.read(buffer)); ) {
-		out.write(buffer, 0, nr);
-	    }
-	}
-	in.close();
-	markJarFile(out);  // add PACK200 comment
+        byte[] buffer = new byte[1 << 14];
+        for (Enumeration e = in.entries(); e.hasMoreElements(); ) {
+            JarEntry je = (JarEntry) e.nextElement();
+            out.putNextEntry(je);
+            InputStream ein = in.getInputStream(je);
+            for (int nr; 0 < (nr = ein.read(buffer)); ) {
+                out.write(buffer, 0, nr);
+            }
+        }
+        in.close();
+        markJarFile(out);  // add PACK200 comment
     }
     static void copyJarFile(JarInputStream in, OutputStream out) throws IOException {
-	// 4947205 : Peformance is slow when using pack-effort=0
-	out = new BufferedOutputStream(out); 
-	out = new NonCloser(out); // protect from JarOutputStream.close()
-	JarOutputStream jout = new JarOutputStream(out);
-	copyJarFile(in, jout);
-	jout.close();
+        // 4947205 : Peformance is slow when using pack-effort=0
+        out = new BufferedOutputStream(out);
+        out = new NonCloser(out); // protect from JarOutputStream.close()
+        try (JarOutputStream jout = new JarOutputStream(out)) {
+            copyJarFile(in, jout);
+        }
     }
     static void copyJarFile(JarFile in, OutputStream out) throws IOException {
 
-	// 4947205 : Peformance is slow when using pack-effort=0
-	out = new BufferedOutputStream(out); 
-	out = new NonCloser(out); // protect from JarOutputStream.close()
-	JarOutputStream jout = new JarOutputStream(out);
-	copyJarFile(in, jout);
-	jout.close();
+        // 4947205 : Peformance is slow when using pack-effort=0
+        out = new BufferedOutputStream(out);
+        out = new NonCloser(out); // protect from JarOutputStream.close()
+        try (JarOutputStream jout = new JarOutputStream(out)) {
+            copyJarFile(in, jout);
+        }
     }
-	// Wrapper to prevent closing of client-supplied stream.
+        // Wrapper to prevent closing of client-supplied stream.
     static private
     class NonCloser extends FilterOutputStream {
-	NonCloser(OutputStream out) { super(out); }
-	public void close() throws IOException { flush(); }
+        NonCloser(OutputStream out) { super(out); }
+        public void close() throws IOException { flush(); }
     }
    static String getJarEntryName(String name) {
-	if (name == null)  return null;
-	return name.replace(File.separatorChar, '/');
+        if (name == null)  return null;
+        return name.replace(File.separatorChar, '/');
     }
 
     static String zeString(ZipEntry ze) {
-	int store = (ze.getCompressedSize() > 0) ? 
-	    (int)( (1.0 - ((double)ze.getCompressedSize()/(double)ze.getSize()))*100 )
-	    : 0 ;
-	// Follow unzip -lv output
-	return (long)ze.getSize() + "\t" + ze.getMethod() 
-	    + "\t" + ze.getCompressedSize() + "\t" 
-	    + store + "%\t" 
-	    + new Date(ze.getTime()) + "\t" 
-	    + Long.toHexString(ze.getCrc()) + "\t" 
-	    + ze.getName() ;
+        int store = (ze.getCompressedSize() > 0) ?
+            (int)( (1.0 - ((double)ze.getCompressedSize()/(double)ze.getSize()))*100 )
+            : 0 ;
+        // Follow unzip -lv output
+        return ze.getSize() + "\t" + ze.getMethod()
+            + "\t" + ze.getCompressedSize() + "\t"
+            + store + "%\t"
+            + new Date(ze.getTime()) + "\t"
+            + Long.toHexString(ze.getCrc()) + "\t"
+            + ze.getName() ;
     }
 
 
 
     static byte[] readMagic(BufferedInputStream in) throws IOException {
-	in.mark(4);
-	byte[] magic = new byte[4];
-	for (int i = 0; i < magic.length; i++) {
-	    // read 1 byte at a time, so we always get 4
-	    if (1 != in.read(magic, i, 1))
-		break;
-	}
-	in.reset();
-	return magic;
+        in.mark(4);
+        byte[] magic = new byte[4];
+        for (int i = 0; i < magic.length; i++) {
+            // read 1 byte at a time, so we always get 4
+            if (1 != in.read(magic, i, 1))
+                break;
+        }
+        in.reset();
+        return magic;
     }
 
     // magic number recognizers
     static boolean isJarMagic(byte[] magic) {
-	return (magic[0] == (byte)'P' &&
-		magic[1] == (byte)'K' &&
-		magic[2] >= 1 &&
-		magic[2] <  8 &&
-		magic[3] == magic[2] + 1);
+        return (magic[0] == (byte)'P' &&
+                magic[1] == (byte)'K' &&
+                magic[2] >= 1 &&
+                magic[2] <  8 &&
+                magic[3] == magic[2] + 1);
     }
     static boolean isPackMagic(byte[] magic) {
-	return (magic[0] == (byte)0xCA &&
-		magic[1] == (byte)0xFE &&
-		magic[2] == (byte)0xD0 &&
-		magic[3] == (byte)0x0D);
+        return (magic[0] == (byte)0xCA &&
+                magic[1] == (byte)0xFE &&
+                magic[2] == (byte)0xD0 &&
+                magic[3] == (byte)0x0D);
     }
     static boolean isGZIPMagic(byte[] magic) {
-	return (magic[0] == (byte)0x1F &&
-		magic[1] == (byte)0x8B &&
-		magic[2] == (byte)0x08);
-	// fourth byte is variable "flg" field
+        return (magic[0] == (byte)0x1F &&
+                magic[1] == (byte)0x8B &&
+                magic[2] == (byte)0x08);
+        // fourth byte is variable "flg" field
     }
 
     private Utils() { } // do not instantiate

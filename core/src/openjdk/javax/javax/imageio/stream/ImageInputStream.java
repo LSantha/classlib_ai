@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,6 +25,7 @@
 
 package javax.imageio.stream;
 
+import java.io.Closeable;
 import java.io.DataInput;
 import java.io.IOException;
 import java.nio.ByteOrder;
@@ -42,7 +43,7 @@ import java.nio.ByteOrder;
  * @see MemoryCacheImageInputStream
  *
  */
-public interface ImageInputStream extends DataInput {
+public interface ImageInputStream extends DataInput, Closeable {
 
     /**
      * Sets the desired byte order for future reads of data values
@@ -204,7 +205,7 @@ public interface ImageInputStream extends DataInput {
      * @exception IOException if an I/O error occurs.
      */
     byte readByte() throws IOException;
-    
+
     /**
      * Reads a byte from the stream, and (conceptually) converts it to
      * an int, masks it with <code>0xff</code> in order to strip off
@@ -707,7 +708,7 @@ public interface ImageInputStream extends DataInput {
      *
      * <p> The bit offset is set to 0 when a stream is first
      * opened, and is reset to 0 by calls to <code>seek</code>,
-     * <code>skipBytes</code>, or any <code>read</code> or 
+     * <code>skipBytes</code>, or any <code>read</code> or
      * <code>readFully</code> method.
      *
      * @return an <code>int</code> containing the bit offset between
@@ -717,7 +718,7 @@ public interface ImageInputStream extends DataInput {
      *
      * @see #setBitOffset
      */
-    int getBitOffset() throws IOException;    
+    int getBitOffset() throws IOException;
 
     /**
      * Sets the bit offset to an integer between 0 and 7, inclusive.

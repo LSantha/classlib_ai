@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -126,7 +126,7 @@ class DictionaryBasedBreakIterator extends RuleBasedBreakIterator {
     }
 
     private void prepareCategoryFlags(byte[] data) {
-	categoryFlags = new boolean[data.length];
+        categoryFlags = new boolean[data.length];
         for (int i = 0; i < data.length; i++) {
             categoryFlags[i] = (data[i] == (byte)1) ? true : false;
         }
@@ -187,7 +187,7 @@ class DictionaryBasedBreakIterator extends RuleBasedBreakIterator {
             int result = super.previous();
             if (cachedBreakPositions != null) {
                 positionInCache = cachedBreakPositions.length - 2;
-            } 
+            }
             return result;
         }
     }
@@ -270,8 +270,8 @@ class DictionaryBasedBreakIterator extends RuleBasedBreakIterator {
         // if there are no cached break positions, or if we've just moved
         // off the end of the range covered by the cache, we have to dump
         // and possibly regenerate the cache
-        if (cachedBreakPositions == null || 
-	    positionInCache == cachedBreakPositions.length - 1) {
+        if (cachedBreakPositions == null ||
+            positionInCache == cachedBreakPositions.length - 1) {
 
             // start by using the inherited handleNext() to find a tentative return
             // value.   dictionaryCharCount tells us how many dictionary characters
@@ -384,7 +384,7 @@ class DictionaryBasedBreakIterator extends RuleBasedBreakIterator {
             // on the last character of a legal word.  Push that position onto
             // the possible-break-positions stack
             if (dictionary.getNextState(state, 0) == -1) {
-                possibleBreakPositions.push(new Integer(text.getIndex()));
+                possibleBreakPositions.push(Integer.valueOf(text.getIndex()));
             }
 
             // look up the new state to transition to in the dictionary
@@ -395,7 +395,7 @@ class DictionaryBasedBreakIterator extends RuleBasedBreakIterator {
             // and we've successfully traversed the whole range.  Drop out
             // of the loop.
             if (state == -1) {
-                currentBreakPositions.push(new Integer(text.getIndex()));
+                currentBreakPositions.push(Integer.valueOf(text.getIndex()));
                 break;
             }
 
@@ -412,25 +412,25 @@ class DictionaryBasedBreakIterator extends RuleBasedBreakIterator {
                     bestBreakPositions = (Stack)(currentBreakPositions.clone());
                 }
 
-                // wrongBreakPositions is a list of all break positions 
-		// we've tried starting that didn't allow us to traverse
-		// all the way through the text.  Every time we pop a
-		//break position off of currentBreakPositions, we put it
-		// into wrongBreakPositions to avoid trying it again later.
-		// If we make it to this spot, we're either going to back
-		// up to a break in possibleBreakPositions and try starting
-		// over from there, or we've exhausted all possible break
+                // wrongBreakPositions is a list of all break positions
+                // we've tried starting that didn't allow us to traverse
+                // all the way through the text.  Every time we pop a
+                //break position off of currentBreakPositions, we put it
+                // into wrongBreakPositions to avoid trying it again later.
+                // If we make it to this spot, we're either going to back
+                // up to a break in possibleBreakPositions and try starting
+                // over from there, or we've exhausted all possible break
                 // positions and are going to do the fallback procedure.
-		// This loop prevents us from messing with anything in
-		// possibleBreakPositions that didn't work as a starting
-		// point the last time we tried it (this is to prevent a bunch of
+                // This loop prevents us from messing with anything in
+                // possibleBreakPositions that didn't work as a starting
+                // point the last time we tried it (this is to prevent a bunch of
                 // repetitive checks from slowing down some extreme cases)
                 Integer newStartingSpot = null;
                 while (!possibleBreakPositions.isEmpty() && wrongBreakPositions.contains(
                             possibleBreakPositions.peek())) {
                     possibleBreakPositions.pop();
                 }
-                
+
                 // if we've used up all possible break-position combinations, there's
                 // an error or an unknown word in the text.  In this case, we start
                 // over, treating the farthest character we've reached as the beginning
@@ -448,8 +448,8 @@ class DictionaryBasedBreakIterator extends RuleBasedBreakIterator {
                     }
                     else {
                         if ((currentBreakPositions.size() == 0 ||
-			     ((Integer)(currentBreakPositions.peek())).intValue() != text.getIndex())
-			    && text.getIndex() != startPos) {
+                             ((Integer)(currentBreakPositions.peek())).intValue() != text.getIndex())
+                            && text.getIndex() != startPos) {
                             currentBreakPositions.push(new Integer(text.getIndex()));
                         }
                         getNext();
@@ -496,7 +496,7 @@ class DictionaryBasedBreakIterator extends RuleBasedBreakIterator {
         if (!currentBreakPositions.isEmpty()) {
             currentBreakPositions.pop();
         }
-        currentBreakPositions.push(new Integer(endPos));
+        currentBreakPositions.push(Integer.valueOf(endPos));
 
         // create a regular array to hold the break positions and copy
         // the break positions from the stack to the array (in addition,

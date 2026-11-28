@@ -30,7 +30,7 @@
  *
  * Written by Doug Lea with assistance from members of JCP JSR-166
  * Expert Group and released to the public domain, as explained at
- * http://creativecommons.org/licenses/publicdomain
+ * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
 package java.util.concurrent;
@@ -85,7 +85,7 @@ public class FutureTask<V> implements RunnableFuture<V> {
      * @param result the result to return on successful completion. If
      * you don't need a particular result, consider using
      * constructions of the form:
-     * <tt>Future&lt;?&gt; f = new FutureTask&lt;Object&gt;(runnable, null)</tt>
+     * {@code Future<?> f = new FutureTask<Void>(runnable, null)}
      * @throws NullPointerException if runnable is null
      */
     public FutureTask(Runnable runnable, V result) {
@@ -246,11 +246,11 @@ public class FutureTask<V> implements RunnableFuture<V> {
 
         V innerGet() throws InterruptedException, ExecutionException {
             acquireSharedInterruptibly(0);
-	    if (getState() == CANCELLED)
-		throw new CancellationException();
-	    if (exception != null)
-		throw new ExecutionException(exception);
-	    return result;
+            if (getState() == CANCELLED)
+                throw new CancellationException();
+            if (exception != null)
+                throw new ExecutionException(exception);
+            return result;
         }
 
         V innerGet(long nanosTimeout) throws InterruptedException, ExecutionException, TimeoutException {
@@ -264,55 +264,55 @@ public class FutureTask<V> implements RunnableFuture<V> {
         }
 
         void innerSet(V v) {
-	    for (;;) {
-		int s = getState();
-		if (s == RAN)
-		    return;
+            for (;;) {
+                int s = getState();
+                if (s == RAN)
+                    return;
                 if (s == CANCELLED) {
-		    // aggressively release to set runner to null,
-		    // in case we are racing with a cancel request
-		    // that will try to interrupt runner
+                    // aggressively release to set runner to null,
+                    // in case we are racing with a cancel request
+                    // that will try to interrupt runner
                     releaseShared(0);
                     return;
                 }
-		if (compareAndSetState(s, RAN)) {
+                if (compareAndSetState(s, RAN)) {
                     result = v;
                     releaseShared(0);
                     done();
-		    return;
+                    return;
                 }
             }
         }
 
         void innerSetException(Throwable t) {
-	    for (;;) {
-		int s = getState();
-		if (s == RAN)
-		    return;
+            for (;;) {
+                int s = getState();
+                if (s == RAN)
+                    return;
                 if (s == CANCELLED) {
-		    // aggressively release to set runner to null,
-		    // in case we are racing with a cancel request
-		    // that will try to interrupt runner
+                    // aggressively release to set runner to null,
+                    // in case we are racing with a cancel request
+                    // that will try to interrupt runner
                     releaseShared(0);
                     return;
                 }
-		if (compareAndSetState(s, RAN)) {
+                if (compareAndSetState(s, RAN)) {
                     exception = t;
                     releaseShared(0);
                     done();
-		    return;
+                    return;
                 }
-	    }
+            }
         }
 
         boolean innerCancel(boolean mayInterruptIfRunning) {
-	    for (;;) {
-		int s = getState();
-		if (ranOrCancelled(s))
-		    return false;
-		if (compareAndSetState(s, CANCELLED))
-		    break;
-	    }
+            for (;;) {
+                int s = getState();
+                if (ranOrCancelled(s))
+                    return false;
+                if (compareAndSetState(s, CANCELLED))
+                    break;
+            }
             if (mayInterruptIfRunning) {
                 Thread r = runner;
                 if (r != null)
@@ -327,13 +327,13 @@ public class FutureTask<V> implements RunnableFuture<V> {
             if (!compareAndSetState(READY, RUNNING))
                 return;
 
-                runner = Thread.currentThread();
+            runner = Thread.currentThread();
             if (getState() == RUNNING) { // recheck after setting thread
                 V result;
                 try {
                     result = callable.call();
-            } catch (Throwable ex) {
-                setException(ex);
+                } catch (Throwable ex) {
+                    setException(ex);
                     return;
                 }
                 set(result);

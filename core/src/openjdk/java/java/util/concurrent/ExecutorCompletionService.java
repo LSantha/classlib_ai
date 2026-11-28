@@ -30,7 +30,7 @@
  *
  * Written by Doug Lea with assistance from members of JCP JSR-166
  * Expert Group and released to the public domain, as explained at
- * http://creativecommons.org/licenses/publicdomain
+ * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
 package java.util.concurrent;
@@ -53,19 +53,19 @@ package java.util.concurrent;
  * could write this as:
  *
  * <pre> {@code
- *   void solve(Executor e,
+ * void solve(Executor e,
  *            Collection<Callable<Result>> solvers)
  *     throws InterruptedException, ExecutionException {
  *     CompletionService<Result> ecs
  *         = new ExecutorCompletionService<Result>(e);
  *     for (Callable<Result> s : solvers)
- *           ecs.submit(s);
- *       int n = solvers.size();
+ *         ecs.submit(s);
+ *     int n = solvers.size();
  *     for (int i = 0; i < n; ++i) {
- *           Result r = ecs.take().get();
- *           if (r != null)
- *               use(r);
- *       }
+ *         Result r = ecs.take().get();
+ *         if (r != null)
+ *             use(r);
+ *     }
  * }}</pre>
  *
  * Suppose instead that you would like to use the first non-null result
@@ -73,35 +73,35 @@ package java.util.concurrent;
  * and cancelling all other tasks when the first one is ready:
  *
  * <pre> {@code
- *   void solve(Executor e,
+ * void solve(Executor e,
  *            Collection<Callable<Result>> solvers)
  *     throws InterruptedException {
  *     CompletionService<Result> ecs
  *         = new ExecutorCompletionService<Result>(e);
- *       int n = solvers.size();
+ *     int n = solvers.size();
  *     List<Future<Result>> futures
  *         = new ArrayList<Future<Result>>(n);
- *       Result result = null;
- *       try {
+ *     Result result = null;
+ *     try {
  *         for (Callable<Result> s : solvers)
- *               futures.add(ecs.submit(s));
+ *             futures.add(ecs.submit(s));
  *         for (int i = 0; i < n; ++i) {
- *               try {
- *                   Result r = ecs.take().get();
- *                   if (r != null) {
- *                       result = r;
- *                       break;
- *                   }
- *               } catch (ExecutionException ignore) {}
- *           }
- *       }
- *       finally {
+ *             try {
+ *                 Result r = ecs.take().get();
+ *                 if (r != null) {
+ *                     result = r;
+ *                     break;
+ *                 }
+ *             } catch (ExecutionException ignore) {}
+ *         }
+ *     }
+ *     finally {
  *         for (Future<Result> f : futures)
- *               f.cancel(true);
- *       }
+ *             f.cancel(true);
+ *     }
  *
- *       if (result != null)
- *           use(result);
+ *     if (result != null)
+ *         use(result);
  * }}</pre>
  */
 public class ExecutorCompletionService<V> implements CompletionService<V> {
@@ -197,7 +197,8 @@ public class ExecutorCompletionService<V> implements CompletionService<V> {
         return completionQueue.poll();
     }
 
-    public Future<V> poll(long timeout, TimeUnit unit) throws InterruptedException {
+    public Future<V> poll(long timeout, TimeUnit unit)
+            throws InterruptedException {
         return completionQueue.poll(timeout, unit);
     }
 

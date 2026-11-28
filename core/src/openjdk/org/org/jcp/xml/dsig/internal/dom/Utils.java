@@ -1,29 +1,28 @@
 /*
- * Copyright (c) 2005, Oracle and/or its affiliates. All rights reserved.
- * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
- *
- * This code is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License version 2 only, as
- * published by the Free Software Foundation.  Oracle designates this
- * particular file as subject to the "Classpath" exception as provided
- * by Oracle in the LICENSE file that accompanied this code.
- *
- * This code is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
- * version 2 for more details (a copy is included in the LICENSE file that
- * accompanied this code).
- *
- * You should have received a copy of the GNU General Public License version
- * 2 along with this work; if not, write to the Free Software Foundation,
- * Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA.
- *
- * Please contact Oracle, 500 Oracle Parkway, Redwood Shores, CA 94065 USA
- * or visit www.oracle.com if you need additional information or have any
- * questions.
+ * reserved comment block
+ * DO NOT REMOVE OR ALTER!
  */
 /*
- * $Id: Utils.java,v 1.14 2005/09/23 19:49:20 mullan Exp $
+ * Copyright 2005 The Apache Software Foundation.
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
+/*
+ * Copyright (c) 2005, 2008, Oracle and/or its affiliates. All rights reserved.
+ */
+/*
+ * $Id: Utils.java,v 1.2 2008/07/24 15:20:32 mullan Exp $
  */
 package org.jcp.xml.dsig.internal.dom;
 
@@ -43,15 +42,15 @@ public final class Utils {
 
     private Utils() {}
 
-    public static byte[] readBytesFromStream(InputStream is) 
-	throws IOException {
+    public static byte[] readBytesFromStream(InputStream is)
+        throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         byte[] buf = new byte[1024];
         while (true) {
             int read = is.read(buf);
-	    if (read == -1) { // EOF
-		break;
-	    }
+            if (read == -1) { // EOF
+                break;
+            }
             baos.write(buf, 0, read);
             if (read < 1024) {
                 break;
@@ -68,41 +67,41 @@ public final class Utils {
      * @return the Set of Nodes
      */
     static Set toNodeSet(Iterator i) {
-	Set nodeSet = new HashSet();
-	while (i.hasNext()) {
-	    Node n = (Node) i.next();
-	    nodeSet.add(n);
-	    // insert attributes nodes to comply with XPath
-	    if (n.getNodeType() == Node.ELEMENT_NODE) {
-	        NamedNodeMap nnm = n.getAttributes();
-		for (int j = 0, length = nnm.getLength(); j < length; j++) {
-		    nodeSet.add(nnm.item(j));
-		}
-	    }
-	}
-	return nodeSet;
+        Set nodeSet = new HashSet();
+        while (i.hasNext()) {
+            Node n = (Node) i.next();
+            nodeSet.add(n);
+            // insert attributes nodes to comply with XPath
+            if (n.getNodeType() == Node.ELEMENT_NODE) {
+                NamedNodeMap nnm = n.getAttributes();
+                for (int j = 0, length = nnm.getLength(); j < length; j++) {
+                    nodeSet.add(nnm.item(j));
+                }
+            }
+        }
+        return nodeSet;
     }
 
     /**
      * Returns the ID from a same-document URI (ex: "#id")
      */
     public static String parseIdFromSameDocumentURI(String uri) {
-	if (uri.length() == 0) {
-	    return null;
-	}
-	String id = uri.substring(1);
-	if (id != null && id.startsWith("xpointer(id(")) {
+        if (uri.length() == 0) {
+            return null;
+        }
+        String id = uri.substring(1);
+        if (id != null && id.startsWith("xpointer(id(")) {
             int i1 = id.indexOf('\'');
             int i2 = id.indexOf('\'', i1+1);
             id = id.substring(i1+1, i2);
-	}
-	return id;
+        }
+        return id;
     }
 
     /**
      * Returns true if uri is a same-document URI, false otherwise.
      */
     public static boolean sameDocumentURI(String uri) {
-	return (uri != null && (uri.length() == 0 || uri.charAt(0) == '#'));
+        return (uri != null && (uri.length() == 0 || uri.charAt(0) == '#'));
     }
 }

@@ -218,6 +218,8 @@ public class InetSocketAddress extends SocketAddress {
 
     /**
      * Gets the <code>hostname</code>.
+     * Note: This method may trigger a name service reverse lookup if the
+     * address was created with a literal IP address.
      *
      * @return  the hostname part of the address.
      */
@@ -235,9 +237,9 @@ public class InetSocketAddress extends SocketAddress {
      * This has the benefit of <b>not</b> attemptimg a reverse lookup.
      *
      * @return the hostname, or String representation of the address.
-     * @since 1.6
+     * @since 1.7
      */
-    final String getHostString() {
+    public final String getHostString() {
         if (hostname != null)
             return hostname;
         if (addr != null) {
@@ -287,6 +289,9 @@ public class InetSocketAddress extends SocketAddress {
      * If both addresses are unresolved, then the hostname & the port number
      * are compared.
      *
+     * Note: Hostnames are case insensitive. e.g. "FooBar" and "foobar" are
+     * considered equal.
+     *
      * @param   obj   the object to compare against.
      * @return  <code>true</code> if the objects are the same;
      *          <code>false</code> otherwise.
@@ -301,7 +306,7 @@ public class InetSocketAddress extends SocketAddress {
             sameIP = this.addr.equals(sockAddr.addr);
         else if (this.hostname != null)
             sameIP = (sockAddr.addr == null) &&
-                this.hostname.equals(sockAddr.hostname);
+                this.hostname.equalsIgnoreCase(sockAddr.hostname);
         else
             sameIP = (sockAddr.addr == null) && (sockAddr.hostname == null);
         return sameIP && (this.port == sockAddr.port);
@@ -316,7 +321,7 @@ public class InetSocketAddress extends SocketAddress {
         if (addr != null)
             return addr.hashCode() + port;
         if (hostname != null)
-            return hostname.hashCode() + port;
+            return hostname.toLowerCase().hashCode() + port;
         return port;
     }
 }

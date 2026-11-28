@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -35,7 +35,7 @@ import java.util.Set;
 
 
 /**
- * 
+ *
  * @author Hans Muller
  */
 class MultiUIDefaults extends UIDefaults
@@ -43,73 +43,70 @@ class MultiUIDefaults extends UIDefaults
     private UIDefaults[] tables;
 
     public MultiUIDefaults(UIDefaults[] defaults) {
-	super();
-	tables = defaults;
+        super();
+        tables = defaults;
     }
 
     public MultiUIDefaults() {
-	super();
-	tables = new UIDefaults[0];
+        super();
+        tables = new UIDefaults[0];
     }
 
     @Override
-    public Object get(Object key) 
+    public Object get(Object key)
     {
-	Object value = super.get(key);
-	if (value != null) {
-	    return value;
-	}
+        Object value = super.get(key);
+        if (value != null) {
+            return value;
+        }
 
-	for(int i = 0; i < tables.length; i++) {
-	    UIDefaults table = tables[i];
-	    value = (table != null) ? table.get(key) : null;
-	    if (value != null) {
-		return value;
-	    }
-	}
+        for (UIDefaults table : tables) {
+            value = (table != null) ? table.get(key) : null;
+            if (value != null) {
+                return value;
+            }
+        }
 
-	return null;
+        return null;
     }
 
     @Override
-    public Object get(Object key, Locale l) 
+    public Object get(Object key, Locale l)
     {
-	Object value = super.get(key,l);
-	if (value != null) {
-	    return value;
-	}
+        Object value = super.get(key,l);
+        if (value != null) {
+            return value;
+        }
 
-	for(int i = 0; i < tables.length; i++) {
-	    UIDefaults table = tables[i];
-	    value = (table != null) ? table.get(key,l) : null;
-	    if (value != null) {
-		return value;
-	    }
-	}
+        for (UIDefaults table : tables) {
+            value = (table != null) ? table.get(key,l) : null;
+            if (value != null) {
+                return value;
+            }
+        }
 
-	return null;
+        return null;
     }
 
     @Override
     public int size() {
         return entrySet().size();
-	}
-
-    @Override
-    public boolean isEmpty() {
-	return size() == 0;
     }
 
     @Override
-    public Enumeration keys() 
+    public boolean isEmpty() {
+        return size() == 0;
+    }
+
+    @Override
+    public Enumeration<Object> keys()
     {
         return new MultiUIDefaultsEnumerator(
                 MultiUIDefaultsEnumerator.Type.KEYS, entrySet());
     }
 
-
     @Override
-    public Enumeration elements() 
+    public Enumeration<Object> elements()
     {
         return new MultiUIDefaultsEnumerator(
                 MultiUIDefaultsEnumerator.Type.ELEMENTS, entrySet());
@@ -121,8 +118,8 @@ class MultiUIDefaults extends UIDefaults
         for (int i = tables.length - 1; i >= 0; i--) {
             if (tables[i] != null) {
                 set.addAll(tables[i].entrySet());
-	    }
-	}
+            }
+        }
         set.addAll(super.entrySet());
         return set;
     }
@@ -136,7 +133,7 @@ class MultiUIDefaults extends UIDefaults
         }
     }
 
-    private static class MultiUIDefaultsEnumerator implements Enumeration
+    private static class MultiUIDefaultsEnumerator implements Enumeration<Object>
     {
         public static enum Type { KEYS, ELEMENTS };
         private Iterator<Entry<Object, Object>> iterator;
@@ -145,23 +142,23 @@ class MultiUIDefaults extends UIDefaults
         MultiUIDefaultsEnumerator(Type type, Set<Entry<Object, Object>> entries) {
             this.type = type;
             this.iterator = entries.iterator();
-	}
+        }
 
-	public boolean hasMoreElements() {
+        public boolean hasMoreElements() {
             return iterator.hasNext();
-	}
+        }
 
-	public Object nextElement() {
+        public Object nextElement() {
             switch (type) {
                 case KEYS: return iterator.next().getKey();
                 case ELEMENTS: return iterator.next().getValue();
                 default: return null;
-		}
-	    }
+            }
+        }
     }
 
     @Override
-    public Object remove(Object key) 
+    public Object remove(Object key)
     {
         Object value = null;
         for (int i = tables.length - 1; i >= 0; i--) {
@@ -169,42 +166,41 @@ class MultiUIDefaults extends UIDefaults
                 Object v = tables[i].remove(key);
                 if (v != null) {
                     value = v;
-	}
-	    }
-	}
+                }
+            }
+        }
         Object v = super.remove(key);
         if (v != null) {
             value = v;
-    }
+        }
 
         return value;
     }
 
     @Override
     public void clear() {
-	super.clear();
-	for(int i = 0; i < tables.length; i++) {
-	    UIDefaults table = tables[i];
-	    if (table != null) {
-		table.clear();
-	    }
-	}
+        super.clear();
+        for (UIDefaults table : tables) {
+            if (table != null) {
+                table.clear();
+            }
+        }
     }
 
     @Override
     public synchronized String toString() {
-	StringBuffer buf = new StringBuffer();
-	buf.append("{");
-	Enumeration keys = keys();
-	while (keys.hasMoreElements()) {
-	    Object key = keys.nextElement();
-	    buf.append(key + "=" + get(key) + ", ");
-	}
-	int length = buf.length();
-	if (length > 1) {
-	    buf.delete(length-2, length);
-	}
-	buf.append("}");
-	return buf.toString();
+        StringBuffer buf = new StringBuffer();
+        buf.append("{");
+        Enumeration keys = keys();
+        while (keys.hasMoreElements()) {
+            Object key = keys.nextElement();
+            buf.append(key + "=" + get(key) + ", ");
+        }
+        int length = buf.length();
+        if (length > 1) {
+            buf.delete(length-2, length);
+        }
+        buf.append("}");
+        return buf.toString();
     }
 }

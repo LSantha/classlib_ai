@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2002, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -53,7 +53,7 @@ class SynthArrowButton extends JButton implements SwingConstants, UIResource {
 
     public void setDirection(int dir) {
         direction = dir;
-        putClientProperty("__arrow_direction__", new Integer(dir));
+        putClientProperty("__arrow_direction__", Integer.valueOf(dir));
         repaint();
     }
 
@@ -61,8 +61,8 @@ class SynthArrowButton extends JButton implements SwingConstants, UIResource {
         return direction;
     }
 
-    public void setFocusable(boolean focusable) {} 
-    
+    public void setFocusable(boolean focusable) {}
+
     private static class SynthArrowButtonUI extends SynthButtonUI {
         protected void installDefaults(AbstractButton b) {
             super.installDefaults(b);

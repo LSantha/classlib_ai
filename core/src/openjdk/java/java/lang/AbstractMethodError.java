@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1994, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1994, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -37,11 +37,13 @@ package java.lang;
  */
 public
 class AbstractMethodError extends IncompatibleClassChangeError {
+    private static final long serialVersionUID = -1654391082989018462L;
+
     /**
      * Constructs an <code>AbstractMethodError</code> with no detail  message.
      */
     public AbstractMethodError() {
-	super();
+        super();
     }
 
     /**
@@ -51,6 +53,6 @@ class AbstractMethodError extends IncompatibleClassChangeError {
      * @param   s   the detail message.
      */
     public AbstractMethodError(String s) {
-	super(s);
+        super(s);
     }
 }

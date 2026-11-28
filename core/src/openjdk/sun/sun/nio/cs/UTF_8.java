@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2008, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -32,21 +32,22 @@ import java.nio.charset.Charset;
 import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CharsetEncoder;
 import java.nio.charset.CoderResult;
+import java.nio.charset.CodingErrorAction;
 
 /* Legal UTF-8 Byte Sequences
  *
  * #    Code Points      Bits   Bit/Byte pattern
- * 1    7   0xxxxxxx
+ * 1                     7      0xxxxxxx
  *      U+0000..U+007F          00..7F
  *
- * 2   11   110xxxxx 10xxxxxx
+ * 2                     11     110xxxxx    10xxxxxx
  *      U+0080..U+07FF          C2..DF      80..BF
  *
- * 3   16   1110xxxx 10xxxxxx 10xxxxxx
+ * 3                     16     1110xxxx    10xxxxxx    10xxxxxx
  *      U+0800..U+0FFF          E0          A0..BF      80..BF
  *      U+1000..U+FFFF          E1..EF      80..BF      80..BF
  *
- * 4   21   11110xxx 10xxxxxx 10xxxxxx 10xxxxxx
+ * 4                     21     11110xxx    10xxxxxx    10xxxxxx    10xxxxxx
  *     U+10000..U+3FFFF         F0          90..BF      80..BF      80..BF
  *     U+40000..U+FFFFF         F1..F3      80..BF      80..BF      80..BF
  *    U+100000..U10FFFF         F4          80..8F      80..BF      80..BF
@@ -56,19 +57,19 @@ import java.nio.charset.CoderResult;
 class UTF_8 extends Unicode
 {
     public UTF_8() {
-	super("UTF-8", StandardCharsets.aliases_UTF_8);
+        super("UTF-8", StandardCharsets.aliases_UTF_8);
     }
 
     public String historicalName() {
-	return "UTF8";
+        return "UTF8";
     }
 
     public CharsetDecoder newDecoder() {
-	return new Decoder(this);
+        return new Decoder(this);
     }
 
     public CharsetEncoder newEncoder() {
-	return new Encoder(this);
+        return new Encoder(this);
     }
 
     static final void updatePositions(Buffer src, int sp,
@@ -76,15 +77,16 @@ class UTF_8 extends Unicode
         src.position(sp - src.arrayOffset());
         dst.position(dp - dst.arrayOffset());
     }
-
-    private static class Decoder extends CharsetDecoder {
-	private Decoder(Charset cs) {
-	    super(cs, 1.0f, 1.0f);
-	}
+
+    private static class Decoder extends CharsetDecoder
+                                 implements ArrayDecoder {
+        private Decoder(Charset cs) {
+            super(cs, 1.0f, 1.0f);
+        }
 
         private static boolean isNotContinuation(int b) {
             return (b & 0xc0) != 0x80;
-	}
+        }
 
         //  [C2..DF] [80..BF]
         private static boolean isMalformed2(int b1, int b2) {
@@ -102,7 +104,7 @@ class UTF_8 extends Unicode
         //  [F1..F3] [80..BF] [80..BF] [80..BF]
         //  [F4]     [80..8F] [80..BF] [80..BF]
         //  only check 80-be range here, the [0xf0,0x80...] and [0xf4,0x90-...]
-        //  will be checked by Surrogate.neededFor(uc)
+        //  will be checked by Character.isSupplementaryCodePoint(uc)
         private static boolean isMalformed4(int b2, int b3, int b4) {
             return (b2 & 0xc0) != 0x80 || (b3 & 0xc0) != 0x80 ||
                    (b4 & 0xc0) != 0x80;
@@ -192,50 +194,59 @@ class UTF_8 extends Unicode
             return cr;
         }
 
-	private CoderResult decodeArrayLoop(ByteBuffer src,
-					    CharBuffer dst)
-	{
+        private CoderResult decodeArrayLoop(ByteBuffer src,
+                                            CharBuffer dst)
+        {
             // This method is optimized for ASCII input.
-	    byte[] sa = src.array();
-	    int sp = src.arrayOffset() + src.position();
-	    int sl = src.arrayOffset() + src.limit();
+            byte[] sa = src.array();
+            int sp = src.arrayOffset() + src.position();
+            int sl = src.arrayOffset() + src.limit();
 
-	    char[] da = dst.array();
-	    int dp = dst.arrayOffset() + dst.position();
-	    int dl = dst.arrayOffset() + dst.limit();
+            char[] da = dst.array();
+            int dp = dst.arrayOffset() + dst.position();
+            int dl = dst.arrayOffset() + dst.limit();
             int dlASCII = dp + Math.min(sl - sp, dl - dp);
 
             // ASCII only loop
             while (dp < dlASCII && sa[sp] >= 0)
-                da[dp++] = (char)sa[sp++];
+                da[dp++] = (char) sa[sp++];
 
-		while (sp < sl) {
-		    int b1 = sa[sp];
-                if (b1  >= 0) {
-			// 1 byte, 7 bits: 0xxxxxxx
+            while (sp < sl) {
+                int b1 = sa[sp];
+                if (b1 >= 0) {
+                    // 1 byte, 7 bits: 0xxxxxxx
                     if (dp >= dl)
                         return xflow(src, sp, sl, dst, dp, 1);
-                    da[dp++] = (char)b1;
-			sp++;
+                    da[dp++] = (char) b1;
+                    sp++;
                 } else if ((b1 >> 5) == -2) {
-			// 2 bytes, 11 bits: 110xxxxx 10xxxxxx
+                    // 2 bytes, 11 bits: 110xxxxx 10xxxxxx
                     if (sl - sp < 2 || dp >= dl)
                         return xflow(src, sp, sl, dst, dp, 2);
                     int b2 = sa[sp + 1];
                     if (isMalformed2(b1, b2))
                         return malformed(src, sp, dst, dp, 2);
-                    da[dp++] = (char) (((b1 << 6) ^ b2) ^ 0x0f80);
-			sp += 2;
+                    da[dp++] = (char) (((b1 << 6) ^ b2)
+                                       ^
+                                       (((byte) 0xC0 << 6) ^
+                                        ((byte) 0x80 << 0)));
+                    sp += 2;
                 } else if ((b1 >> 4) == -2) {
-			// 3 bytes, 16 bits: 1110xxxx 10xxxxxx 10xxxxxx
+                    // 3 bytes, 16 bits: 1110xxxx 10xxxxxx 10xxxxxx
                     if (sl - sp < 3 || dp >= dl)
                         return xflow(src, sp, sl, dst, dp, 3);
                     int b2 = sa[sp + 1];
                     int b3 = sa[sp + 2];
                     if (isMalformed3(b1, b2, b3))
                         return malformed(src, sp, dst, dp, 3);
-                    da[dp++] = (char) (((b1 << 12) ^ (b2 << 6) ^ b3) ^ 0x1f80);
-			sp += 3;
+                    da[dp++] = (char)
+                        ((b1 << 12) ^
+                         (b2 <<  6) ^
+                         (b3 ^
+                          (((byte) 0xE0 << 12) ^
+                           ((byte) 0x80 <<  6) ^
+                           ((byte) 0x80 <<  0))));
+                    sp += 3;
                 } else if ((b1 >> 3) == -2) {
                     // 4 bytes, 21 bits: 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx
                     if (sl - sp < 4 || dl - dp < 2)
@@ -243,55 +254,69 @@ class UTF_8 extends Unicode
                     int b2 = sa[sp + 1];
                     int b3 = sa[sp + 2];
                     int b4 = sa[sp + 3];
-                    int uc = ((b1 & 0x07) << 18) |
-				  ((b2 & 0x3f) << 12) |
-				  ((b3 & 0x3f) << 06) |
-                             (b4 & 0x3f);
+                    int uc = ((b1 << 18) ^
+                              (b2 << 12) ^
+                              (b3 <<  6) ^
+                              (b4 ^
+                               (((byte) 0xF0 << 18) ^
+                                ((byte) 0x80 << 12) ^
+                                ((byte) 0x80 <<  6) ^
+                                ((byte) 0x80 <<  0))));
                     if (isMalformed4(b2, b3, b4) ||
-                        !Surrogate.neededFor(uc)) {
+                        // shortest form check
+                        !Character.isSupplementaryCodePoint(uc)) {
                         return malformed(src, sp, dst, dp, 4);
                     }
-                    da[dp++] = Surrogate.high(uc);
-                    da[dp++] = Surrogate.low(uc);
+                    da[dp++] = Character.highSurrogate(uc);
+                    da[dp++] = Character.lowSurrogate(uc);
                     sp += 4;
                 } else
                     return malformed(src, sp, dst, dp, 1);
-	    }
+            }
             return xflow(src, sp, sl, dst, dp, 0);
-	}
+        }
 
-	private CoderResult decodeBufferLoop(ByteBuffer src,
-					     CharBuffer dst)
-	{
-	    int mark = src.position();
+        private CoderResult decodeBufferLoop(ByteBuffer src,
+                                             CharBuffer dst)
+        {
+            int mark = src.position();
             int limit = src.limit();
             while (mark < limit) {
-		    int b1 = src.get();
+                int b1 = src.get();
                 if (b1 >= 0) {
-			// 1 byte, 7 bits: 0xxxxxxx
-			if (dst.remaining() < 1)
-                        return xflow(src, mark, 1);  //overflow
-			dst.put((char)b1);
-			mark++;
+                    // 1 byte, 7 bits: 0xxxxxxx
+                    if (dst.remaining() < 1)
+                        return xflow(src, mark, 1); // overflow
+                    dst.put((char) b1);
+                    mark++;
                 } else if ((b1 >> 5) == -2) {
-			// 2 bytes, 11 bits: 110xxxxx 10xxxxxx
+                    // 2 bytes, 11 bits: 110xxxxx 10xxxxxx
                     if (limit - mark < 2|| dst.remaining() < 1)
                         return xflow(src, mark, 2);
                     int b2 = src.get();
                     if (isMalformed2(b1, b2))
                         return malformed(src, mark, 2);
-                    dst.put((char) (((b1 << 6) ^ b2) ^ 0x0f80));
-			mark += 2;
+                    dst.put((char) (((b1 << 6) ^ b2)
+                                    ^
+                                    (((byte) 0xC0 << 6) ^
+                                     ((byte) 0x80 << 0))));
+                    mark += 2;
                 } else if ((b1 >> 4) == -2) {
-			// 3 bytes, 16 bits: 1110xxxx 10xxxxxx 10xxxxxx
+                    // 3 bytes, 16 bits: 1110xxxx 10xxxxxx 10xxxxxx
                     if (limit - mark < 3 || dst.remaining() < 1)
                         return xflow(src, mark, 3);
                     int b2 = src.get();
                     int b3 = src.get();
                     if (isMalformed3(b1, b2, b3))
                         return malformed(src, mark, 3);
-                    dst.put((char) (((b1 << 12) ^ (b2 << 6) ^ b3) ^ 0x1f80));
-			mark += 3;
+                    dst.put((char)
+                            ((b1 << 12) ^
+                             (b2 <<  6) ^
+                             (b3 ^
+                              (((byte) 0xE0 << 12) ^
+                               ((byte) 0x80 <<  6) ^
+                               ((byte) 0x80 <<  0)))));
+                    mark += 3;
                 } else if ((b1 >> 3) == -2) {
                     // 4 bytes, 21 bits: 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx
                     if (limit - mark < 4 || dst.remaining() < 2)
@@ -299,43 +324,171 @@ class UTF_8 extends Unicode
                     int b2 = src.get();
                     int b3 = src.get();
                     int b4 = src.get();
-                    int uc = ((b1 & 0x07) << 18) |
-				  ((b2 & 0x3f) << 12) |
-				  ((b3 & 0x3f) << 06) |
-                             (b4 & 0x3f);
+                    int uc = ((b1 << 18) ^
+                              (b2 << 12) ^
+                              (b3 <<  6) ^
+                              (b4 ^
+                               (((byte) 0xF0 << 18) ^
+                                ((byte) 0x80 << 12) ^
+                                ((byte) 0x80 <<  6) ^
+                                ((byte) 0x80 <<  0))));
                     if (isMalformed4(b2, b3, b4) ||
-                        !Surrogate.neededFor(uc)) { // shortest form check
+                        // shortest form check
+                        !Character.isSupplementaryCodePoint(uc)) {
                         return malformed(src, mark, 4);
                     }
-                    dst.put(Surrogate.high(uc));
-                    dst.put(Surrogate.low(uc));
+                    dst.put(Character.highSurrogate(uc));
+                    dst.put(Character.lowSurrogate(uc));
                     mark += 4;
                 } else {
                     return malformed(src, mark, 1);
-			}
-	    }
+                }
+            }
             return xflow(src, mark, 0);
-	}
+        }
 
-	protected CoderResult decodeLoop(ByteBuffer src,
-					 CharBuffer dst)
-	{
-	    if (src.hasArray() && dst.hasArray())
-		return decodeArrayLoop(src, dst);
-	    else
-		return decodeBufferLoop(src, dst);
-	}
+        protected CoderResult decodeLoop(ByteBuffer src,
+                                         CharBuffer dst)
+        {
+            if (src.hasArray() && dst.hasArray())
+                return decodeArrayLoop(src, dst);
+            else
+                return decodeBufferLoop(src, dst);
+        }
+
+        private static ByteBuffer getByteBuffer(ByteBuffer bb, byte[] ba, int sp)
+        {
+            if (bb == null)
+                bb = ByteBuffer.wrap(ba);
+            bb.position(sp);
+            return bb;
+        }
+
+        // returns -1 if there is malformed byte(s) and the
+        // "action" for malformed input is not REPLACE.
+        public int decode(byte[] sa, int sp, int len, char[] da) {
+            final int sl = sp + len;
+            int dp = 0;
+            int dlASCII = Math.min(len, da.length);
+            ByteBuffer bb = null;  // only necessary if malformed
+
+            // ASCII only optimized loop
+            while (dp < dlASCII && sa[sp] >= 0)
+                da[dp++] = (char) sa[sp++];
+
+            while (sp < sl) {
+                int b1 = sa[sp++];
+                if (b1 >= 0) {
+                    // 1 byte, 7 bits: 0xxxxxxx
+                    da[dp++] = (char) b1;
+                } else if ((b1 >> 5) == -2) {
+                    // 2 bytes, 11 bits: 110xxxxx 10xxxxxx
+                    if (sp < sl) {
+                        int b2 = sa[sp++];
+                        if (isMalformed2(b1, b2)) {
+                            if (malformedInputAction() != CodingErrorAction.REPLACE)
+                                return -1;
+                            da[dp++] = replacement().charAt(0);
+                            sp--;            // malformedN(bb, 2) always returns 1
+                        } else {
+                            da[dp++] = (char) (((b1 << 6) ^ b2)^
+                                           (((byte) 0xC0 << 6) ^
+                                            ((byte) 0x80 << 0)));
+                        }
+                        continue;
+                    }
+                    if (malformedInputAction() != CodingErrorAction.REPLACE)
+                        return -1;
+                    da[dp++] = replacement().charAt(0);
+                    return dp;
+                } else if ((b1 >> 4) == -2) {
+                    // 3 bytes, 16 bits: 1110xxxx 10xxxxxx 10xxxxxx
+                    if (sp + 1 < sl) {
+                        int b2 = sa[sp++];
+                        int b3 = sa[sp++];
+                        if (isMalformed3(b1, b2, b3)) {
+                            if (malformedInputAction() != CodingErrorAction.REPLACE)
+                                return -1;
+                            da[dp++] = replacement().charAt(0);
+                            sp -=3;
+                            bb = getByteBuffer(bb, sa, sp);
+                            sp += malformedN(bb, 3).length();
+                        } else {
+                            da[dp++] = (char)((b1 << 12) ^
+                                              (b2 <<  6) ^
+                                              (b3 ^
+                                              (((byte) 0xE0 << 12) ^
+                                              ((byte) 0x80 <<  6) ^
+                                              ((byte) 0x80 <<  0))));
+                        }
+                        continue;
+                    }
+                    if (malformedInputAction() != CodingErrorAction.REPLACE)
+                        return -1;
+                    da[dp++] = replacement().charAt(0);
+                    return dp;
+                } else if ((b1 >> 3) == -2) {
+                    // 4 bytes, 21 bits: 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx
+                    if (sp + 2 < sl) {
+                        int b2 = sa[sp++];
+                        int b3 = sa[sp++];
+                        int b4 = sa[sp++];
+                        int uc = ((b1 << 18) ^
+                                  (b2 << 12) ^
+                                  (b3 <<  6) ^
+                                  (b4 ^
+                                   (((byte) 0xF0 << 18) ^
+                                   ((byte) 0x80 << 12) ^
+                                   ((byte) 0x80 <<  6) ^
+                                   ((byte) 0x80 <<  0))));
+                        if (isMalformed4(b2, b3, b4) ||
+                            // shortest form check
+                            !Character.isSupplementaryCodePoint(uc)) {
+                            if (malformedInputAction() != CodingErrorAction.REPLACE)
+                                return -1;
+                            da[dp++] = replacement().charAt(0);
+                            sp -= 4;
+                            bb = getByteBuffer(bb, sa, sp);
+                            sp += malformedN(bb, 4).length();
+                        } else {
+                            da[dp++] = Character.highSurrogate(uc);
+                            da[dp++] = Character.lowSurrogate(uc);
+                        }
+                        continue;
+                    }
+                    if (malformedInputAction() != CodingErrorAction.REPLACE)
+                        return -1;
+                    da[dp++] = replacement().charAt(0);
+                    return dp;
+                } else {
+                    if (malformedInputAction() != CodingErrorAction.REPLACE)
+                        return -1;
+                    da[dp++] = replacement().charAt(0);
+                    sp--;
+                    bb = getByteBuffer(bb, sa, sp);
+                    CoderResult cr = malformedN(bb, 1);
+                    if (!cr.isError()) {
+                        // leading byte for 5 or 6-byte, but don't have enough
+                        // bytes in buffer to check. Consumed rest as malformed.
+                        return dp;
+                    }
+                    sp +=  cr.length();
+                }
+            }
+            return dp;
+        }
     }
 
-    private static class Encoder extends CharsetEncoder {
+    private static class Encoder extends CharsetEncoder
+                                 implements ArrayEncoder {
 
-	private Encoder(Charset cs) {
-	    super(cs, 1.1f, 4.0f);
-	}
+        private Encoder(Charset cs) {
+            super(cs, 1.1f, 3.0f);
+        }
 
-	public boolean canEncode(char c) {
-	    return !Surrogate.is(c);
-	}
+        public boolean canEncode(char c) {
+            return !Character.isSurrogate(c);
+        }
 
         public boolean isLegalReplacement(byte[] repl) {
             return ((repl.length == 1 && repl[0] >= 0) ||
@@ -354,48 +507,48 @@ class UTF_8 extends Unicode
         }
 
         private Surrogate.Parser sgp;
-	private CoderResult encodeArrayLoop(CharBuffer src,
-					    ByteBuffer dst)
-	{
-	    char[] sa = src.array();
-	    int sp = src.arrayOffset() + src.position();
-	    int sl = src.arrayOffset() + src.limit();
+        private CoderResult encodeArrayLoop(CharBuffer src,
+                                            ByteBuffer dst)
+        {
+            char[] sa = src.array();
+            int sp = src.arrayOffset() + src.position();
+            int sl = src.arrayOffset() + src.limit();
 
-	    byte[] da = dst.array();
-	    int dp = dst.arrayOffset() + dst.position();
-	    int dl = dst.arrayOffset() + dst.limit();
+            byte[] da = dst.array();
+            int dp = dst.arrayOffset() + dst.position();
+            int dl = dst.arrayOffset() + dst.limit();
             int dlASCII = dp + Math.min(sl - sp, dl - dp);
 
-            //ASCII only loop
+            // ASCII only loop
             while (dp < dlASCII && sa[sp] < '\u0080')
                 da[dp++] = (byte) sa[sp++];
-		while (sp < sl) {
-                int c = sa[sp];
-		    if (c < 0x80) {
-			// Have at most seven bits
-			if (dp >= dl)
+            while (sp < sl) {
+                char c = sa[sp];
+                if (c < 0x80) {
+                    // Have at most seven bits
+                    if (dp >= dl)
                         return overflow(src, sp, dst, dp);
-			da[dp++] = (byte)c;
+                    da[dp++] = (byte)c;
                 } else if (c < 0x800) {
-			// 2 bytes, 11 bits
-			    if (dl - dp < 2)
+                    // 2 bytes, 11 bits
+                    if (dl - dp < 2)
                         return overflow(src, sp, dst, dp);
-			    da[dp++] = (byte)(0xc0 | ((c >> 06)));
+                    da[dp++] = (byte)(0xc0 | (c >> 6));
                     da[dp++] = (byte)(0x80 | (c & 0x3f));
-                } else if (Surrogate.is(c)) {
-		    // Have a surrogate pair
+                } else if (Character.isSurrogate(c)) {
+                    // Have a surrogate pair
                     if (sgp == null)
                         sgp = new Surrogate.Parser();
-                    int uc = sgp.parse((char)c, sa, sp, sl);
+                    int uc = sgp.parse(c, sa, sp, sl);
                     if (uc < 0) {
                         updatePositions(src, sp, dst, dp);
-			return sgp.error();
+                        return sgp.error();
                     }
-			if (dl - dp < 4)
+                    if (dl - dp < 4)
                         return overflow(src, sp, dst, dp);
-			da[dp++] = (byte)(0xf0 | ((uc >> 18)));
-			da[dp++] = (byte)(0x80 | ((uc >> 12) & 0x3f));
-			da[dp++] = (byte)(0x80 | ((uc >> 06) & 0x3f));
+                    da[dp++] = (byte)(0xf0 | ((uc >> 18)));
+                    da[dp++] = (byte)(0x80 | ((uc >> 12) & 0x3f));
+                    da[dp++] = (byte)(0x80 | ((uc >>  6) & 0x3f));
                     da[dp++] = (byte)(0x80 | (uc & 0x3f));
                     sp++;  // 2 chars
                 } else {
@@ -403,69 +556,114 @@ class UTF_8 extends Unicode
                     if (dl - dp < 3)
                         return overflow(src, sp, dst, dp);
                     da[dp++] = (byte)(0xe0 | ((c >> 12)));
-                    da[dp++] = (byte)(0x80 | ((c >> 06) & 0x3f));
+                    da[dp++] = (byte)(0x80 | ((c >>  6) & 0x3f));
                     da[dp++] = (byte)(0x80 | (c & 0x3f));
-		    }
+                }
                 sp++;
-		}
+            }
             updatePositions(src, sp, dst, dp);
-		return CoderResult.UNDERFLOW;
-	}
+            return CoderResult.UNDERFLOW;
+        }
 
-	private CoderResult encodeBufferLoop(CharBuffer src,
-					     ByteBuffer dst)
-	{
-	    int mark = src.position();
-		while (src.hasRemaining()) {
-                int c = src.get();
-		    if (c < 0x80) {
-			// Have at most seven bits
-			if (!dst.hasRemaining())
+        private CoderResult encodeBufferLoop(CharBuffer src,
+                                             ByteBuffer dst)
+        {
+            int mark = src.position();
+            while (src.hasRemaining()) {
+                char c = src.get();
+                if (c < 0x80) {
+                    // Have at most seven bits
+                    if (!dst.hasRemaining())
                         return overflow(src, mark);
-			dst.put((byte)c);
+                    dst.put((byte)c);
                 } else if (c < 0x800) {
-			    // 2 bytes, 11 bits
-			    if (dst.remaining() < 2)
+                    // 2 bytes, 11 bits
+                    if (dst.remaining() < 2)
                         return overflow(src, mark);
-			    dst.put((byte)(0xc0 | ((c >> 06))));
+                    dst.put((byte)(0xc0 | (c >> 6)));
                     dst.put((byte)(0x80 | (c & 0x3f)));
-                } else if (Surrogate.is(c)) {
-		    // Have a surrogate pair
+                } else if (Character.isSurrogate(c)) {
+                    // Have a surrogate pair
                     if (sgp == null)
                         sgp = new Surrogate.Parser();
-                    int uc = sgp.parse((char)c, src);
+                    int uc = sgp.parse(c, src);
                     if (uc < 0) {
                         src.position(mark);
-			return sgp.error();
+                        return sgp.error();
                     }
-			if (dst.remaining() < 4)
+                    if (dst.remaining() < 4)
                         return overflow(src, mark);
-			dst.put((byte)(0xf0 | ((uc >> 18))));
-			dst.put((byte)(0x80 | ((uc >> 12) & 0x3f)));
-			dst.put((byte)(0x80 | ((uc >> 06) & 0x3f)));
+                    dst.put((byte)(0xf0 | ((uc >> 18))));
+                    dst.put((byte)(0x80 | ((uc >> 12) & 0x3f)));
+                    dst.put((byte)(0x80 | ((uc >>  6) & 0x3f)));
                     dst.put((byte)(0x80 | (uc & 0x3f)));
-                    mark++;  //2 chars
+                    mark++;  // 2 chars
                 } else {
                     // 3 bytes, 16 bits
                     if (dst.remaining() < 3)
                         return overflow(src, mark);
                     dst.put((byte)(0xe0 | ((c >> 12))));
-                    dst.put((byte)(0x80 | ((c >> 06) & 0x3f)));
+                    dst.put((byte)(0x80 | ((c >>  6) & 0x3f)));
                     dst.put((byte)(0x80 | (c & 0x3f)));
-		    }
+                }
                 mark++;
-		}
-		src.position(mark);
+            }
+            src.position(mark);
             return CoderResult.UNDERFLOW;
-	}
+        }
 
-	protected final CoderResult encodeLoop(CharBuffer src,
-					       ByteBuffer dst)
-	{
-	    if (src.hasArray() && dst.hasArray())
-		return encodeArrayLoop(src, dst);
-	    else
-		return encodeBufferLoop(src, dst);
-	}
+        protected final CoderResult encodeLoop(CharBuffer src,
+                                               ByteBuffer dst)
+        {
+            if (src.hasArray() && dst.hasArray())
+                return encodeArrayLoop(src, dst);
+            else
+                return encodeBufferLoop(src, dst);
+        }
+
+        // returns -1 if there is malformed char(s) and the
+        // "action" for malformed input is not REPLACE.
+        public int encode(char[] sa, int sp, int len, byte[] da) {
+            int sl = sp + len;
+            int dp = 0;
+            int dlASCII = dp + Math.min(len, da.length);
+
+            // ASCII only optimized loop
+            while (dp < dlASCII && sa[sp] < '\u0080')
+                da[dp++] = (byte) sa[sp++];
+
+            while (sp < sl) {
+                char c = sa[sp++];
+                if (c < 0x80) {
+                    // Have at most seven bits
+                    da[dp++] = (byte)c;
+                } else if (c < 0x800) {
+                    // 2 bytes, 11 bits
+                    da[dp++] = (byte)(0xc0 | (c >> 6));
+                    da[dp++] = (byte)(0x80 | (c & 0x3f));
+                } else if (Character.isSurrogate(c)) {
+                    if (sgp == null)
+                        sgp = new Surrogate.Parser();
+                    int uc = sgp.parse(c, sa, sp - 1, sl);
+                    if (uc < 0) {
+                        if (malformedInputAction() != CodingErrorAction.REPLACE)
+                            return -1;
+                        da[dp++] = replacement()[0];
+                    } else {
+                        da[dp++] = (byte)(0xf0 | ((uc >> 18)));
+                        da[dp++] = (byte)(0x80 | ((uc >> 12) & 0x3f));
+                        da[dp++] = (byte)(0x80 | ((uc >>  6) & 0x3f));
+                        da[dp++] = (byte)(0x80 | (uc & 0x3f));
+                        sp++;  // 2 chars
+                    }
+                } else {
+                    // 3 bytes, 16 bits
+                    da[dp++] = (byte)(0xe0 | ((c >> 12)));
+                    da[dp++] = (byte)(0x80 | ((c >>  6) & 0x3f));
+                    da[dp++] = (byte)(0x80 | (c & 0x3f));
+                }
+            }
+            return dp;
+        }
     }
 }

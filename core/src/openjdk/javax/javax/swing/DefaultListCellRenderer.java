@@ -57,7 +57,7 @@ import sun.swing.DefaultLookup;
  * drawbacks of overriding these methods.
  *
  * <p>
- * 
+ *
  * <strong>Warning:</strong>
  * Serialized objects of this class will not be compatible with
  * future Swing releases. The current serialization support is
@@ -71,26 +71,26 @@ import sun.swing.DefaultLookup;
  * @author Hans Muller
  */
 public class DefaultListCellRenderer extends JLabel
-    implements ListCellRenderer, Serializable
+    implements ListCellRenderer<Object>, Serializable
 {
 
    /**
     * An empty <code>Border</code>. This field might not be used. To change the
-    * <code>Border</code> used by this renderer override the 
+    * <code>Border</code> used by this renderer override the
     * <code>getListCellRendererComponent</code> method and set the border
     * of the returned component directly.
     */
     private static final Border SAFE_NO_FOCUS_BORDER = new EmptyBorder(1, 1, 1, 1);
     private static final Border DEFAULT_NO_FOCUS_BORDER = new EmptyBorder(1, 1, 1, 1);
     protected static Border noFocusBorder = DEFAULT_NO_FOCUS_BORDER;
-    
+
     /**
      * Constructs a default renderer object for an item
      * in a list.
      */
     public DefaultListCellRenderer() {
-	super();
-	setOpaque(true);
+        super();
+        setOpaque(true);
         setBorder(getNoFocusBorder());
         setName("List.cellRenderer");
     }
@@ -111,8 +111,8 @@ public class DefaultListCellRenderer extends JLabel
     }
 
     public Component getListCellRendererComponent(
-        JList list,
-	Object value,
+        JList<?> list,
+        Object value,
         int index,
         boolean isSelected,
         boolean cellHasFocus)
@@ -133,26 +133,26 @@ public class DefaultListCellRenderer extends JLabel
             isSelected = true;
         }
 
-	if (isSelected) {
+        if (isSelected) {
             setBackground(bg == null ? list.getSelectionBackground() : bg);
-	    setForeground(fg == null ? list.getSelectionForeground() : fg);
-	}
-	else {
-	    setBackground(list.getBackground());
-	    setForeground(list.getForeground());
-	}
+            setForeground(fg == null ? list.getSelectionForeground() : fg);
+        }
+        else {
+            setBackground(list.getBackground());
+            setForeground(list.getForeground());
+        }
 
-	if (value instanceof Icon) {
-	    setIcon((Icon)value);
-	    setText("");
-	}
-	else {
-	    setIcon(null);
-	    setText((value == null) ? "" : value.toString());
-	}
+        if (value instanceof Icon) {
+            setIcon((Icon)value);
+            setText("");
+        }
+        else {
+            setIcon(null);
+            setText((value == null) ? "" : value.toString());
+        }
 
-	setEnabled(list.isEnabled());
-	setFont(list.getFont());
+        setEnabled(list.isEnabled());
+        setFont(list.getFont());
 
         Border border = null;
         if (cellHasFocus) {
@@ -165,14 +165,14 @@ public class DefaultListCellRenderer extends JLabel
         } else {
             border = getNoFocusBorder();
         }
-	setBorder(border);
+        setBorder(border);
 
-	return this;
+        return this;
     }
 
     /**
      * Overridden for performance reasons.
-     * See the <a href="#override">Implementation Note</a> 
+     * See the <a href="#override">Implementation Note</a>
      * for more information.
      *
      * @since 1.5
@@ -181,17 +181,17 @@ public class DefaultListCellRenderer extends JLabel
      *         <code>false</code> otherwise
      */
     @Override
-    public boolean isOpaque() { 
-	Color back = getBackground();
-	Component p = getParent(); 
-	if (p != null) { 
-	    p = p.getParent(); 
-	}
-	// p should now be the JList. 
-	boolean colorMatch = (back != null) && (p != null) && 
-	    back.equals(p.getBackground()) && 
-			p.isOpaque();
-	return !colorMatch && super.isOpaque(); 
+    public boolean isOpaque() {
+        Color back = getBackground();
+        Component p = getParent();
+        if (p != null) {
+            p = p.getParent();
+        }
+        // p should now be the JList.
+        boolean colorMatch = (back != null) && (p != null) &&
+            back.equals(p.getBackground()) &&
+                        p.isOpaque();
+        return !colorMatch && super.isOpaque();
     }
 
    /**
@@ -252,13 +252,13 @@ public class DefaultListCellRenderer extends JLabel
     */
     @Override
     protected void firePropertyChange(String propertyName, Object oldValue, Object newValue) {
-	// Strings get interned...
-	if (propertyName == "text"
+        // Strings get interned...
+        if (propertyName == "text"
                 || ((propertyName == "font" || propertyName == "foreground")
                     && oldValue != newValue
                     && getClientProperty(javax.swing.plaf.basic.BasicHTML.propertyKey) != null)) {
 
-	    super.firePropertyChange(propertyName, oldValue, newValue);
+            super.firePropertyChange(propertyName, oldValue, newValue);
         }
     }
 

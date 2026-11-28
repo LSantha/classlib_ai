@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1994, 1998, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1994, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,8 +26,8 @@
 package java.util;
 
 /**
- * Thrown by methods in the <code>Stack</code> class to indicate 
- * that the stack is empty. 
+ * Thrown by methods in the <code>Stack</code> class to indicate
+ * that the stack is empty.
  *
  * @author  Jonathan Payne
  * @see     java.util.Stack
@@ -35,8 +35,10 @@ package java.util;
  */
 public
 class EmptyStackException extends RuntimeException {
+    private static final long serialVersionUID = 5084686378493302095L;
+
     /**
-     * Constructs a new <code>EmptyStackException</code> with <tt>null</tt> 
+     * Constructs a new <code>EmptyStackException</code> with <tt>null</tt>
      * as its error message string.
      */
     public EmptyStackException() {

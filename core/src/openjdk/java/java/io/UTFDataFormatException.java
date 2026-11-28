@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -44,12 +44,14 @@ package java.io;
  */
 public
 class UTFDataFormatException extends IOException {
+    private static final long serialVersionUID = 420743449228280612L;
+
     /**
      * Constructs a <code>UTFDataFormatException</code> with
      * <code>null</code> as its error detail message.
      */
     public UTFDataFormatException() {
-	super();
+        super();
     }
 
     /**
@@ -62,6 +64,6 @@ class UTFDataFormatException extends IOException {
      * @param   s   the detail message.
      */
     public UTFDataFormatException(String s) {
-	super(s);
+        super(s);
     }
 }

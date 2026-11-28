@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,7 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
- 
+
 package sun.security.x509;
 
 import java.io.InputStream;
@@ -53,7 +53,7 @@ import sun.misc.HexDumpEncoder;
 
 /**
  * <p>
- * An implementation for X509 CRL (Certificate Revocation List).
+ * An implmentation for X509 CRL (Certificate Revocation List).
  * <p>
  * The X.509 v2 CRL format is described below in ASN.1:
  * <pre>
@@ -62,9 +62,9 @@ import sun.misc.HexDumpEncoder;
  *     signatureAlgorithm   AlgorithmIdentifier,
  *     signature            BIT STRING  }
  * </pre>
- * More information can be found in 
- * <a href="http://www.ietf.org/rfc/rfc3280.txt">RFC 3280: Internet X.509 
- * Public Key Infrastructure Certificate and CRL Profile</a>. 
+ * More information can be found in
+ * <a href="http://www.ietf.org/rfc/rfc3280.txt">RFC 3280: Internet X.509
+ * Public Key Infrastructure Certificate and CRL Profile</a>.
  * <p>
  * The ASN.1 definition of <code>tbsCertList</code> is:
  * <pre>
@@ -89,14 +89,14 @@ import sun.misc.HexDumpEncoder;
  * @author Hemma Prafullchandra
  * @see X509CRL
  */
-public class X509CRLImpl extends X509CRL {
+public class X509CRLImpl extends X509CRL implements DerEncoder {
 
     // CRL data, and its envelope
     private byte[]      signedCRL = null; // DER encoded crl
     private byte[]      signature = null; // raw signature bits
     private byte[]      tbsCertList = null; // DER encoded "to-be-signed" CRL
     private AlgorithmId sigAlgId = null; // sig alg in CRL
-    
+
     // crl information
     private int              version;
     private AlgorithmId      infoSigAlgId; // sig alg in "to-be-signed" crl
@@ -104,9 +104,7 @@ public class X509CRLImpl extends X509CRL {
     private X500Principal    issuerPrincipal = null;
     private Date             thisUpdate = null;
     private Date             nextUpdate = null;
-    private Map<X509IssuerSerial,X509CRLEntry> revokedMap
-            = new TreeMap<X509IssuerSerial,X509CRLEntry>();
-    private List<X509CRLEntry> revokedList = new LinkedList<X509CRLEntry>();
+    private Map<X509IssuerSerial,X509CRLEntry> revokedCerts = new LinkedHashMap<X509IssuerSerial,X509CRLEntry>();
     private CRLExtensions    extensions = null;
     private final static boolean isExplicit = true;
     private static final long YR_2050 = 2524636800000L;
@@ -115,7 +113,7 @@ public class X509CRLImpl extends X509CRL {
 
     /**
      * PublicKey that has previously been used to successfully verify
-     * the signature of this CRL. Null if the CRL has not 
+     * the signature of this CRL. Null if the CRL has not
      * yet been verified (successfully).
      */
     private PublicKey verifiedPublicKey;
@@ -138,10 +136,10 @@ public class X509CRLImpl extends X509CRL {
      * need to examine and use CRL contents. Note that the buffer
      * must include only one CRL, and no "garbage" may be left at
      * the end.
-     *   
+     *
      * @param crlData the encoded bytes, with no trailing padding.
      * @exception CRLException on parsing errors.
-     */  
+     */
     public X509CRLImpl(byte[] crlData) throws CRLException {
         try {
             parse(new DerValue(crlData));
@@ -153,10 +151,10 @@ public class X509CRLImpl extends X509CRL {
 
     /**
      * Unmarshals an X.509 CRL from an DER value.
-     *   
+     *
      * @param val a DER value holding at least one CRL
      * @exception CRLException on parsing errors.
-     */  
+     */
     public X509CRLImpl(DerValue val) throws CRLException {
         try {
             parse(val);
@@ -169,10 +167,10 @@ public class X509CRLImpl extends X509CRL {
     /**
      * Unmarshals an X.509 CRL from an input stream. Only one CRL
      * is expected at the end of the input stream.
-     *   
+     *
      * @param inStrm an input stream holding at least one CRL
      * @exception CRLException on parsing errors.
-     */  
+     */
     public X509CRLImpl(InputStream inStrm) throws CRLException {
         try {
             parse(new DerValue(inStrm));
@@ -184,7 +182,7 @@ public class X509CRLImpl extends X509CRL {
 
     /**
      * Initial CRL constructor, no revoked certs, and no extensions.
-     * 
+     *
      * @param issuer the name of the CA issuing this CRL.
      * @param thisUpdate the Date of this issue.
      * @param nextUpdate the Date of the next CRL.
@@ -197,7 +195,7 @@ public class X509CRLImpl extends X509CRL {
 
     /**
      * CRL constructor, revoked certs, no extensions.
-     * 
+     *
      * @param issuer the name of the CA issuing this CRL.
      * @param thisUpdate the Date of this issue.
      * @param nextUpdate the Date of the next CRL.
@@ -207,36 +205,35 @@ public class X509CRLImpl extends X509CRL {
      */
     public X509CRLImpl(X500Name issuer, Date thisDate, Date nextDate,
                        X509CRLEntry[] badCerts)
-	throws CRLException
+        throws CRLException
     {
         this.issuer = issuer;
         this.thisUpdate = thisDate;
         this.nextUpdate = nextDate;
         if (badCerts != null) {
-	    X500Principal crlIssuer = getIssuerX500Principal();
-	    X500Principal badCertIssuer = crlIssuer;
+            X500Principal crlIssuer = getIssuerX500Principal();
+            X500Principal badCertIssuer = crlIssuer;
             for (int i = 0; i < badCerts.length; i++) {
-		X509CRLEntryImpl badCert = (X509CRLEntryImpl)badCerts[i];
-		try {
-		    badCertIssuer = getCertIssuer(badCert, badCertIssuer); 
-		} catch (IOException ioe) {
-		    throw new CRLException(ioe);
-		}
-		badCert.setCertificateIssuer(crlIssuer, badCertIssuer);
-	        X509IssuerSerial issuerSerial = new X509IssuerSerial
-		    (badCertIssuer, badCert.getSerialNumber());
-                this.revokedMap.put(issuerSerial, badCert);
-                this.revokedList.add(badCert);
+                X509CRLEntryImpl badCert = (X509CRLEntryImpl)badCerts[i];
+                try {
+                    badCertIssuer = getCertIssuer(badCert, badCertIssuer);
+                } catch (IOException ioe) {
+                    throw new CRLException(ioe);
+                }
+                badCert.setCertificateIssuer(crlIssuer, badCertIssuer);
+                X509IssuerSerial issuerSerial = new X509IssuerSerial
+                    (badCertIssuer, badCert.getSerialNumber());
+                this.revokedCerts.put(issuerSerial, badCert);
                 if (badCert.hasExtensions()) {
                     this.version = 1;
-		}
+                }
             }
         }
     }
 
     /**
      * CRL constructor, revoked certs and extensions.
-     * 
+     *
      * @param issuer the name of the CA issuing this CRL.
      * @param thisUpdate the Date of this issue.
      * @param nextUpdate the Date of the next CRL.
@@ -247,9 +244,9 @@ public class X509CRLImpl extends X509CRL {
      */
     public X509CRLImpl(X500Name issuer, Date thisDate, Date nextDate,
                X509CRLEntry[] badCerts, CRLExtensions crlExts)
-	throws CRLException
+        throws CRLException
     {
-	this(issuer, thisDate, nextDate, badCerts);
+        this(issuer, thisDate, nextDate, badCerts);
         if (crlExts != null) {
             this.extensions = crlExts;
             this.version = 1;
@@ -264,10 +261,10 @@ public class X509CRLImpl extends X509CRL {
     public byte[] getEncodedInternal() throws CRLException {
         if (signedCRL == null) {
             throw new CRLException("Null CRL to encode");
-	}
-	return signedCRL;
+        }
+        return signedCRL;
     }
-    
+
     /**
      * Returns the ASN.1 DER encoded form of this CRL.
      *
@@ -295,7 +292,7 @@ public class X509CRLImpl extends X509CRL {
             if ((version == 0) && (issuer.toString() == null))
                 throw new CRLException("Null Issuer DN not allowed in v1 CRL");
             issuer.encode(tmp);
-        
+
             if (thisUpdate.getTime() < YR_2050)
                 tmp.putUTCTime(thisUpdate);
             else
@@ -308,12 +305,12 @@ public class X509CRLImpl extends X509CRL {
                     tmp.putGeneralizedTime(nextUpdate);
             }
 
-            if (!revokedList.isEmpty()) {
-                for (X509CRLEntry entry : revokedList) {
-		    ((X509CRLEntryImpl)entry).encode(rCerts);
-	        }
+            if (!revokedCerts.isEmpty()) {
+                for (X509CRLEntry entry : revokedCerts.values()) {
+                    ((X509CRLEntryImpl)entry).encode(rCerts);
+                }
                 tmp.write(DerValue.tag_Sequence, rCerts);
-	    }
+            }
 
             if (extensions != null)
                 extensions.encode(tmp, isExplicit);
@@ -328,7 +325,7 @@ public class X509CRLImpl extends X509CRL {
     }
 
     /**
-     * Verifies that this CRL was signed using the 
+     * Verifies that this CRL was signed using the
      * private key that corresponds to the given public key.
      *
      * @param key the PublicKey used to carry out the verification.
@@ -339,18 +336,18 @@ public class X509CRLImpl extends X509CRL {
      * @exception NoSuchProviderException if there's no default provider.
      * @exception SignatureException on signature errors.
      * @exception CRLException on encoding errors.
-     */  
+     */
     public void verify(PublicKey key)
     throws CRLException, NoSuchAlgorithmException, InvalidKeyException,
            NoSuchProviderException, SignatureException {
         verify(key, "");
     }
-    
+
     /**
-     * Verifies that this CRL was signed using the 
+     * Verifies that this CRL was signed using the
      * private key that corresponds to the given public key,
      * and that the signature verification was computed by
-     * the given provider. 
+     * the given provider.
      *
      * @param key the PublicKey used to carry out the verification.
      * @param sigProvider the name of the signature provider.
@@ -361,58 +358,58 @@ public class X509CRLImpl extends X509CRL {
      * @exception NoSuchProviderException on incorrect provider.
      * @exception SignatureException on signature errors.
      * @exception CRLException on encoding errors.
-     */  
+     */
     public synchronized void verify(PublicKey key, String sigProvider)
-	    throws CRLException, NoSuchAlgorithmException, InvalidKeyException,
+            throws CRLException, NoSuchAlgorithmException, InvalidKeyException,
             NoSuchProviderException, SignatureException {
 
-	if (sigProvider == null) {
-	    sigProvider = "";
-	}
-	if ((verifiedPublicKey != null) && verifiedPublicKey.equals(key)) {
-	    // this CRL has already been successfully verified using
-	    // this public key. Make sure providers match, too.
-	    if (sigProvider.equals(verifiedProvider)) {
-		return;
-	    }
-	}
+        if (sigProvider == null) {
+            sigProvider = "";
+        }
+        if ((verifiedPublicKey != null) && verifiedPublicKey.equals(key)) {
+            // this CRL has already been successfully verified using
+            // this public key. Make sure providers match, too.
+            if (sigProvider.equals(verifiedProvider)) {
+                return;
+            }
+        }
         if (signedCRL == null) {
             throw new CRLException("Uninitialized CRL");
         }
         Signature   sigVerf = null;
-	if (sigProvider.length() == 0) {
-	    sigVerf = Signature.getInstance(sigAlgId.getName());
-	} else {
-	    sigVerf = Signature.getInstance(sigAlgId.getName(), sigProvider);
-	}
+        if (sigProvider.length() == 0) {
+            sigVerf = Signature.getInstance(sigAlgId.getName());
+        } else {
+            sigVerf = Signature.getInstance(sigAlgId.getName(), sigProvider);
+        }
         sigVerf.initVerify(key);
 
         if (tbsCertList == null) {
             throw new CRLException("Uninitialized CRL");
-	}
-                
+        }
+
         sigVerf.update(tbsCertList, 0, tbsCertList.length);
 
         if (!sigVerf.verify(signature)) {
             throw new SignatureException("Signature does not match.");
         }
-	verifiedPublicKey = key;
-	verifiedProvider = sigProvider;
+        verifiedPublicKey = key;
+        verifiedProvider = sigProvider;
     }
 
     /**
      * Encodes an X.509 CRL, and signs it using the given key.
-     *   
+     *
      * @param key the private key used for signing.
      * @param algorithm the name of the signature algorithm used.
-     *   
+     *
      * @exception NoSuchAlgorithmException on unsupported signature
      * algorithms.
      * @exception InvalidKeyException on incorrect key.
      * @exception NoSuchProviderException on incorrect provider.
      * @exception SignatureException on signature errors.
      * @exception CRLException if any mandatory data was omitted.
-     */  
+     */
     public void sign(PrivateKey key, String algorithm)
     throws CRLException, NoSuchAlgorithmException, InvalidKeyException,
         NoSuchProviderException, SignatureException {
@@ -421,18 +418,18 @@ public class X509CRLImpl extends X509CRL {
 
     /**
      * Encodes an X.509 CRL, and signs it using the given key.
-     *   
+     *
      * @param key the private key used for signing.
      * @param algorithm the name of the signature algorithm used.
      * @param provider the name of the provider.
-     *   
+     *
      * @exception NoSuchAlgorithmException on unsupported signature
      * algorithms.
      * @exception InvalidKeyException on incorrect key.
      * @exception NoSuchProviderException on incorrect provider.
      * @exception SignatureException on signature errors.
      * @exception CRLException if any mandatory data was omitted.
-     */  
+     */
     public void sign(PrivateKey key, String algorithm, String provider)
     throws CRLException, NoSuchAlgorithmException, InvalidKeyException,
         NoSuchProviderException, SignatureException {
@@ -450,13 +447,13 @@ public class X509CRLImpl extends X509CRL {
                                 // in case the name is reset
             sigAlgId = AlgorithmId.get(sigEngine.getAlgorithm());
             infoSigAlgId = sigAlgId;
- 
+
             DerOutputStream out = new DerOutputStream();
             DerOutputStream tmp = new DerOutputStream();
- 
+
             // encode crl info
             encodeInfo(tmp);
- 
+
             // encode algorithm identifier
             sigAlgId.encode(tmp);
 
@@ -493,18 +490,18 @@ public class X509CRLImpl extends X509CRL {
             sb.append("\nThis Update: " + thisUpdate.toString() + "\n");
         if (nextUpdate != null)
             sb.append("Next Update: " + nextUpdate.toString() + "\n");
-        if (revokedList.isEmpty())
+        if (revokedCerts.isEmpty())
             sb.append("\nNO certificates have been revoked\n");
         else {
-            sb.append("\nRevoked Certificates: " + revokedList.size());
+            sb.append("\nRevoked Certificates: " + revokedCerts.size());
             int i = 1;
-            for (X509CRLEntry entry: revokedList) {
-                sb.append("\n[" + i++ + "] " + entry.toString());
-            }
+            for (Iterator<X509CRLEntry> iter = revokedCerts.values().iterator();
+                                             iter.hasNext(); i++)
+                sb.append("\n[" + i + "] " + iter.next().toString());
         }
         if (extensions != null) {
             Collection<Extension> allExts = extensions.getAllExtensions();
-            Object[] objs = allExts.toArray(); 
+            Object[] objs = allExts.toArray();
             sb.append("\nCRL Extensions: " + objs.length);
             for (int i = 0; i < objs.length; i++) {
                 sb.append("\n[" + (i+1) + "]: ");
@@ -532,7 +529,7 @@ public class X509CRLImpl extends X509CRL {
         if (signature != null) {
             HexDumpEncoder encoder = new HexDumpEncoder();
             sb.append("\nSignature:\n" + encoder.encodeBuffer(signature)
-		      + "\n");
+                      + "\n");
         } else
             sb.append("NOT signed yet\n");
         return sb.toString();
@@ -546,12 +543,12 @@ public class X509CRLImpl extends X509CRL {
      * false otherwise.
      */
     public boolean isRevoked(Certificate cert) {
-        if (revokedMap.isEmpty() || (!(cert instanceof X509Certificate))) {
+        if (revokedCerts.isEmpty() || (!(cert instanceof X509Certificate))) {
             return false;
-	}
-	X509Certificate xcert = (X509Certificate) cert;
-	X509IssuerSerial issuerSerial = new X509IssuerSerial(xcert);
-        return revokedMap.containsKey(issuerSerial);
+        }
+        X509Certificate xcert = (X509Certificate) cert;
+        X509IssuerSerial issuerSerial = new X509IssuerSerial(xcert);
+        return revokedCerts.containsKey(issuerSerial);
     }
 
     /**
@@ -599,16 +596,16 @@ public class X509CRLImpl extends X509CRL {
     public Principal getIssuerDN() {
         return (Principal)issuer;
     }
-    
+
     /**
      * Return the issuer as X500Principal. Overrides method in X509CRL
      * to provide a slightly more efficient version.
      */
     public X500Principal getIssuerX500Principal() {
-	if (issuerPrincipal == null) {
-	    issuerPrincipal = issuer.asX500Principal();
-	}
-	return issuerPrincipal;
+        if (issuerPrincipal == null) {
+            issuerPrincipal = issuer.asX500Principal();
+        }
+        return issuerPrincipal;
     }
 
     /**
@@ -635,45 +632,45 @@ public class X509CRLImpl extends X509CRL {
 
     /**
      * Gets the CRL entry with the given serial number from this CRL.
-     *   
-     * @return the entry with the given serial number, or <code>null</code> if 
+     *
+     * @return the entry with the given serial number, or <code>null</code> if
      * no such entry exists in the CRL.
      * @see X509CRLEntry
-     */  
+     */
     public X509CRLEntry getRevokedCertificate(BigInteger serialNumber) {
-        if (revokedMap.isEmpty()) {
+        if (revokedCerts.isEmpty()) {
             return null;
-	}
-	// assume this is a direct CRL entry (cert and CRL issuer are the same)
-	X509IssuerSerial issuerSerial = new X509IssuerSerial
-	    (getIssuerX500Principal(), serialNumber);
-        return revokedMap.get(issuerSerial);
+        }
+        // assume this is a direct CRL entry (cert and CRL issuer are the same)
+        X509IssuerSerial issuerSerial = new X509IssuerSerial
+            (getIssuerX500Principal(), serialNumber);
+        return revokedCerts.get(issuerSerial);
     }
 
     /**
      * Gets the CRL entry for the given certificate.
      */
     public X509CRLEntry getRevokedCertificate(X509Certificate cert) {
-        if (revokedMap.isEmpty()) {
-	    return null;
-	}
-	X509IssuerSerial issuerSerial = new X509IssuerSerial(cert);
-        return revokedMap.get(issuerSerial);
+        if (revokedCerts.isEmpty()) {
+            return null;
+        }
+        X509IssuerSerial issuerSerial = new X509IssuerSerial(cert);
+        return revokedCerts.get(issuerSerial);
     }
 
     /**
      * Gets all the revoked certificates from the CRL.
      * A Set of X509CRLEntry.
-     *   
+     *
      * @return all the revoked certificates or <code>null</code> if there are
      * none.
      * @see X509CRLEntry
-     */  
+     */
     public Set<X509CRLEntry> getRevokedCertificates() {
-        if (revokedList.isEmpty()) {
+        if (revokedCerts.isEmpty()) {
             return null;
         } else {
-            return new TreeSet<X509CRLEntry>(revokedList);
+            return new HashSet<X509CRLEntry>(revokedCerts.values());
         }
     }
 
@@ -733,9 +730,9 @@ public class X509CRLImpl extends X509CRL {
      * by ".", that means,<br>
      * &lt;positive whole number&gt;.&lt;positive whole number&gt;.&lt;...&gt;
      * For example, the string "1.2.840.10040.4.3" identifies the SHA-1
-     * with DSA signature algorithm defined in 
-     * <a href="http://www.ietf.org/rfc/rfc3279.txt">RFC 3279: Algorithms and 
-     * Identifiers for the Internet X.509 Public Key Infrastructure Certificate 
+     * with DSA signature algorithm defined in
+     * <a href="http://www.ietf.org/rfc/rfc3279.txt">RFC 3279: Algorithms and
+     * Identifiers for the Internet X.509 Public Key Infrastructure Certificate
      * and CRL Profile</a>.
      *
      * @return the signature algorithm oid string.
@@ -767,6 +764,15 @@ public class X509CRLImpl extends X509CRL {
     }
 
     /**
+     * Gets the signature AlgorithmId from the CRL.
+     *
+     * @return the signature AlgorithmId
+     */
+    public AlgorithmId getSigAlgId() {
+        return sigAlgId;
+    }
+
+    /**
      * return the AuthorityKeyIdentifier, if any.
      *
      * @returns AuthorityKeyIdentifier or null
@@ -774,13 +780,13 @@ public class X509CRLImpl extends X509CRL {
      * @throws IOException on error
      */
     public KeyIdentifier getAuthKeyId() throws IOException {
-	AuthorityKeyIdentifierExtension aki = getAuthKeyIdExtension();
-	if (aki != null) {
-	    KeyIdentifier keyId = (KeyIdentifier)aki.get(aki.KEY_ID);
-	    return keyId;
-	} else {
-	    return null;
-	}
+        AuthorityKeyIdentifierExtension aki = getAuthKeyIdExtension();
+        if (aki != null) {
+            KeyIdentifier keyId = (KeyIdentifier)aki.get(aki.KEY_ID);
+            return keyId;
+        } else {
+            return null;
+        }
     }
 
     /**
@@ -789,10 +795,10 @@ public class X509CRLImpl extends X509CRL {
      * @returns AuthorityKeyIdentifierExtension or null (if no such extension)
      * @throws IOException on error
      */
-    public AuthorityKeyIdentifierExtension getAuthKeyIdExtension() 
-	throws IOException {
-	Object obj = getExtension(PKIXExtensions.AuthorityKey_Id);
-	return (AuthorityKeyIdentifierExtension)obj;
+    public AuthorityKeyIdentifierExtension getAuthKeyIdExtension()
+        throws IOException {
+        Object obj = getExtension(PKIXExtensions.AuthorityKey_Id);
+        return (AuthorityKeyIdentifierExtension)obj;
     }
 
     /**
@@ -802,8 +808,8 @@ public class X509CRLImpl extends X509CRL {
      * @throws IOException on error
      */
     public CRLNumberExtension getCRLNumberExtension() throws IOException {
-	Object obj = getExtension(PKIXExtensions.CRLNumber_Id);
-	return (CRLNumberExtension)obj;
+        Object obj = getExtension(PKIXExtensions.CRLNumber_Id);
+        return (CRLNumberExtension)obj;
     }
 
     /**
@@ -813,13 +819,13 @@ public class X509CRLImpl extends X509CRL {
      * @throws IOException on error
      */
     public BigInteger getCRLNumber() throws IOException {
-	CRLNumberExtension numExt = getCRLNumberExtension();
-	if (numExt != null) {
-	    BigInteger num = (BigInteger)numExt.get(numExt.NUMBER);
-	    return num;
-	} else {
-	    return null;
-	}
+        CRLNumberExtension numExt = getCRLNumberExtension();
+        if (numExt != null) {
+            BigInteger num = (BigInteger)numExt.get(numExt.NUMBER);
+            return num;
+        } else {
+            return null;
+        }
     }
 
     /**
@@ -828,11 +834,11 @@ public class X509CRLImpl extends X509CRL {
      * @returns DeltaCRLIndicatorExtension or null (if no such extension)
      * @throws IOException on error
      */
-    public DeltaCRLIndicatorExtension getDeltaCRLIndicatorExtension() 
-	throws IOException {
+    public DeltaCRLIndicatorExtension getDeltaCRLIndicatorExtension()
+        throws IOException {
 
-	Object obj = getExtension(PKIXExtensions.DeltaCRLIndicator_Id);
-	return (DeltaCRLIndicatorExtension)obj;
+        Object obj = getExtension(PKIXExtensions.DeltaCRLIndicator_Id);
+        return (DeltaCRLIndicatorExtension)obj;
     }
 
     /**
@@ -842,13 +848,13 @@ public class X509CRLImpl extends X509CRL {
      * @throws IOException on error
      */
     public BigInteger getBaseCRLNumber() throws IOException {
-	DeltaCRLIndicatorExtension dciExt = getDeltaCRLIndicatorExtension();
-	if (dciExt != null) {
-	    BigInteger num = (BigInteger)dciExt.get(dciExt.NUMBER);
-	    return num;
-	} else {
-	    return null;
-	}
+        DeltaCRLIndicatorExtension dciExt = getDeltaCRLIndicatorExtension();
+        if (dciExt != null) {
+            BigInteger num = (BigInteger)dciExt.get(dciExt.NUMBER);
+            return num;
+        } else {
+            return null;
+        }
     }
 
     /**
@@ -858,29 +864,29 @@ public class X509CRLImpl extends X509CRL {
      * @throws IOException on error
      */
     public IssuerAlternativeNameExtension getIssuerAltNameExtension()
-	throws IOException {
-	Object obj = getExtension(PKIXExtensions.IssuerAlternativeName_Id);
-	return (IssuerAlternativeNameExtension)obj;
+        throws IOException {
+        Object obj = getExtension(PKIXExtensions.IssuerAlternativeName_Id);
+        return (IssuerAlternativeNameExtension)obj;
     }
 
     /**
      * return the IssuingDistributionPointExtension, if any.
      *
-     * @returns IssuingDistributionPointExtension or null 
+     * @returns IssuingDistributionPointExtension or null
      *          (if no such extension)
      * @throws IOException on error
      */
-    public IssuingDistributionPointExtension 
-	getIssuingDistributionPointExtension() throws IOException {
+    public IssuingDistributionPointExtension
+        getIssuingDistributionPointExtension() throws IOException {
 
-	Object obj = getExtension(PKIXExtensions.IssuingDistributionPoint_Id);
-	return (IssuingDistributionPointExtension) obj;
+        Object obj = getExtension(PKIXExtensions.IssuingDistributionPoint_Id);
+        return (IssuingDistributionPointExtension) obj;
     }
 
     /**
      * Return true if a critical extension is found that is
      * not supported, otherwise return false.
-     */  
+     */
     public boolean hasUnsupportedCriticalExtension() {
         if (extensions == null)
             return false;
@@ -898,16 +904,16 @@ public class X509CRLImpl extends X509CRL {
     public Set<String> getCriticalExtensionOIDs() {
         if (extensions == null) {
             return null;
-	}
-        Set<String> extSet = new TreeSet<String>();
-	for (Extension ex : extensions.getAllExtensions()) {
+        }
+        Set<String> extSet = new HashSet<String>();
+        for (Extension ex : extensions.getAllExtensions()) {
             if (ex.isCritical()) {
                 extSet.add(ex.getExtensionId().toString());
-	    }
-	}
+            }
+        }
         return extSet;
     }
-   
+
     /**
      * Gets a Set of the extension(s) marked NON-CRITICAL in the
      * CRL. In the returned set, each extension is represented by
@@ -919,16 +925,16 @@ public class X509CRLImpl extends X509CRL {
     public Set<String> getNonCriticalExtensionOIDs() {
         if (extensions == null) {
             return null;
-	}
-        Set<String> extSet = new TreeSet<String>();
-	for (Extension ex : extensions.getAllExtensions()) {
+        }
+        Set<String> extSet = new HashSet<String>();
+        for (Extension ex : extensions.getAllExtensions()) {
             if (!ex.isCritical()) {
                 extSet.add(ex.getExtensionId().toString());
-	    }
-	}
+            }
+        }
         return extSet;
     }
-   
+
     /**
      * Gets the DER encoded OCTET string for the extension value
      * (<code>extnValue</code>) identified by the passed in oid String.
@@ -1052,9 +1058,9 @@ public class X509CRLImpl extends X509CRL {
 
         // issuer
         issuer = new X500Name(derStrm);
-	if (issuer.isEmpty()) {
+        if (issuer.isEmpty()) {
             throw new CRLException("Empty issuer DN not allowed in X509CRLs");
-	}
+        }
 
         // thisUpdate
         // check if UTCTime encoded or GeneralizedTime
@@ -1069,8 +1075,8 @@ public class X509CRLImpl extends X509CRL {
                                    + " (tag=" + nextByte + ")");
         }
 
-	if (derStrm.available() == 0)
-	   return;     // done parsing no more optional fields present
+        if (derStrm.available() == 0)
+           return;     // done parsing no more optional fields present
 
         // nextUpdate (optional)
         nextByte = (byte)derStrm.peekByte();
@@ -1089,16 +1095,15 @@ public class X509CRLImpl extends X509CRL {
             && (! ((nextByte & 0x0c0) == 0x080))) {
             DerValue[] badCerts = derStrm.getSequence(4);
 
-	    X500Principal crlIssuer = getIssuerX500Principal();
-	    X500Principal badCertIssuer = crlIssuer;
+            X500Principal crlIssuer = getIssuerX500Principal();
+            X500Principal badCertIssuer = crlIssuer;
             for (int i = 0; i < badCerts.length; i++) {
                 X509CRLEntryImpl entry = new X509CRLEntryImpl(badCerts[i]);
-		badCertIssuer = getCertIssuer(entry, badCertIssuer);
-		entry.setCertificateIssuer(crlIssuer, badCertIssuer);
-	        X509IssuerSerial issuerSerial = new X509IssuerSerial
-		    (badCertIssuer, entry.getSerialNumber());
-                revokedMap.put(issuerSerial, entry);
-                revokedList.add(entry);
+                badCertIssuer = getCertIssuer(entry, badCertIssuer);
+                entry.setCertificateIssuer(crlIssuer, badCertIssuer);
+                X509IssuerSerial issuerSerial = new X509IssuerSerial
+                    (badCertIssuer, entry.getSerialNumber());
+                revokedCerts.put(issuerSerial, entry);
             }
         }
 
@@ -1112,48 +1117,48 @@ public class X509CRLImpl extends X509CRL {
         }
         readOnly = true;
     }
-    
+
     /**
-     * Extract the issuer X500Principal from an X509CRL. Parses the encoded 
-     * form of the CRL to preserve the principal's ASN.1 encoding. 
+     * Extract the issuer X500Principal from an X509CRL. Parses the encoded
+     * form of the CRL to preserve the principal's ASN.1 encoding.
      *
      * Called by java.security.cert.X509CRL.getIssuerX500Principal().
      */
     public static X500Principal getIssuerX500Principal(X509CRL crl) {
-    	try {
-	    byte[] encoded = crl.getEncoded();
-	    DerInputStream derIn = new DerInputStream(encoded);
-	    DerValue tbsCert = derIn.getSequence(3)[0];
-	    DerInputStream tbsIn = tbsCert.data;
+        try {
+            byte[] encoded = crl.getEncoded();
+            DerInputStream derIn = new DerInputStream(encoded);
+            DerValue tbsCert = derIn.getSequence(3)[0];
+            DerInputStream tbsIn = tbsCert.data;
 
-	    DerValue tmp;
-	    // skip version number if present
+            DerValue tmp;
+            // skip version number if present
             byte nextByte = (byte)tbsIn.peekByte();
             if (nextByte == DerValue.tag_Integer) {
-		tmp = tbsIn.getDerValue();
+                tmp = tbsIn.getDerValue();
             }
 
-            tmp = tbsIn.getDerValue();	// skip signature
-	    tmp = tbsIn.getDerValue();	// issuer
-	    byte[] principalBytes = tmp.toByteArray();
-	    return new X500Principal(principalBytes);
-	} catch (Exception e) {
-	    throw new RuntimeException("Could not parse issuer", e);
-	}
+            tmp = tbsIn.getDerValue();  // skip signature
+            tmp = tbsIn.getDerValue();  // issuer
+            byte[] principalBytes = tmp.toByteArray();
+            return new X500Principal(principalBytes);
+        } catch (Exception e) {
+            throw new RuntimeException("Could not parse issuer", e);
+        }
     }
-    
+
     /**
      * Returned the encoding of the given certificate for internal use.
-     * Callers must guarantee that they neither modify it nor expose it 
+     * Callers must guarantee that they neither modify it nor expose it
      * to untrusted code. Uses getEncodedInternal() if the certificate
      * is instance of X509CertImpl, getEncoded() otherwise.
      */
     public static byte[] getEncodedInternal(X509CRL crl) throws CRLException {
-	if (crl instanceof X509CRLImpl) {
-	    return ((X509CRLImpl)crl).getEncodedInternal();
-	} else {
-	    return crl.getEncoded();
-	}
+        if (crl instanceof X509CRLImpl) {
+            return ((X509CRLImpl)crl).getEncodedInternal();
+        } else {
+            return crl.getEncoded();
+        }
     }
 
     /**
@@ -1178,111 +1183,109 @@ public class X509CRLImpl extends X509CRL {
      * @return the X500Principal in a CertificateIssuerExtension, or
      *   prevCertIssuer if it does not exist
      */
-    private X500Principal getCertIssuer(X509CRLEntryImpl entry, 
-	X500Principal prevCertIssuer) throws IOException {
+    private X500Principal getCertIssuer(X509CRLEntryImpl entry,
+        X500Principal prevCertIssuer) throws IOException {
 
-	CertificateIssuerExtension ciExt =
+        CertificateIssuerExtension ciExt =
             entry.getCertificateIssuerExtension();
-	if (ciExt != null) {
+        if (ciExt != null) {
             GeneralNames names = (GeneralNames)
-		ciExt.get(CertificateIssuerExtension.ISSUER);
+                ciExt.get(CertificateIssuerExtension.ISSUER);
             X500Name issuerDN = (X500Name) names.get(0).getName();
             return issuerDN.asX500Principal();
-	} else {
-	    return prevCertIssuer;
-	}
+        } else {
+            return prevCertIssuer;
+        }
+    }
+
+    @Override
+    public void derEncode(OutputStream out) throws IOException {
+        if (signedCRL == null)
+            throw new IOException("Null CRL to encode");
+        out.write(signedCRL.clone());
     }
 
     /**
      * Immutable X.509 Certificate Issuer DN and serial number pair
      */
-    private final static class X509IssuerSerial
-            implements Comparable<X509IssuerSerial> {
-	final X500Principal issuer;
-	final BigInteger serial;
-	volatile int hashcode = 0;
+    private final static class X509IssuerSerial {
+        final X500Principal issuer;
+        final BigInteger serial;
+        volatile int hashcode = 0;
 
-	/**
-	 * Create an X509IssuerSerial. 
-	 *
-	 * @param issuer the issuer DN
-	 * @param serial the serial number
-	 */
-	X509IssuerSerial(X500Principal issuer, BigInteger serial) {
-	    this.issuer = issuer;
-	    this.serial = serial;
-	}
-	
-	/**
-	 * Construct an X509IssuerSerial from an X509Certificate.
-	 */
-	X509IssuerSerial(X509Certificate cert) {
-	    this(cert.getIssuerX500Principal(), cert.getSerialNumber());
-	}
+        /**
+         * Create an X509IssuerSerial.
+         *
+         * @param issuer the issuer DN
+         * @param serial the serial number
+         */
+        X509IssuerSerial(X500Principal issuer, BigInteger serial) {
+            this.issuer = issuer;
+            this.serial = serial;
+        }
 
-	/**
-	 * Returns the issuer.
-	 *
-	 * @return the issuer
-	 */
-	X500Principal getIssuer() {
-	    return issuer;
-	}
+        /**
+         * Construct an X509IssuerSerial from an X509Certificate.
+         */
+        X509IssuerSerial(X509Certificate cert) {
+            this(cert.getIssuerX500Principal(), cert.getSerialNumber());
+        }
 
-	/**
-	 * Returns the serial number.
-	 *
-	 * @return the serial number
-	 */
-	BigInteger getSerial() {
-	    return serial;
-	}
+        /**
+         * Returns the issuer.
+         *
+         * @return the issuer
+         */
+        X500Principal getIssuer() {
+            return issuer;
+        }
 
-	/**
-	 * Compares this X509Serial with another and returns true if they
-	 * are equivalent.
-	 *
- 	 * @param o the other object to compare with
-	 * @return true if equal, false otherwise
-	 */
-	public boolean equals(Object o) {
-	    if (o == this) {
-		return true;
-	    }
+        /**
+         * Returns the serial number.
+         *
+         * @return the serial number
+         */
+        BigInteger getSerial() {
+            return serial;
+        }
 
-	    if (!(o instanceof X509IssuerSerial)) { 
-		return false;
-	    }
+        /**
+         * Compares this X509Serial with another and returns true if they
+         * are equivalent.
+         *
+         * @param o the other object to compare with
+         * @return true if equal, false otherwise
+         */
+        public boolean equals(Object o) {
+            if (o == this) {
+                return true;
+            }
 
-	    X509IssuerSerial other = (X509IssuerSerial) o;
-	    if (serial.equals(other.getSerial()) &&
-	        issuer.equals(other.getIssuer())) {
-		return true;
-	    }
-	    return false;
-	}
+            if (!(o instanceof X509IssuerSerial)) {
+                return false;
+            }
 
-	/**
-	 * Returns a hash code value for this X509IssuerSerial.
-	 *
-	 * @return the hash code value
-	 */
-	public int hashCode() {
-	    if (hashcode == 0) {
-		int result = 17;
-		result = 37*result + issuer.hashCode();
-		result = 37*result + serial.hashCode();
-	        hashcode = result;
-	    }
-	    return hashcode;
-	}
+            X509IssuerSerial other = (X509IssuerSerial) o;
+            if (serial.equals(other.getSerial()) &&
+                issuer.equals(other.getIssuer())) {
+                return true;
+            }
+            return false;
+        }
 
-        @Override
-        public int compareTo(X509IssuerSerial another) {
-            int cissuer = issuer.toString()
-                    .compareTo(another.issuer.toString());
-            if (cissuer != 0) return cissuer;
-            return this.serial.compareTo(another.serial);
+        /**
+         * Returns a hash code value for this X509IssuerSerial.
+         *
+         * @return the hash code value
+         */
+        public int hashCode() {
+            if (hashcode == 0) {
+                int result = 17;
+                result = 37*result + issuer.hashCode();
+                result = 37*result + serial.hashCode();
+                hashcode = result;
+            }
+            return hashcode;
         }
     }
 }

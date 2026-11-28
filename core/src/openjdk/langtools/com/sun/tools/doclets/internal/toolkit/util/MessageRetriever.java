@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -36,7 +36,7 @@ import java.text.MessageFormat;
  * This code is not part of an API.
  * It is implementation that is subject to change.
  * Do not use it as an API
- * 
+ *
  * @since 1.2
  * @author Atul M Dambalkar
  * @author Robert Field
@@ -46,17 +46,17 @@ public class MessageRetriever {
      * The global configuration information for this run.
      */
     private final Configuration configuration;
-    
+
     /**
      * The location from which to lazily fetch the resource..
      */
     private final String resourcelocation;
-    
+
     /**
      * The lazily fetched resource..
      */
     private ResourceBundle messageRB;
-    
+
     /**
      * Initilize the ResourceBundle with the given resource.
      *
@@ -67,7 +67,7 @@ public class MessageRetriever {
         this.messageRB = rb;
         this.resourcelocation = null;
     }
-    
+
     /**
      * Initilize the ResourceBundle with the given resource.
      *
@@ -79,7 +79,7 @@ public class MessageRetriever {
         this.configuration = configuration;
         this.resourcelocation = resourcelocation;
     }
-    
+
     /**
      * Get and format message string from resource
      *
@@ -100,7 +100,7 @@ public class MessageRetriever {
         String message = messageRB.getString(key);
         return MessageFormat.format(message, args);
     }
-    
+
     /**
      * Print error message, increment error count.
      *
@@ -110,16 +110,16 @@ public class MessageRetriever {
     private void printError(SourcePosition pos, String msg) {
         configuration.root.printError(pos, msg);
     }
-    
+
     /**
      * Print error message, increment error count.
      *
      * @param msg message to print
      */
-    private void printError(String msg) {        
+    private void printError(String msg) {
         configuration.root.printError(msg);
     }
-    
+
     /**
      * Print warning message, increment warning count.
      *
@@ -129,7 +129,7 @@ public class MessageRetriever {
     private void printWarning(SourcePosition pos, String msg) {
         configuration.root.printWarning(pos, msg);
     }
-    
+
     /**
      * Print warning message, increment warning count.
      *
@@ -138,7 +138,7 @@ public class MessageRetriever {
     private void printWarning(String msg) {
         configuration.root.printWarning(msg);
     }
-    
+
     /**
      * Print a message.
      *
@@ -148,7 +148,7 @@ public class MessageRetriever {
     private void printNotice(SourcePosition pos, String msg) {
         configuration.root.printNotice(pos, msg);
     }
-    
+
     /**
      * Print a message.
      *
@@ -157,7 +157,7 @@ public class MessageRetriever {
     private void printNotice(String msg) {
         configuration.root.printNotice(msg);
     }
-    
+
     /**
      * Print error message, increment error count.
      *
@@ -168,7 +168,7 @@ public class MessageRetriever {
     public void error(SourcePosition pos, String key, Object... args) {
         printError(pos, getText(key, args));
     }
-    
+
     /**
      * Print error message, increment error count.
      *
@@ -178,7 +178,7 @@ public class MessageRetriever {
     public void error(String key, Object... args) {
         printError(getText(key, args));
     }
-    
+
     /**
      * Print warning message, increment warning count.
      *
@@ -189,7 +189,7 @@ public class MessageRetriever {
     public void warning(SourcePosition pos, String key, Object... args) {
         printWarning(pos, getText(key, args));
     }
-    
+
     /**
      * Print warning message, increment warning count.
      *
@@ -199,7 +199,7 @@ public class MessageRetriever {
     public void warning(String key, Object... args) {
         printWarning(getText(key, args));
     }
-    
+
     /**
      * Print a message.
      *
@@ -210,7 +210,7 @@ public class MessageRetriever {
     public void notice(SourcePosition pos, String key, Object... args) {
         printNotice(pos, getText(key, args));
     }
-    
+
     /**
      * Print a message.
      *

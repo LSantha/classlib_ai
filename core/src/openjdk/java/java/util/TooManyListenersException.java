@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -42,12 +42,13 @@ package java.util;
  *
  * @see java.util.EventObject
  * @see java.util.EventListener
- * 
+ *
  * @author Laurence P. G. Cable
  * @since  JDK1.1
  */
 
 public class TooManyListenersException extends Exception {
+    private static final long serialVersionUID = 5074640544770687831L;
 
     /**
      * Constructs a TooManyListenersException with no detail message.
@@ -55,7 +56,7 @@ public class TooManyListenersException extends Exception {
      */
 
     public TooManyListenersException() {
-	super();
+        super();
     }
 
     /**
@@ -65,6 +66,6 @@ public class TooManyListenersException extends Exception {
      */
 
     public TooManyListenersException(String s) {
-	super(s);
+        super(s);
     }
 }

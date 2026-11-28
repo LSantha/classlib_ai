@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -52,7 +52,7 @@ import java.security.PrivilegedAction;
  * @since   JDK1.0
  */
 public
-class Socket {
+class Socket implements java.io.Closeable {
     /**
      * Various states of this socket.
      */
@@ -129,11 +129,10 @@ class Socket {
                 if (epoint.isUnresolved())
                     epoint = new InetSocketAddress(epoint.getHostName(), epoint.getPort());
                 if (epoint.isUnresolved())
-                    security.checkConnect(epoint.getHostName(),
-                                          epoint.getPort());
+                    security.checkConnect(epoint.getHostName(), epoint.getPort());
                 else
                     security.checkConnect(epoint.getAddress().getHostAddress(),
-                                          epoint.getPort());
+                                  epoint.getPort());
             }
             impl = new SocksSocketImpl(p);
             impl.setSocket(this);
@@ -195,6 +194,9 @@ class Socket {
      * @exception  IOException  if an I/O error occurs when creating the socket.
      * @exception  SecurityException  if a security manager exists and its
      *             <code>checkConnect</code> method doesn't allow the operation.
+     * @exception  IllegalArgumentException if the port parameter is outside
+     *             the specified range of valid port values, which is between
+     *             0 and 65535, inclusive.
      * @see        java.net.Socket#setSocketImplFactory(java.net.SocketImplFactory)
      * @see        java.net.SocketImpl
      * @see        java.net.SocketImplFactory#createSocketImpl()
@@ -226,6 +228,10 @@ class Socket {
      * @exception  IOException  if an I/O error occurs when creating the socket.
      * @exception  SecurityException  if a security manager exists and its
      *             <code>checkConnect</code> method doesn't allow the operation.
+     * @exception  IllegalArgumentException if the port parameter is outside
+     *             the specified range of valid port values, which is between
+     *             0 and 65535, inclusive.
+     * @exception  NullPointerException if <code>address</code> is null.
      * @see        java.net.Socket#setSocketImplFactory(java.net.SocketImplFactory)
      * @see        java.net.SocketImpl
      * @see        java.net.SocketImplFactory#createSocketImpl()
@@ -246,6 +252,9 @@ class Socket {
      * In other words, it is equivalent to specifying an address of the
      * loopback interface. </p>
      * <p>
+     * A local port number of <code>zero</code> will let the system pick up a
+     * free port in the <code>bind</code> operation.</p>
+     * <p>
      * If there is a security manager, its
      * <code>checkConnect</code> method is called
      * with the host address and <code>port</code>
@@ -253,11 +262,16 @@ class Socket {
      *
      * @param host the name of the remote host, or <code>null</code> for the loopback address.
      * @param port the remote port
-     * @param localAddr the local address the socket is bound to
-     * @param localPort the local port the socket is bound to
+     * @param localAddr the local address the socket is bound to, or
+     *        <code>null</code> for the <code>anyLocal</code> address.
+     * @param localPort the local port the socket is bound to, or
+     *        <code>zero</code> for a system selected free port.
      * @exception  IOException  if an I/O error occurs when creating the socket.
      * @exception  SecurityException  if a security manager exists and its
      *             <code>checkConnect</code> method doesn't allow the operation.
+     * @exception  IllegalArgumentException if the port parameter or localPort
+     *             parameter is outside the specified range of valid port values,
+     *             which is between 0 and 65535, inclusive.
      * @see        SecurityManager#checkConnect
      * @since   JDK1.1
      */
@@ -273,6 +287,12 @@ class Socket {
      * the specified remote port. The Socket will also bind() to the local
      * address and port supplied.
      * <p>
+     * If the specified local address is <tt>null</tt> it is the equivalent of
+     * specifying the address as the AnyLocal address (see <tt>{@link java.net.InetAddress#isAnyLocalAddress InetAddress.isAnyLocalAddress}()</tt>).
+     * <p>
+     * A local port number of <code>zero</code> will let the system pick up a
+     * free port in the <code>bind</code> operation.</p>
+     * <p>
      * If there is a security manager, its
      * <code>checkConnect</code> method is called
      * with the host address and <code>port</code>
@@ -280,11 +300,17 @@ class Socket {
      *
      * @param address the remote address
      * @param port the remote port
-     * @param localAddr the local address the socket is bound to
-     * @param localPort the local port the socket is bound to
+     * @param localAddr the local address the socket is bound to, or
+     *        <code>null</code> for the <code>anyLocal</code> address.
+     * @param localPort the local port the socket is bound to or
+     *        <code>zero</code> for a system selected free port.
      * @exception  IOException  if an I/O error occurs when creating the socket.
      * @exception  SecurityException  if a security manager exists and its
      *             <code>checkConnect</code> method doesn't allow the operation.
+     * @exception  IllegalArgumentException if the port parameter or localPort
+     *             parameter is outside the specified range of valid port values,
+     *             which is between 0 and 65535, inclusive.
+     * @exception  NullPointerException if <code>address</code> is null.
      * @see        SecurityManager#checkConnect
      * @since   JDK1.1
      */
@@ -325,6 +351,9 @@ class Socket {
      * @exception  IOException  if an I/O error occurs when creating the socket.
      * @exception  SecurityException  if a security manager exists and its
      *             <code>checkConnect</code> method doesn't allow the operation.
+     * @exception  IllegalArgumentException if the port parameter is outside
+     *             the specified range of valid port values, which is between
+     *             0 and 65535, inclusive.
      * @see        java.net.Socket#setSocketImplFactory(java.net.SocketImplFactory)
      * @see        java.net.SocketImpl
      * @see        java.net.SocketImplFactory#createSocketImpl()
@@ -364,6 +393,10 @@ class Socket {
      * @exception  IOException  if an I/O error occurs when creating the socket.
      * @exception  SecurityException  if a security manager exists and its
      *             <code>checkConnect</code> method doesn't allow the operation.
+     * @exception  IllegalArgumentException if the port parameter is outside
+     *             the specified range of valid port values, which is between
+     *             0 and 65535, inclusive.
+     * @exception  NullPointerException if <code>host</code> is null.
      * @see        java.net.Socket#setSocketImplFactory(java.net.SocketImplFactory)
      * @see        java.net.SocketImpl
      * @see        java.net.SocketImplFactory#createSocketImpl()
@@ -627,6 +660,10 @@ class Socket {
 
     /**
      * Returns the address to which the socket is connected.
+     * <p>
+     * If the socket was connected prior to being {@link #close closed},
+     * then this method will continue to return the connected address
+     * after the socket is closed.
      *
      * @return  the remote IP address to which this socket is connected,
      *          or <code>null</code> if the socket is not connected.
@@ -644,9 +681,9 @@ class Socket {
     /**
      * Gets the local address to which the socket is bound.
      *
-     * @return the local address to which the socket is bound or
-     *         <code>InetAddress.anyLocalAddress()</code>
-     *         if the socket is not bound yet.
+     * @return the local address to which the socket is bound, or
+     *         the {@link InetAddress#isAnyLocalAddress wildcard} address
+     *         if the socket is closed or not bound yet.
      * @since   JDK1.1
      */
     public InetAddress getLocalAddress() {
@@ -667,6 +704,10 @@ class Socket {
 
     /**
      * Returns the remote port number to which this socket is connected.
+     * <p>
+     * If the socket was connected prior to being {@link #close closed},
+     * then this method will continue to return the connected port number
+     * after the socket is closed.
      *
      * @return  the remote port number to which this socket is connected, or
      *          0 if the socket is not connected yet.
@@ -684,6 +725,10 @@ class Socket {
 
     /**
      * Returns the local port number to which this socket is bound.
+     * <p>
+     * If the socket was bound prior to being {@link #close closed},
+     * then this method will continue to return the local port number
+     * after the socket is closed.
      *
      * @return  the local port number to which this socket is bound or -1
      *          if the socket is not bound yet.
@@ -702,8 +747,13 @@ class Socket {
     /**
      * Returns the address of the endpoint this socket is connected to, or
      * <code>null</code> if it is unconnected.
+     * <p>
+     * If the socket was connected prior to being {@link #close closed},
+     * then this method will continue to return the connected address
+     * after the socket is closed.
      *
-     * @return a <code>SocketAddress</code> reprensenting the remote endpoint of this
+
+     * @return a <code>SocketAddress</code> representing the remote endpoint of this
      *         socket, or <code>null</code> if it is not connected yet.
      * @see #getInetAddress()
      * @see #getPort()
@@ -720,6 +770,14 @@ class Socket {
     /**
      * Returns the address of the endpoint this socket is bound to, or
      * <code>null</code> if it is not bound yet.
+     * <p>
+     * If a socket bound to an endpoint represented by an
+     * <code>InetSocketAddress </code> is {@link #close closed},
+     * then this method will continue to return an <code>InetSocketAddress</code>
+     * after the socket is closed. In that case the returned
+     * <code>InetSocketAddress</code>'s address is the
+     * {@link InetAddress#isAnyLocalAddress wildcard} address
+     * and its port is the local port that it was bound to.
      *
      * @return a <code>SocketAddress</code> representing the local endpoint of this
      *         socket, or <code>null</code> if it is not bound yet.
@@ -811,9 +869,9 @@ class Socket {
         final Socket s = this;
         InputStream is = null;
         try {
-            is = (InputStream)
-                AccessController.doPrivileged(new PrivilegedExceptionAction() {
-                    public Object run() throws IOException {
+            is = AccessController.doPrivileged(
+                new PrivilegedExceptionAction<InputStream>() {
+                    public InputStream run() throws IOException {
                         return impl.getInputStream();
                     }
                 });
@@ -851,9 +909,9 @@ class Socket {
         final Socket s = this;
         OutputStream os = null;
         try {
-            os = (OutputStream)
-                AccessController.doPrivileged(new PrivilegedExceptionAction() {
-                    public Object run() throws IOException {
+            os = AccessController.doPrivileged(
+                new PrivilegedExceptionAction<OutputStream>() {
+                    public OutputStream run() throws IOException {
                         return impl.getOutputStream();
                     }
                 });
@@ -1222,10 +1280,11 @@ class Socket {
      * <P> The tc <B>must</B> be in the range <code> 0 <= tc <=
      * 255</code> or an IllegalArgumentException will be thrown.
      * <p>Notes:
-     * <p> For Internet Protocol v4 the value consists of an octet
-     * with precedence and TOS fields as detailed in RFC 1349. The
-     * TOS field is bitset created by bitwise-or'ing values such
-     * the following :-
+     * <p>For Internet Protocol v4 the value consists of an
+     * <code>integer</code>, the least significant 8 bits of which
+     * represent the value of the TOS octet in IP packets sent by
+     * the socket.
+     * RFC 1349 defines the TOS values as follows:
      * <p>
      * <UL>
      * <LI><CODE>IPTOS_LOWCOST (0x02)</CODE></LI>
@@ -1449,8 +1508,13 @@ class Socket {
 
     /**
      * Returns the connection state of the socket.
+     * <p>
+     * Note: Closing a socket doesn't clear its connection state, which means
+     * this method will return <code>true</code> for a closed socket
+     * (see {@link #isClosed()}) if it was successfuly connected prior
+     * to being closed.
      *
-     * @return true if the socket successfuly connected to a server
+     * @return true if the socket was successfuly connected to a server
      * @since 1.4
      */
     public boolean isConnected() {
@@ -1460,8 +1524,13 @@ class Socket {
 
     /**
      * Returns the binding state of the socket.
+     * <p>
+     * Note: Closing a socket doesn't clear its binding state, which means
+     * this method will return <code>true</code> for a closed socket
+     * (see {@link #isClosed()}) if it was successfuly bound prior
+     * to being closed.
      *
-     * @return true if the socket successfuly bound to an address
+     * @return true if the socket was successfuly bound to an address
      * @since 1.4
      * @see #bind
      */

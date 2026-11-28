@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -343,7 +343,7 @@ class RuleBasedBreakIterator extends BreakIterator {
      *  data(512 entries), its length isn't included in <code>header</code>.
      * <code>checksum</code> is a CRC32 value of all in <code>body</code>.
      * <pre>
-     *   header_info { 
+     *   header_info {
      *       u4           stateTableLength;
      *       u4           backwardsStateTableLength;
      *       u4           endStatesLength;
@@ -355,7 +355,7 @@ class RuleBasedBreakIterator extends BreakIterator {
      *   }
      * </pre>
      * <p>
-     * 
+     *
      * Finally, <code>BMPindices</code> and <code>BMPdata</code> are set to
      * <code>charCategoryTable</code>. <code>nonBMPdata</code> is set to
      * <code>supplementaryCharCategoryTable</code>.
@@ -403,13 +403,13 @@ class RuleBasedBreakIterator extends BreakIterator {
         /* Read endStates[numRows] */
         endStates = new boolean[endStatesLength];
         for (int i = 0; i < endStatesLength; i++, offset++) {
-           endStates[i] = buffer[offset] == 1; 
+           endStates[i] = buffer[offset] == 1;
         }
 
         /* Read lookaheadStates[numRows] */
         lookaheadStates = new boolean[lookaheadStatesLength];
         for (int i = 0; i < lookaheadStatesLength; i++, offset++) {
-           lookaheadStates[i] = buffer[offset] == 1; 
+           lookaheadStates[i] = buffer[offset] == 1;
         }
 
         /* Read a category table and indices for BMP characters. */
@@ -429,7 +429,7 @@ class RuleBasedBreakIterator extends BreakIterator {
         }
         supplementaryCharCategoryTable = new SupplementaryCharacterData(temp3);
 
-        /* Read additional data */ 
+        /* Read additional data */
         if (additionalDataLength > 0) {
             additionalData = new byte[additionalDataLength];
             System.arraycopy(buffer, offset, additionalData, 0, additionalDataLength);
@@ -451,7 +451,7 @@ class RuleBasedBreakIterator extends BreakIterator {
                     }
                 }
             );
-        }                
+        }
         catch (PrivilegedActionException e) {
             throw new InternalError(e.toString());
         }
@@ -621,6 +621,8 @@ class RuleBasedBreakIterator extends BreakIterator {
         return handleNext();
     }
 
+    private int cachedLastKnownBreak = BreakIterator.DONE;
+
     /**
      * Advances the iterator backwards, to the last boundary preceding this one.
      * @return The position of the last boundary position preceding this one.
@@ -638,8 +640,16 @@ class RuleBasedBreakIterator extends BreakIterator {
         // the current position), but not necessarily the last one before
         // where we started
         int start = current();
-        getPrevious();
-        int lastResult = handlePrevious();
+        int lastResult = cachedLastKnownBreak;
+        if (lastResult >= start || lastResult <= BreakIterator.DONE) {
+            getPrevious();
+            lastResult = handlePrevious();
+        } else {
+            //it might be better to check if handlePrevious() give us closer
+            //safe value but handlePrevious() is slow too
+            //So, this has to be done carefully
+            text.setIndex(lastResult);
+        }
         int result = lastResult;
 
         // iterate forward from the known break position until we pass our
@@ -653,6 +663,7 @@ class RuleBasedBreakIterator extends BreakIterator {
         // set the current iteration position to be the last break position
         // before where we started, and then return that value
         text.setIndex(lastResult);
+        cachedLastKnownBreak = lastResult;
         return lastResult;
     }
 
@@ -757,7 +768,8 @@ class RuleBasedBreakIterator extends BreakIterator {
         // then we can just use next() to get our return value
         text.setIndex(offset);
         if (offset == text.getBeginIndex()) {
-            return handleNext();
+            cachedLastKnownBreak = handleNext();
+            return cachedLastKnownBreak;
         }
 
         // otherwise, we have to sync up first.  Use handlePrevious() to back
@@ -767,10 +779,19 @@ class RuleBasedBreakIterator extends BreakIterator {
         // position at or before our starting position.  Advance forward
         // from here until we've passed the starting position.  The position
         // we stop on will be the first break position after the specified one.
-        int result = handlePrevious();
+        int result = cachedLastKnownBreak;
+        if (result >= offset || result <= BreakIterator.DONE) {
+            result = handlePrevious();
+        } else {
+            //it might be better to check if handlePrevious() give us closer
+            //safe value but handlePrevious() is slow too
+            //So, this has to be done carefully
+            text.setIndex(result);
+        }
         while (result != BreakIterator.DONE && result <= offset) {
             result = handleNext();
         }
+        cachedLastKnownBreak = result;
         return result;
     }
 
@@ -785,8 +806,8 @@ class RuleBasedBreakIterator extends BreakIterator {
         // position specified by the caller, we can just use previous()
         // to carry out this operation
         CharacterIterator text = getText();
-	checkOffset(offset, text);
-	text.setIndex(offset);
+        checkOffset(offset, text);
+        text.setIndex(offset);
         return previous();
     }
 
@@ -865,6 +886,8 @@ class RuleBasedBreakIterator extends BreakIterator {
             text = new SafeCharIterator(newText);
         }
         text.first();
+
+        cachedLastKnownBreak = BreakIterator.DONE;
     }
 
 

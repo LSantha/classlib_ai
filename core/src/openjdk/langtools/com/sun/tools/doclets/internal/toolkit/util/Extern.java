@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -43,7 +43,7 @@ import java.net.*;
  * This code is not part of an API.
  * It is implementation that is subject to change.
  * Do not use it as an API
- * 
+ *
  * @author Atul M Dambalkar
  * @author Robert Field
  */
@@ -53,7 +53,7 @@ public class Extern {
      * Map package names onto Extern Item objects.
      * Lazily initialized.
      */
-    private Map packageToItemMap;
+    private Map<String,Item> packageToItemMap;
 
     /**
      * The global configuration information for this run.
@@ -74,7 +74,7 @@ public class Extern {
          * Package name, found in the "package-list" file in the {@link path}.
          */
         final String packageName;
- 
+
         /**
          * The URL or the directory path at which the package documentation will be
          * avaliable.
@@ -101,7 +101,7 @@ public class Extern {
             this.path = path;
             this.relative = relative;
             if (packageToItemMap == null) {
-                packageToItemMap = new HashMap();
+                packageToItemMap = new HashMap<String,Item>();
             }
             if (!packageToItemMap.containsKey(packageName)) { // save the previous
                 packageToItemMap.put(packageName, this);        // mapped location
@@ -175,7 +175,7 @@ public class Extern {
             return true;
         }
     }
-        
+
     /**
      * Get the Extern Item object associated with this package name.
      *
@@ -185,7 +185,7 @@ public class Extern {
         if (packageToItemMap == null) {
             return null;
         }
-        return (Item)packageToItemMap.get(pkgName);
+        return packageToItemMap.get(pkgName);
     }
 
     /**
@@ -243,7 +243,7 @@ public class Extern {
      */
     private String readFileComposeExternPackageList(String path,
                                                    String pkgListPath) {
-        
+
         String link = pkgListPath + "package-list";
         if (! ((new File(pkgListPath)).isAbsolute() || linkoffline)){
             link = configuration.destDirName + link;
@@ -263,7 +263,7 @@ public class Extern {
         }
         return null;
     }
-     
+
     /**
      * Read the file "package-list" and for each package name found, create
      * Extern object and associate it with the package name in the map.
@@ -297,7 +297,7 @@ public class Extern {
             input.close();
         }
     }
-    
+
     public boolean isUrl (String urlCandidate) {
         try {
             new URL(urlCandidate);

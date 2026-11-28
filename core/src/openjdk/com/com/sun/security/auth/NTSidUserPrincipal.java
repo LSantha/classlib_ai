@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -39,7 +39,7 @@ package com.sun.security.auth;
  * @see java.security.Principal
  * @see javax.security.auth.Subject
  */
-public class NTSidUserPrincipal extends NTSid {  
+public class NTSidUserPrincipal extends NTSid {
 
     private static final long serialVersionUID = -5573239889517749525L;
 
@@ -56,7 +56,7 @@ public class NTSidUserPrincipal extends NTSid {
     public NTSidUserPrincipal(String name) {
         super(name);
     }
-    
+
     /**
      * Return a string representation of this <code>NTSidUserPrincipal</code>.
      *
@@ -67,12 +67,12 @@ public class NTSidUserPrincipal extends NTSid {
     public String toString() {
         java.text.MessageFormat form = new java.text.MessageFormat
                 (sun.security.util.ResourcesMgr.getString
-                	("NTSidUserPrincipal: name",
-			"sun.security.util.AuthResources"));
+                        ("NTSidUserPrincipal.name",
+                        "sun.security.util.AuthResources"));
         Object[] source = {getName()};
         return form.format(source);
     }
-    
+
     /**
      * Compares the specified Object with this <code>NTSidUserPrincipal</code>
      * for equality.  Returns true if the given object is also a
@@ -82,21 +82,21 @@ public class NTSidUserPrincipal extends NTSid {
      * <p>
      *
      * @param o Object to be compared for equality with this
-     *		<code>NTSidUserPrincipal</code>.
+     *          <code>NTSidUserPrincipal</code>.
      *
      * @return true if the specified Object is equal equal to this
-     *		<code>NTSidUserPrincipal</code>.
+     *          <code>NTSidUserPrincipal</code>.
      */
     public boolean equals(Object o) {
-	    if (o == null)
-	        return false;
+            if (o == null)
+                return false;
 
         if (this == o)
             return true;
- 
+
         if (!(o instanceof NTSidUserPrincipal))
             return false;
-            
+
         return super.equals(o);
     }
 }

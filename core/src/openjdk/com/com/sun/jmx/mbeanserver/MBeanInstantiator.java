@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -61,7 +61,7 @@ public class MBeanInstantiator {
     //    private MetaData meta = null;
 
     MBeanInstantiator(ModifiableClassLoaderRepository clr) {
-	this.clr = clr;
+        this.clr = clr;
     }
 
 
@@ -70,34 +70,34 @@ public class MBeanInstantiator {
      * instantiate an MBean of this class in the MBeanServer.
      * e.g. it must have a public constructor, be a concrete class...
      */
-    public void testCreation(Class c) throws NotCompliantMBeanException {
-	Introspector.testCreation(c);
+    public void testCreation(Class<?> c) throws NotCompliantMBeanException {
+        Introspector.testCreation(c);
     }
 
     /**
      * Loads the class with the specified name using this object's
      * Default Loader Repository.
      **/
-    public Class findClassWithDefaultLoaderRepository(String className)
-	throws ReflectionException {
+    public Class<?> findClassWithDefaultLoaderRepository(String className)
+        throws ReflectionException {
 
-	Class theClass;
-	if (className == null) {
-	    throw new RuntimeOperationsException(new
-		IllegalArgumentException("The class name cannot be null"),
+        Class<?> theClass;
+        if (className == null) {
+            throw new RuntimeOperationsException(new
+                IllegalArgumentException("The class name cannot be null"),
                              "Exception occurred during object instantiation");
-	}
+        }
 
-	try {
-	    if (clr == null) throw new ClassNotFoundException(className);
-	    theClass = clr.loadClass(className);
-	}
-	catch (ClassNotFoundException ee) {
-	    throw new ReflectionException(ee,
+        try {
+            if (clr == null) throw new ClassNotFoundException(className);
+            theClass = clr.loadClass(className);
+        }
+        catch (ClassNotFoundException ee) {
+            throw new ReflectionException(ee,
        "The MBean class could not be loaded by the default loader repository");
-	}
+        }
 
-	return theClass;
+        return theClass;
     }
 
 
@@ -105,7 +105,7 @@ public class MBeanInstantiator {
      * Gets the class for the specified class name using the MBean
      * Interceptor's classloader
      */
-    public Class findClass(String className, ClassLoader loader)
+    public Class<?> findClass(String className, ClassLoader loader)
         throws ReflectionException {
 
         return loadClass(className,loader);
@@ -115,24 +115,24 @@ public class MBeanInstantiator {
      * Gets the class for the specified class name using the specified
      * class loader
      */
-    public Class findClass(String className, ObjectName aLoader)
+    public Class<?> findClass(String className, ObjectName aLoader)
         throws ReflectionException, InstanceNotFoundException  {
 
         if (aLoader == null)
-	    throw new RuntimeOperationsException(new
-		IllegalArgumentException(), "Null loader passed in parameter");
+            throw new RuntimeOperationsException(new
+                IllegalArgumentException(), "Null loader passed in parameter");
 
         // Retrieve the class loader from the repository
         ClassLoader loader = null;
         synchronized(this) {
-	    if (clr!=null)
-		loader = clr.getClassLoader(aLoader);
+            if (clr!=null)
+                loader = clr.getClassLoader(aLoader);
         }
         if (loader == null) {
             throw new InstanceNotFoundException("The loader named " +
-		       aLoader + " is not registered in the MBeanServer");
+                       aLoader + " is not registered in the MBeanServer");
         }
-	return findClass(className,loader);
+        return findClass(className,loader);
     }
 
 
@@ -140,62 +140,62 @@ public class MBeanInstantiator {
      * Return an array of Class corresponding to the given signature, using
      * the specified class loader.
      */
-    public Class[] findSignatureClasses(String signature[],
-					ClassLoader loader)
-	throws  ReflectionException {
+    public Class<?>[] findSignatureClasses(String signature[],
+                                           ClassLoader loader)
+        throws ReflectionException {
 
-	if (signature == null) return null;
-	final ClassLoader aLoader = loader;
-	final int length= signature.length;
-	final Class tab[]=new Class[length];
+        if (signature == null) return null;
+        final ClassLoader aLoader = loader;
+        final int length= signature.length;
+        final Class<?> tab[]=new Class<?>[length];
 
-	if (length == 0) return tab;
-	try {
-	    for (int i= 0; i < length; i++) {
-		// Start handling primitive types (int. boolean and so
-		// forth)
-		//
+        if (length == 0) return tab;
+        try {
+            for (int i= 0; i < length; i++) {
+                // Start handling primitive types (int. boolean and so
+                // forth)
+                //
 
-		final Class primCla = primitiveClasses.get(signature[i]);
-		if (primCla != null) {
-		    tab[i] = primCla;
-		    continue;
-		}
+                final Class<?> primCla = primitiveClasses.get(signature[i]);
+                if (primCla != null) {
+                    tab[i] = primCla;
+                    continue;
+                }
 
-		// Ok we do not have a primitive type ! We need to build
-		// the signature of the method
-		//
-		if (aLoader != null) {
-		    // We need to load the class through the class
-		    // loader of the target object.
-		    //
-		    tab[i] = Class.forName(signature[i], false, aLoader);
-		} else {
-		    // Load through the default class loader
-		    //
-		    tab[i] = findClass(signature[i],
-				       this.getClass().getClassLoader());
-		}
-	    }
-	} catch (ClassNotFoundException e) {
+                // Ok we do not have a primitive type ! We need to build
+                // the signature of the method
+                //
+                if (aLoader != null) {
+                    // We need to load the class through the class
+                    // loader of the target object.
+                    //
+                    tab[i] = Class.forName(signature[i], false, aLoader);
+                } else {
+                    // Load through the default class loader
+                    //
+                    tab[i] = findClass(signature[i],
+                                       this.getClass().getClassLoader());
+                }
+            }
+        } catch (ClassNotFoundException e) {
             if (MBEANSERVER_LOGGER.isLoggable(Level.FINEST)) {
                 MBEANSERVER_LOGGER.logp(Level.FINEST,
                         MBeanInstantiator.class.getName(),
                         "findSignatureClasses",
                         "The parameter class could not be found", e);
             }
-	    throw new ReflectionException(e, 
-		      "The parameter class could not be found");
-	} catch (RuntimeException e) {
+            throw new ReflectionException(e,
+                      "The parameter class could not be found");
+        } catch (RuntimeException e) {
             if (MBEANSERVER_LOGGER.isLoggable(Level.FINEST)) {
                 MBEANSERVER_LOGGER.logp(Level.FINEST,
                         MBeanInstantiator.class.getName(),
                         "findSignatureClasses",
                         "Unexpected exception", e);
             }
-	    throw e; 
-	}
-	return tab;
+            throw e;
+        }
+        return tab;
     }
 
 
@@ -203,17 +203,17 @@ public class MBeanInstantiator {
      * Instantiates an object given its class, using its empty constructor.
      * The call returns a reference to the newly created object.
      */
-    public Object instantiate(Class theClass)
-	throws ReflectionException, MBeanException {
-        Object moi = null;
+    public Object instantiate(Class<?> theClass)
+        throws ReflectionException, MBeanException {
+        Object moi;
 
 
-	// ------------------------------
-	// ------------------------------
-        Constructor cons = findConstructor(theClass, null);
+        // ------------------------------
+        // ------------------------------
+        Constructor<?> cons = findConstructor(theClass, null);
         if (cons == null) {
             throw new ReflectionException(new
-		NoSuchMethodException("No such constructor"));
+                NoSuchMethodException("No such constructor"));
         }
         // Instantiate the new object
         try {
@@ -234,8 +234,8 @@ public class MBeanInstantiator {
             }
         } catch (NoSuchMethodError error) {
             throw new ReflectionException(new
-		NoSuchMethodException("No constructor"),
-					  "No such constructor");
+                NoSuchMethodException("No constructor"),
+                                          "No such constructor");
         } catch (InstantiationException e) {
             throw new ReflectionException(e,
             "Exception thrown trying to invoke the MBean's empty constructor");
@@ -257,38 +257,37 @@ public class MBeanInstantiator {
      * signature of its constructor The call returns a reference to
      * the newly created object.
      */
-    public Object instantiate(Class theClass, Object params[],
-			      String signature[], ClassLoader loader)
+    public Object instantiate(Class<?> theClass, Object params[],
+                              String signature[], ClassLoader loader)
         throws ReflectionException, MBeanException {
         // Instantiate the new object
 
-	// ------------------------------
-	// ------------------------------
-        final Class[] tab;
-        Object moi= null;
+        // ------------------------------
+        // ------------------------------
+        final Class<?>[] tab;
+        Object moi;
         try {
-	    // Build the signature of the method
-	    //
-	    ClassLoader aLoader= theClass.getClassLoader();
-	    // Build the signature of the method
-	    //
-	    tab =
-		((signature == null)?null:
-		 findSignatureClasses(signature,aLoader));
-	}
+            // Build the signature of the method
+            //
+            ClassLoader aLoader= theClass.getClassLoader();
+            // Build the signature of the method
+            //
+            tab =
+                ((signature == null)?null:
+                 findSignatureClasses(signature,aLoader));
+        }
         // Exception IllegalArgumentException raised in Jdk1.1.8
         catch (IllegalArgumentException e) {
             throw new ReflectionException(e,
-		    "The constructor parameter classes could not be loaded");
+                    "The constructor parameter classes could not be loaded");
         }
 
         // Query the metadata service to get the right constructor
-        Constructor cons = null;
-        cons = findConstructor(theClass, tab);
+        Constructor<?> cons = findConstructor(theClass, tab);
 
         if (cons == null) {
             throw new ReflectionException(new
-		NoSuchMethodException("No such constructor"));
+                NoSuchMethodException("No such constructor"));
         }
         try {
             ReflectUtil.checkPackageAccess(theClass);
@@ -296,8 +295,8 @@ public class MBeanInstantiator {
         }
         catch (NoSuchMethodError error) {
             throw new ReflectionException(new
-		NoSuchMethodException("No such constructor found"),
-					  "No such constructor" );
+                NoSuchMethodException("No such constructor found"),
+                                          "No such constructor" );
         }
         catch (InstantiationException e) {
             throw new ReflectionException(e,
@@ -312,7 +311,7 @@ public class MBeanInstantiator {
             Throwable th = e.getTargetException();
             if (th instanceof RuntimeException) {
                 throw new RuntimeMBeanException((RuntimeException)th,
-		      "RuntimeException thrown in the MBean's constructor");
+                      "RuntimeException thrown in the MBean's constructor");
             } else if (th instanceof Error) {
                 throw new RuntimeErrorException((Error) th,
                       "Error thrown in the MBean's constructor");
@@ -336,19 +335,19 @@ public class MBeanInstantiator {
      * exceptions.
      */
     public ObjectInputStream deserialize(ClassLoader loader, byte[] data)
-	throws OperationsException {
+        throws OperationsException {
 
         // Check parameter validity
         if (data == null) {
             throw new  RuntimeOperationsException(new
-		IllegalArgumentException(), "Null data passed in parameter");
+                IllegalArgumentException(), "Null data passed in parameter");
         }
         if (data.length == 0) {
-	    throw new  RuntimeOperationsException(new
-		IllegalArgumentException(), "Empty data passed in parameter");
+            throw new  RuntimeOperationsException(new
+                IllegalArgumentException(), "Empty data passed in parameter");
         }
 
-	// Object deserialization
+        // Object deserialization
         ByteArrayInputStream bIn;
         ObjectInputStream    objIn;
 
@@ -388,46 +387,46 @@ public class MBeanInstantiator {
      * by the specified class loader.
      */
     public ObjectInputStream deserialize(String className,
-					 ObjectName loaderName,
-					 byte[] data,
-					 ClassLoader loader)
-	throws InstanceNotFoundException,
-	       OperationsException,
-	       ReflectionException  {
+                                         ObjectName loaderName,
+                                         byte[] data,
+                                         ClassLoader loader)
+        throws InstanceNotFoundException,
+               OperationsException,
+               ReflectionException  {
 
         // Check parameter validity
         if (data == null) {
             throw new  RuntimeOperationsException(new
-		IllegalArgumentException(), "Null data passed in parameter");
+                IllegalArgumentException(), "Null data passed in parameter");
         }
         if (data.length == 0) {
             throw new  RuntimeOperationsException(new
-		IllegalArgumentException(), "Empty data passed in parameter");
+                IllegalArgumentException(), "Empty data passed in parameter");
         }
         if (className == null) {
             throw new  RuntimeOperationsException(new
-	     IllegalArgumentException(), "Null className passed in parameter");
+             IllegalArgumentException(), "Null className passed in parameter");
         }
-        Class theClass = null;
+        Class<?> theClass;
         if (loaderName == null) {
             // Load the class using the agent class loader
-	    theClass = findClass(className, loader);
+            theClass = findClass(className, loader);
 
         } else {
             // Get the class loader MBean
-	    try {
-		ClassLoader instance = null;
+            try {
+                ClassLoader instance = null;
 
-		if (clr!=null)
-		    instance = clr.getClassLoader(loaderName);
-		if (instance == null)
-		    throw new ClassNotFoundException(className);
-		theClass = Class.forName(className, false, instance);
+                if (clr!=null)
+                    instance = clr.getClassLoader(loaderName);
+                if (instance == null)
+                    throw new ClassNotFoundException(className);
+                theClass = Class.forName(className, false, instance);
             }
             catch (ClassNotFoundException e) {
                 throw new ReflectionException(e,
                                "The MBean class could not be loaded by the " +
-		               loaderName.toString() + " class loader");
+                               loaderName.toString() + " class loader");
             }
         }
 
@@ -438,7 +437,7 @@ public class MBeanInstantiator {
         bIn   = new ByteArrayInputStream(data);
         try {
             objIn = new ObjectInputStreamWithLoader(bIn,
-					   theClass.getClassLoader());
+                                           theClass.getClassLoader());
         } catch (IOException e) {
             throw new OperationsException(
                     "An IOException occurred trying to de-serialize the data");
@@ -471,10 +470,10 @@ public class MBeanInstantiator {
      * parameter is null.
      */
     public Object instantiate(String className)
-	throws ReflectionException,
-	MBeanException {
+        throws ReflectionException,
+        MBeanException {
 
-	return instantiate(className, (Object[]) null, (String[]) null, null);
+        return instantiate(className, (Object[]) null, (String[]) null, null);
     }
 
 
@@ -506,12 +505,12 @@ public class MBeanInstantiator {
      * parameter is null.
      */
     public Object instantiate(String className, ObjectName loaderName,
-			      ClassLoader loader)
+                              ClassLoader loader)
         throws ReflectionException, MBeanException,
-	       InstanceNotFoundException {
+               InstanceNotFoundException {
 
-	return instantiate(className, loaderName, (Object[]) null,
-			   (String[]) null, loader);
+        return instantiate(className, loaderName, (Object[]) null,
+                           (String[]) null, loader);
     }
 
 
@@ -542,14 +541,14 @@ public class MBeanInstantiator {
      * parameter is null.
      */
     public Object instantiate(String className,
-			      Object params[],
-			      String signature[],
-			      ClassLoader loader)
+                              Object params[],
+                              String signature[],
+                              ClassLoader loader)
         throws ReflectionException,
-	MBeanException {
+        MBeanException {
 
-	Class theClass = findClassWithDefaultLoaderRepository(className);
-	return instantiate(theClass, params, signature, loader);
+        Class<?> theClass = findClassWithDefaultLoaderRepository(className);
+        return instantiate(theClass, params, signature, loader);
     }
 
 
@@ -586,24 +585,24 @@ public class MBeanInstantiator {
      * parameter is null.
      */
     public Object instantiate(String className,
-			      ObjectName loaderName,
-			      Object params[],
-			      String signature[],
-			      ClassLoader loader)
+                              ObjectName loaderName,
+                              Object params[],
+                              String signature[],
+                              ClassLoader loader)
         throws ReflectionException,
-	       MBeanException,
-	InstanceNotFoundException {
+               MBeanException,
+        InstanceNotFoundException {
 
-	// ------------------------------
-	// ------------------------------
-	Class theClass;
+        // ------------------------------
+        // ------------------------------
+        Class<?> theClass;
 
-	if (loaderName == null) {
-	    theClass = findClass(className, loader);
-	} else {
-	    theClass = findClass(className, loaderName);
-	}
-	return instantiate(theClass, params, signature, loader);
+        if (loaderName == null) {
+            theClass = findClass(className, loader);
+        } else {
+            theClass = findClass(className, loaderName);
+        }
+        return instantiate(theClass, params, signature, loader);
     }
 
 
@@ -611,34 +610,34 @@ public class MBeanInstantiator {
      * Return the Default Loader Repository used by this instantiator object.
      **/
     public ModifiableClassLoaderRepository getClassLoaderRepository() {
-	return clr;
+        return clr;
     }
 
     /**
      * Load a class with the specified loader, or with this object
      * class loader if the specified loader is null.
      **/
-    static Class loadClass(String className, ClassLoader loader)
+    static Class<?> loadClass(String className, ClassLoader loader)
         throws ReflectionException {
 
-        Class theClass = null;
-	if (className == null) {
-	    throw new RuntimeOperationsException(new
-		IllegalArgumentException("The class name cannot be null"),
+        Class<?> theClass;
+        if (className == null) {
+            throw new RuntimeOperationsException(new
+                IllegalArgumentException("The class name cannot be null"),
                               "Exception occurred during object instantiation");
-	}
-	try {
-	    if (loader == null)
-		loader = MBeanInstantiator.class.getClassLoader();
-	    if (loader != null) {
-		theClass = Class.forName(className, false, loader);
-	    } else {
-		theClass = Class.forName(className);
-	    }
-	} catch (ClassNotFoundException e) {
-	    throw new ReflectionException(e,
-	    "The MBean class could not be loaded by the context classloader");
-	}
+        }
+        try {
+            if (loader == null)
+                loader = MBeanInstantiator.class.getClassLoader();
+            if (loader != null) {
+                theClass = Class.forName(className, false, loader);
+            } else {
+                theClass = Class.forName(className);
+            }
+        } catch (ClassNotFoundException e) {
+            throw new ReflectionException(e,
+            "The MBean class could not be loaded");
+        }
         return theClass;
     }
 
@@ -648,56 +647,56 @@ public class MBeanInstantiator {
      * Load the classes specified in the signature with the given loader,
      * or with this object class loader.
      **/
-    static Class[] loadSignatureClasses(String signature[],
-					ClassLoader loader)
-	throws  ReflectionException {
+    static Class<?>[] loadSignatureClasses(String signature[],
+                                           ClassLoader loader)
+        throws  ReflectionException {
 
-	if (signature == null) return null;
-	final ClassLoader aLoader =
-   	   (loader==null?MBeanInstantiator.class.getClassLoader():loader);
-	final int length= signature.length;
-	final Class tab[]=new Class[length];
+        if (signature == null) return null;
+        final ClassLoader aLoader =
+           (loader==null?MBeanInstantiator.class.getClassLoader():loader);
+        final int length= signature.length;
+        final Class<?> tab[]=new Class<?>[length];
 
-	if (length == 0) return tab;
-	try {
-	    for (int i= 0; i < length; i++) {
-		// Start handling primitive types (int. boolean and so
-		// forth)
-		//
+        if (length == 0) return tab;
+        try {
+            for (int i= 0; i < length; i++) {
+                // Start handling primitive types (int. boolean and so
+                // forth)
+                //
 
-		final Class primCla = primitiveClasses.get(signature[i]);
-		if (primCla != null) {
-		    tab[i] = primCla;
-		    continue;
-		}
+                final Class<?> primCla = primitiveClasses.get(signature[i]);
+                if (primCla != null) {
+                    tab[i] = primCla;
+                    continue;
+                }
 
-		// Ok we do not have a primitive type ! We need to build
-		// the signature of the method
-		//
-		// We need to load the class through the class
-		// loader of the target object.
-		//
-		tab[i] = Class.forName(signature[i], false, aLoader);
-	    }
-	} catch (ClassNotFoundException e) {
+                // Ok we do not have a primitive type ! We need to build
+                // the signature of the method
+                //
+                // We need to load the class through the class
+                // loader of the target object.
+                //
+                tab[i] = Class.forName(signature[i], false, aLoader);
+            }
+        } catch (ClassNotFoundException e) {
             if (MBEANSERVER_LOGGER.isLoggable(Level.FINEST)) {
                 MBEANSERVER_LOGGER.logp(Level.FINEST,
                         MBeanInstantiator.class.getName(),
                         "findSignatureClasses",
                         "The parameter class could not be found", e);
             }
-	    throw new ReflectionException(e, 
-		      "The parameter class could not be found");
-	} catch (RuntimeException e) {
+            throw new ReflectionException(e,
+                      "The parameter class could not be found");
+        } catch (RuntimeException e) {
             if (MBEANSERVER_LOGGER.isLoggable(Level.FINEST)) {
                 MBEANSERVER_LOGGER.logp(Level.FINEST,
                         MBeanInstantiator.class.getName(),
                         "findSignatureClasses",
                         "Unexpected exception", e);
             }
-	    throw e; 
-	}
-	return tab;
+            throw e;
+        }
+        return tab;
     }
 
     private Constructor<?> findConstructor(Class<?> c, Class<?>[] params) {
@@ -708,12 +707,12 @@ public class MBeanInstantiator {
         }
     }
 
-    
+
     private static final Map<String, Class<?>> primitiveClasses = Util.newMap();
     static {
-        for (Class<?> c : new Class[] {byte.class, short.class, int.class,
-                                       long.class, float.class, double.class,
-                                       char.class, boolean.class})
+        for (Class<?> c : new Class<?>[] {byte.class, short.class, int.class,
+                                          long.class, float.class, double.class,
+                                          char.class, boolean.class})
             primitiveClasses.put(c.getName(), c);
     }
 }

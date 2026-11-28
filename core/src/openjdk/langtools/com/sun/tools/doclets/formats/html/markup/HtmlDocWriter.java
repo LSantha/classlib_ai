@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -43,7 +43,7 @@ import com.sun.tools.doclets.internal.toolkit.*;
  * @author Robert Field
  */
 public abstract class HtmlDocWriter extends HtmlWriter {
-    
+
     /**
      * Constructor. Initializes the destination file name through the super
      * class HtmlWriter.
@@ -59,7 +59,7 @@ public abstract class HtmlDocWriter extends HtmlWriter {
         configuration.message.notice("doclet.Generating_0",
             new File(configuration.destDirName, filename));
     }
-    
+
     public HtmlDocWriter(Configuration configuration,
                          String path, String filename) throws IOException {
         super(configuration,
@@ -70,12 +70,12 @@ public abstract class HtmlDocWriter extends HtmlWriter {
             new File(configuration.destDirName,
                     ((path.length() > 0)? path + File.separator: "") + filename));
     }
-    
+
     /**
      * Accessor for configuration.
      */
     public abstract Configuration configuration();
-    
+
     /**
      * Print Html Hyper Link.
      *
@@ -83,13 +83,13 @@ public abstract class HtmlDocWriter extends HtmlWriter {
      * @param where Position of the link in the file. Character '#' is not
      * needed.
      * @param label Tag for the link.
-     * @param bold  Boolean that sets label to bold.
+     * @param strong  Boolean that sets label to strong.
      */
     public void printHyperLink(String link, String where,
-                               String label, boolean bold) {
-        print(getHyperLink(link, where, label, bold, "", "", ""));
+                               String label, boolean strong) {
+        print(getHyperLinkString(link, where, label, strong, "", "", ""));
     }
-    
+
     /**
      * Print Html Hyper Link.
      *
@@ -101,7 +101,7 @@ public abstract class HtmlDocWriter extends HtmlWriter {
     public void printHyperLink(String link, String where, String label) {
         printHyperLink(link, where, label, false);
     }
-    
+
     /**
      * Print Html Hyper Link.
      *
@@ -109,15 +109,15 @@ public abstract class HtmlDocWriter extends HtmlWriter {
      * @param where      Position of the link in the file. Character '#' is not
      * needed.
      * @param label      Tag for the link.
-     * @param bold       Boolean that sets label to bold.
+     * @param strong       Boolean that sets label to strong.
      * @param stylename  String style of text defined in style sheet.
      */
     public void printHyperLink(String link, String where,
-                               String label, boolean bold,
+                               String label, boolean strong,
                                String stylename) {
-        print(getHyperLink(link, where, label, bold, stylename, "", ""));
+        print(getHyperLinkString(link, where, label, strong, stylename, "", ""));
     }
-    
+
     /**
      * Return Html Hyper Link string.
      *
@@ -125,14 +125,14 @@ public abstract class HtmlDocWriter extends HtmlWriter {
      * @param where      Position of the link in the file. Character '#' is not
      * needed.
      * @param label      Tag for the link.
-     * @param bold       Boolean that sets label to bold.
+     * @param strong       Boolean that sets label to strong.
      * @return String    Hyper Link.
      */
-    public String getHyperLink(String link, String where,
-                               String label, boolean bold) {
-        return getHyperLink(link, where, label, bold, "", "", "");
+    public String getHyperLinkString(String link, String where,
+                               String label, boolean strong) {
+        return getHyperLinkString(link, where, label, strong, "", "", "");
     }
-    
+
     /**
      * Get Html Hyper Link string.
      *
@@ -140,16 +140,16 @@ public abstract class HtmlDocWriter extends HtmlWriter {
      * @param where      Position of the link in the file. Character '#' is not
      *                   needed.
      * @param label      Tag for the link.
-     * @param bold       Boolean that sets label to bold.
+     * @param strong       Boolean that sets label to strong.
      * @param stylename  String style of text defined in style sheet.
      * @return String    Hyper Link.
      */
-    public String getHyperLink(String link, String where,
-                               String label, boolean bold,
+    public String getHyperLinkString(String link, String where,
+                               String label, boolean strong,
                                String stylename) {
-        return getHyperLink(link, where, label, bold, stylename, "", "");
+        return getHyperLinkString(link, where, label, strong, stylename, "", "");
     }
-    
+
     /**
      * Get Html Hyper Link string.
      *
@@ -157,17 +157,31 @@ public abstract class HtmlDocWriter extends HtmlWriter {
      * @param where      Position of the link in the file. Character '#' is not
      *                   needed.
      * @param label      Tag for the link.
-     * @param bold       Boolean that sets label to bold.
+     * @return a content tree for the hyper link
+     */
+    public Content getHyperLink(String link, String where,
+                               Content label) {
+        return getHyperLink(link, where, label, "", "");
+    }
+
+    /**
+     * Get Html Hyper Link string.
+     *
+     * @param link       String name of the file.
+     * @param where      Position of the link in the file. Character '#' is not
+     *                   needed.
+     * @param label      Tag for the link.
+     * @param strong       Boolean that sets label to strong.
      * @param stylename  String style of text defined in style sheet.
      * @param title      String that describes the link's content for accessibility.
      * @param target     Target frame.
      * @return String    Hyper Link.
      */
-    public String getHyperLink(String link, String where,
-                               String label, boolean bold,
+    public String getHyperLinkString(String link, String where,
+                               String label, boolean strong,
                                String stylename, String title, String target) {
         StringBuffer retlink = new StringBuffer();
-        retlink.append("<A HREF=\"");        
+        retlink.append("<a href=\"");
         retlink.append(link);
         if (where != null && where.length() != 0) {
             retlink.append("#");
@@ -186,30 +200,57 @@ public abstract class HtmlDocWriter extends HtmlWriter {
             retlink.append(stylename);
             retlink.append("\">");
         }
-        if (bold) {
-            retlink.append("<B>");
+        if (strong) {
+            retlink.append("<span class=\"strong\">");
         }
         retlink.append(label);
-        if (bold) {
-            retlink.append("</B>");
+        if (strong) {
+            retlink.append("</span>");
         }
         if (stylename != null && stylename.length() != 0) {
             retlink.append("</FONT>");
         }
-        retlink.append("</A>");
+        retlink.append("</a>");
         return retlink.toString();
     }
-    
+
     /**
-     * Print link without positioning in the file.
+     * Get Html Hyper Link.
      *
      * @param link       String name of the file.
+     * @param where      Position of the link in the file. Character '#' is not
+     *                   needed.
      * @param label      Tag for the link.
+     * @param title      String that describes the link's content for accessibility.
+     * @param target     Target frame.
+     * @return a content tree for the hyper link.
      */
-    public void printHyperLink(String link, String label) {
-        print(getHyperLink(link, "", label, false));
+    public Content getHyperLink(String link, String where,
+            Content label, String title, String target) {
+        if (where != null && where.length() != 0) {
+            link += "#" + where;
+        }
+        HtmlTree anchor = HtmlTree.A(link, label);
+        if (title != null && title.length() != 0) {
+            anchor.addAttr(HtmlAttr.TITLE, title);
+        }
+        if (target != null && target.length() != 0) {
+            anchor.addAttr(HtmlAttr.TARGET, target);
+        }
+        return anchor;
     }
-    
+
+    /**
+     * Get a hyperlink to a file.
+     *
+     * @param link String name of the file
+     * @param label Label for the link
+     * @return a content for the hyperlink to the file
+     */
+    public Content getHyperLink(String link, Content label) {
+        return getHyperLink(link, "", label);
+    }
+
     /**
      * Get link string without positioning in the file.
      *
@@ -217,10 +258,10 @@ public abstract class HtmlDocWriter extends HtmlWriter {
      * @param label      Tag for the link.
      * @return Strign    Hyper link.
      */
-    public String getHyperLink(String link, String label) {
-        return getHyperLink(link, "", label, false);
+    public String getHyperLinkString(String link, String label) {
+        return getHyperLinkString(link, "", label, false);
     }
-    
+
     /**
      * Print the name of the package, this class is in.
      *
@@ -229,7 +270,7 @@ public abstract class HtmlDocWriter extends HtmlWriter {
     public void printPkgName(ClassDoc cd) {
         print(getPkgName(cd));
     }
-    
+
     /**
      * Get the name of the package, this class is in.
      *
@@ -243,61 +284,64 @@ public abstract class HtmlDocWriter extends HtmlWriter {
         }
         return "";
     }
-    
+
     /**
-     * Print the frameset version of the Html file header.
-     * Called only when generating an HTML frameset file.
-     *
-     * @param title    Title of this HTML document.
+     * Keep track of member details list. Print the definition list start tag
+     * if it is not printed yet.
      */
-    public void printFramesetHeader(String title) {
-        printFramesetHeader(title, false);
+    public void printMemberDetailsListStartTag () {
+        if (!getMemberDetailsListPrinted()) {
+            dl();
+            memberDetailsListPrinted = true;
+        }
     }
-    
+
+    /**
+     * Print the definition list end tag if the list start tag was printed.
+     */
+    public void printMemberDetailsListEndTag () {
+        if (getMemberDetailsListPrinted()) {
+            dlEnd();
+            memberDetailsListPrinted = false;
+        }
+    }
+
+    public boolean getMemberDetailsListPrinted() {
+        return memberDetailsListPrinted;
+    }
+
     /**
      * Print the frameset version of the Html file header.
      * Called only when generating an HTML frameset file.
      *
-     * @param title        Title of this HTML document.
-     * @param noTimeStamp  If true, don't print time stamp in header.
+     * @param title Title of this HTML document
+     * @param noTimeStamp If true, don't print time stamp in header
+     * @param frameset the frameset to be added to the HTML document
      */
-    public void printFramesetHeader(String title, boolean noTimeStamp) {
-        println("<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 " +
-                    "Frameset//EN\" " +
-                    "\"http://www.w3.org/TR/html4/frameset.dtd\">");
-        println("<!--NewPage-->");
-        html();
-        head();
+    public void printFramesetDocument(String title, boolean noTimeStamp,
+            Content frameset) {
+        Content htmlDocType = DocType.Frameset();
+        Content htmlComment = new Comment(configuration.getText("doclet.New_Page"));
+        Content head = new HtmlTree(HtmlTag.HEAD);
         if (! noTimeStamp) {
-            print("<!-- Generated by javadoc on ");
-            print(today());
-            println("-->");
+            Content headComment = new Comment("Generated by javadoc on " + today());
+            head.addContent(headComment);
         }
         if (configuration.charset.length() > 0) {
-            println("<META http-equiv=\"Content-Type\" content=\"text/html; "
-                        + "charset=" + configuration.charset + "\">");
+            Content meta = HtmlTree.META("Content-Type", "text/html",
+                    configuration.charset);
+            head.addContent(meta);
         }
-        title();
-        println(title);
-        titleEnd();
-        //Script to set the classFrame if necessary.
-        script();
-        println("    targetPage = \"\" + window.location.search;");
-        println("    if (targetPage != \"\" && targetPage != \"undefined\")"); 
-        println("        targetPage = targetPage.substring(1);");   
-        println("    if (targetPage.indexOf(\":\") != -1)");   
-        println("        targetPage = \"undefined\";");   
-
-        println("    function loadFrames() {");
-        println("        if (targetPage != \"\" && targetPage != \"undefined\")"); 
-        println("             top.classFrame.location = top.targetPage;");
-        println("    }");    
-        scriptEnd();
-        noScript();
-        noScriptEnd();
-        headEnd();
+        Content windowTitle = HtmlTree.TITLE(new StringContent(title));
+        head.addContent(windowTitle);
+        head.addContent(getFramesetJavaScript());
+        Content htmlTree = HtmlTree.HTML(configuration.getLocale().getLanguage(),
+                head, frameset);
+        Content htmlDocument = new HtmlDocument(htmlDocType,
+                htmlComment, htmlTree);
+        print(htmlDocument.toString());
     }
-    
+
     /**
      * Print the appropriate spaces to format the class tree in the class page.
      *
@@ -305,13 +349,13 @@ public abstract class HtmlDocWriter extends HtmlWriter {
      */
     public String spaces(int len) {
         String space = "";
-        
+
         for (int i = 0; i < len; i++) {
             space += " ";
         }
         return space;
     }
-    
+
     /**
      * Print the closing &lt;/body&gt; and &lt;/html&gt; tags.
      */
@@ -320,28 +364,28 @@ public abstract class HtmlDocWriter extends HtmlWriter {
         bodyEnd();
         htmlEnd();
     }
-    
+
     /**
      * Calls {@link #printBodyHtmlEnd()} method.
      */
     public void printFooter() {
         printBodyHtmlEnd();
     }
-    
+
     /**
      * Print closing &lt;/html&gt; tag.
      */
     public void printFrameFooter() {
         htmlEnd();
     }
-    
+
     /**
      * Print ten non-breaking spaces("&#38;nbsp;").
      */
     public void printNbsps() {
         print("&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;");
     }
-    
+
     /**
      * Get the day and date information for today, depending upon user option.
      *

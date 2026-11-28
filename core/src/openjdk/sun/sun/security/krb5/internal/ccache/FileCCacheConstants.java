@@ -23,6 +23,7 @@
  */
 
 /*
+ *
  *  (C) Copyright IBM Corp. 1999 All Rights Reserved.
  *  Copyright 1997 The Open Group Research Institute.  All rights reserved.
  */
@@ -39,7 +40,7 @@ public interface FileCCacheConstants {
     /*
      * FCC version 2 contains type information for principals.  FCC
      * version 1 does not.
-     *  
+     *
      * FCC version 3 contains keyblock encryption type information, and is
      * architecture independent.  Previous versions are not. */
     public final int KRB5_FCC_FVNO_1 = 0x501;

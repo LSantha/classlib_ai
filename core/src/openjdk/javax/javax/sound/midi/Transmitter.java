@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,11 +23,11 @@
  * questions.
  */
 
-package javax.sound.midi;		  	 
+package javax.sound.midi;
 
 
 /**
- * A <code>Transmitter</code> sends <code>{@link MidiEvent}</code> objects to one or more 
+ * A <code>Transmitter</code> sends <code>{@link MidiEvent}</code> objects to one or more
  * <code>{@link Receiver Receivers}</code>. Common MIDI transmitters include sequencers
  * and MIDI input ports.
  *
@@ -35,7 +35,7 @@ package javax.sound.midi;
  *
  * @author Kara Kytle
  */
-public interface Transmitter {
+public interface Transmitter extends AutoCloseable {
 
 
     /**
@@ -47,13 +47,13 @@ public interface Transmitter {
 
 
     /**
-     * Obtains the current receiver to which this transmitter will deliver MIDI messages. 
-     * @return the current receiver.  If no receiver is currently set, 
+     * Obtains the current receiver to which this transmitter will deliver MIDI messages.
+     * @return the current receiver.  If no receiver is currently set,
      * returns <code>null</code>
      */
     public Receiver getReceiver();
 
-	
+
     /**
      * Indicates that the application has finished using the transmitter, and
      * that limited resources it requires may be released or made available.

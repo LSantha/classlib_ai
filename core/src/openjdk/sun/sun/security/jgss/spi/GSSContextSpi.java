@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -24,7 +24,7 @@
  */
 
 /*
- * 
+ *
  *  (C) Copyright IBM Corp. 1999 All Rights Reserved.
  *  Copyright 1997 The Open Group Research Institute.  All rights reserved.
  */
@@ -34,6 +34,7 @@ import org.ietf.jgss.*;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.security.Provider;
+import com.sun.security.jgss.*;
 
 /**
  * This interface is implemented by a mechanism specific instance of a GSS
@@ -56,13 +57,13 @@ import java.security.Provider;
  * Context establishment tokens are defined in a mechanism independent
  * format in section 3.1 of RFC 2743. The GSS-Framework will add
  * and remove the mechanism independent header portion of this token format
- * depending on whether a token is received or is being sent. The mechanism 
+ * depending on whether a token is received or is being sent. The mechanism
  * should only generate or expect to read the inner-context token portion..
  * <p>
  * On the other hands, tokens used for per-message calls are generated
  * entirely by the mechanism. It is possible that the mechanism chooses to
  * encase inner-level per-message tokens in a header similar to that used
- * for initial tokens, however, this is upto the mechanism to do. The token 
+ * for initial tokens, however, this is upto the mechanism to do. The token
  * to/from the per-message calls are opaque to the GSS-Framework.
  * </strong>
  * <p>
@@ -98,62 +99,66 @@ public interface GSSContextSpi {
     public void requestLifetime(int lifetime) throws GSSException;
 
     public void requestMutualAuth(boolean state) throws GSSException;
-    
+
     public void requestReplayDet(boolean state) throws GSSException;
-    
+
     public void requestSequenceDet(boolean state) throws GSSException;
-    
+
     public void requestCredDeleg(boolean state) throws GSSException;
-    
+
     public void requestAnonymity(boolean state) throws GSSException;
-    
+
     public void requestConf(boolean state) throws GSSException;
-    
+
     public void requestInteg(boolean state) throws GSSException;
-    
+
+    public void requestDelegPolicy(boolean state) throws GSSException;
+
     public void setChannelBinding(ChannelBinding cb) throws GSSException;
-    
+
     public boolean getCredDelegState();
-    
+
     public boolean getMutualAuthState();
-    
+
     public boolean getReplayDetState();
-    
+
     public boolean getSequenceDetState();
-    
+
     public boolean getAnonymityState();
-    
+
+    public boolean getDelegPolicyState();
+
     public boolean isTransferable() throws GSSException;
-    
+
     public boolean isProtReady();
-    
+
     public boolean isInitiator();
 
     public boolean getConfState();
-    
+
     public boolean getIntegState();
-    
+
     public int getLifetime();
 
     public boolean isEstablished();
-    
+
     public GSSNameSpi getSrcName() throws GSSException;
-    
+
     public GSSNameSpi getTargName() throws GSSException;
-    
+
     public Oid getMech() throws GSSException;
-    
+
     public GSSCredentialSpi getDelegCred() throws GSSException;
-    
+
     /**
      * Initiator context establishment call. This method may be
      * required to be called several times. A CONTINUE_NEEDED return
      * call indicates that more calls are needed after the next token
      * is received from the peer.
-     * <p> 
+     * <p>
      * This method is called by the GSS-Framework when the application
      * calls the initSecContext method on the GSSContext implementation
-     * that it has a reference to. 
+     * that it has a reference to.
      * <p>
      * All overloaded forms of GSSContext.initSecContext() can be handled
      * with this mechanism level initSecContext. Since the output token
@@ -184,17 +189,17 @@ public interface GSSContextSpi {
      * @exception GSSException may be thrown
      */
     public byte[] initSecContext(InputStream is, int mechTokenSize)
-			throws GSSException;
+                        throws GSSException;
 
     /**
      * Acceptor's context establishment call. This method may be
      * required to be called several times. A CONTINUE_NEEDED return
      * call indicates that more calls are needed after the next token
      * is received from the peer.
-     * <p> 
+     * <p>
      * This method is called by the GSS-Framework when the application
      * calls the acceptSecContext method on the GSSContext implementation
-     * that it has a reference to. 
+     * that it has a reference to.
      * <p>
      * All overloaded forms of GSSContext.acceptSecContext() can be handled
      * with this mechanism level acceptSecContext. Since the output token
@@ -224,7 +229,7 @@ public interface GSSContextSpi {
      * @exception GSSException may be thrown
      */
     public byte[] acceptSecContext(InputStream is, int mechTokenSize)
-			throws GSSException;
+                        throws GSSException;
 
     /**
      * Queries the context for largest data size to accomodate
@@ -232,7 +237,7 @@ public interface GSSContextSpi {
      * maxTokSize.
      *
      * @param qop the quality of protection that the context will be
-     *    asked to provide. 
+     *    asked to provide.
      * @param confReq a flag indicating whether confidentiality will be
      *    requested or not
      * @param outputSize the maximum size of the output token
@@ -242,7 +247,7 @@ public interface GSSContextSpi {
      * @exception GSSException may be thrown
      */
     public int getWrapSizeLimit(int qop, boolean confReq, int maxTokSize)
-			throws GSSException;
+                        throws GSSException;
 
     /**
      * Provides per-message token encapsulation.
@@ -253,20 +258,19 @@ public interface GSSContextSpi {
      * @param msgPro on input it contains the requested qop and
      *    confidentiality state, on output, the applied values
      * @exception GSSException may be thrown
-     * @see MessageInfo
      * @see unwrap
      */
     public void wrap(InputStream is, OutputStream os, MessageProp msgProp)
         throws GSSException;
-    
+
     /**
      * For apps that want simplicity and don't care about buffer copies.
      */
     public byte[] wrap(byte inBuf[], int offset, int len,
                        MessageProp msgProp) throws GSSException;
-    
+
     /**
-     * For apps that care about buffer copies but either cannot use streams 
+     * For apps that care about buffer copies but either cannot use streams
      * or want to avoid them for whatever reason. (Say, they are using
      * block ciphers.)
      *
@@ -275,7 +279,7 @@ public interface GSSContextSpi {
     public int wrap(byte inBuf[], int inOffset, int len,
                     byte[] outBuf, int outOffset,
                     MessageProp msgProp) throws GSSException;
-    
+
     */
 
     /**
@@ -293,7 +297,7 @@ public interface GSSContextSpi {
                      OutputStream os, MessageProp msgProp)
         throws GSSException;
     */
-    
+
     /**
      * Retrieves the message token previously encapsulated in the wrap
      * call.
@@ -303,20 +307,19 @@ public interface GSSContextSpi {
      * @param msgProp will contain the applied qop and confidentiality
      *    of the input token and any informatory status values
      * @exception GSSException may be thrown
-     * @see MessageInfo
      * @see wrap
      */
     public void unwrap(InputStream is, OutputStream os,
-			MessageProp msgProp) throws GSSException;
+                        MessageProp msgProp) throws GSSException;
 
     /**
      * For apps that want simplicity and dont care about buffer copies.
      */
     public byte[] unwrap(byte inBuf[], int offset, int len,
                          MessageProp msgProp) throws GSSException;
-    
+
     /**
-     * For apps that care about buffer copies but either cannot use streams 
+     * For apps that care about buffer copies but either cannot use streams
      * or want to avoid them for whatever reason. (Say, they are using
      * block ciphers.)
      *
@@ -325,7 +328,7 @@ public interface GSSContextSpi {
     public int unwrap(byte inBuf[], int inOffset, int len,
                       byte[] outBuf, int outOffset,
                       MessageProp msgProp) throws GSSException;
-    
+
     */
 
     /**
@@ -340,7 +343,7 @@ public interface GSSContextSpi {
                        byte[] outBuf, int outOffset,
                        MessageProp msgProp) throws GSSException;
     */
-    
+
     /**
      * Applies per-message integrity services.
      *
@@ -351,12 +354,12 @@ public interface GSSContextSpi {
      * @exception GSSException
      */
     public void getMIC(InputStream is, OutputStream os,
-			MessageProp msgProp)
+                        MessageProp msgProp)
                 throws GSSException;
-    
+
     public byte[] getMIC(byte []inMsg, int offset, int len,
                          MessageProp msgProp) throws GSSException;
-    
+
     /**
      * Checks the integrity of the supplied tokens.
      * This token was previously generated by getMIC.
@@ -369,11 +372,11 @@ public interface GSSContextSpi {
      */
     public void verifyMIC(InputStream is, InputStream msgStr,
                            MessageProp mProp) throws GSSException;
-    
+
     public void verifyMIC(byte []inTok, int tokOffset, int tokLen,
                           byte[] inMsg, int msgOffset, int msgLen,
                           MessageProp msgProp) throws GSSException;
-    
+
     /**
      * Produces a token representing this context. After this call
      * the context will no longer be usable until an import is
@@ -383,12 +386,23 @@ public interface GSSContextSpi {
      * @exception GSSException may be thrown
      */
     public byte[] export() throws GSSException;
-    
-    /** 
+
+    /**
      * Releases context resources and terminates the
      * context between 2 peer.
      *
      * @exception GSSException may be thrown
      */
     public void dispose() throws GSSException;
+
+    /**
+     * Return the mechanism-specific attribute associated with (@code type}.
+     *
+     * @param type the type of the attribute requested
+     * @return the attribute
+     * @throws GSSException see {@link ExtendedGSSContext#inquireSecContext}
+     * for details
+     */
+    public Object inquireSecContext(InquireType type)
+            throws GSSException;
 }

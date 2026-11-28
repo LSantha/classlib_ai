@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -71,7 +71,7 @@ extends Extension implements CertAttrSet<String> {
             return;
         }
         DerOutputStream os = new DerOutputStream();
-	names.encode(os);
+        names.encode(os);
         this.extensionValue = os.toByteArray();
     }
 
@@ -86,6 +86,22 @@ extends Extension implements CertAttrSet<String> {
         this.names = names;
         this.extensionId = PKIXExtensions.IssuerAlternativeName_Id;
         this.critical = false;
+        encodeThis();
+    }
+
+    /**
+     * Create a IssuerAlternativeNameExtension with the passed criticality
+     * and GeneralNames.
+     *
+     * @param critical true if the extension is to be treated as critical.
+     * @param names the GeneralNames for the issuer.
+     * @exception IOException on error.
+     */
+    public IssuerAlternativeNameExtension(Boolean critical, GeneralNames names)
+    throws IOException {
+        this.names = names;
+        this.extensionId = PKIXExtensions.IssuerAlternativeName_Id;
+        this.critical = critical.booleanValue();
         encodeThis();
     }
 
@@ -112,12 +128,12 @@ extends Extension implements CertAttrSet<String> {
         this.critical = critical.booleanValue();
         this.extensionValue = (byte[]) value;
         DerValue val = new DerValue(this.extensionValue);
-	if (val.data == null) {
-	    names = new GeneralNames();
-	    return;
-	}
+        if (val.data == null) {
+            names = new GeneralNames();
+            return;
+        }
 
-	names = new GeneralNames(val);
+        names = new GeneralNames(val);
     }
 
     /**
@@ -145,29 +161,29 @@ extends Extension implements CertAttrSet<String> {
      */
     public void encode(OutputStream out) throws IOException {
         DerOutputStream tmp = new DerOutputStream();
-	if (extensionValue == null) {
+        if (extensionValue == null) {
             extensionId = PKIXExtensions.IssuerAlternativeName_Id;
-	    critical = false;
-	    encodeThis();
-	}
-	super.encode(tmp);
-	out.write(tmp.toByteArray());
+            critical = false;
+            encodeThis();
+        }
+        super.encode(tmp);
+        out.write(tmp.toByteArray());
     }
 
     /**
      * Set the attribute value.
      */
     public void set(String name, Object obj) throws IOException {
-	if (name.equalsIgnoreCase(ISSUER_NAME)) {
-	    if (!(obj instanceof GeneralNames)) {
-	      throw new IOException("Attribute value should be of" +
+        if (name.equalsIgnoreCase(ISSUER_NAME)) {
+            if (!(obj instanceof GeneralNames)) {
+              throw new IOException("Attribute value should be of" +
                                     " type GeneralNames.");
-	    }
-	    names = (GeneralNames)obj;
-	} else {
-	  throw new IOException("Attribute name not recognized by " +
-			"CertAttrSet:IssuerAlternativeName.");
-	}
+            }
+            names = (GeneralNames)obj;
+        } else {
+          throw new IOException("Attribute name not recognized by " +
+                        "CertAttrSet:IssuerAlternativeName.");
+        }
         encodeThis();
     }
 
@@ -175,24 +191,24 @@ extends Extension implements CertAttrSet<String> {
      * Get the attribute value.
      */
     public Object get(String name) throws IOException {
-	if (name.equalsIgnoreCase(ISSUER_NAME)) {
-	    return (names);
-	} else {
-	  throw new IOException("Attribute name not recognized by " +
-			"CertAttrSet:IssuerAlternativeName.");
-	}
+        if (name.equalsIgnoreCase(ISSUER_NAME)) {
+            return (names);
+        } else {
+          throw new IOException("Attribute name not recognized by " +
+                        "CertAttrSet:IssuerAlternativeName.");
+        }
     }
 
     /**
      * Delete the attribute value.
      */
     public void delete(String name) throws IOException {
-	if (name.equalsIgnoreCase(ISSUER_NAME)) {
-	    names = null;
-	} else {
-	  throw new IOException("Attribute name not recognized by " +
-			"CertAttrSet:IssuerAlternativeName.");
-	}
+        if (name.equalsIgnoreCase(ISSUER_NAME)) {
+            names = null;
+        } else {
+          throw new IOException("Attribute name not recognized by " +
+                        "CertAttrSet:IssuerAlternativeName.");
+        }
         encodeThis();
     }
 
@@ -204,7 +220,7 @@ extends Extension implements CertAttrSet<String> {
         AttributeNameEnumeration elements = new AttributeNameEnumeration();
         elements.addElement(ISSUER_NAME);
 
-	return (elements.elements());
+        return (elements.elements());
     }
 
     /**

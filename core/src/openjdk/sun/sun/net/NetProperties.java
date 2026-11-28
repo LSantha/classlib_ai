@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -41,14 +41,14 @@ import java.util.Properties;
 public class NetProperties {
     static private Properties props = new Properties();
     static {
-	AccessController.doPrivileged(
-	    new PrivilegedAction() {
-		public Object run() {
-		    loadDefaultProperties();
-		    return null;
-		}});
+        AccessController.doPrivileged(
+            new PrivilegedAction<Void>() {
+                public Void run() {
+                    loadDefaultProperties();
+                    return null;
+                }});
     }
-	
+
     private NetProperties() { };
 
 
@@ -57,102 +57,102 @@ public class NetProperties {
      * the file is in jre/lib/net.properties
      */
     static private void loadDefaultProperties() {
-	String fname = System.getProperty("java.home");
-	if (fname == null) {
-	    throw new Error("Can't find java.home ??");
-	}
-	try {
-	    File f = new File(fname, "lib");
-	    f = new File(f, "net.properties");
-	    fname = f.getCanonicalPath();
-	    InputStream in = new FileInputStream(fname);
-	    BufferedInputStream bin = new BufferedInputStream(in);
-	    props.load(bin);
-	    bin.close();
-	} catch (Exception e) {
-	    // Do nothing. We couldn't find or access the file
-	    // so we won't have default properties...
-	}
+        String fname = System.getProperty("java.home");
+        if (fname == null) {
+            throw new Error("Can't find java.home ??");
+        }
+        try {
+            File f = new File(fname, "lib");
+            f = new File(f, "net.properties");
+            fname = f.getCanonicalPath();
+            InputStream in = new FileInputStream(fname);
+            BufferedInputStream bin = new BufferedInputStream(in);
+            props.load(bin);
+            bin.close();
+        } catch (Exception e) {
+            // Do nothing. We couldn't find or access the file
+            // so we won't have default properties...
+        }
     }
 
     /**
      * Get a networking system property. If no system property was defined
      * returns the default value, if it exists, otherwise returns
      * <code>null</code>.
-     * @param      key	the property name.
+     * @param      key  the property name.
      * @throws  SecurityException  if a security manager exists and its
      *          <code>checkPropertiesAccess</code> method doesn't allow access
      *          to the system properties.
-     * @return the <code>String</code> value for the property, 
-     *	       or <code>null</code>
+     * @return the <code>String</code> value for the property,
+     *         or <code>null</code>
      */
     static public String get(String key) {
-	String def = props.getProperty(key);
-	try {
-	    return System.getProperty(key, def);
+        String def = props.getProperty(key);
+        try {
+            return System.getProperty(key, def);
         } catch (IllegalArgumentException e) {
         } catch (NullPointerException e) {
         }
-	return null;
+        return null;
     }
 
     /**
      * Get an Integer networking system property. If no system property was
      * defined returns the default value, if it exists, otherwise returns
      * <code>null</code>.
-     * @param   key	the property name.
-     * @param	defval	the default value to use if the property is not found
+     * @param   key     the property name.
+     * @param   defval  the default value to use if the property is not found
      * @throws  SecurityException  if a security manager exists and its
      *          <code>checkPropertiesAccess</code> method doesn't allow access
      *          to the system properties.
-     * @return the <code>Integer</code> value for the property, 
-     *	       or <code>null</code>
+     * @return the <code>Integer</code> value for the property,
+     *         or <code>null</code>
      */
     static public Integer getInteger(String key, int defval) {
-	String val = null;
-	
+        String val = null;
+
         try {
-	    val = System.getProperty(key, props.getProperty(key));
+            val = System.getProperty(key, props.getProperty(key));
         } catch (IllegalArgumentException e) {
         } catch (NullPointerException e) {
         }
 
-	if (val != null) {
-	    try {
-		return Integer.decode(val);
-	    } catch (NumberFormatException ex) {
-	    }
-	}
-	return new Integer(defval);
+        if (val != null) {
+            try {
+                return Integer.decode(val);
+            } catch (NumberFormatException ex) {
+            }
+        }
+        return new Integer(defval);
     }
-	
+
     /**
      * Get a Boolean networking system property. If no system property was
      * defined returns the default value, if it exists, otherwise returns
      * <code>null</code>.
-     * @param   key	the property name.
+     * @param   key     the property name.
      * @throws  SecurityException  if a security manager exists and its
      *          <code>checkPropertiesAccess</code> method doesn't allow access
      *          to the system properties.
-     * @return the <code>Boolean</code> value for the property, 
-     *	       or <code>null</code>
+     * @return the <code>Boolean</code> value for the property,
+     *         or <code>null</code>
      */
     static public Boolean getBoolean(String key) {
-	String val = null;
-	
+        String val = null;
+
         try {
-	    val = System.getProperty(key, props.getProperty(key));
+            val = System.getProperty(key, props.getProperty(key));
         } catch (IllegalArgumentException e) {
         } catch (NullPointerException e) {
         }
 
-	if (val != null) {
-	    try {
-		return Boolean.valueOf(val);
-	    } catch (NumberFormatException ex) {
-	    }
-	}
-	return null;
+        if (val != null) {
+            try {
+                return Boolean.valueOf(val);
+            } catch (NumberFormatException ex) {
+            }
+        }
+        return null;
     }
-	
+
 }

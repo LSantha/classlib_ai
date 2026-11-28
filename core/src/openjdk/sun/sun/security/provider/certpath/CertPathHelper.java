@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2002, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,9 +25,11 @@
 
 package sun.security.provider.certpath;
 
+import java.util.Date;
 import java.util.Set;
 
 import java.security.cert.X509CertSelector;
+import java.security.cert.X509CRLSelector;
 
 import sun.security.x509.GeneralNameInterface;
 
@@ -42,21 +44,27 @@ import sun.security.x509.GeneralNameInterface;
  * @author Andreas Sterbenz
  */
 public abstract class CertPathHelper {
-    
+
     /**
      * Object used to tunnel the calls. Initialized by CertPathHelperImpl.
      */
     protected static CertPathHelper instance;
-    
+
     protected CertPathHelper() {
-	// empty
+        // empty
     }
-    
-    protected abstract void implSetPathToNames(X509CertSelector sel, 
-	    Set<GeneralNameInterface> names);
-    
-    static void setPathToNames(X509CertSelector sel, 
-	    Set<GeneralNameInterface> names) {
-	instance.implSetPathToNames(sel, names);
+
+    protected abstract void implSetPathToNames(X509CertSelector sel,
+            Set<GeneralNameInterface> names);
+
+    protected abstract void implSetDateAndTime(X509CRLSelector sel, Date date, long skew);
+
+    static void setPathToNames(X509CertSelector sel,
+            Set<GeneralNameInterface> names) {
+        instance.implSetPathToNames(sel, names);
+    }
+
+    static void setDateAndTime(X509CRLSelector sel, Date date, long skew) {
+        instance.implSetDateAndTime(sel, date, skew);
     }
 }

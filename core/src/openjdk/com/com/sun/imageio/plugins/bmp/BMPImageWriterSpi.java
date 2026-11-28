@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -50,7 +50,7 @@ public class BMPImageWriterSpi extends ImageWriterSpi {
     private boolean registered = false;
 
     public BMPImageWriterSpi() {
-        super("Sun Microsystems, Inc.",
+        super("Oracle Corporation",
               "1.0",
               formatNames,
               entensions,
@@ -83,19 +83,19 @@ public class BMPImageWriterSpi extends ImageWriterSpi {
         int dataType= type.getSampleModel().getDataType();
         if (dataType < DataBuffer.TYPE_BYTE || dataType > DataBuffer.TYPE_INT)
             return false;
-       
+
         SampleModel sm = type.getSampleModel();
         int numBands = sm.getNumBands();
         if (!(numBands == 1 || numBands == 3))
             return false;
-        
+
         if (numBands == 1 && dataType != DataBuffer.TYPE_BYTE)
             return false;
-        
-        if (dataType > DataBuffer.TYPE_BYTE && 
+
+        if (dataType > DataBuffer.TYPE_BYTE &&
               !(sm instanceof SinglePixelPackedSampleModel))
             return false;
-        
+
         return true;
     }
 

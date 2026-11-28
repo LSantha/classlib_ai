@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 2012, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -36,7 +36,6 @@ import javax.crypto.spec.*;
 import javax.net.ssl.*;
 
 import sun.security.internal.spec.TlsRsaPremasterSecretParameterSpec;
-import sun.security.util.KeyLength;
 
 /**
  * This is the client key exchange message (CLIENT --> SERVER) used with
@@ -56,19 +55,16 @@ final class RSAClientKeyExchange extends HandshakeMessage {
      * requested in its client hello version). However, we (and other
      * implementations) used to send the active negotiated version. The
      * system property below allows to toggle the behavior.
-     *
-     * Default is "false" (old behavior) for compatibility reasons. This
-     * will be changed in the future.
      */
     private final static String PROP_NAME =
                                 "com.sun.net.ssl.rsaPreMasterSecretFix";
 
+    /*
+     * Default is "false" (old behavior) for compatibility reasons in
+     * SSLv3/TLSv1.  Later protocols (TLSv1.1+) do not use this property.
+     */
     private final static boolean rsaPreMasterSecretFix =
                                 Debug.getBooleanProperty(PROP_NAME, false);
-
-    int messageType() {
-        return ht_client_key_exchange;
-    }
 
     /*
      * The following field values were encrypted with the server's public
@@ -78,7 +74,6 @@ final class RSAClientKeyExchange extends HandshakeMessage {
     private ProtocolVersion protocolVersion; // preMaster [0,1]
     SecretKey preMaster;
     private byte[] encrypted;           // same size as public modulus
-
 
     /*
      * Client randomly creates a pre-master secret and encrypts it
@@ -96,7 +91,7 @@ final class RSAClientKeyExchange extends HandshakeMessage {
 
         int major, minor;
 
-        if (rsaPreMasterSecretFix) {
+        if (rsaPreMasterSecretFix || maxVersion.v >= ProtocolVersion.TLS11.v) {
             major = maxVersion.major;
             minor = maxVersion.minor;
         } else {
@@ -105,8 +100,11 @@ final class RSAClientKeyExchange extends HandshakeMessage {
         }
 
         try {
-            KeyGenerator kg = JsseJce.getKeyGenerator("SunTlsRsaPremasterSecret");
-            kg.init(new TlsRsaPremasterSecretParameterSpec(major, minor));
+            String s = ((protocolVersion.v >= ProtocolVersion.TLS12.v) ?
+                "SunTls12RsaPremasterSecret" : "SunTlsRsaPremasterSecret");
+            KeyGenerator kg = JsseJce.getKeyGenerator(s);
+            kg.init(new TlsRsaPremasterSecretParameterSpec(major, minor),
+                    generator);
             preMaster = kg.generateKey();
 
             Cipher cipher = JsseJce.getCipher(JsseJce.CIPHER_RSA_PKCS1);
@@ -123,14 +121,14 @@ final class RSAClientKeyExchange extends HandshakeMessage {
      * it with its private key.
      */
     RSAClientKeyExchange(ProtocolVersion currentVersion,
-            ProtocolVersion maxVersion, HandshakeInStream input,
+            ProtocolVersion maxVersion,
+            SecureRandom generator, HandshakeInStream input,
             int messageSize, PrivateKey privateKey) throws IOException {
 
         if (privateKey.getAlgorithm().equals("RSA") == false) {
             throw new SSLKeyException("Private key not of type RSA");
         }
 
-        this.protocolVersion = currentVersion;
         if (currentVersion.v >= ProtocolVersion.TLS10.v) {
             encrypted = input.getBytes16();
         } else {
@@ -148,12 +146,13 @@ final class RSAClientKeyExchange extends HandshakeMessage {
                                 "TlsRsaPremasterSecret", Cipher.SECRET_KEY);
 
             // polish the premaster secret
-            preMaster = polishPreMasterSecretKey(
-                                currentVersion, maxVersion, preMaster, null);
+            preMaster = polishPreMasterSecretKey(currentVersion, maxVersion,
+                                                generator, preMaster, null);
         } catch (Exception e) {
             // polish the premaster secret
-            preMaster = polishPreMasterSecretKey(
-                                currentVersion, maxVersion, preMaster, e);
+            preMaster =
+                    polishPreMasterSecretKey(currentVersion, maxVersion,
+                                                generator, null, e);
         }
     }
 
@@ -177,13 +176,12 @@ final class RSAClientKeyExchange extends HandshakeMessage {
      *        pre_master_secret = M
      *     else:
      *        pre_master_secret = ClientHello.client_version || M[2..47]
-     *
-     * Note that although TLS 1.2 is not supported in this release, we still
-     * want to make use of the above approach to provide better protection.
      */
-    private SecretKey polishPreMasterSecretKey(
-            ProtocolVersion currentVersion, ProtocolVersion clientHelloVersion,
+    private SecretKey polishPreMasterSecretKey(ProtocolVersion currentVersion,
+            ProtocolVersion clientHelloVersion, SecureRandom generator,
             SecretKey secretKey, Exception failoverException) {
+
+        this.protocolVersion = clientHelloVersion;
 
         if (failoverException == null && secretKey != null) {
             // check the length
@@ -194,74 +192,61 @@ final class RSAClientKeyExchange extends HandshakeMessage {
                         "unable to get the plaintext of the premaster secret");
                 }
 
-                int keySize = KeyLength.getKeySize(secretKey);
-                if (keySize > 0 && keySize != 384) {       // 384 = 48 * 8
-                    if (debug != null && Debug.isOn("handshake")) {
-                        System.out.println(
-                            "incorrect length of premaster secret: " +
-                            (keySize/8));
-                    }
-
-                    return generateDummySecret(currentVersion);
-                }
-
-                // The key size is exactly 48 bytes or not accessible.
-                //
-                // Conservatively, pass the checking to master secret
+                // We are not always able to get the encoded key of the
+                // premaster secret. Pass the cheking to master secret
                 // calculation.
                 return secretKey;
             } else if (encoded.length == 48) {
                 // check the version
                 if (clientHelloVersion.major == encoded[0] &&
                     clientHelloVersion.minor == encoded[1]) {
-
                     return secretKey;
-                } else if (clientHelloVersion.v <= ProtocolVersion.TLS10.v &&
-                           currentVersion.major == encoded[0] &&
-                           currentVersion.minor == encoded[1]) {
-            /*
-                     * For compatibility, we maintain the behavior that the
-                     * version in pre_master_secret can be the negotiated
-                     * version for TLS v1.0 and SSL v3.0.
-             */
-                    return secretKey;
+                } else if (clientHelloVersion.v <= ProtocolVersion.TLS10.v) {
+                    /*
+                     * we never checked the client_version in server side
+                     * for TLS v1.0 and SSL v3.0. For compatibility, we
+                     * maintain this behavior.
+                     */
+                    if (currentVersion.major == encoded[0] &&
+                        currentVersion.minor == encoded[1]) {
+                        this.protocolVersion = currentVersion;
+                        return secretKey;
+                    }
                 }
 
-            if (debug != null && Debug.isOn("handshake")) {
+                if (debug != null && Debug.isOn("handshake")) {
                     System.out.println("Mismatching Protocol Versions, " +
                         "ClientHello.client_version is " + clientHelloVersion +
                         ", while PreMasterSecret.client_version is " +
                         ProtocolVersion.valueOf(encoded[0], encoded[1]));
                 }
-                return generateDummySecret(currentVersion);
             } else {
                 if (debug != null && Debug.isOn("handshake")) {
                     System.out.println(
                         "incorrect length of premaster secret: " +
                         encoded.length);
                 }
-                return generateDummySecret(currentVersion);
             }
         }
 
-        if (debug != null && Debug.isOn("handshake") &&
-                        failoverException != null) {
-            System.out.println("Error decrypting premaster secret:");
-            failoverException.printStackTrace(System.out);
+        if (debug != null && Debug.isOn("handshake")) {
+            if (failoverException != null) {
+                System.out.println("Error decrypting premaster secret:");
+                failoverException.printStackTrace(System.out);
+            }
+
+            System.out.println("Generating random secret");
         }
 
-        return generateDummySecret(currentVersion);
+        return generateDummySecret(clientHelloVersion);
     }
 
     // generate a premaster secret with the specified version number
     static SecretKey generateDummySecret(ProtocolVersion version) {
-        if (debug != null && Debug.isOn("handshake")) {
-            System.out.println("Generating a random fake premaster secret");
-        }
-
         try {
-            KeyGenerator kg =
-                    JsseJce.getKeyGenerator("SunTlsRsaPremasterSecret");
+            String s = ((version.v >= ProtocolVersion.TLS12.v) ?
+                "SunTls12RsaPremasterSecret" : "SunTlsRsaPremasterSecret");
+            KeyGenerator kg = JsseJce.getKeyGenerator(s);
             kg.init(new TlsRsaPremasterSecretParameterSpec
                     (version.major, version.minor));
             return kg.generateKey();
@@ -270,6 +255,12 @@ final class RSAClientKeyExchange extends HandshakeMessage {
         }
     }
 
+    @Override
+    int messageType() {
+        return ht_client_key_exchange;
+    }
+
+    @Override
     int messageLength() {
         if (protocolVersion.v >= ProtocolVersion.TLS10.v) {
             return encrypted.length + 2;
@@ -278,6 +269,7 @@ final class RSAClientKeyExchange extends HandshakeMessage {
         }
     }
 
+    @Override
     void send(HandshakeOutStream s) throws IOException {
         if (protocolVersion.v >= ProtocolVersion.TLS10.v) {
             s.putBytes16(encrypted);
@@ -286,7 +278,9 @@ final class RSAClientKeyExchange extends HandshakeMessage {
         }
     }
 
+    @Override
     void print(PrintStream s) throws IOException {
-        s.println("*** ClientKeyExchange, RSA PreMasterSecret, " + protocolVersion);
+        s.println("*** ClientKeyExchange, RSA PreMasterSecret, " +
+                                                        protocolVersion);
     }
 }

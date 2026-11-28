@@ -67,7 +67,7 @@ public class Agent {
         "com.sun.management.enableThreadContentionMonitoring";
     private static final String LOCAL_CONNECTOR_ADDRESS_PROP =
         "com.sun.management.jmxremote.localConnectorAddress";
-    
+
     private static final String SNMP_ADAPTOR_BOOTSTRAP_CLASS_NAME =
             "sun.management.snmp.AdaptorBootstrap";
 
@@ -212,27 +212,27 @@ public class Agent {
             //     AdaptorBootstrap.initialize(snmpPort, props);
             final Class<?> adaptorClass =
                 Class.forName(SNMP_ADAPTOR_BOOTSTRAP_CLASS_NAME,true,null);
-            final Method initializeMethod = 
-                    adaptorClass.getMethod("initialize", 
+            final Method initializeMethod =
+                    adaptorClass.getMethod("initialize",
                         String.class, Properties.class);
             initializeMethod.invoke(null,snmpPort,props);
         } catch (ClassNotFoundException x) {
             // The SNMP packages are not present: throws an exception.
-            throw new UnsupportedOperationException(SNMP_PORT,x);
+            throw new UnsupportedOperationException("Unsupported management property: " + SNMP_PORT,x);
         } catch (NoSuchMethodException x) {
             // should not happen...
-            throw new UnsupportedOperationException(SNMP_PORT,x);
+            throw new UnsupportedOperationException("Unsupported management property: " + SNMP_PORT,x);
         } catch (InvocationTargetException x) {
             final Throwable cause = x.getCause();
-            if (cause instanceof RuntimeException) 
+            if (cause instanceof RuntimeException)
                 throw (RuntimeException) cause;
             else if (cause instanceof Error)
                 throw (Error) cause;
             // should not happen...
-            throw new UnsupportedOperationException(SNMP_PORT,cause);            
+            throw new UnsupportedOperationException("Unsupported management property: " + SNMP_PORT,cause);
         } catch (IllegalAccessException x) {
             // should not happen...
-            throw new UnsupportedOperationException(SNMP_PORT,x);     
+            throw new UnsupportedOperationException("Unsupported management property: " + SNMP_PORT,x);
         }
     }
 

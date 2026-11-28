@@ -30,7 +30,7 @@
  *
  * Written by Doug Lea with assistance from members of JCP JSR-166
  * Expert Group and released to the public domain, as explained at
- * http://creativecommons.org/licenses/publicdomain
+ * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
 package java.util.concurrent;
@@ -392,29 +392,29 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
      */
 
     private static boolean runStateLessThan(int c, int s) {
-	return c < s;
+        return c < s;
     }
 
     private static boolean runStateAtLeast(int c, int s) {
-	return c >= s;
+        return c >= s;
     }
 
     private static boolean isRunning(int c) {
-	return c < SHUTDOWN;
+        return c < SHUTDOWN;
     }
 
     /**
      * Attempt to CAS-increment the workerCount field of ctl.
      */
     private boolean compareAndIncrementWorkerCount(int expect) {
-	return ctl.compareAndSet(expect, expect + 1);
+        return ctl.compareAndSet(expect, expect + 1);
     }
 
     /**
      * Attempt to CAS-decrement the workerCount field of ctl.
      */
     private boolean compareAndDecrementWorkerCount(int expect) {
-	return ctl.compareAndSet(expect, expect - 1);
+        return ctl.compareAndSet(expect, expect - 1);
     }
 
     /**
@@ -423,7 +423,7 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
      * decrements are performed within getTask.
      */
     private void decrementWorkerCount() {
-	do {} while (! compareAndDecrementWorkerCount(ctl.get()));
+        do {} while (! compareAndDecrementWorkerCount(ctl.get()));
     }
 
     /**
@@ -576,11 +576,11 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
         extends AbstractQueuedSynchronizer
         implements Runnable
     {
-	/**
-	 * This class will never be serialized, but we provide a
-	 * serialVersionUID to suppress a javac warning.
-	 */
-	private static final long serialVersionUID = 6138294804551838833L;
+        /**
+         * This class will never be serialized, but we provide a
+         * serialVersionUID to suppress a javac warning.
+         */
+        private static final long serialVersionUID = 6138294804551838833L;
 
         /** Thread this worker is running in.  Null if factory fails. */
         final Thread thread;
@@ -595,7 +595,7 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
          */
         Worker(Runnable firstTask) {
             this.firstTask = firstTask;
-	    this.thread = getThreadFactory().newThread(this);
+            this.thread = getThreadFactory().newThread(this);
         }
 
         /** Delegates main run loop to outer runWorker  */
@@ -665,30 +665,30 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
     final void tryTerminate() {
         for (;;) {
             int c = ctl.get();
-	    if (isRunning(c) ||
-		runStateAtLeast(c, TIDYING) ||
-		(runStateOf(c) == SHUTDOWN && ! workQueue.isEmpty()))
-		return;
+            if (isRunning(c) ||
+                runStateAtLeast(c, TIDYING) ||
+                (runStateOf(c) == SHUTDOWN && ! workQueue.isEmpty()))
+                return;
             if (workerCountOf(c) != 0) { // Eligible to terminate
                 interruptIdleWorkers(ONLY_ONE);
                 return;
             }
 
-	    final ReentrantLock mainLock = this.mainLock;
-	    mainLock.lock();
-	    try {
-		if (ctl.compareAndSet(c, ctlOf(TIDYING, 0))) {
-		    try {
-			terminated();
-		    } finally {
-			ctl.set(ctlOf(TERMINATED, 0));
-			termination.signalAll();
-		    }
-		    return;
-		}
-	    } finally {
-		mainLock.unlock();
-	    }
+            final ReentrantLock mainLock = this.mainLock;
+            mainLock.lock();
+            try {
+                if (ctl.compareAndSet(c, ctlOf(TIDYING, 0))) {
+                    try {
+                        terminated();
+                    } finally {
+                        ctl.set(ctlOf(TERMINATED, 0));
+                        termination.signalAll();
+                    }
+                    return;
+                }
+            } finally {
+                mainLock.unlock();
+            }
             // else retry on failed CAS
         }
     }
@@ -762,7 +762,7 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
         final ReentrantLock mainLock = this.mainLock;
         mainLock.lock();
         try {
-	    for (Worker w : workers) {
+            for (Worker w : workers) {
                 Thread t = w.thread;
                 if (!t.isInterrupted() && w.tryLock()) {
                     try {
@@ -884,30 +884,30 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
      * @return true if successful
      */
     private boolean addWorker(Runnable firstTask, boolean core) {
-	retry:
+        retry:
         for (;;) {
-	    int c = ctl.get();
-	    int rs = runStateOf(c);
+            int c = ctl.get();
+            int rs = runStateOf(c);
 
-	    // Check if queue empty only if necessary.
+            // Check if queue empty only if necessary.
             if (rs >= SHUTDOWN &&
-		! (rs == SHUTDOWN &&
-		   firstTask == null &&
-		   ! workQueue.isEmpty()))
-		return false;
+                ! (rs == SHUTDOWN &&
+                   firstTask == null &&
+                   ! workQueue.isEmpty()))
+                return false;
 
-	    for (;;) {
-		int wc = workerCountOf(c);
-		if (wc >= CAPACITY ||
-		    wc >= (core ? corePoolSize : maximumPoolSize))
-		    return false;
-		if (compareAndIncrementWorkerCount(c))
-		    break retry;
-		c = ctl.get();	// Re-read ctl
-		if (runStateOf(c) != rs)
-		    continue retry;
-		// else CAS failed due to workerCount change; retry inner loop
-	    }
+            for (;;) {
+                int wc = workerCountOf(c);
+                if (wc >= CAPACITY ||
+                    wc >= (core ? corePoolSize : maximumPoolSize))
+                    return false;
+                if (compareAndIncrementWorkerCount(c))
+                    break retry;
+                c = ctl.get();  // Re-read ctl
+                if (runStateOf(c) != rs)
+                    continue retry;
+                // else CAS failed due to workerCount change; retry inner loop
+            }
         }
 
         Worker w = new Worker(firstTask);
@@ -916,24 +916,24 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
         final ReentrantLock mainLock = this.mainLock;
         mainLock.lock();
         try {
-	    // Recheck while holding lock.
-	    // Back out on ThreadFactory failure or if
-	    // shut down before lock acquired.
+            // Recheck while holding lock.
+            // Back out on ThreadFactory failure or if
+            // shut down before lock acquired.
             int c = ctl.get();
-	    int rs = runStateOf(c);
+            int rs = runStateOf(c);
 
-	    if (t == null ||
-		(rs >= SHUTDOWN &&
-		 ! (rs == SHUTDOWN &&
-		    firstTask == null))) {
-		decrementWorkerCount();
-		tryTerminate();
-		return false;
-	    }
+            if (t == null ||
+                (rs >= SHUTDOWN &&
+                 ! (rs == SHUTDOWN &&
+                    firstTask == null))) {
+                decrementWorkerCount();
+                tryTerminate();
+                return false;
+            }
 
-	    workers.add(w);
+            workers.add(w);
 
-	    int s = workers.size();
+            int s = workers.size();
             if (s > largestPoolSize)
                 largestPoolSize = s;
         } finally {
@@ -941,15 +941,15 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
         }
 
         t.start();
-	// It is possible (but unlikely) for a thread to have been
-	// added to workers, but not yet started, during transition to
-	// STOP, which could result in a rare missed interrupt,
-	// because Thread.interrupt is not guaranteed to have any effect
-	// on a non-yet-started Thread (see Thread#interrupt).
-	if (runStateOf(ctl.get()) == STOP && ! t.isInterrupted())
-	    t.interrupt();
+        // It is possible (but unlikely) for a thread to have been
+        // added to workers, but not yet started, during transition to
+        // STOP, which could result in a rare missed interrupt,
+        // because Thread.interrupt is not guaranteed to have any effect
+        // on a non-yet-started Thread (see Thread#interrupt).
+        if (runStateOf(ctl.get()) == STOP && ! t.isInterrupted())
+            t.interrupt();
 
-	return true;
+        return true;
     }
 
     /**
@@ -980,17 +980,17 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
 
         tryTerminate();
 
-	int c = ctl.get();
-	if (runStateLessThan(c, STOP)) {
-	    if (!completedAbruptly) {
-		int min = allowCoreThreadTimeOut ? 0 : corePoolSize;
-		if (min == 0 && ! workQueue.isEmpty())
-		    min = 1;
-		if (workerCountOf(c) >= min)
-		    return; // replacement not needed
-	    }
-	    addWorker(null, false);
-	}
+        int c = ctl.get();
+        if (runStateLessThan(c, STOP)) {
+            if (!completedAbruptly) {
+                int min = allowCoreThreadTimeOut ? 0 : corePoolSize;
+                if (min == 0 && ! workQueue.isEmpty())
+                    min = 1;
+                if (workerCountOf(c) >= min)
+                    return; // replacement not needed
+            }
+            addWorker(null, false);
+        }
     }
 
     /**
@@ -1010,33 +1010,33 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
      *         workerCount is decremented
      */
     private Runnable getTask() {
-	boolean timedOut = false; // Did the last poll() time out?
+        boolean timedOut = false; // Did the last poll() time out?
 
-	retry:
-	for (;;) {
+        retry:
+        for (;;) {
             int c = ctl.get();
-	    int rs = runStateOf(c);
+            int rs = runStateOf(c);
 
-	    // Check if queue empty only if necessary.
-	    if (rs >= SHUTDOWN && (rs >= STOP || workQueue.isEmpty())) {
-		decrementWorkerCount();
-		return null;
-	    }
+            // Check if queue empty only if necessary.
+            if (rs >= SHUTDOWN && (rs >= STOP || workQueue.isEmpty())) {
+                decrementWorkerCount();
+                return null;
+            }
 
-	    boolean timed;	// Are workers subject to culling?
+            boolean timed;      // Are workers subject to culling?
 
-	    for (;;) {
-		int wc = workerCountOf(c);
-		timed = allowCoreThreadTimeOut || wc > corePoolSize;
+            for (;;) {
+                int wc = workerCountOf(c);
+                timed = allowCoreThreadTimeOut || wc > corePoolSize;
 
-		if (wc <= maximumPoolSize && ! (timedOut && timed))
-		    break;
-		if (compareAndDecrementWorkerCount(c))
-		    return null;
-		c = ctl.get();	// Re-read ctl
-		if (runStateOf(c) != rs)
-		    continue retry;
-		// else CAS failed due to workerCount change; retry inner loop
+                if (wc <= maximumPoolSize && ! (timedOut && timed))
+                    break;
+                if (compareAndDecrementWorkerCount(c))
+                    return null;
+                c = ctl.get();  // Re-read ctl
+                if (runStateOf(c) != rs)
+                    continue retry;
+                // else CAS failed due to workerCount change; retry inner loop
             }
 
             try {
@@ -1045,9 +1045,9 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
                     workQueue.take();
                 if (r != null)
                     return r;
-		timedOut = true;
+                timedOut = true;
             } catch (InterruptedException retry) {
-		timedOut = false;
+                timedOut = false;
             }
         }
     }
@@ -1342,6 +1342,10 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
      * tasks are executed, but no new tasks will be accepted.
      * Invocation has no additional effect if already shut down.
      *
+     * <p>This method does not wait for previously submitted tasks to
+     * complete execution.  Use {@link #awaitTermination awaitTermination}
+     * to do that.
+     *
      * @throws SecurityException {@inheritDoc}
      */
     public void shutdown() {
@@ -1363,6 +1367,10 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
      * processing of waiting tasks, and returns a list of the tasks
      * that were awaiting execution. These tasks are drained (removed)
      * from the task queue upon return from this method.
+     *
+     * <p>This method does not wait for actively executing tasks to
+     * terminate.  Use {@link #awaitTermination awaitTermination} to
+     * do that.
      *
      * <p>There are no guarantees beyond best-effort attempts to stop
      * processing actively executing tasks.  This implementation
@@ -1717,15 +1725,15 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
             while (it.hasNext()) {
                 Runnable r = it.next();
                 if (r instanceof Future<?> && ((Future<?>)r).isCancelled())
-		    it.remove();
+                    it.remove();
             }
         } catch (ConcurrentModificationException fallThrough) {
-	    // Take slow path if we encounter interference during traversal.
+            // Take slow path if we encounter interference during traversal.
             // Make copy for traversal and call remove for cancelled entries.
-	    // The slow path is more likely to be O(N*N).
+            // The slow path is more likely to be O(N*N).
             for (Object r : q.toArray())
                 if (r instanceof Future<?> && ((Future<?>)r).isCancelled())
-		    q.remove(r);
+                    q.remove(r);
         }
 
         tryTerminate(); // In case SHUTDOWN and now empty
@@ -1742,10 +1750,10 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
         final ReentrantLock mainLock = this.mainLock;
         mainLock.lock();
         try {
-	    // Remove rare and surprising possibility of
-	    // isTerminated() && getPoolSize() > 0
+            // Remove rare and surprising possibility of
+            // isTerminated() && getPoolSize() > 0
             return runStateAtLeast(ctl.get(), TIDYING) ? 0
-		: workers.size();
+                : workers.size();
         } finally {
             mainLock.unlock();
         }
@@ -1831,6 +1839,43 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
         } finally {
             mainLock.unlock();
         }
+    }
+
+    /**
+     * Returns a string identifying this pool, as well as its state,
+     * including indications of run state and estimated worker and
+     * task counts.
+     *
+     * @return a string identifying this pool, as well as its state
+     */
+    public String toString() {
+        long ncompleted;
+        int nworkers, nactive;
+        final ReentrantLock mainLock = this.mainLock;
+        mainLock.lock();
+        try {
+            ncompleted = completedTaskCount;
+            nactive = 0;
+            nworkers = workers.size();
+            for (Worker w : workers) {
+                ncompleted += w.completedTasks;
+                if (w.isLocked())
+                    ++nactive;
+            }
+        } finally {
+            mainLock.unlock();
+        }
+        int c = ctl.get();
+        String rs = (runStateLessThan(c, SHUTDOWN) ? "Running" :
+                     (runStateAtLeast(c, TERMINATED) ? "Terminated" :
+                      "Shutting down"));
+        return super.toString() +
+            "[" + rs +
+            ", pool size = " + nworkers +
+            ", active threads = " + nactive +
+            ", queued tasks = " + workQueue.size() +
+            ", completed tasks = " + ncompleted +
+            "]";
     }
 
     /* Extension hooks */
@@ -1953,7 +1998,9 @@ public class ThreadPoolExecutor extends AbstractExecutorService {
          * @throws RejectedExecutionException always.
          */
         public void rejectedExecution(Runnable r, ThreadPoolExecutor e) {
-            throw new RejectedExecutionException();
+            throw new RejectedExecutionException("Task " + r.toString() +
+                                                 " rejected from " +
+                                                 e.toString());
         }
     }
 

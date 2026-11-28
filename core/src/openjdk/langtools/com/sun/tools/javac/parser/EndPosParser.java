@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,8 +29,6 @@ import java.util.Map;
 import java.util.HashMap;
 import com.sun.tools.javac.tree.JCTree;
 import com.sun.tools.javac.tree.TreeInfo;
-import com.sun.tools.javac.util.Position;
-import com.sun.tools.javac.util.List;
 
 import static com.sun.tools.javac.tree.JCTree.*;
 
@@ -43,12 +41,12 @@ import static com.sun.tools.javac.tree.JCTree.*;
  * This code and its internal interfaces are subject to change or
  * deletion without notice.</b></p>
  */
-public class EndPosParser extends Parser {
+public class EndPosParser extends JavacParser {
 
-    public EndPosParser(Factory fac, Lexer S, boolean keepDocComments) {
-	super(fac, S, keepDocComments);
-	this.S = S;
-	endPositions = new HashMap<JCTree,Integer>();
+    public EndPosParser(ParserFactory fac, Lexer S, boolean keepDocComments, boolean keepLineMap) {
+        super(fac, S, keepDocComments, keepLineMap);
+        this.S = S;
+        endPositions = new HashMap<JCTree,Integer>();
     }
 
     private Lexer S;
@@ -63,36 +61,36 @@ public class EndPosParser extends Parser {
     @Override
     protected void storeEnd(JCTree tree, int endpos) {
         int errorEndPos = getErrorEndPos();
-	endPositions.put(tree, errorEndPos > endpos ? errorEndPos : endpos);
+        endPositions.put(tree, errorEndPos > endpos ? errorEndPos : endpos);
     }
 
     /** {@inheritDoc} */
     @Override
     protected <T extends JCTree> T to(T t) {
-	storeEnd(t, S.endPos());
-	return t;
+        storeEnd(t, S.endPos());
+        return t;
     }
 
     /** {@inheritDoc} */
     @Override
     protected <T extends JCTree> T toP(T t) {
-	storeEnd(t, S.prevEndPos());
-	return t;
+        storeEnd(t, S.prevEndPos());
+        return t;
     }
 
     @Override
-    public JCCompilationUnit compilationUnit() {
-	JCCompilationUnit t = super.compilationUnit();
-	t.endPositions = endPositions;
-	return t;
+    public JCCompilationUnit parseCompilationUnit() {
+        JCCompilationUnit t = super.parseCompilationUnit();
+        t.endPositions = endPositions;
+        return t;
     }
 
     /** {@inheritDoc} */
     @Override
     JCExpression parExpression() {
-	int pos = S.pos();
-	JCExpression t = super.parExpression();
-	return toP(F.at(pos).Parens(t));
+        int pos = S.pos();
+        JCExpression t = super.parExpression();
+        return toP(F.at(pos).Parens(t));
     }
 
     /** {@inheritDoc} */

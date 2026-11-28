@@ -25,7 +25,6 @@
 
 package javax.print.event;
 
-import java.util.List;
 import javax.print.PrintService;
 import javax.print.attribute.AttributeSetUtilities;
 import javax.print.attribute.PrintServiceAttributeSet;
@@ -65,8 +64,8 @@ public class PrintServiceAttributeEvent extends PrintEvent {
      * @return  Print Service object.
      */
     public PrintService getPrintService() {
- 
-    	return (PrintService) getSource();
+
+        return (PrintService) getSource();
     }
 
 
@@ -79,7 +78,7 @@ public class PrintServiceAttributeEvent extends PrintEvent {
      */
     public PrintServiceAttributeSet getAttributes() {
 
-	return attributes;
+        return attributes;
     }
 
 }

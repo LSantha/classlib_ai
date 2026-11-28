@@ -25,11 +25,6 @@
 
 package javax.print;
 
-import java.util.Map;
-
-import javax.print.attribute.Attribute;
-import javax.print.event.PrintServiceAttributeListener;
-
 
  /** Interface MultiPrintService is the factory for a MultiDocPrintJob.
   * A MultiPrintService
@@ -37,7 +32,7 @@ import javax.print.event.PrintServiceAttributeListener;
   * a printer's supported attributes.
   */
 public interface MultiDocPrintService extends PrintService {
-     
+
     /**
      * Create a job which can print a multiDoc.
      * @return a MultiDocPrintJob

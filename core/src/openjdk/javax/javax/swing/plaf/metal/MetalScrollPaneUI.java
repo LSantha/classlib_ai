@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -56,49 +56,58 @@ public class MetalScrollPaneUI extends BasicScrollPaneUI
     private PropertyChangeListener scrollBarSwapListener;
 
     public static ComponentUI createUI(JComponent x) {
-	return new MetalScrollPaneUI();
+        return new MetalScrollPaneUI();
     }
 
     public void installUI(JComponent c) {
 
         super.installUI(c);
 
-	JScrollPane sp = (JScrollPane)c;
+        JScrollPane sp = (JScrollPane)c;
         updateScrollbarsFreeStanding();
     }
 
     public void uninstallUI(JComponent c) {
         super.uninstallUI(c);
 
-	JScrollPane sp = (JScrollPane)c;
-	JScrollBar hsb = sp.getHorizontalScrollBar();
-	JScrollBar vsb = sp.getVerticalScrollBar();
+        JScrollPane sp = (JScrollPane)c;
+        JScrollBar hsb = sp.getHorizontalScrollBar();
+        JScrollBar vsb = sp.getVerticalScrollBar();
         if (hsb != null) {
             hsb.putClientProperty( MetalScrollBarUI.FREE_STANDING_PROP, null);
         }
         if (vsb != null) {
-            vsb.putClientProperty( MetalScrollBarUI.FREE_STANDING_PROP, null);	
+            vsb.putClientProperty( MetalScrollBarUI.FREE_STANDING_PROP, null);
         }
     }
 
-
     public void installListeners(JScrollPane scrollPane) {
         super.installListeners(scrollPane);
-	scrollBarSwapListener = createScrollBarSwapListener();
-	scrollPane.addPropertyChangeListener(scrollBarSwapListener);
+        scrollBarSwapListener = createScrollBarSwapListener();
+        scrollPane.addPropertyChangeListener(scrollBarSwapListener);
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    protected void uninstallListeners(JComponent c) {
+        super.uninstallListeners(c);
+        c.removePropertyChangeListener(scrollBarSwapListener);
+    }
 
+    /**
+     * @deprecated - Replaced by {@link #uninstallListeners(JComponent)}
+     */
+    @Deprecated
     public void uninstallListeners(JScrollPane scrollPane) {
         super.uninstallListeners(scrollPane);
-
-	scrollPane.removePropertyChangeListener(scrollBarSwapListener);
+        scrollPane.removePropertyChangeListener(scrollBarSwapListener);
     }
 
     /**
      * If the border of the scrollpane is an instance of
      * <code>MetalBorders.ScrollPaneBorder</code>, the client property
-     * <code>FREE_STANDING_PROP</code> of the scrollbars 
+     * <code>FREE_STANDING_PROP</code> of the scrollbars
      * is set to false, otherwise it is set to true.
      */
     private void updateScrollbarsFreeStanding() {
@@ -128,10 +137,10 @@ public class MetalScrollPaneUI extends BasicScrollPaneUI
 
     protected PropertyChangeListener createScrollBarSwapListener() {
         return new PropertyChangeListener() {
-	    public void propertyChange(PropertyChangeEvent e) {
-		  String propertyName = e.getPropertyName();
-		  if (propertyName.equals("verticalScrollBar") ||
-		      propertyName.equals("horizontalScrollBar")) {
+            public void propertyChange(PropertyChangeEvent e) {
+                  String propertyName = e.getPropertyName();
+                  if (propertyName.equals("verticalScrollBar") ||
+                      propertyName.equals("horizontalScrollBar")) {
                       JScrollBar oldSB = (JScrollBar)e.getOldValue();
                       if (oldSB != null) {
                           oldSB.putClientProperty(
@@ -143,11 +152,11 @@ public class MetalScrollPaneUI extends BasicScrollPaneUI
                               MetalScrollBarUI.FREE_STANDING_PROP,
                               Boolean.FALSE);
                       }
-		  }	  
+                  }
                   else if ("border".equals(propertyName)) {
                       updateScrollbarsFreeStanding();
                   }
-	}};
+        }};
     }
 
 }

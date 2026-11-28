@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -44,12 +44,12 @@ public class HtmlDoclet extends AbstractDoclet {
     public HtmlDoclet() {
         configuration = (ConfigurationImpl) configuration();
     }
-    
+
     /**
      * The global configuration information for this run.
      */
     public ConfigurationImpl configuration;
-    
+
     /**
      * The "start" method as required by Javadoc.
      *
@@ -59,13 +59,13 @@ public class HtmlDoclet extends AbstractDoclet {
      */
     public static boolean start(RootDoc root) {
         try {
-        HtmlDoclet doclet = new HtmlDoclet();
-        return doclet.start(doclet, root);
+            HtmlDoclet doclet = new HtmlDoclet();
+            return doclet.start(doclet, root);
         } finally {
             ConfigurationImpl.reset();
         }
     }
-    
+
     /**
      * Create the configuration instance.
      * Override this method to use a different
@@ -74,7 +74,7 @@ public class HtmlDoclet extends AbstractDoclet {
     public Configuration configuration() {
         return ConfigurationImpl.getInstance();
     }
-    
+
     /**
      * Start the generation of files. Call generate methods in the individual
      * writers, which will in turn genrate the documentation files. Call the
@@ -85,7 +85,7 @@ public class HtmlDoclet extends AbstractDoclet {
      *
      * @see com.sun.javadoc.RootDoc
      */
-    protected void generateOtherFiles(RootDoc root, ClassTree classtree) 
+    protected void generateOtherFiles(RootDoc root, ClassTree classtree)
             throws Exception {
         super.generateOtherFiles(root, classtree);
         if (configuration.linksource) {
@@ -98,7 +98,7 @@ public class HtmlDoclet extends AbstractDoclet {
                     root, DocletConstants.SOURCE_OUTPUT_DIR_NAME);
             }
         }
-        
+
         if (configuration.topFile.length() == 0) {
             configuration.standardmessage.
                 error("doclet.No_Non_Deprecated_Classes_To_Document");
@@ -110,13 +110,16 @@ public class HtmlDoclet extends AbstractDoclet {
         String configstylefile = configuration.stylesheetfile;
         performCopy(configdestdir, confighelpfile);
         performCopy(configdestdir, configstylefile);
-        Util.copyResourceFile(configuration, "inherit.gif", false);
+        Util.copyResourceFile(configuration, "background.gif", false);
+        Util.copyResourceFile(configuration, "tab.gif", false);
+        Util.copyResourceFile(configuration, "titlebar.gif", false);
+        Util.copyResourceFile(configuration, "titlebar_end.gif", false);
         // do early to reduce memory footprint
         if (configuration.classuse) {
             ClassUseWriter.generate(configuration, classtree);
         }
         IndexBuilder indexbuilder = new IndexBuilder(configuration, nodeprecated);
-        
+
         if (configuration.createtree) {
             TreeWriter.generate(configuration, classtree);
         }
@@ -127,16 +130,16 @@ public class HtmlDoclet extends AbstractDoclet {
                 SingleIndexWriter.generate(configuration, indexbuilder);
             }
         }
-        
+
         if (!(configuration.nodeprecatedlist || nodeprecated)) {
             DeprecatedListWriter.generate(configuration);
         }
-        
+
         AllClassesFrameWriter.generate(configuration,
             new IndexBuilder(configuration, nodeprecated, true));
-        
+
         FrameOutputWriter.generate(configuration);
-        
+
         if (configuration.createoverview) {
             PackageIndexWriter.generate(configuration);
         }
@@ -144,11 +147,15 @@ public class HtmlDoclet extends AbstractDoclet {
             !configuration.nohelp) {
             HelpWriter.generate(configuration);
         }
+        // If a stylesheet file is not specified, copy the default stylesheet
+        // and replace newline with platform-specific newline.
         if (configuration.stylesheetfile.length() == 0) {
-            StylesheetWriter.generate(configuration);
+            Util.copyFile(configuration, "stylesheet.css", Util.RESOURCESDIR,
+                    (configdestdir.isEmpty()) ?
+                        System.getProperty("user.dir") : configdestdir, false, true);
         }
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -167,24 +174,24 @@ public class HtmlDoclet extends AbstractDoclet {
                 arr[i+1];
             try {
                 if (curr.isAnnotationType()) {
-                    AbstractBuilder annotationTypeBuilder = 
+                    AbstractBuilder annotationTypeBuilder =
                         configuration.getBuilderFactory()
-                            .getAnnotationTypeBuilder((AnnotationTypeDoc) curr, 
+                            .getAnnotationTypeBuilder((AnnotationTypeDoc) curr,
                                 prev, next);
                     annotationTypeBuilder.build();
                 } else {
-                    AbstractBuilder classBuilder = 
+                    AbstractBuilder classBuilder =
                         configuration.getBuilderFactory()
                             .getClassBuilder(curr, prev, next, classtree);
                     classBuilder.build();
-                }                
+                }
             } catch (Exception e) {
                 e.printStackTrace();
                 throw new DocletAbortException();
             }
         }
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -192,28 +199,32 @@ public class HtmlDoclet extends AbstractDoclet {
         PackageDoc[] packages = configuration.packages;
         if (packages.length > 1) {
             PackageIndexFrameWriter.generate(configuration);
-        }        
+        }
         PackageDoc prev = null, next;
-        for(int i = 0; i < packages.length; i++) {
-            PackageFrameWriter.generate(configuration, packages[i]);
-            next = (i + 1 < packages.length && packages[i+1].name().length() > 0) ?
-                packages[i+1] : null;
-            //If the next package is unnamed package, skip 2 ahead if possible
-            next = (i + 2 < packages.length && next == null) ?
-                packages[i+2]: next;
-            AbstractBuilder packageSummaryBuilder = configuration.
-                getBuilderFactory().getPackageSummaryBuilder(
-                packages[i], prev, next);
-            packageSummaryBuilder.build();
-            if (configuration.createtree) {
-                PackageTreeWriter.generate(configuration,
-                        packages[i], prev, next,
-                        configuration.nodeprecated);
+        for (int i = 0; i < packages.length; i++) {
+            // if -nodeprecated option is set and the package is marked as
+            // deprecated, do not generate the package-summary.html, package-frame.html
+            // and package-tree.html pages for that package.
+            if (!(configuration.nodeprecated && Util.isDeprecated(packages[i]))) {
+                PackageFrameWriter.generate(configuration, packages[i]);
+                next = (i + 1 < packages.length &&
+                        packages[i + 1].name().length() > 0) ? packages[i + 1] : null;
+                //If the next package is unnamed package, skip 2 ahead if possible
+                next = (i + 2 < packages.length && next == null) ? packages[i + 2] : next;
+                AbstractBuilder packageSummaryBuilder =
+                        configuration.getBuilderFactory().getPackageSummaryBuilder(
+                        packages[i], prev, next);
+                packageSummaryBuilder.build();
+                if (configuration.createtree) {
+                    PackageTreeWriter.generate(configuration,
+                            packages[i], prev, next,
+                            configuration.nodeprecated);
+                }
+                prev = packages[i];
             }
-            prev = packages[i];
         }
     }
-    
+
     /**
      * Check for doclet added options here.
      *
@@ -224,7 +235,7 @@ public class HtmlDoclet extends AbstractDoclet {
         // Construct temporary configuration for check
         return (ConfigurationImpl.getInstance()).optionLength(option);
     }
-    
+
     /**
      * Check that options have the correct arguments here.
      * <P>
@@ -241,7 +252,7 @@ public class HtmlDoclet extends AbstractDoclet {
         // Construct temporary configuration for check
         return (ConfigurationImpl.getInstance()).validOptions(options, reporter);
     }
-    
+
     private void performCopy(String configdestdir, String filename) {
         try {
             String destdir = (configdestdir.length() > 0) ?
@@ -256,7 +267,7 @@ public class HtmlDoclet extends AbstractDoclet {
                 if (!desthelpfile.getCanonicalPath().equals(
                         helpstylefile.getCanonicalPath())) {
                     configuration.message.
-                        notice((SourcePosition) null, 
+                        notice((SourcePosition) null,
                             "doclet.Copying_File_0_To_File_1",
                             helpstylefile.toString(), desthelpfile.toString());
                     Util.copyFile(desthelpfile, helpstylefile);
@@ -264,7 +275,7 @@ public class HtmlDoclet extends AbstractDoclet {
             }
         } catch (IOException exc) {
             configuration.message.
-                error((SourcePosition) null, 
+                error((SourcePosition) null,
                     "doclet.perform_copy_exception_encountered",
                     exc.toString());
             throw new DocletAbortException();

@@ -33,6 +33,7 @@ import java.awt.Shape;
 import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
+import java.beans.ConstructorProperties;
 
 /**
  * A class which implements a line border of arbitrary thickness
@@ -76,8 +77,8 @@ public class LineBorder extends AbstractBorder
         return grayLine;
     }
 
-    /** 
-     * Creates a line border with the specified color and a 
+    /**
+     * Creates a line border with the specified color and a
      * thickness = 1.
      * @param color the color for the border
      */
@@ -102,14 +103,15 @@ public class LineBorder extends AbstractBorder
      * @param roundedCorners whether or not border corners should be round
      * @since 1.3
      */
+    @ConstructorProperties({"lineColor", "thickness", "roundedCorners"})
     public LineBorder(Color color, int thickness, boolean roundedCorners)  {
         lineColor = color;
         this.thickness = thickness;
-	this.roundedCorners = roundedCorners;
+        this.roundedCorners = roundedCorners;
     }
 
     /**
-     * Paints the border for the specified component with the 
+     * Paints the border for the specified component with the
      * specified position and size.
      * @param c the component for which this border is being painted
      * @param g the paint graphics
@@ -148,20 +150,12 @@ public class LineBorder extends AbstractBorder
     }
 
     /**
-     * Returns the insets of the border.
-     * @param c the component for which this border insets value applies
-     */
-    public Insets getBorderInsets(Component c)       {
-        return new Insets(thickness, thickness, thickness, thickness);
-    }
-
-    /** 
-     * Reinitialize the insets parameter with this Border's current Insets. 
+     * Reinitialize the insets parameter with this Border's current Insets.
      * @param c the component for which this border insets value applies
      * @param insets the object to be reinitialized
      */
     public Insets getBorderInsets(Component c, Insets insets) {
-        insets.left = insets.top = insets.right = insets.bottom = thickness;
+        insets.set(thickness, thickness, thickness, thickness);
         return insets;
     }
 
@@ -190,8 +184,8 @@ public class LineBorder extends AbstractBorder
     /**
      * Returns whether or not the border is opaque.
      */
-    public boolean isBorderOpaque() { 
-        return !roundedCorners; 
+    public boolean isBorderOpaque() {
+        return !roundedCorners;
     }
 
 }

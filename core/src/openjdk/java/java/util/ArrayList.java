@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -83,7 +83,7 @@ package java.util;
  * presence of unsynchronized concurrent modification.  Fail-fast iterators
  * throw {@code ConcurrentModificationException} on a best-effort basis.
  * Therefore, it would be wrong to write a program that depended on this
- * exception for its correctness: <i>the fail-fast behavior of iterators
+ * exception for its correctness:  <i>the fail-fast behavior of iterators
  * should be used only to detect bugs.</i>
  *
  * <p>This class is a member of the
@@ -92,10 +92,10 @@ package java.util;
  *
  * @author  Josh Bloch
  * @author  Neal Gafter
- * @see	    Collection
- * @see	    List
- * @see	    LinkedList
- * @see	    Vector
+ * @see     Collection
+ * @see     List
+ * @see     LinkedList
+ * @see     Vector
  * @since   1.2
  */
 
@@ -120,23 +120,23 @@ public class ArrayList<E> extends AbstractList<E>
     /**
      * Constructs an empty list with the specified initial capacity.
      *
-     * @param   initialCapacity   the initial capacity of the list
-     * @exception IllegalArgumentException if the specified initial capacity
-     *            is negative
+     * @param  initialCapacity  the initial capacity of the list
+     * @throws IllegalArgumentException if the specified initial capacity
+     *         is negative
      */
     public ArrayList(int initialCapacity) {
-	super();
+        super();
         if (initialCapacity < 0)
             throw new IllegalArgumentException("Illegal Capacity: "+
                                                initialCapacity);
-	this.elementData = new Object[initialCapacity];
+        this.elementData = new Object[initialCapacity];
     }
 
     /**
      * Constructs an empty list with an initial capacity of ten.
      */
     public ArrayList() {
-	this(10);
+        this(10);
     }
 
     /**
@@ -148,11 +148,11 @@ public class ArrayList<E> extends AbstractList<E>
      * @throws NullPointerException if the specified collection is null
      */
     public ArrayList(Collection<? extends E> c) {
-	elementData = c.toArray();
-	size = elementData.length;
-	// c.toArray might (incorrectly) not return Object[] (see 6260652)
-	if (elementData.getClass() != Object[].class)
-	    elementData = Arrays.copyOf(elementData, size, Object[].class);
+        elementData = c.toArray();
+        size = elementData.length;
+        // c.toArray might (incorrectly) not return Object[] (see 6260652)
+        if (elementData.getClass() != Object[].class)
+            elementData = Arrays.copyOf(elementData, size, Object[].class);
     }
 
     /**
@@ -161,11 +161,11 @@ public class ArrayList<E> extends AbstractList<E>
      * the storage of an <tt>ArrayList</tt> instance.
      */
     public void trimToSize() {
-	modCount++;
-	int oldCapacity = elementData.length;
-	if (size < oldCapacity) {
+        modCount++;
+        int oldCapacity = elementData.length;
+        if (size < oldCapacity) {
             elementData = Arrays.copyOf(elementData, size);
-	}
+        }
     }
 
     /**
@@ -176,16 +176,49 @@ public class ArrayList<E> extends AbstractList<E>
      * @param   minCapacity   the desired minimum capacity
      */
     public void ensureCapacity(int minCapacity) {
-	modCount++;
-	int oldCapacity = elementData.length;
-	if (minCapacity > oldCapacity) {
-	    Object oldData[] = elementData;
-	    int newCapacity = (oldCapacity * 3)/2 + 1;
-    	    if (newCapacity < minCapacity)
-		newCapacity = minCapacity;
-            // minCapacity is usually close to size, so this is a win:
-            elementData = Arrays.copyOf(elementData, newCapacity);
-	}
+        if (minCapacity > 0)
+            ensureCapacityInternal(minCapacity);
+    }
+
+    private void ensureCapacityInternal(int minCapacity) {
+        modCount++;
+        // overflow-conscious code
+        if (minCapacity - elementData.length > 0)
+            grow(minCapacity);
+    }
+
+    /**
+     * The maximum size of array to allocate.
+     * Some VMs reserve some header words in an array.
+     * Attempts to allocate larger arrays may result in
+     * OutOfMemoryError: Requested array size exceeds VM limit
+     */
+    private static final int MAX_ARRAY_SIZE = Integer.MAX_VALUE - 8;
+
+    /**
+     * Increases the capacity to ensure that it can hold at least the
+     * number of elements specified by the minimum capacity argument.
+     *
+     * @param minCapacity the desired minimum capacity
+     */
+    private void grow(int minCapacity) {
+        // overflow-conscious code
+        int oldCapacity = elementData.length;
+        int newCapacity = oldCapacity + (oldCapacity >> 1);
+        if (newCapacity - minCapacity < 0)
+            newCapacity = minCapacity;
+        if (newCapacity - MAX_ARRAY_SIZE > 0)
+            newCapacity = hugeCapacity(minCapacity);
+        // minCapacity is usually close to size, so this is a win:
+        elementData = Arrays.copyOf(elementData, newCapacity);
+    }
+
+    private static int hugeCapacity(int minCapacity) {
+        if (minCapacity < 0) // overflow
+            throw new OutOfMemoryError();
+        return (minCapacity > MAX_ARRAY_SIZE) ?
+            Integer.MAX_VALUE :
+            MAX_ARRAY_SIZE;
     }
 
     /**
@@ -194,7 +227,7 @@ public class ArrayList<E> extends AbstractList<E>
      * @return the number of elements in this list
      */
     public int size() {
-	return size;
+        return size;
     }
 
     /**
@@ -203,7 +236,7 @@ public class ArrayList<E> extends AbstractList<E>
      * @return <tt>true</tt> if this list contains no elements
      */
     public boolean isEmpty() {
-	return size == 0;
+        return size == 0;
     }
 
     /**
@@ -216,7 +249,7 @@ public class ArrayList<E> extends AbstractList<E>
      * @return <tt>true</tt> if this list contains the specified element
      */
     public boolean contains(Object o) {
-	return indexOf(o) >= 0;
+        return indexOf(o) >= 0;
     }
 
     /**
@@ -227,16 +260,16 @@ public class ArrayList<E> extends AbstractList<E>
      * or -1 if there is no such index.
      */
     public int indexOf(Object o) {
-	if (o == null) {
-	    for (int i = 0; i < size; i++)
-		if (elementData[i]==null)
-		    return i;
-	} else {
-	    for (int i = 0; i < size; i++)
-		if (o.equals(elementData[i]))
-		    return i;
-	}
-	return -1;
+        if (o == null) {
+            for (int i = 0; i < size; i++)
+                if (elementData[i]==null)
+                    return i;
+        } else {
+            for (int i = 0; i < size; i++)
+                if (o.equals(elementData[i]))
+                    return i;
+        }
+        return -1;
     }
 
     /**
@@ -247,16 +280,16 @@ public class ArrayList<E> extends AbstractList<E>
      * or -1 if there is no such index.
      */
     public int lastIndexOf(Object o) {
-	if (o == null) {
-	    for (int i = size-1; i >= 0; i--)
-		if (elementData[i]==null)
-		    return i;
-	} else {
-	    for (int i = size-1; i >= 0; i--)
-		if (o.equals(elementData[i]))
-		    return i;
-	}
-	return -1;
+        if (o == null) {
+            for (int i = size-1; i >= 0; i--)
+                if (elementData[i]==null)
+                    return i;
+        } else {
+            for (int i = size-1; i >= 0; i--)
+                if (o.equals(elementData[i]))
+                    return i;
+        }
+        return -1;
     }
 
     /**
@@ -266,16 +299,16 @@ public class ArrayList<E> extends AbstractList<E>
      * @return a clone of this <tt>ArrayList</tt> instance
      */
     public Object clone() {
-	try {
+        try {
             @SuppressWarnings("unchecked")
-	    ArrayList<E> v = (ArrayList<E>) super.clone();
-	    v.elementData = Arrays.copyOf(elementData, size);
-	    v.modCount = 0;
-	    return v;
-	} catch (CloneNotSupportedException e) {
-	    // this shouldn't happen, since we are Cloneable
-	    throw new InternalError();
-	}
+                ArrayList<E> v = (ArrayList<E>) super.clone();
+            v.elementData = Arrays.copyOf(elementData, size);
+            v.modCount = 0;
+            return v;
+        } catch (CloneNotSupportedException e) {
+            // this shouldn't happen, since we are Cloneable
+            throw new InternalError();
+        }
     }
 
     /**
@@ -325,7 +358,7 @@ public class ArrayList<E> extends AbstractList<E>
         if (a.length < size)
             // Make a new array of a's runtime type, but my contents:
             return (T[]) Arrays.copyOf(elementData, size, a.getClass());
-	System.arraycopy(elementData, 0, a, 0, size);
+        System.arraycopy(elementData, 0, a, 0, size);
         if (a.length > size)
             a[size] = null;
         return a;
@@ -346,7 +379,7 @@ public class ArrayList<E> extends AbstractList<E>
      * @throws IndexOutOfBoundsException {@inheritDoc}
      */
     public E get(int index) {
-	rangeCheck(index);
+        rangeCheck(index);
 
         return elementData(index);
     }
@@ -361,11 +394,11 @@ public class ArrayList<E> extends AbstractList<E>
      * @throws IndexOutOfBoundsException {@inheritDoc}
      */
     public E set(int index, E element) {
-	rangeCheck(index);
+        rangeCheck(index);
 
         E oldValue = elementData(index);
-	elementData[index] = element;
-	return oldValue;
+        elementData[index] = element;
+        return oldValue;
     }
 
     /**
@@ -375,9 +408,9 @@ public class ArrayList<E> extends AbstractList<E>
      * @return <tt>true</tt> (as specified by {@link Collection#add})
      */
     public boolean add(E e) {
-	ensureCapacity(size + 1);  // Increments modCount!!
-	elementData[size++] = e;
-	return true;
+        ensureCapacityInternal(size + 1);  // Increments modCount!!
+        elementData[size++] = e;
+        return true;
     }
 
     /**
@@ -390,13 +423,13 @@ public class ArrayList<E> extends AbstractList<E>
      * @throws IndexOutOfBoundsException {@inheritDoc}
      */
     public void add(int index, E element) {
-	rangeCheckForAdd(index);
+        rangeCheckForAdd(index);
 
-	ensureCapacity(size+1);  // Increments modCount!!
-	System.arraycopy(elementData, index, elementData, index + 1,
-			 size - index);
-	elementData[index] = element;
-	size++;
+        ensureCapacityInternal(size + 1);  // Increments modCount!!
+        System.arraycopy(elementData, index, elementData, index + 1,
+                         size - index);
+        elementData[index] = element;
+        size++;
     }
 
     /**
@@ -409,18 +442,18 @@ public class ArrayList<E> extends AbstractList<E>
      * @throws IndexOutOfBoundsException {@inheritDoc}
      */
     public E remove(int index) {
-	rangeCheck(index);
+        rangeCheck(index);
 
-	modCount++;
+        modCount++;
         E oldValue = elementData(index);
 
-	int numMoved = size - index - 1;
-	if (numMoved > 0)
-	    System.arraycopy(elementData, index+1, elementData, index,
-			     numMoved);
-	elementData[--size] = null; // Let gc do its work
+        int numMoved = size - index - 1;
+        if (numMoved > 0)
+            System.arraycopy(elementData, index+1, elementData, index,
+                             numMoved);
+        elementData[--size] = null; // Let gc do its work
 
-	return oldValue;
+        return oldValue;
     }
 
     /**
@@ -437,20 +470,20 @@ public class ArrayList<E> extends AbstractList<E>
      * @return <tt>true</tt> if this list contained the specified element
      */
     public boolean remove(Object o) {
-	if (o == null) {
+        if (o == null) {
             for (int index = 0; index < size; index++)
-		if (elementData[index] == null) {
-		    fastRemove(index);
-		    return true;
-		}
-	} else {
-	    for (int index = 0; index < size; index++)
-		if (o.equals(elementData[index])) {
-		    fastRemove(index);
-		    return true;
-		}
+                if (elementData[index] == null) {
+                    fastRemove(index);
+                    return true;
+                }
+        } else {
+            for (int index = 0; index < size; index++)
+                if (o.equals(elementData[index])) {
+                    fastRemove(index);
+                    return true;
+                }
         }
-	return false;
+        return false;
     }
 
     /*
@@ -471,13 +504,13 @@ public class ArrayList<E> extends AbstractList<E>
      * be empty after this call returns.
      */
     public void clear() {
-	modCount++;
+        modCount++;
 
-	// Let gc do its work
-	for (int i = 0; i < size; i++)
-	    elementData[i] = null;
+        // Let gc do its work
+        for (int i = 0; i < size; i++)
+            elementData[i] = null;
 
-	size = 0;
+        size = 0;
     }
 
     /**
@@ -494,12 +527,12 @@ public class ArrayList<E> extends AbstractList<E>
      * @throws NullPointerException if the specified collection is null
      */
     public boolean addAll(Collection<? extends E> c) {
-	Object[] a = c.toArray();
+        Object[] a = c.toArray();
         int numNew = a.length;
-	ensureCapacity(size + numNew);  // Increments modCount
+        ensureCapacityInternal(size + numNew);  // Increments modCount
         System.arraycopy(a, 0, elementData, size, numNew);
         size += numNew;
-	return numNew != 0;
+        return numNew != 0;
     }
 
     /**
@@ -518,20 +551,20 @@ public class ArrayList<E> extends AbstractList<E>
      * @throws NullPointerException if the specified collection is null
      */
     public boolean addAll(int index, Collection<? extends E> c) {
-	rangeCheckForAdd(index);
+        rangeCheckForAdd(index);
 
-	Object[] a = c.toArray();
-	int numNew = a.length;
-	ensureCapacity(size + numNew);  // Increments modCount
+        Object[] a = c.toArray();
+        int numNew = a.length;
+        ensureCapacityInternal(size + numNew);  // Increments modCount
 
-	int numMoved = size - index;
-	if (numMoved > 0)
-	    System.arraycopy(elementData, index, elementData, index + numNew,
-			     numMoved);
+        int numMoved = size - index;
+        if (numMoved > 0)
+            System.arraycopy(elementData, index, elementData, index + numNew,
+                             numMoved);
 
         System.arraycopy(a, 0, elementData, index, numNew);
-	size += numNew;
-	return numNew != 0;
+        size += numNew;
+        return numNew != 0;
     }
 
     /**
@@ -549,15 +582,15 @@ public class ArrayList<E> extends AbstractList<E>
      *          toIndex < fromIndex})
      */
     protected void removeRange(int fromIndex, int toIndex) {
-	modCount++;
-	int numMoved = size - toIndex;
+        modCount++;
+        int numMoved = size - toIndex;
         System.arraycopy(elementData, toIndex, elementData, fromIndex,
                          numMoved);
 
-	// Let gc do its work
-	int newSize = size - (toIndex-fromIndex);
-	while (size != newSize)
-	    elementData[--size] = null;
+        // Let gc do its work
+        int newSize = size - (toIndex-fromIndex);
+        while (size != newSize)
+            elementData[--size] = null;
     }
 
     /**
@@ -575,8 +608,8 @@ public class ArrayList<E> extends AbstractList<E>
      * A version of rangeCheck used by add and addAll.
      */
     private void rangeCheckForAdd(int index) {
- 	if (index > size || index < 0)
-	    throw new IndexOutOfBoundsException(outOfBoundsMsg(index));
+        if (index > size || index < 0)
+            throw new IndexOutOfBoundsException(outOfBoundsMsg(index));
     }
 
     /**
@@ -585,7 +618,7 @@ public class ArrayList<E> extends AbstractList<E>
      * this "outlining" performs best with both server and client VMs.
      */
     private String outOfBoundsMsg(int index) {
-	return "Index: "+index+", Size: "+size;
+        return "Index: "+index+", Size: "+size;
     }
 
     /**
@@ -595,9 +628,11 @@ public class ArrayList<E> extends AbstractList<E>
      * @param c collection containing elements to be removed from this list
      * @return {@code true} if this list changed as a result of the call
      * @throws ClassCastException if the class of an element of this list
-     *         is incompatible with the specified collection (optional)
+     *         is incompatible with the specified collection
+     * (<a href="Collection.html#optional-restrictions">optional</a>)
      * @throws NullPointerException if this list contains a null element and the
-     *         specified collection does not permit null elements (optional),
+     *         specified collection does not permit null elements
+     * (<a href="Collection.html#optional-restrictions">optional</a>),
      *         or if the specified collection is null
      * @see Collection#contains(Object)
      */
@@ -613,9 +648,11 @@ public class ArrayList<E> extends AbstractList<E>
      * @param c collection containing elements to be retained in this list
      * @return {@code true} if this list changed as a result of the call
      * @throws ClassCastException if the class of an element of this list
-     *         is incompatible with the specified collection (optional)
+     *         is incompatible with the specified collection
+     * (<a href="Collection.html#optional-restrictions">optional</a>)
      * @throws NullPointerException if this list contains a null element and the
-     *         specified collection does not permit null elements (optional),
+     *         specified collection does not permit null elements
+     * (<a href="Collection.html#optional-restrictions">optional</a>),
      *         or if the specified collection is null
      * @see Collection#contains(Object)
      */
@@ -661,18 +698,18 @@ public class ArrayList<E> extends AbstractList<E>
      */
     private void writeObject(java.io.ObjectOutputStream s)
         throws java.io.IOException{
-	// Write out element count, and any hidden stuff
-	int expectedModCount = modCount;
-	s.defaultWriteObject();
+        // Write out element count, and any hidden stuff
+        int expectedModCount = modCount;
+        s.defaultWriteObject();
 
         // Write out array length
         s.writeInt(elementData.length);
 
-	// Write out all elements in the proper order.
-	for (int i=0; i<size; i++)
+        // Write out all elements in the proper order.
+        for (int i=0; i<size; i++)
             s.writeObject(elementData[i]);
 
-	if (modCount != expectedModCount) {
+        if (modCount != expectedModCount) {
             throw new ConcurrentModificationException();
         }
 
@@ -684,15 +721,15 @@ public class ArrayList<E> extends AbstractList<E>
      */
     private void readObject(java.io.ObjectInputStream s)
         throws java.io.IOException, ClassNotFoundException {
-	// Read in size, and any hidden stuff
-	s.defaultReadObject();
+        // Read in size, and any hidden stuff
+        s.defaultReadObject();
 
         // Read in array length and allocate array
         int arrayLength = s.readInt();
         Object[] a = elementData = new Object[arrayLength];
 
-	// Read in all elements in the proper order.
-	for (int i=0; i<size; i++)
+        // Read in all elements in the proper order.
+        for (int i=0; i<size; i++)
             a[i] = s.readObject();
     }
 
@@ -892,7 +929,7 @@ public class ArrayList<E> extends AbstractList<E>
         private final AbstractList<E> parent;
         private final int parentOffset;
         private final int offset;
-        private int size;
+        int size;
 
         SubList(AbstractList<E> parent,
                 int offset, int fromIndex, int toIndex) {
@@ -971,6 +1008,7 @@ public class ArrayList<E> extends AbstractList<E>
         public ListIterator<E> listIterator(final int index) {
             checkForComodification();
             rangeCheckForAdd(index);
+            final int offset = this.offset;
 
             return new ListIterator<E>() {
                 int cursor = index;

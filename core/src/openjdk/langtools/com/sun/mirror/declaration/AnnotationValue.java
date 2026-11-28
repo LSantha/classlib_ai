@@ -30,11 +30,17 @@ import com.sun.mirror.util.SourcePosition;
 /**
  * Represents a value of an annotation type element.
  *
+ * @deprecated All components of this API have been superseded by the
+ * standardized annotation processing API.  The replacement for the
+ * functionality of this interface is {@link
+ * javax.lang.model.element.AnnotationValue}.
+ *
  * @author Joseph D. Darcy
  * @author Scott Seligman
  * @since 1.5
  */
-
+@Deprecated
+@SuppressWarnings("deprecation")
 public interface AnnotationValue {
 
     /**
@@ -46,7 +52,7 @@ public interface AnnotationValue {
      *     <li> {@code EnumConstantDeclaration}
      *     <li> {@code AnnotationMirror}
      *     <li> {@code Collection<AnnotationValue>}
-     *		(representing the elements, in order, if the value is an array)
+     *          (representing the elements, in order, if the value is an array)
      * </ul>
      *
      * @return the value

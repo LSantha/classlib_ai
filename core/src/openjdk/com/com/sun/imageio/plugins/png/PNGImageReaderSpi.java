@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -34,18 +34,16 @@ import javax.imageio.metadata.IIOMetadataFormat;
 import javax.imageio.metadata.IIOMetadataFormatImpl;
 import javax.imageio.stream.ImageInputStream;
 
-/**
- */
 public class PNGImageReaderSpi extends ImageReaderSpi {
 
-    private static final String vendorName = "Sun Microsystems, Inc.";
+    private static final String vendorName = "Oracle Corporation";
 
     private static final String version = "1.0";
 
     private static final String[] names = { "png", "PNG" };
 
     private static final String[] suffixes = { "png" };
-    
+
     private static final String[] MIMETypes = { "image/png", "image/x-png" };
 
     private static final String readerClassName =
@@ -88,7 +86,7 @@ public class PNGImageReaderSpi extends ImageReaderSpi {
         stream.mark();
         stream.readFully(b);
         stream.reset();
-        
+
         return (b[0] == (byte)137 &&
                 b[1] == (byte)80 &&
                 b[2] == (byte)78 &&

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,8 +22,11 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
- 
+
 package javax.security.auth;
+
+import java.security.Security;
+import sun.security.util.Debug;
 
 /**
  * <p> This is an abstract class for representing the system policy for
@@ -32,13 +35,13 @@ package javax.security.auth;
  * access control <code>Policy</code>.
  *
  * <p> A <code>Policy</code> object can be queried for the set of
- * Permissions granted to code running as a 
+ * Permissions granted to code running as a
  * <code>Principal</code> in the following manner:
  *
  * <pre>
- *	policy = Policy.getPolicy();
- *	PermissionCollection perms = policy.getPermissions(subject,
- *							codeSource);
+ *      policy = Policy.getPolicy();
+ *      PermissionCollection perms = policy.getPermissions(subject,
+ *                                                      codeSource);
  * </pre>
  *
  * The <code>Policy</code> object consults the local policy and returns
@@ -60,12 +63,12 @@ package javax.security.auth;
  * as well as the Permissions granted to that triplet.
  *
  * <pre>
- *	grant CodeBase ["URL"], Signedby ["signers"],
- *	      Principal [Principal_Class] "Principal_Name" {
- *	    Permission Permission_Class ["Target_Name"]
- *					[, "Permission_Actions"]
- *					[, signedBy "SignerName"];
- *	};
+ *      grant CodeBase ["URL"], Signedby ["signers"],
+ *            Principal [Principal_Class] "Principal_Name" {
+ *          Permission Permission_Class ["Target_Name"]
+ *                                      [, "Permission_Actions"]
+ *                                      [, signedBy "SignerName"];
+ *      };
  * </pre>
  *
  * The CodeBase and Signedby components of the triplet name/value pairs
@@ -74,10 +77,10 @@ package javax.security.auth;
  * For Example,
  *
  * <pre>
- *	grant CodeBase "foo.com", Signedby "foo",
- *	      Principal com.sun.security.auth.SolarisPrincipal "duke" {
- *	    permission java.io.FilePermission "/home/duke", "read, write";
- *	};
+ *      grant CodeBase "foo.com", Signedby "foo",
+ *            Principal com.sun.security.auth.SolarisPrincipal "duke" {
+ *          permission java.io.FilePermission "/home/duke", "read, write";
+ *      };
  * </pre>
  *
  * This <b><i>grant</i></b> entry specifies that code from "foo.com",
@@ -100,24 +103,24 @@ package javax.security.auth;
  * for that <code>Subject</code> to be granted the specified Permissions.
  *
  * <pre>
- *	grant Principal com.sun.security.auth.SolarisPrincipal "duke",
- *	      Principal com.sun.security.auth.SolarisNumericUserPrincipal "0" {
- *	    permission java.io.FilePermission "/home/duke", "read, write";
- *	    permission java.net.SocketPermission "duke.com", "connect";
- *	};
+ *      grant Principal com.sun.security.auth.SolarisPrincipal "duke",
+ *            Principal com.sun.security.auth.SolarisNumericUserPrincipal "0" {
+ *          permission java.io.FilePermission "/home/duke", "read, write";
+ *          permission java.net.SocketPermission "duke.com", "connect";
+ *      };
  * </pre>
  *
  * This entry grants any code running as both "duke" and "0"
  * permission to read and write files in duke's home directory,
  * as well as permission to make socket connections to "duke.com".
- * 
+ *
  * <p> Note that non Principal-based grant entries are not permitted
  * in this <code>Policy</code>.  Therefore, grant entries such as:
  *
  * <pre>
- *	grant CodeBase "foo.com", Signedby "foo" {
- *	    permission java.io.FilePermission "/tmp/scratch", "read, write";
- *	};
+ *      grant CodeBase "foo.com", Signedby "foo" {
+ *          permission java.io.FilePermission "/tmp/scratch", "read, write";
+ *      };
  * </pre>
  *
  * are rejected.  Such permission must be listed in the
@@ -132,20 +135,20 @@ package javax.security.auth;
  * &lt;JAVA_HOME&gt; refers to the value of the java.home system property,
  * and specifies the directory where the JRE is installed.
  *
- * @deprecated	as of JDK version 1.4 -- Replaced by java.security.Policy.
- *		java.security.Policy has a method:
+ * @deprecated  as of JDK version 1.4 -- Replaced by java.security.Policy.
+ *              java.security.Policy has a method:
  * <pre>
- * 	public PermissionCollection getPermissions
- *  	    (java.security.ProtectionDomain pd)
- * 
+ *      public PermissionCollection getPermissions
+ *          (java.security.ProtectionDomain pd)
+ *
  * </pre>
  * and ProtectionDomain has a constructor:
  * <pre>
- *	public ProtectionDomain
- *	    (CodeSource cs,
- *	     PermissionCollection permissions,
- *	     ClassLoader loader,
- *	     Principal[] principals)
+ *      public ProtectionDomain
+ *          (CodeSource cs,
+ *           PermissionCollection permissions,
+ *           ClassLoader loader,
+ *           Principal[] principals)
  * </pre>
  *
  * These two APIs provide callers the means to query the
@@ -159,8 +162,12 @@ public abstract class Policy {
     private static Policy policy;
     private static ClassLoader contextClassLoader;
 
+    // true if a custom (not com.sun.security.auth.PolicyFile) system-wide
+    // policy object is set
+    private static boolean isCustomPolicy;
+
     static {
-	contextClassLoader = java.security.AccessController.doPrivileged
+        contextClassLoader = java.security.AccessController.doPrivileged
                 (new java.security.PrivilegedAction<ClassLoader>() {
                 public ClassLoader run() {
                     return Thread.currentThread().getContextClassLoader();
@@ -184,17 +191,17 @@ public abstract class Policy {
      * <p>
      *
      * @return the installed Policy.  The return value cannot be
-     *		<code>null</code>.
+     *          <code>null</code>.
      *
      * @exception java.lang.SecurityException if the current thread does not
-     *	    have permission to get the Policy object.
+     *      have permission to get the Policy object.
      *
      * @see #setPolicy
      */
     public static Policy getPolicy() {
-	java.lang.SecurityManager sm = System.getSecurityManager();
-	if (sm != null) sm.checkPermission(new AuthPermission("getPolicy"));
-	return getPolicyNoCheck();
+        java.lang.SecurityManager sm = System.getSecurityManager();
+        if (sm != null) sm.checkPermission(new AuthPermission("getPolicy"));
+        return getPolicyNoCheck();
     }
 
     /**
@@ -204,45 +211,47 @@ public abstract class Policy {
      *
      */
     static Policy getPolicyNoCheck() {
-	if (policy == null) {
- 
-	    synchronized(Policy.class) {
- 
-		if (policy == null) {
-		    String policy_class = null;
-		    policy_class = java.security.AccessController.doPrivileged
-			(new java.security.PrivilegedAction<String>() {
-			public String run() {
-			    return java.security.Security.getProperty
-				("auth.policy.provider");
-			}
-		    });
-		    if (policy_class == null) {
-			policy_class = "com.sun.security.auth.PolicyFile";
-		    }
- 
-		    try {
-			final String finalClass = policy_class;
-			policy = java.security.AccessController.doPrivileged
-			    (new java.security.PrivilegedExceptionAction<Policy>() {
-			    public Policy run() throws ClassNotFoundException,
-						InstantiationException,
-						IllegalAccessException {
-				return (Policy) Class.forName
-					(finalClass,
-					true,
-					contextClassLoader).newInstance();
-			    }
-			});
-		    } catch (Exception e) {
-			throw new SecurityException
-				(sun.security.util.ResourcesMgr.getString
-				("unable to instantiate Subject-based policy"));
-		    }
-		}
-	    }
-	}
-	return policy;
+        if (policy == null) {
+
+            synchronized(Policy.class) {
+
+                if (policy == null) {
+                    String policy_class = null;
+                    policy_class = java.security.AccessController.doPrivileged
+                        (new java.security.PrivilegedAction<String>() {
+                        public String run() {
+                            return java.security.Security.getProperty
+                                ("auth.policy.provider");
+                        }
+                    });
+                    if (policy_class == null) {
+                        policy_class = "com.sun.security.auth.PolicyFile";
+                    }
+
+                    try {
+                        final String finalClass = policy_class;
+                        policy = java.security.AccessController.doPrivileged
+                            (new java.security.PrivilegedExceptionAction<Policy>() {
+                            public Policy run() throws ClassNotFoundException,
+                                                InstantiationException,
+                                                IllegalAccessException {
+                                return (Policy) Class.forName
+                                        (finalClass,
+                                        true,
+                                        contextClassLoader).newInstance();
+                            }
+                        });
+                        isCustomPolicy =
+                            !finalClass.equals("com.sun.security.auth.PolicyFile");
+                    } catch (Exception e) {
+                        throw new SecurityException
+                                (sun.security.util.ResourcesMgr.getString
+                                ("unable.to.instantiate.Subject.based.policy"));
+                    }
+                }
+            }
+        }
+        return policy;
     }
 
 
@@ -257,14 +266,54 @@ public abstract class Policy {
      * @param policy the new system Policy object.
      *
      * @exception java.lang.SecurityException if the current thread does not
-     *		have permission to set the Policy.
+     *          have permission to set the Policy.
      *
      * @see #getPolicy
      */
     public static void setPolicy(Policy policy) {
-	java.lang.SecurityManager sm = System.getSecurityManager();
-	if (sm != null) sm.checkPermission(new AuthPermission("setPolicy"));
-	Policy.policy = policy;
+        java.lang.SecurityManager sm = System.getSecurityManager();
+        if (sm != null) sm.checkPermission(new AuthPermission("setPolicy"));
+        Policy.policy = policy;
+        // all non-null policy objects are assumed to be custom
+        isCustomPolicy = policy != null ? true : false;
+    }
+
+    /**
+     * Returns true if a custom (not com.sun.security.auth.PolicyFile)
+     * system-wide policy object has been set or installed. This method is
+     * called by SubjectDomainCombiner to provide backwards compatibility for
+     * developers that provide their own javax.security.auth.Policy
+     * implementations.
+     *
+     * @return true if a custom (not com.sun.security.auth.PolicyFile)
+     * system-wide policy object has been set; false otherwise
+     */
+    static boolean isCustomPolicySet(Debug debug) {
+        if (policy != null) {
+            if (debug != null && isCustomPolicy) {
+                debug.println("Providing backwards compatibility for " +
+                              "javax.security.auth.policy implementation: " +
+                              policy.toString());
+            }
+            return isCustomPolicy;
+        }
+        // check if custom policy has been set using auth.policy.provider prop
+        String policyClass = java.security.AccessController.doPrivileged
+            (new java.security.PrivilegedAction<String>() {
+                public String run() {
+                    return Security.getProperty("auth.policy.provider");
+                }
+        });
+        if (policyClass != null
+            && !policyClass.equals("com.sun.security.auth.PolicyFile")) {
+            if (debug != null) {
+                debug.println("Providing backwards compatibility for " +
+                              "javax.security.auth.policy implementation: " +
+                              policyClass);
+            }
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -274,26 +323,26 @@ public abstract class Policy {
      * <p>
      *
      * @param subject the <code>Subject</code>
-     *			whose associated Principals,
-     *			in conjunction with the provided
-     *			<code>CodeSource</code>, determines the Permissions
-     *			returned by this method.  This parameter
-     *			may be <code>null</code>. <p>
+     *                  whose associated Principals,
+     *                  in conjunction with the provided
+     *                  <code>CodeSource</code>, determines the Permissions
+     *                  returned by this method.  This parameter
+     *                  may be <code>null</code>. <p>
      *
      * @param cs the code specified by its <code>CodeSource</code>
-     *			that determines, in conjunction with the provided
-     *			<code>Subject</code>, the Permissions
-     *			returned by this method.  This parameter may be
-     *			<code>null</code>.
+     *                  that determines, in conjunction with the provided
+     *                  <code>Subject</code>, the Permissions
+     *                  returned by this method.  This parameter may be
+     *                  <code>null</code>.
      *
      * @return the Collection of Permissions granted to all the
-     *			<code>Subject</code> and code specified in
-     *			the provided <i>subject</i> and <i>cs</i>
-     *			parameters.
+     *                  <code>Subject</code> and code specified in
+     *                  the provided <i>subject</i> and <i>cs</i>
+     *                  parameters.
      */
     public abstract java.security.PermissionCollection getPermissions
-					(Subject subject,
-					java.security.CodeSource cs);
+                                        (Subject subject,
+                                        java.security.CodeSource cs);
 
     /**
      * Refresh and reload the Policy.
@@ -306,7 +355,7 @@ public abstract class Policy {
      * <p>
      *
      * @exception SecurityException if the caller does not have permission
-     *				to refresh the Policy.
+     *                          to refresh the Policy.
      */
     public abstract void refresh();
 }

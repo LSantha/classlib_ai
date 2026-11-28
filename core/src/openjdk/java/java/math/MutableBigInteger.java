@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2010, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2007, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -200,7 +200,7 @@ class MutableBigInteger {
         if (intLen < blen)
             return -1;
         if (intLen > blen)
-            return 1;
+           return 1;
 
         // Add Integer.MIN_VALUE to make the comparison act as unsigned integer
         // comparison.
@@ -267,7 +267,7 @@ class MutableBigInteger {
         for (j=intLen-1; (j>0) && (value[j+offset]==0); j--)
             ;
         b = value[j+offset];
-        if (b==0) 
+        if (b==0)
             return -1;
         return ((intLen-1-j)<<5) + Integer.numberOfTrailingZeros(b);
     }
@@ -454,7 +454,7 @@ class MutableBigInteger {
     }
 
     /**
-     * Left shift this MutableBigInteger n bits. 
+     * Left shift this MutableBigInteger n bits.
      */
     void leftShift(int n) {
         /*
@@ -468,7 +468,7 @@ class MutableBigInteger {
         int nInts = n >>> 5;
         int nBits = n&0x1F;
         int bitsInHighWord = BigInteger.bitLengthForInt(value[offset]);
-        
+
         // If shift can be done without moving words, do so
         if (n <= (32-bitsInHighWord)) {
             primitiveLeftShift(nBits);
@@ -514,7 +514,7 @@ class MutableBigInteger {
         long carry = 0;
 
         for (int j=a.length-1; j >= 0; j--) {
-            long sum = (a[j] & LONG_MASK) + 
+            long sum = (a[j] & LONG_MASK) +
                        (result[j+offset] & LONG_MASK) + carry;
             result[j+offset] = (int)sum;
             carry = sum >>> 32;
@@ -668,7 +668,7 @@ class MutableBigInteger {
         while (y>0) {
             x--; y--;
 
-            diff = (a.value[x+a.offset] & LONG_MASK) - 
+            diff = (a.value[x+a.offset] & LONG_MASK) -
                    (b.value[y+b.offset] & LONG_MASK) - ((int)-(diff>>32));
             result[rstart--] = (int)diff;
         }
@@ -676,7 +676,7 @@ class MutableBigInteger {
         while (x>0) {
             x--;
             diff = (a.value[x+a.offset] & LONG_MASK) - ((int)-(diff>>32));
-            result[rstart--] = (int)diff; 
+            result[rstart--] = (int)diff;
         }
 
         value = result;
@@ -709,7 +709,7 @@ class MutableBigInteger {
         // Subtract common parts of both numbers
         while (y>0) {
             x--; y--;
-            diff = (a.value[a.offset+ x] & LONG_MASK) - 
+            diff = (a.value[a.offset+ x] & LONG_MASK) -
                 (b.value[b.offset+ y] & LONG_MASK) - ((int)-(diff>>32));
             a.value[a.offset+x] = (int)diff;
         }
@@ -717,7 +717,7 @@ class MutableBigInteger {
         while (x>0) {
             x--;
             diff = (a.value[a.offset+ x] & LONG_MASK) - ((int)-(diff>>32));
-            a.value[a.offset+x] = (int)diff; 
+            a.value[a.offset+x] = (int)diff;
         }
 
         a.normalize();
@@ -775,7 +775,7 @@ class MutableBigInteger {
             z.copyValue(this);
             return;
         }
-            
+
         if (y == 0) {
             z.clear();
             return;
@@ -803,7 +803,7 @@ class MutableBigInteger {
         z.value = zval;
     }
 
-    /**
+     /**
      * This method is used for division of an n word dividend by a one word
      * divisor. The quotient is placed into quotient. The one word divisor is
      * specified by divisor.
@@ -833,19 +833,19 @@ class MutableBigInteger {
         // Normalize the divisor
         int shift = Integer.numberOfLeadingZeros(divisor);
 
-	int rem = value[offset];
+        int rem = value[offset];
         long remLong = rem & LONG_MASK;
         if (remLong < divisorLong) {
             quotient.value[0] = 0;
-	} else {
+        } else {
             quotient.value[0] = (int)(remLong / divisorLong);
             rem = (int) (remLong - (quotient.value[0] * divisorLong));
             remLong = rem & LONG_MASK;
-	}
+        }
 
-	int xlen = intLen; 
+        int xlen = intLen;
         int[] qWord = new int[2];
-	while (--xlen > 0) {
+        while (--xlen > 0) {
             long dividendEstimate = (remLong<<32) |
                 (value[offset + intLen - xlen] & LONG_MASK);
             if (dividendEstimate >= 0) {
@@ -858,7 +858,7 @@ class MutableBigInteger {
             rem = qWord[1];
             remLong = rem & LONG_MASK;
         }
-        
+
         quotient.normalize();
         // Unnormalize
         if (shift > 0)
@@ -887,7 +887,7 @@ class MutableBigInteger {
             quotient.intLen = quotient.offset;
             return new MutableBigInteger();
         }
- 
+
         int cmp = compare(b);
         // Dividend less than divisor
         if (cmp < 0) {
@@ -970,7 +970,7 @@ class MutableBigInteger {
         }
         quotient.intLen = limit;
         int[] q = quotient.value;
-        
+
         // D1 normalize the divisor
         int shift = Integer.numberOfLeadingZeros(divisor[0]);
         if (shift > 0) {
@@ -979,7 +979,7 @@ class MutableBigInteger {
             // But this one might
             rem.leftShift(shift);
         }
-       
+
         // Must insert leading 0 in rem if its length did not change
         if (rem.intLen == nlen) {
             rem.offset = 0;
@@ -991,7 +991,7 @@ class MutableBigInteger {
         long dhLong = dh & LONG_MASK;
         int dl = divisor[1];
         int[] qWord = new int[2];
-        
+
         // D2 Initialize j
         for(int j=0; j<limit; j++) {
             // D3 Calculate qhat
@@ -1021,7 +1021,7 @@ class MutableBigInteger {
 
             if (qhat == 0)
                 continue;
-            
+
             if (!skipCorrection) { // Correct qhat
                 long nl = rem.value[j+2+rem.offset] & LONG_MASK;
                 long rs = ((qrem & LONG_MASK) << 32) | nl;
@@ -1039,7 +1039,7 @@ class MutableBigInteger {
                 }
             }
 
-            // D4 Multiply and subtract    
+            // D4 Multiply and subtract
             rem.value[j+rem.offset] = 0;
             int borrow = mulsub(rem.value, divisor, qhat, dlen, j+rem.offset);
 
@@ -1073,7 +1073,7 @@ class MutableBigInteger {
 
     /**
      * This method divides a long quantity by an int to estimate
-     * qhat for two multi precision numbers. It is used when 
+     * qhat for two multi precision numbers. It is used when
      * the signed value of n is less than zero.
      */
     private void divWord(int[] result, long n, int d) {
@@ -1084,7 +1084,7 @@ class MutableBigInteger {
             result[1] = 0;
             return;
         }
-                
+
         // Approximate the quotient and remainder
         long q = (n >>> 1) / (dLong >>> 1);
         long r = n - q*dLong;
@@ -1169,7 +1169,7 @@ class MutableBigInteger {
                     r.leftShift(k);
                 return r;
             }
-                
+
             // step B6
             if ((tsign = u.difference(v)) == 0)
                 break;
@@ -1273,7 +1273,7 @@ class MutableBigInteger {
             t = (k == 32 ? t : t & ((1 << k) - 1));
             return new MutableBigInteger(t);
         }
-           
+
         long pLong = (value[offset+intLen-1] & LONG_MASK);
         if (intLen > 1)
             pLong |=  ((long)value[offset+intLen-2] << 32);
@@ -1286,7 +1286,7 @@ class MutableBigInteger {
         result.value[1] = (int)tLong;
         result.intLen = 2;
         result.normalize();
-        return result;   
+        return result;
     }
 
     /*
@@ -1336,9 +1336,9 @@ class MutableBigInteger {
             d.leftShift(trailingZeros);
             k = trailingZeros;
         }
-        
+
         // The Almost Inverse Algorithm
-        while(!f.isOne()) { 
+        while(!f.isOne()) {
             // If gcd(f, g) != 1, number is not invertible modulo mod
             if (f.isZero())
                 throw new ArithmeticException("BigInteger not invertible.");
@@ -1349,7 +1349,7 @@ class MutableBigInteger {
                 sTemp = d; d = c; c = sTemp;
             }
 
-            // If f == g (mod 4) 
+            // If f == g (mod 4)
             if (((f.value[f.offset + f.intLen - 1] ^
                  g.value[g.offset + g.intLen - 1]) & 3) == 0) {
                 f.subtract(g);
@@ -1395,11 +1395,11 @@ class MutableBigInteger {
         int numBits = k & 0x1f;
         if (numBits != 0) {
             // V = R * c (mod 2^j)
-            int v = r * c.value[c.offset + c.intLen-1];         
-            v &= ((1<<numBits) - 1);         
+            int v = r * c.value[c.offset + c.intLen-1];
+            v &= ((1<<numBits) - 1);
             // c = c + (v * p)
             p.mul(v, temp);
-            c.add(temp);  
+            c.add(temp);
             // c = c / 2^j
             c.rightShift(numBits);
         }
@@ -1423,7 +1423,7 @@ class MutableBigInteger {
         MutableBigInteger a = new MutableBigInteger(this);
         MutableBigInteger q = new MutableBigInteger();
         MutableBigInteger r = b.divide(a, q);
-       
+
         MutableBigInteger swapper = b;
         // swap b & r
         b = r;
@@ -1438,7 +1438,7 @@ class MutableBigInteger {
 
             if (r.intLen == 0)
                 throw new ArithmeticException("BigInteger not invertible.");
-            
+
             swapper = r;
             a = swapper;
 
@@ -1450,10 +1450,10 @@ class MutableBigInteger {
             q = temp;
             temp = swapper;
             t0.add(q);
-           
+
             if (a.isOne())
                 return t0;
-           
+
             r = b.divide(a, q);
 
             if (r.intLen == 0)

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2001, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2001, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -398,6 +398,10 @@ public class HttpsURLConnectionImpl
         return delegate.getContentLength();
     }
 
+    public long getContentLengthLong() {
+        return delegate.getContentLengthLong();
+    }
+
     public String getContentType() {
         return delegate.getContentType();
     }
@@ -420,6 +424,10 @@ public class HttpsURLConnectionImpl
 
     public int getHeaderFieldInt(String name, int Default) {
         return delegate.getHeaderFieldInt(name, Default);
+    }
+
+    public long getHeaderFieldLong(String name, long Default) {
+        return delegate.getHeaderFieldLong(name, Default);
     }
 
     public Object getContent() throws IOException {
@@ -516,6 +524,10 @@ public class HttpsURLConnectionImpl
     }
 
     public void setFixedLengthStreamingMode (int contentLength) {
+        delegate.setFixedLengthStreamingMode(contentLength);
+    }
+
+    public void setFixedLengthStreamingMode(long contentLength) {
         delegate.setFixedLengthStreamingMode(contentLength);
     }
 

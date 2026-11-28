@@ -30,13 +30,12 @@
  *
  * Written by Doug Lea with assistance from members of JCP JSR-166
  * Expert Group and released to the public domain, as explained at
- * http://creativecommons.org/licenses/publicdomain
+ * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
 package java.util.concurrent.atomic;
-import java.lang.reflect.Array;
-import java.util.Arrays;
 import sun.misc.Unsafe;
+import java.util.*;
 
 /**
  * An array of object references in which elements may be updated
@@ -50,23 +49,13 @@ import sun.misc.Unsafe;
 public class AtomicReferenceArray<E> implements java.io.Serializable {
     private static final long serialVersionUID = -6209656149925076980L;
 
-    private static final Unsafe unsafe;
-    private static final int base;
+    private static final Unsafe unsafe = Unsafe.getUnsafe();
+    private static final int base = unsafe.arrayBaseOffset(Object[].class);
     private static final int shift;
-    private static final long arrayFieldOffset;
-    private final Object[] array; // must have exact type Object[]
+    private final Object[] array;
 
     static {
-        int scale;
-        try {
-            unsafe = Unsafe.getUnsafe();
-            arrayFieldOffset = unsafe.objectFieldOffset
-                (AtomicReferenceArray.class.getDeclaredField("array"));
-            base = unsafe.arrayBaseOffset(Object[].class);
-            scale = unsafe.arrayIndexScale(Object[].class);
-        } catch (Exception e) {
-            throw new Error(e);
-        }
+        int scale = unsafe.arrayIndexScale(Object[].class);
         if ((scale & (scale - 1)) != 0)
             throw new Error("data type scale not a power of two");
         shift = 31 - Integer.numberOfLeadingZeros(scale);
@@ -84,7 +73,9 @@ public class AtomicReferenceArray<E> implements java.io.Serializable {
     }
 
     /**
-     * Creates a new AtomicReferenceArray of given length.
+     * Creates a new AtomicReferenceArray of the given length, with all
+     * elements initially null.
+     *
      * @param length the length of the array
      */
     public AtomicReferenceArray(int length) {
@@ -100,7 +91,7 @@ public class AtomicReferenceArray<E> implements java.io.Serializable {
      */
     public AtomicReferenceArray(E[] array) {
         // Visibility guaranteed by final field guarantees
-        this.array = Arrays.copyOf(array, array.length, Object[].class);
+        this.array = array.clone();
     }
 
     /**
@@ -159,7 +150,7 @@ public class AtomicReferenceArray<E> implements java.io.Serializable {
     public final E getAndSet(int i, E newValue) {
         long offset = checkedByteOffset(i);
         while (true) {
-            E current = getRaw(offset);
+            E current = (E) getRaw(offset);
             if (compareAndSetRaw(offset, current, newValue))
                 return current;
         }
@@ -202,10 +193,10 @@ public class AtomicReferenceArray<E> implements java.io.Serializable {
 
     /**
      * Returns the String representation of the current values of array.
-     * @return the String representation of the current values of array.
+     * @return the String representation of the current values of array
      */
     public String toString() {
-        int iMax = array.length - 1;
+           int iMax = array.length - 1;
         if (iMax == -1)
             return "[]";
 
@@ -217,21 +208,6 @@ public class AtomicReferenceArray<E> implements java.io.Serializable {
                 return b.append(']').toString();
             b.append(',').append(' ');
         }
-    }
-
-    /**
-     * Reconstitutes the instance from a stream (that is, deserializes it).
-     * @param s the stream
-     */
-    private void readObject(java.io.ObjectInputStream s)
-        throws java.io.IOException, ClassNotFoundException {
-        // Note: This must be changed if any additional fields are defined
-        Object a = s.readFields().get("array", null);
-        if (a == null || !a.getClass().isArray())
-            throw new java.io.InvalidObjectException("Not array type");
-        if (a.getClass() != Object[].class)
-            a = Arrays.copyOf((Object[])a, Array.getLength(a), Object[].class);
-        unsafe.putObjectVolatile(this, arrayFieldOffset, a);
     }
 
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2002, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,6 +29,7 @@ import java.lang.ref.Reference;
 import java.lang.ref.ReferenceQueue;
 import java.lang.ref.PhantomReference;
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Hashtable;
 
 /**
@@ -39,7 +40,7 @@ import java.util.Hashtable;
  * methods and providing either the pointer to the native disposal
  * method or a descendant of the DisposerRecord class with overridden
  * dispose() method.
- * 
+ *
  * When the object becomes unreachable, the dispose() method
  * of the associated DisposerRecord object will be called.
  *
@@ -57,19 +58,19 @@ public class Disposer implements Runnable {
     static {
         java.security.AccessController.doPrivileged(
             new sun.security.action.LoadLibraryAction("awt"));
-	initIDs();
-	String type = (String) java.security.AccessController.doPrivileged(
-		new sun.security.action.GetPropertyAction("sun.java2d.reftype"));
-	if (type != null) {
-	    if (type.equals("weak")) {
-		refType = WEAK;
-		System.err.println("Using WEAK refs");
-	    } else {
-		refType = PHANTOM;
-		System.err.println("Using PHANTOM refs");
-	    }
-	}
-	disposerInstance = new Disposer();
+        initIDs();
+        String type = (String) java.security.AccessController.doPrivileged(
+                new sun.security.action.GetPropertyAction("sun.java2d.reftype"));
+        if (type != null) {
+            if (type.equals("weak")) {
+                refType = WEAK;
+                System.err.println("Using WEAK refs");
+            } else {
+                refType = PHANTOM;
+                System.err.println("Using PHANTOM refs");
+            }
+        }
+        disposerInstance = new Disposer();
         java.security.AccessController.doPrivileged(
             new java.security.PrivilegedAction() {
                 public Object run() {
@@ -78,11 +79,12 @@ public class Disposer implements Runnable {
                      * Make its parent the top-level thread group.
                      */
                     ThreadGroup tg = Thread.currentThread().getThreadGroup();
-                    for (ThreadGroup tgn = tg; 
-                         tgn != null; 
+                    for (ThreadGroup tgn = tg;
+                         tgn != null;
                          tg = tgn, tgn = tg.getParent());
-                    Thread t = 
+                    Thread t =
                         new Thread(tg, disposerInstance, "Java2D Disposer");
+                    t.setContextClassLoader(null);
                     t.setDaemon(true);
                     t.setPriority(Thread.MAX_PRIORITY);
                     t.start();
@@ -100,10 +102,10 @@ public class Disposer implements Runnable {
      *              native disposal method
      */
     public static void addRecord(Object target,
-				 long disposeMethod, long pData)
+                                 long disposeMethod, long pData)
     {
-	disposerInstance.add(target,
-			     new DefaultDisposerRecord(disposeMethod, pData));
+        disposerInstance.add(target,
+                             new DefaultDisposerRecord(disposeMethod, pData));
     }
 
     /**
@@ -113,7 +115,7 @@ public class Disposer implements Runnable {
      * @see DisposerRecord
      */
     public static void addRecord(Object target, DisposerRecord rec) {
-	disposerInstance.add(target, rec);
+        disposerInstance.add(target, rec);
     }
 
     /**
@@ -128,12 +130,12 @@ public class Disposer implements Runnable {
         if (target instanceof DisposerTarget) {
             target = ((DisposerTarget)target).getDisposerReferent();
         }
-	java.lang.ref.Reference ref;
-	if (refType == PHANTOM) {
+        java.lang.ref.Reference ref;
+        if (refType == PHANTOM) {
             ref = new PhantomReference(target, queue);
-	} else {
+        } else {
             ref = new WeakReference(target, queue);
-	}
+        }
         records.put(ref, rec);
     }
 
@@ -143,13 +145,93 @@ public class Disposer implements Runnable {
                 Object obj = queue.remove();
                 ((Reference)obj).clear();
                 DisposerRecord rec = (DisposerRecord)records.remove(obj);
-		rec.dispose();
+                rec.dispose();
                 obj = null;
                 rec = null;
+                clearDeferredRecords();
             } catch (Exception e) {
                 System.out.println("Exception while removing reference: " + e);
-		e.printStackTrace();
+                e.printStackTrace();
             }
+        }
+    }
+
+    /*
+     * This is a marker interface that, if implemented, means it
+     * doesn't acquire any special locks, and is safe to
+     * be disposed in the poll loop on whatever thread
+     * which happens to be the Toolkit thread, is in use.
+     */
+    public static interface PollDisposable {
+    };
+
+    private static ArrayList<DisposerRecord> deferredRecords = null;
+
+    private static void clearDeferredRecords() {
+        if (deferredRecords == null || deferredRecords.isEmpty()) {
+            return;
+        }
+        for (int i=0;i<deferredRecords.size(); i++) {
+            try {
+                DisposerRecord rec = deferredRecords.get(i);
+                rec.dispose();
+            } catch (Exception e) {
+                System.out.println("Exception while disposing deferred rec.");
+                e.printStackTrace();
+            }
+        }
+        deferredRecords.clear();
+    }
+
+    /*
+     * Set to indicate the queue is presently being polled.
+     */
+    public static volatile boolean pollingQueue = false;
+
+    /*
+     * The pollRemove() method is called back from a dispose method
+     * that is running on the toolkit thread and wants to
+     * dispose any pending refs that are safe to be disposed
+     * on that thread.
+     */
+    public static void pollRemove() {
+
+        /* This should never be called recursively, so this check
+         * is just a safeguard against the unexpected.
+         */
+        if (pollingQueue) {
+            return;
+        }
+        Object obj;
+        pollingQueue = true;
+        int freed = 0;
+        int deferred = 0;
+        try {
+            while ((obj = queue.poll()) != null
+                   && freed < 10000 && deferred < 100) {
+                freed++;
+                ((Reference)obj).clear();
+                DisposerRecord rec = (DisposerRecord)records.remove(obj);
+                if (rec instanceof PollDisposable) {
+                    rec.dispose();
+                    obj = null;
+                    rec = null;
+                } else {
+                    if (rec == null) { // shouldn't happen, but just in case.
+                        continue;
+                    }
+                    deferred++;
+                    if (deferredRecords == null) {
+                      deferredRecords = new ArrayList<DisposerRecord>(5);
+                    }
+                    deferredRecords.add(rec);
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Exception while removing reference: " + e);
+            e.printStackTrace();
+        } finally {
+            pollingQueue = false;
         }
     }
 
@@ -164,17 +246,17 @@ public class Disposer implements Runnable {
      * the reference queue.
      */
     public static void addReference(Reference ref, DisposerRecord rec) {
-	records.put(ref, rec);
+        records.put(ref, rec);
     }
 
     public static void addObjectRecord(Object obj, DisposerRecord rec) {
-	records.put(new WeakReference(obj, queue) , rec);
+        records.put(new WeakReference(obj, queue) , rec);
     }
 
     /* This is intended for use in conjunction with addReference(..)
      */
     public static ReferenceQueue getQueue() {
-	return queue;
+        return queue;
     }
 
 }

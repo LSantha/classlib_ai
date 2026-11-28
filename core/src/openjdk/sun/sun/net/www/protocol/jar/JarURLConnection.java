@@ -165,15 +165,22 @@ public class JarURLConnection extends java.net.JarURLConnection {
     }
 
     public int getContentLength() {
-        int result = -1;
+        long result = getContentLengthLong();
+        if (result > Integer.MAX_VALUE)
+            return -1;
+        return (int) result;
+    }
+
+    public long getContentLengthLong() {
+        long result = -1;
         try {
             connect();
             if (jarEntry == null) {
                 /* if the URL referes to an archive */
-                result = jarFileURLConnection.getContentLength();
+                result = jarFileURLConnection.getContentLengthLong();
             } else {
                 /* if the URL referes to an archive entry */
-                result = (int)getJarEntry().getSize();
+                result = getJarEntry().getSize();
             }
         } catch (IOException e) {
         }

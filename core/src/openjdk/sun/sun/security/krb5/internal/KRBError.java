@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -24,6 +24,7 @@
  */
 
 /*
+ *
  *  (C) Copyright IBM Corp. 1999 All Rights Reserved.
  *  Copyright 1997 The Open Group Research Institute.  All rights reserved.
  */
@@ -40,25 +41,28 @@ import sun.security.util.*;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import sun.security.krb5.internal.util.KerberosString;
 /**
  * Implements the ASN.1 KRBError type.
  *
  * <xmp>
- * KRB-ERROR	   ::= [APPLICATION 30] SEQUENCE {
- *	   pvno		   [0] INTEGER (5),
- *	   msg-type	   [1] INTEGER (30),
- *	   ctime	   [2] KerberosTime OPTIONAL,
- *	   cusec	   [3] Microseconds OPTIONAL,
- *	   stime	   [4] KerberosTime,
- *	   susec	   [5] Microseconds,
- *	   error-code	   [6] Int32,
- *	   crealm	   [7] Realm OPTIONAL,
- *	   cname	   [8] PrincipalName OPTIONAL,
- *	   realm	   [9] Realm -- service realm --,
- *	   sname	   [10] PrincipalName -- service name --,
- *	   e-text	   [11] KerberosString OPTIONAL,
- *	   e-data	   [12] OCTET STRING OPTIONAL
+ * KRB-ERROR       ::= [APPLICATION 30] SEQUENCE {
+ *         pvno            [0] INTEGER (5),
+ *         msg-type        [1] INTEGER (30),
+ *         ctime           [2] KerberosTime OPTIONAL,
+ *         cusec           [3] Microseconds OPTIONAL,
+ *         stime           [4] KerberosTime,
+ *         susec           [5] Microseconds,
+ *         error-code      [6] Int32,
+ *         crealm          [7] Realm OPTIONAL,
+ *         cname           [8] PrincipalName OPTIONAL,
+ *         realm           [9] Realm -- service realm --,
+ *         sname           [10] PrincipalName -- service name --,
+ *         e-text          [11] KerberosString OPTIONAL,
+ *         e-data          [12] OCTET STRING OPTIONAL
  * }
  *
  * METHOD-DATA     ::= SEQUENCE OF PA-DATA
@@ -78,7 +82,7 @@ import java.util.Arrays;
 
 public class KRBError implements java.io.Serializable {
     static final long serialVersionUID = 3643809337475284503L;
-    
+
     private int pvno;
     private int msgType;
     private KerberosTime cTime; //optional
@@ -94,105 +98,103 @@ public class KRBError implements java.io.Serializable {
     private byte[] eData; //optional
     private Checksum eCksum; //optional
 
-    // pre-auth info
-    private int etype = 0;
-    private byte[] salt = null;
-    private byte[] s2kparams = null;
+    private PAData[] pa;    // PA-DATA in eData
+    private int pa_eType;   // The 1st etype appeared in salt-related PAData
 
     private static boolean DEBUG = Krb5.DEBUG;
-    
-    private void readObject(ObjectInputStream is) 
+
+    private void readObject(ObjectInputStream is)
             throws IOException, ClassNotFoundException {
-	try {
-	    init(new DerValue((byte[])is.readObject())); 
+        try {
+            init(new DerValue((byte[])is.readObject()));
             parseEData(eData);
         } catch (Exception e) {
-	    throw new IOException(e);
-	}
+            throw new IOException(e);
+        }
     }
-    
+
     private void writeObject(ObjectOutputStream os)
             throws IOException {
         try {
-            os.writeObject(asn1Encode()); 
+            os.writeObject(asn1Encode());
         } catch (Exception e) {
             throw new IOException(e);
         }
     }
 
     public KRBError(
-		    APOptions new_apOptions,
-		    KerberosTime new_cTime,
-		    Integer new_cuSec,
-		    KerberosTime new_sTime,
-		    Integer new_suSec,
-		    int new_errorCode,
-		    Realm new_crealm,
-		    PrincipalName new_cname,
-		    Realm new_realm,
-		    PrincipalName new_sname,
-		    String new_eText,
-		    byte[] new_eData
-			) throws IOException, Asn1Exception {
-	pvno = Krb5.PVNO;
-	msgType = Krb5.KRB_ERROR;
-	cTime = new_cTime;
-	cuSec = new_cuSec;
-	sTime = new_sTime;
-	suSec = new_suSec;
-	errorCode = new_errorCode;
-	crealm =  new_crealm;
-	cname = new_cname;
-	realm = new_realm;
-	sname = new_sname;
-	eText = new_eText;
-	eData = new_eData;
-        
+                    APOptions new_apOptions,
+                    KerberosTime new_cTime,
+                    Integer new_cuSec,
+                    KerberosTime new_sTime,
+                    Integer new_suSec,
+                    int new_errorCode,
+                    Realm new_crealm,
+                    PrincipalName new_cname,
+                    Realm new_realm,
+                    PrincipalName new_sname,
+                    String new_eText,
+                    byte[] new_eData
+                        ) throws IOException, Asn1Exception {
+        pvno = Krb5.PVNO;
+        msgType = Krb5.KRB_ERROR;
+        cTime = new_cTime;
+        cuSec = new_cuSec;
+        sTime = new_sTime;
+        suSec = new_suSec;
+        errorCode = new_errorCode;
+        crealm =  new_crealm;
+        cname = new_cname;
+        realm = new_realm;
+        sname = new_sname;
+        eText = new_eText;
+        eData = new_eData;
+
         parseEData(eData);
     }
 
     public KRBError(
-		    APOptions new_apOptions,
-		    KerberosTime new_cTime,
-		    Integer new_cuSec,
-		    KerberosTime new_sTime,
-		    Integer new_suSec,
-		    int new_errorCode,
-		    Realm new_crealm,
-		    PrincipalName new_cname,
-		    Realm new_realm,
-		    PrincipalName new_sname,
-		    String new_eText,
-		    byte[] new_eData,
-		    Checksum new_eCksum
-			) throws IOException, Asn1Exception {
-	pvno = Krb5.PVNO;
-	msgType = Krb5.KRB_ERROR;
-	cTime = new_cTime;
-	cuSec = new_cuSec;
-	sTime = new_sTime;
-	suSec = new_suSec;
-	errorCode = new_errorCode;
-	crealm =  new_crealm;
-	cname = new_cname;
-	realm = new_realm;
-	sname = new_sname;
-	eText = new_eText;
-	eData = new_eData;
-	eCksum = new_eCksum;
-        
+                    APOptions new_apOptions,
+                    KerberosTime new_cTime,
+                    Integer new_cuSec,
+                    KerberosTime new_sTime,
+                    Integer new_suSec,
+                    int new_errorCode,
+                    Realm new_crealm,
+                    PrincipalName new_cname,
+                    Realm new_realm,
+                    PrincipalName new_sname,
+                    String new_eText,
+                    byte[] new_eData,
+                    Checksum new_eCksum
+                        ) throws IOException, Asn1Exception {
+        pvno = Krb5.PVNO;
+        msgType = Krb5.KRB_ERROR;
+        cTime = new_cTime;
+        cuSec = new_cuSec;
+        sTime = new_sTime;
+        suSec = new_suSec;
+        errorCode = new_errorCode;
+        crealm =  new_crealm;
+        cname = new_cname;
+        realm = new_realm;
+        sname = new_sname;
+        eText = new_eText;
+        eData = new_eData;
+        eCksum = new_eCksum;
+
         parseEData(eData);
     }
 
     public KRBError(byte[] data) throws Asn1Exception,
             RealmException, KrbApErrException, IOException {
-	init(new DerValue(data));
+        init(new DerValue(data));
         parseEData(eData);
     }
 
     public KRBError(DerValue encoding) throws Asn1Exception,
             RealmException, KrbApErrException, IOException {
-	init(encoding);
+        init(encoding);
         showDebug();
         parseEData(eData);
     }
@@ -258,10 +260,12 @@ public class KRBError implements java.io.Serializable {
     private void parsePAData(byte[] data)
             throws IOException, Asn1Exception {
         DerValue derPA = new DerValue(data);
+        List<PAData> paList = new ArrayList<>();
         while (derPA.data.available() > 0) {
             // read the PA-DATA
             DerValue tmp = derPA.data.getDerValue();
             PAData pa_data = new PAData(tmp);
+            paList.add(pa_data);
             int pa_type = pa_data.getType();
             byte[] pa_value = pa_data.getValue();
             if (DEBUG) {
@@ -278,25 +282,28 @@ public class KRBError implements java.io.Serializable {
                 case Krb5.PA_ETYPE_INFO:
                     if (pa_value != null) {
                         DerValue der = new DerValue(pa_value);
-                        DerValue value = der.data.getDerValue();
-                        ETypeInfo info = new ETypeInfo(value);
-                        etype = info.getEType();
-                        salt = info.getSalt();
-                        if (DEBUG) {
-                            System.out.println("\t PA-ETYPE-INFO etype = " + etype);
+                        while (der.data.available() > 0) {
+                            DerValue value = der.data.getDerValue();
+                            ETypeInfo info = new ETypeInfo(value);
+                            if (pa_eType == 0) pa_eType = info.getEType();
+                            if (DEBUG) {
+                                System.out.println("\t PA-ETYPE-INFO etype = " + info.getEType());
+                                System.out.println("\t PA-ETYPE-INFO salt = " + info.getSalt());
+                            }
                         }
                     }
                     break;
                 case Krb5.PA_ETYPE_INFO2:
                     if (pa_value != null) {
                         DerValue der = new DerValue(pa_value);
-                        DerValue value = der.data.getDerValue();
-                        ETypeInfo2 info2 = new ETypeInfo2(value);
-                        etype = info2.getEType();
-                        salt = info2.getSalt();
-                        s2kparams = info2.getParams();
-                        if (DEBUG) {
-                            System.out.println("\t PA-ETYPE-INFO2 etype = " + etype);
+                        while (der.data.available() > 0) {
+                            DerValue value = der.data.getDerValue();
+                            ETypeInfo2 info2 = new ETypeInfo2(value);
+                            if (pa_eType == 0) pa_eType = info2.getEType();
+                            if (DEBUG) {
+                                System.out.println("\t PA-ETYPE-INFO2 etype = " + info2.getEType());
+                                System.out.println("\t PA-ETYPE-INFO2 salt = " + info2.getSalt());
+                            }
                         }
                     }
                     break;
@@ -305,45 +312,40 @@ public class KRBError implements java.io.Serializable {
                     break;
             }
         }
+        pa = paList.toArray(new PAData[paList.size()]);
     }
 
     public final KerberosTime getServerTime() {
-	return sTime;
+        return sTime;
     }
 
     public final KerberosTime getClientTime() {
-	return cTime;
+        return cTime;
     }
 
     public final Integer getServerMicroSeconds() {
-	return suSec;
+        return suSec;
     }
 
     public final Integer getClientMicroSeconds() {
-	return cuSec;
+        return cuSec;
     }
 
     public final int getErrorCode() {
-	return errorCode;
+        return errorCode;
     }
 
     // access pre-auth info
+    public final PAData[] getPA() {
+        return pa;
+    }
+
     public final int getEType() {
-	return etype;
-    }
-
-    // access pre-auth info
-    public final byte[] getSalt() {
-	return ((salt == null) ? null : salt.clone());
-    }
-
-    // access pre-auth info
-    public final byte[] getParams() {
-	return ((s2kparams == null) ? null : s2kparams.clone());
+        return pa_eType;
     }
 
     public final String getErrorString() {
-	return eText;
+        return eText;
     }
 
     /**
@@ -351,13 +353,13 @@ public class KRBError implements java.io.Serializable {
      * @param encoding a DER-encoded data.
      * @exception Asn1Exception if an error occurs while decoding an ASN1 encoded data.
      * @exception IOException if an I/O error occurs while reading encoded data.
-     * @exception KrbApErrException if the value read from the DER-encoded data 
+     * @exception KrbApErrException if the value read from the DER-encoded data
      *  stream does not match the pre-defined value.
      * @exception RealmException if an error occurs while parsing a Realm object.
      */
     private void init(DerValue encoding) throws Asn1Exception,
             RealmException, KrbApErrException, IOException {
-        DerValue der, subDer;		
+        DerValue der, subDer;
         if (((encoding.getTag() & (byte)0x1F) != (byte)0x1E)
                 || (encoding.isApplication() != true)
                 || (encoding.isConstructed() != true)) {
@@ -368,66 +370,67 @@ public class KRBError implements java.io.Serializable {
             throw new Asn1Exception(Krb5.ASN1_BAD_ID);
         }
         subDer = der.getData().getDerValue();
-	if ((subDer.getTag() & (byte)0x1F) == (byte)0x00) {
-            
-	    pvno = subDer.getData().getBigInteger().intValue();
+        if ((subDer.getTag() & (byte)0x1F) == (byte)0x00) {
+
+            pvno = subDer.getData().getBigInteger().intValue();
             if (pvno != Krb5.PVNO)
-		throw new KrbApErrException(Krb5.KRB_AP_ERR_BADVERSION);
-	} else {
-	    throw new Asn1Exception(Krb5.ASN1_BAD_ID);
+                throw new KrbApErrException(Krb5.KRB_AP_ERR_BADVERSION);
+        } else {
+            throw new Asn1Exception(Krb5.ASN1_BAD_ID);
         }
-        
+
         subDer = der.getData().getDerValue();
-	if ((subDer.getTag() & (byte)0x1F) == (byte)0x01) {
-	    msgType = subDer.getData().getBigInteger().intValue();
-	    if (msgType != Krb5.KRB_ERROR) {
+        if ((subDer.getTag() & (byte)0x1F) == (byte)0x01) {
+            msgType = subDer.getData().getBigInteger().intValue();
+            if (msgType != Krb5.KRB_ERROR) {
                 throw new KrbApErrException(Krb5.KRB_AP_ERR_MSG_TYPE);
             }
-	} else {
-	    throw new Asn1Exception(Krb5.ASN1_BAD_ID);
+        } else {
+            throw new Asn1Exception(Krb5.ASN1_BAD_ID);
         }
-        
-	cTime = KerberosTime.parse(der.getData(), (byte)0x02, true);
+
+        cTime = KerberosTime.parse(der.getData(), (byte)0x02, true);
         if ((der.getData().peekByte() & 0x1F) == 0x03) {
-	    subDer = der.getData().getDerValue();
-	    cuSec = new Integer(subDer.getData().getBigInteger().intValue());
-	}
-	else cuSec = null;
-	sTime = KerberosTime.parse(der.getData(), (byte)0x04, false);
+            subDer = der.getData().getDerValue();
+            cuSec = new Integer(subDer.getData().getBigInteger().intValue());
+        }
+        else cuSec = null;
+        sTime = KerberosTime.parse(der.getData(), (byte)0x04, false);
         subDer = der.getData().getDerValue();
-	if ((subDer.getTag() & (byte)0x1F) == (byte)0x05) {
-	    suSec = new Integer (subDer.getData().getBigInteger().intValue());
-	}
-	else  throw new Asn1Exception(Krb5.ASN1_BAD_ID); 
+        if ((subDer.getTag() & (byte)0x1F) == (byte)0x05) {
+            suSec = new Integer (subDer.getData().getBigInteger().intValue());
+        }
+        else  throw new Asn1Exception(Krb5.ASN1_BAD_ID);
         subDer = der.getData().getDerValue();
-	if ((subDer.getTag() & (byte)0x1F) == (byte)0x06) {
-	    errorCode = subDer.getData().getBigInteger().intValue();
-	}
-	else  throw new Asn1Exception(Krb5.ASN1_BAD_ID); 
-	crealm = Realm.parse(der.getData(), (byte)0x07, true);
-	cname = PrincipalName.parse(der.getData(), (byte)0x08, true);
-	realm = Realm.parse(der.getData(), (byte)0x09, false);
-	sname = PrincipalName.parse(der.getData(), (byte)0x0A, false);
-	eText = null;
-	eData = null;
-	eCksum = null;
-	if (der.getData().available() >0) {
-	    if ((der.getData().peekByte() & 0x1F) == 0x0B) {
-                subDer = der.getData().getDerValue();
-		eText = subDer.getData().getGeneralString();
-	    }
-	}
+        if ((subDer.getTag() & (byte)0x1F) == (byte)0x06) {
+            errorCode = subDer.getData().getBigInteger().intValue();
+        }
+        else  throw new Asn1Exception(Krb5.ASN1_BAD_ID);
+        crealm = Realm.parse(der.getData(), (byte)0x07, true);
+        cname = PrincipalName.parse(der.getData(), (byte)0x08, true);
+        realm = Realm.parse(der.getData(), (byte)0x09, false);
+        sname = PrincipalName.parse(der.getData(), (byte)0x0A, false);
+        eText = null;
+        eData = null;
+        eCksum = null;
         if (der.getData().available() >0) {
-	    if ((der.getData().peekByte() & 0x1F) == 0x0C) {
+            if ((der.getData().peekByte() & 0x1F) == 0x0B) {
                 subDer = der.getData().getDerValue();
-		eData = subDer.getData().getOctetString();				
-	    }
-	}
+                eText = new KerberosString(subDer.getData().getDerValue())
+                        .toString();
+            }
+        }
         if (der.getData().available() >0) {
-	    eCksum = Checksum.parse(der.getData(), (byte)0x0D, true);		
-	}
+            if ((der.getData().peekByte() & 0x1F) == 0x0C) {
+                subDer = der.getData().getDerValue();
+                eData = subDer.getData().getOctetString();
+            }
+        }
+        if (der.getData().available() >0) {
+            eCksum = Checksum.parse(der.getData(), (byte)0x0D, true);
+        }
         if (der.getData().available() >0)
-	    throw new Asn1Exception(Krb5.ASN1_BAD_ID);
+            throw new Asn1Exception(Krb5.ASN1_BAD_ID);
     }
 
     /**
@@ -479,60 +482,60 @@ public class KRBError implements java.io.Serializable {
         DerOutputStream temp = new DerOutputStream();
         DerOutputStream bytes = new DerOutputStream();
 
-	temp.putInteger(BigInteger.valueOf(pvno));
+        temp.putInteger(BigInteger.valueOf(pvno));
         bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, (byte)0x00), temp);
         temp = new DerOutputStream();
         temp.putInteger(BigInteger.valueOf(msgType));
         bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, (byte)0x01), temp);
-        
-	if (cTime != null) {
+
+        if (cTime != null) {
             bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, (byte)0x02), cTime.asn1Encode());
-        }			
-	if (cuSec != null) {
+        }
+        if (cuSec != null) {
             temp = new DerOutputStream();
-	    temp.putInteger(BigInteger.valueOf(cuSec.intValue()));
+            temp.putInteger(BigInteger.valueOf(cuSec.intValue()));
             bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, (byte)0x03), temp);
-	}
-        
+        }
+
         bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, (byte)0x04), sTime.asn1Encode());
         temp = new DerOutputStream();
         temp.putInteger(BigInteger.valueOf(suSec.intValue()));
         bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, (byte)0x05), temp);
-	temp = new DerOutputStream();
-	temp.putInteger(BigInteger.valueOf(errorCode));		
-	bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, (byte)0x06), temp);
-		
-	if (crealm != null) {
+        temp = new DerOutputStream();
+        temp.putInteger(BigInteger.valueOf(errorCode));
+        bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, (byte)0x06), temp);
+
+        if (crealm != null) {
             bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, (byte)0x07), crealm.asn1Encode());
         }
-	if (cname != null) {
+        if (cname != null) {
             bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, (byte)0x08), cname.asn1Encode());
         }
-        
+
         bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, (byte)0x09), realm.asn1Encode());
         bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, (byte)0x0A), sname.asn1Encode());
-        
-	if (eText != null) {
+
+        if (eText != null) {
             temp = new DerOutputStream();
-	    temp.putGeneralString(eText);
+            temp.putDerValue(new KerberosString(eText).toDerValue());
             bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, (byte)0x0B), temp);
-	}
-	if (eData != null) {
+        }
+        if (eData != null) {
             temp = new DerOutputStream();
-	    temp.putOctetString(eData);
+            temp.putOctetString(eData);
             bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, (byte)0x0C), temp);
-	}
-	if (eCksum != null) {
+        }
+        if (eCksum != null) {
             bytes.write(DerValue.createTag(DerValue.TAG_CONTEXT, true, (byte)0x0D), eCksum.asn1Encode());
         }
-        
+
         temp = new DerOutputStream();
-	temp.write(DerValue.tag_Sequence, bytes);
+        temp.write(DerValue.tag_Sequence, bytes);
         bytes = new DerOutputStream();
-	bytes.write(DerValue.createTag(DerValue.TAG_APPLICATION, true, (byte)0x1E), temp);
-	return bytes.toByteArray();
+        bytes.write(DerValue.createTag(DerValue.TAG_APPLICATION, true, (byte)0x1E), temp);
+        return bytes.toByteArray();
     }
-    
+
     @Override public boolean equals(Object obj) {
         if (this == obj) {
             return true;
@@ -542,7 +545,7 @@ public class KRBError implements java.io.Serializable {
             return false;
         }
 
-	KRBError other = (KRBError)obj;
+        KRBError other = (KRBError)obj;
         return  pvno == other.pvno &&
                 msgType == other.msgType &&
                 isEqual(cTime, other.cTime) &&
@@ -558,11 +561,11 @@ public class KRBError implements java.io.Serializable {
                 java.util.Arrays.equals(eData, other.eData) &&
                 isEqual(eCksum, other.eCksum);
     }
-    
+
     private static boolean isEqual(Object a, Object b) {
         return (a == null)?(b == null):(a.equals(b));
     }
-    
+
     @Override public int hashCode() {
         int result = 17;
         result = 37 * result + pvno;

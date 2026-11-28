@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -62,9 +62,9 @@ public class DefaultLoaderRepository {
      *
      * @exception ClassNotFoundException The specified class could not be found.
      */
-    public static Class loadClass(String className)
-	throws ClassNotFoundException {
-	return javax.management.loading.DefaultLoaderRepository.loadClass(className);
+    public static Class<?> loadClass(String className)
+        throws ClassNotFoundException {
+        return javax.management.loading.DefaultLoaderRepository.loadClass(className);
     }
 
 
@@ -82,9 +82,9 @@ public class DefaultLoaderRepository {
      *
      * @exception ClassNotFoundException The specified class could not be found.
      */
-    public static Class loadClassWithout(ClassLoader loader,String className)
-	throws ClassNotFoundException {
-	return javax.management.loading.DefaultLoaderRepository.loadClassWithout(loader, className);
+    public static Class<?> loadClassWithout(ClassLoader loader,String className)
+        throws ClassNotFoundException {
+        return javax.management.loading.DefaultLoaderRepository.loadClassWithout(loader, className);
     }
 
  }

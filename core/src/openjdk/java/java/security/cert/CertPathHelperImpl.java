@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2002, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -38,25 +38,29 @@ import sun.security.x509.GeneralNameInterface;
  * @author Andreas Sterbenz
  */
 class CertPathHelperImpl extends CertPathHelper {
-    
+
     private CertPathHelperImpl() {
-	// empty
+        // empty
     }
-    
+
     /**
-     * Initialize the helper framework. This method must be called from 
-     * the static initializer of each class that is the target of one of 
-     * the methods in this class. This ensures that the helper if initialized
+     * Initialize the helper framework. This method must be called from
+     * the static initializer of each class that is the target of one of
+     * the methods in this class. This ensures that the helper is initialized
      * prior to a tunneled call from the Sun provider.
      */
     synchronized static void initialize() {
-	if (CertPathHelper.instance == null) {
-	    CertPathHelper.instance = new CertPathHelperImpl();
-	}
+        if (CertPathHelper.instance == null) {
+            CertPathHelper.instance = new CertPathHelperImpl();
+        }
     }
-    
-    protected void implSetPathToNames(X509CertSelector sel, 
-	    Set<GeneralNameInterface> names) {
-	sel.setPathToNamesInternal(names);
+
+    protected void implSetPathToNames(X509CertSelector sel,
+            Set<GeneralNameInterface> names) {
+        sel.setPathToNamesInternal(names);
+    }
+
+    protected void implSetDateAndTime(X509CRLSelector sel, Date date, long skew) {
+        sel.setDateAndTime(date, skew);
     }
 }

@@ -32,22 +32,10 @@ import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.io.File;
 import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
 import sun.java2d.Disposer;
 import sun.java2d.DisposerRecord;
 
-import java.lang.ref.WeakReference;
-import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.RandomAccessFile;
-import java.io.UnsupportedEncodingException;
-import java.nio.ByteOrder;
-import java.nio.MappedByteBuffer;
-import java.nio.BufferUnderflowException;
-import java.nio.channels.ClosedChannelException;
-import java.util.HashSet;
-import java.util.HashMap;
-import java.awt.Font;
 import java.security.AccessController;
 import java.security.PrivilegedActionException;
 import java.security.PrivilegedExceptionAction;
@@ -55,7 +43,7 @@ import java.security.PrivilegedExceptionAction;
 public abstract class FileFont extends PhysicalFont {
 
     protected boolean useJavaRasterizer = true;
-   
+
     /* I/O and file operations are always synchronized on the font
      * object. Two threads can be accessing the font and retrieving
      * information, and synchronized only to the extent that filesystem
@@ -76,7 +64,7 @@ public abstract class FileFont extends PhysicalFont {
 
     protected FontScaler scaler;
 
-    /* The following variables are used, (and in the case of the arrays, 
+    /* The following variables are used, (and in the case of the arrays,
      * only initialised) for select fonts where a native scaler may be
      * used to get glyph images and metrics.
      * glyphToCharMap is filled in on the fly and used to do a reverse
@@ -95,11 +83,11 @@ public abstract class FileFont extends PhysicalFont {
      * @throws FontFormatException - if the font can't be opened
      */
     FileFont(String platname, Object nativeNames)
-	throws FontFormatException {
+        throws FontFormatException {
 
-	super(platname, nativeNames);
+        super(platname, nativeNames);
     }
-    
+
     FontStrike createStrike(FontStrikeDesc desc) {
         if (!checkedNatives) {
            checkUseNatives();
@@ -109,7 +97,7 @@ public abstract class FileFont extends PhysicalFont {
 
     protected boolean checkUseNatives() {
         checkedNatives = true;
-	return useNatives;
+        return useNatives;
     }
 
     /* This method needs to be accessible to FontManager if there is
@@ -118,18 +106,18 @@ public abstract class FileFont extends PhysicalFont {
     protected abstract void close();
 
 
-    /* 
+    /*
      * This is the public interface. The subclasses need to implement
      * this. The returned block may be longer than the requested length.
      */
     abstract ByteBuffer readBlock(int offset, int length);
 
     public boolean canDoStyle(int style) {
-	return true;
+        return true;
     }
 
     void setFileToRemove(File file, CreatedFontTracker tracker) {
-	Disposer.addObjectRecord(this,
+        Disposer.addObjectRecord(this,
                          new CreatedFontFileDisposerRecord(file, tracker));
     }
 
@@ -161,7 +149,8 @@ public abstract class FileFont extends PhysicalFont {
      * rare maybe it is not worth doing this last part.
      */
     synchronized void deregisterFontAndClearStrikeCache() {
-        FontManager.deRegisterBadFont(this);
+        SunFontManager fm = SunFontManager.getInstance();
+        fm.deRegisterBadFont(this);
 
         for (Reference strikeRef : strikeCache.values()) {
             if (strikeRef != null) {
@@ -175,14 +164,14 @@ public abstract class FileFont extends PhysicalFont {
             }
         }
         scaler.dispose();
-        scaler = FontManager.getNullScaler();
+        scaler = FontScaler.getNullScaler();
     }
 
     StrikeMetrics getFontMetrics(long pScalerContext) {
         try {
             return getScaler().getFontMetrics(pScalerContext);
         } catch (FontScalerException fe) {
-            scaler = FontManager.getNullScaler();
+            scaler = FontScaler.getNullScaler();
             return getFontMetrics(pScalerContext);
         }
     }
@@ -191,7 +180,7 @@ public abstract class FileFont extends PhysicalFont {
         try {
             return getScaler().getGlyphAdvance(pScalerContext, glyphCode);
         } catch (FontScalerException fe) {
-            scaler = FontManager.getNullScaler();
+            scaler = FontScaler.getNullScaler();
             return getGlyphAdvance(pScalerContext, glyphCode);
         }
     }
@@ -200,7 +189,7 @@ public abstract class FileFont extends PhysicalFont {
         try {
             getScaler().getGlyphMetrics(pScalerContext, glyphCode, metrics);
         } catch (FontScalerException fe) {
-            scaler = FontManager.getNullScaler();
+            scaler = FontScaler.getNullScaler();
             getGlyphMetrics(pScalerContext, glyphCode, metrics);
         }
     }
@@ -209,7 +198,7 @@ public abstract class FileFont extends PhysicalFont {
         try {
             return getScaler().getGlyphImage(pScalerContext, glyphCode);
         } catch (FontScalerException fe) {
-            scaler = FontManager.getNullScaler();
+            scaler = FontScaler.getNullScaler();
             return getGlyphImage(pScalerContext, glyphCode);
         }
     }
@@ -218,7 +207,7 @@ public abstract class FileFont extends PhysicalFont {
         try {
             return getScaler().getGlyphOutlineBounds(pScalerContext, glyphCode);
         } catch (FontScalerException fe) {
-            scaler = FontManager.getNullScaler();
+            scaler = FontScaler.getNullScaler();
             return getGlyphOutlineBounds(pScalerContext, glyphCode);
         }
     }
@@ -227,19 +216,19 @@ public abstract class FileFont extends PhysicalFont {
         try {
             return getScaler().getGlyphOutline(pScalerContext, glyphCode, x, y);
         } catch (FontScalerException fe) {
-            scaler = FontManager.getNullScaler();
+            scaler = FontScaler.getNullScaler();
             return getGlyphOutline(pScalerContext, glyphCode, x, y);
         }
-	}
+    }
 
     GeneralPath getGlyphVectorOutline(long pScalerContext, int[] glyphs, int numGlyphs, float x, float y) {
         try {
             return getScaler().getGlyphVectorOutline(pScalerContext, glyphs, numGlyphs, x, y);
         } catch (FontScalerException fe) {
-            scaler = FontManager.getNullScaler();
+            scaler = FontScaler.getNullScaler();
             return getGlyphVectorOutline(pScalerContext, glyphs, numGlyphs, x, y);
-	    }
-	}
+        }
+    }
 
     /* T1 & TT implementation differ so this method is abstract.
        NB: null should not be returned here! */
@@ -251,41 +240,42 @@ public abstract class FileFont extends PhysicalFont {
 
     private static class CreatedFontFileDisposerRecord
         implements DisposerRecord {
-	
-	File fontFile = null;
+
+        File fontFile = null;
         CreatedFontTracker tracker;
 
         private CreatedFontFileDisposerRecord(File file,
                                               CreatedFontTracker tracker) {
-	    fontFile = file;
+            fontFile = file;
             this.tracker = tracker;
-	}
+        }
 
-	public void dispose() {
-	    java.security.AccessController.doPrivileged(
-	         new java.security.PrivilegedAction() {
-	              public Object run() {
-			  if (fontFile != null) {
-			      try {
+        public void dispose() {
+            java.security.AccessController.doPrivileged(
+                 new java.security.PrivilegedAction() {
+                      public Object run() {
+                          if (fontFile != null) {
+                              try {
                                   if (tracker != null) {
                                       tracker.subBytes((int)fontFile.length());
                                   }
-				  /* REMIND: is it possible that the file is
-				   * still open? It will be closed when the
-				   * font2D is disposed but could this code
-				   * execute first? If so the file would not
-				   * be deleted on MS-windows.
-				   */
-				  fontFile.delete();
-				  /* remove from delete on exit hook list : */
-				  FontManager.tmpFontFiles.remove(fontFile);
-			      } catch (Exception e) {
-			      }
-			  }
-			  return null;
-		      }
-	    }); 
-	}
+                                  /* REMIND: is it possible that the file is
+                                   * still open? It will be closed when the
+                                   * font2D is disposed but could this code
+                                   * execute first? If so the file would not
+                                   * be deleted on MS-windows.
+                                   */
+                                  fontFile.delete();
+                                  /* remove from delete on exit hook list : */
+                                  // FIXME: still need to be refactored
+                                  SunFontManager.getInstance().tmpFontFiles.remove(fontFile);
+                              } catch (Exception e) {
+                              }
+                          }
+                          return null;
+                      }
+            });
+        }
     }
 
     protected String getPublicFileName() {
@@ -307,29 +297,29 @@ public abstract class FileFont extends PhysicalFont {
 
         final File f = new File(platName);
 
-         Boolean isTmpFile = Boolean.FALSE;
-         try {
-             isTmpFile = AccessController.doPrivileged(
-                 new PrivilegedExceptionAction<Boolean>() {
-                     public Boolean run() {
-                         File tmp = new File(System.getProperty("java.io.tmpdir"));
-                         try {
-                             String tpath = tmp.getCanonicalPath();
-                             String fpath = f.getCanonicalPath();
+        Boolean isTmpFile = Boolean.FALSE;
+        try {
+            isTmpFile = AccessController.doPrivileged(
+                new PrivilegedExceptionAction<Boolean>() {
+                    public Boolean run() {
+                        File tmp = new File(System.getProperty("java.io.tmpdir"));
+                        try {
+                            String tpath = tmp.getCanonicalPath();
+                            String fpath = f.getCanonicalPath();
 
-                             return (fpath == null) || fpath.startsWith(tpath);
-                         } catch (IOException e) {
-                             return Boolean.TRUE;
-                         }
-                     }
-                 }
-             );
-         } catch (PrivilegedActionException e) {
-             // unable to verify whether value of java.io.tempdir will be
-             // exposed, so return only a name of the font file.
-             isTmpFile = Boolean.TRUE;
-         }
+                            return (fpath == null) || fpath.startsWith(tpath);
+                        } catch (IOException e) {
+                            return Boolean.TRUE;
+                        }
+                    }
+                }
+            );
+        } catch (PrivilegedActionException e) {
+            // unable to verify whether value of java.io.tempdir will be
+            // exposed, so return only a name of the font file.
+            isTmpFile = Boolean.TRUE;
+        }
 
-         return  isTmpFile ? "temp file" : platName;
-     }
+        return  isTmpFile ? "temp file" : platName;
+    }
 }

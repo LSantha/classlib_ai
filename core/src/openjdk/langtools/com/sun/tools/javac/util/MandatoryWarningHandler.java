@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,6 +29,7 @@ import java.util.HashSet;
 import java.util.Set;
 import javax.tools.JavaFileObject;
 
+import com.sun.tools.javac.code.Lint.LintCategory;
 import com.sun.tools.javac.util.JCDiagnostic.DiagnosticPosition;
 
 
@@ -36,7 +37,7 @@ import com.sun.tools.javac.util.JCDiagnostic.DiagnosticPosition;
  * A handler to process mandatory warnings, setting up a deferred diagnostic
  * to be printed at the end of the compilation if some warnings get suppressed
  * because too many warnings have already been generated.
- * 
+ *
  * Note that the SuppressWarnings annotation can be used to suppress warnings
  * about conditions that would otherwise merit a warning. Such processing
  * is done when the condition is detected, and in those cases, no call is
@@ -54,43 +55,43 @@ public class MandatoryWarningHandler {
      * The kinds of different deferred diagnostics that might be generated
      * if a mandatory warning is suppressed because too many warnings have
      * already been output.
-     * 
+     *
      * The parameter is a fragment used to build an I18N message key for Log.
      */
     private enum DeferredDiagnosticKind {
-	/** 
-	 * This kind is used when a single specific file is found to have warnings
-	 * and no similar warnings have already been given. 
-	 * It generates a message like:
-	 * 	FILE has ISSUES
-	 */
-	IN_FILE(".filename"),
-	/** 
-	 * This kind is used when a single specific file is found to have warnings
-	 * and when similar warnings have already been reported for the file.
-	 * It generates a message like:
-	 * 	FILE has additional ISSUES
-	 */
-	ADDITIONAL_IN_FILE(".filename.additional"),
-	/**
-	 * This kind is used when multiple files have been found to have warnings,
-	 * and none of them have had any similar warnings.
-	 * It generates a message like:
-	 * 	Some files have ISSUES
-	 */
-	IN_FILES(".plural"),
-	/**
-	 * This kind is used when multiple files have been found to have warnings,
-	 * and some of them have had already had specific similar warnings.
-	 * It generates a message like:
-	 * 	Some files have additional ISSUES
-	 */
-	ADDITIONAL_IN_FILES(".plural.additional");
+        /**
+         * This kind is used when a single specific file is found to have warnings
+         * and no similar warnings have already been given.
+         * It generates a message like:
+         *      FILE has ISSUES
+         */
+        IN_FILE(".filename"),
+        /**
+         * This kind is used when a single specific file is found to have warnings
+         * and when similar warnings have already been reported for the file.
+         * It generates a message like:
+         *      FILE has additional ISSUES
+         */
+        ADDITIONAL_IN_FILE(".filename.additional"),
+        /**
+         * This kind is used when multiple files have been found to have warnings,
+         * and none of them have had any similar warnings.
+         * It generates a message like:
+         *      Some files have ISSUES
+         */
+        IN_FILES(".plural"),
+        /**
+         * This kind is used when multiple files have been found to have warnings,
+         * and some of them have had already had specific similar warnings.
+         * It generates a message like:
+         *      Some files have additional ISSUES
+         */
+        ADDITIONAL_IN_FILES(".plural.additional");
 
-	DeferredDiagnosticKind(String v) { value = v; }
-	String getKey(String prefix) { return prefix + value; }
+        DeferredDiagnosticKind(String v) { value = v; }
+        String getKey(String prefix) { return prefix + value; }
 
-	private String value;
+        private String value;
     }
 
 
@@ -105,82 +106,85 @@ public class MandatoryWarningHandler {
      *                True if mandatory warnings and notes are being enforced.
      * @param prefix  A common prefix for the set of message keys for
      *                the messages that may be generated.
+     * @param lc      An associated lint category for the warnings, or null if none.
      */
     public MandatoryWarningHandler(Log log, boolean verbose,
-                                   boolean enforceMandatory, String prefix) {
-	this.log = log;
-	this.verbose = verbose;
+                                   boolean enforceMandatory, String prefix,
+                                   LintCategory lc) {
+        this.log = log;
+        this.verbose = verbose;
+        this.prefix = prefix;
         this.enforceMandatory = enforceMandatory;
-	this.prefix = prefix;
+        this.lintCategory = lc;
     }
 
     /**
      * Report a mandatory warning.
      */
     public void report(DiagnosticPosition pos, String msg, Object... args) {
-	JavaFileObject currentSource = log.currentSource();
+        JavaFileObject currentSource = log.currentSourceFile();
 
-	if (verbose) {
-	    if (sourcesWithReportedWarnings == null)
-		sourcesWithReportedWarnings = new HashSet<JavaFileObject>();
+        if (verbose) {
+            if (sourcesWithReportedWarnings == null)
+                sourcesWithReportedWarnings = new HashSet<JavaFileObject>();
 
-	    if (log.nwarnings < log.MaxWarnings) {
-		// generate message and remember the source file
+            if (log.nwarnings < log.MaxWarnings) {
+                // generate message and remember the source file
                 logMandatoryWarning(pos, msg, args);
-		sourcesWithReportedWarnings.add(currentSource);
-	    } else if (deferredDiagnosticKind == null) {
-		// set up deferred message
-		if (sourcesWithReportedWarnings.contains(currentSource)) {
-		    // more errors in a file that already has reported warnings
-		    deferredDiagnosticKind = DeferredDiagnosticKind.ADDITIONAL_IN_FILE;
-		} else {
-		    // warnings in a new source file
-		    deferredDiagnosticKind = DeferredDiagnosticKind.IN_FILE;
-		}
-		deferredDiagnosticSource = currentSource;
-		deferredDiagnosticArg = currentSource;
-	    } else if ((deferredDiagnosticKind == DeferredDiagnosticKind.IN_FILE
-			|| deferredDiagnosticKind == DeferredDiagnosticKind.ADDITIONAL_IN_FILE)
-		       && !equal(deferredDiagnosticSource, currentSource)) {
-		// additional errors in more than one source file
-		deferredDiagnosticKind = DeferredDiagnosticKind.ADDITIONAL_IN_FILES;
-		deferredDiagnosticArg = null;
-	    }
-	} else {
-	    if (deferredDiagnosticKind == null) {
-		// warnings in a single source
-		deferredDiagnosticKind = DeferredDiagnosticKind.IN_FILE;
-		deferredDiagnosticSource = currentSource;
- 		deferredDiagnosticArg = currentSource;
-	    }  else if (deferredDiagnosticKind == DeferredDiagnosticKind.IN_FILE &&
-			!equal(deferredDiagnosticSource, currentSource)) {
-		// warnings in multiple source files
-		deferredDiagnosticKind = DeferredDiagnosticKind.IN_FILES;
-		deferredDiagnosticArg = null;
-	    }
-	}
+                sourcesWithReportedWarnings.add(currentSource);
+            } else if (deferredDiagnosticKind == null) {
+                // set up deferred message
+                if (sourcesWithReportedWarnings.contains(currentSource)) {
+                    // more errors in a file that already has reported warnings
+                    deferredDiagnosticKind = DeferredDiagnosticKind.ADDITIONAL_IN_FILE;
+                } else {
+                    // warnings in a new source file
+                    deferredDiagnosticKind = DeferredDiagnosticKind.IN_FILE;
+                }
+                deferredDiagnosticSource = currentSource;
+                deferredDiagnosticArg = currentSource;
+            } else if ((deferredDiagnosticKind == DeferredDiagnosticKind.IN_FILE
+                        || deferredDiagnosticKind == DeferredDiagnosticKind.ADDITIONAL_IN_FILE)
+                       && !equal(deferredDiagnosticSource, currentSource)) {
+                // additional errors in more than one source file
+                deferredDiagnosticKind = DeferredDiagnosticKind.ADDITIONAL_IN_FILES;
+                deferredDiagnosticArg = null;
+            }
+        } else {
+            if (deferredDiagnosticKind == null) {
+                // warnings in a single source
+                deferredDiagnosticKind = DeferredDiagnosticKind.IN_FILE;
+                deferredDiagnosticSource = currentSource;
+                deferredDiagnosticArg = currentSource;
+            }  else if (deferredDiagnosticKind == DeferredDiagnosticKind.IN_FILE &&
+                        !equal(deferredDiagnosticSource, currentSource)) {
+                // warnings in multiple source files
+                deferredDiagnosticKind = DeferredDiagnosticKind.IN_FILES;
+                deferredDiagnosticArg = null;
+            }
+        }
     }
 
     /**
      * Report any diagnostic that might have been deferred by previous calls of report().
      */
     public void reportDeferredDiagnostic() {
-	if (deferredDiagnosticKind != null) {
-	    if (deferredDiagnosticArg == null)
+        if (deferredDiagnosticKind != null) {
+            if (deferredDiagnosticArg == null)
                 logMandatoryNote(deferredDiagnosticSource, deferredDiagnosticKind.getKey(prefix));
-	    else
+            else
                 logMandatoryNote(deferredDiagnosticSource, deferredDiagnosticKind.getKey(prefix), deferredDiagnosticArg);
 
-	    if (!verbose)
+            if (!verbose)
                 logMandatoryNote(deferredDiagnosticSource, prefix + ".recompile");
-	}
+        }
     }
 
     /**
      * Check two objects, each possibly null, are either both null or are equal.
      */
     private static boolean equal(Object o1, Object o2) {
-	return ((o1 == null || o2 == null) ? (o1 == o2) : o1.equals(o2));
+        return ((o1 == null || o2 == null) ? (o1 == o2) : o1.equals(o2));
     }
 
     /**
@@ -189,7 +193,7 @@ public class MandatoryWarningHandler {
     private Log log;
 
     /**
-     * Whether or not to report individual warnings, or simply to report a 
+     * Whether or not to report individual warnings, or simply to report a
      * single aggregate warning at the end of the compilation.
      */
     private boolean verbose;
@@ -222,7 +226,7 @@ public class MandatoryWarningHandler {
     private JavaFileObject deferredDiagnosticSource;
 
     /**
-     * An optional argument to be used when constructing the 
+     * An optional argument to be used when constructing the
      * deferred diagnostic message, based on deferredDiagnosticKind.
      * This variable should normally be set/updated whenever
      * deferredDiagnosticKind is updated.
@@ -235,15 +239,22 @@ public class MandatoryWarningHandler {
     private final boolean enforceMandatory;
 
     /**
+     * A LintCategory to be included in point-of-use diagnostics to indicate
+     * how messages might be suppressed (i.e. with @SuppressWarnings).
+     */
+    private final LintCategory lintCategory;
+
+    /**
      * Reports a mandatory warning to the log.  If mandatory warnings
      * are not being enforced, treat this as an ordinary warning.
      */
     private void logMandatoryWarning(DiagnosticPosition pos, String msg,
                                      Object... args) {
+        // Note: the following log methods are safe if lintCategory is null.
         if (enforceMandatory)
-            log.mandatoryWarning(pos, msg, args);
+            log.mandatoryWarning(lintCategory, pos, msg, args);
         else
-            log.warning(pos, msg, args);
+            log.warning(lintCategory, pos, msg, args);
     }
 
     /**

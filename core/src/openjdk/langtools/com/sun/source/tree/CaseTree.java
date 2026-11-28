@@ -32,14 +32,14 @@ import java.util.List;
  *
  * For example:
  * <pre>
- *   case <em>expression</em> : 
+ *   case <em>expression</em> :
  *       <em>statements</em>
  *
- *   default : 
+ *   default :
  *       <em>statements</em>
  * </pre>
  *
- * @see "The Java Language Specification, 3rd ed, section 14.11"
+ * @jls section 14.11
  *
  * @author Peter von der Ah&eacute;
  * @author Jonathan Gibbons

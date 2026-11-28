@@ -26,7 +26,6 @@
 package sun.security.pkcs11;
 
 import java.util.*;
-
 import java.io.*;
 import java.security.*;
 
@@ -146,6 +145,7 @@ final class P11SecureRandom extends SecureRandomSpi {
             // avoid using the buffer - just fill bytes directly
             implNextBytes(bytes);
         }
+
     }
 
     // see JCA spec

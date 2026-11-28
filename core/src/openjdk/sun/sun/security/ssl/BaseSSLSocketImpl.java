@@ -261,6 +261,7 @@ abstract class BaseSSLSocketImpl extends SSLSocket {
             // don't finalize self in the case of overlain sockets,
             // that's a different object which the GC will finalize
             // separately.
+
             super.finalize();
         }
     }

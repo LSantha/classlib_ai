@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -40,15 +40,15 @@ import com.sun.tools.javac.code.Type;
 /**
  * Implementation of TypeVariable
  */
-
+@SuppressWarnings("deprecation")
 public class TypeVariableImpl extends TypeMirrorImpl implements TypeVariable {
 
     protected Type.TypeVar type;
 
 
     TypeVariableImpl(AptEnv env, Type.TypeVar type) {
-	super(env, type);
-	this.type = type;
+        super(env, type);
+        this.type = type;
     }
 
 
@@ -57,21 +57,21 @@ public class TypeVariableImpl extends TypeMirrorImpl implements TypeVariable {
      * not included.
      */
     public String toString() {
-	return type.tsym.name.toString();
+        return type.tsym.name.toString();
     }
 
     /**
      * {@inheritDoc}
      */
     public TypeParameterDeclaration getDeclaration() {
-	TypeSymbol sym = (TypeSymbol) type.tsym;
-	return env.declMaker.getTypeParameterDeclaration(sym);
+        TypeSymbol sym = type.tsym;
+        return env.declMaker.getTypeParameterDeclaration(sym);
     }
 
     /**
      * {@inheritDoc}
      */
     public void accept(TypeVisitor v) {
-	v.visitTypeVariable(this);
+        v.visitTypeVariable(this);
     }
 }

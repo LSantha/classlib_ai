@@ -30,7 +30,7 @@
  *
  * Written by Doug Lea with assistance from members of JCP JSR-166
  * Expert Group and released to the public domain, as explained at
- * http://creativecommons.org/licenses/publicdomain
+ * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
 package java.util.concurrent.locks;
@@ -155,7 +155,7 @@ public abstract class AbstractQueuedLongSynchronizer
      * on the design of this class.
      */
     static final class Node {
-	/** Marker to indicate a node is waiting in shared mode */
+        /** Marker to indicate a node is waiting in shared mode */
         static final Node SHARED = new Node();
         /** Marker to indicate a node is waiting in exclusive mode */
         static final Node EXCLUSIVE = null;
@@ -361,9 +361,9 @@ public abstract class AbstractQueuedLongSynchronizer
         for (;;) {
             Node t = tail;
             if (t == null) { // Must initialize
-		if (compareAndSetHead(new Node()))
-		    tail = head;
-	    } else {
+                if (compareAndSetHead(new Node()))
+                    tail = head;
+            } else {
                 node.prev = t;
                 if (compareAndSetTail(t, node)) {
                     t.next = node;
@@ -485,7 +485,7 @@ public abstract class AbstractQueuedLongSynchronizer
     private void setHeadAndPropagate(Node node, long propagate) {
         Node h = head; // Record old head for check below
         setHead(node);
-            /*
+        /*
          * Try to signal next queued node if:
          *   Propagation was indicated by caller,
          *     or was recorded (as h.waitStatus) by a previous operation
@@ -499,7 +499,7 @@ public abstract class AbstractQueuedLongSynchronizer
          * unnecessary wake-ups, but only when there are multiple
          * racing acquires/releases, so most need signals now or soon
          * anyway.
-             */
+         */
         if (propagate > 0 || h == null || h.waitStatus < 0) {
             Node s = node.next;
             if (s == null || s.isShared())
@@ -515,31 +515,31 @@ public abstract class AbstractQueuedLongSynchronizer
      * @param node the node
      */
     private void cancelAcquire(Node node) {
-	// Ignore if node doesn't exist
+        // Ignore if node doesn't exist
         if (node == null)
-	    return;
+            return;
 
-	node.thread = null;
+        node.thread = null;
 
-	// Skip cancelled predecessors
-	Node pred = node.prev;
-	while (pred.waitStatus > 0)
-	    node.prev = pred = pred.prev;
+        // Skip cancelled predecessors
+        Node pred = node.prev;
+        while (pred.waitStatus > 0)
+            node.prev = pred = pred.prev;
 
         // predNext is the apparent node to unsplice. CASes below will
         // fail if not, in which case, we lost race vs another cancel
         // or signal, so no further action is necessary.
-	Node predNext = pred.next;
+        Node predNext = pred.next;
 
         // Can use unconditional write instead of CAS here.
         // After this atomic step, other Nodes can skip past us.
         // Before, we are free of interference from other threads.
-	node.waitStatus = Node.CANCELLED;
+        node.waitStatus = Node.CANCELLED;
 
         // If we are the tail, remove ourselves.
-	if (node == tail && compareAndSetTail(node, pred)) {
-	    compareAndSetNext(pred, predNext, null);
-	} else {
+        if (node == tail && compareAndSetTail(node, pred)) {
+            compareAndSetNext(pred, predNext, null);
+        } else {
             // If successor needs signal, try to set pred's next-link
             // so it will get one. Otherwise wake it up to propagate.
             int ws;
@@ -547,15 +547,15 @@ public abstract class AbstractQueuedLongSynchronizer
                 ((ws = pred.waitStatus) == Node.SIGNAL ||
                  (ws <= 0 && compareAndSetWaitStatus(pred, ws, Node.SIGNAL))) &&
                 pred.thread != null) {
-		Node next = node.next;
-		if (next != null && next.waitStatus <= 0)
-		    compareAndSetNext(pred, predNext, next);
-	    } else {
-		unparkSuccessor(node);
-	    }
+                Node next = node.next;
+                if (next != null && next.waitStatus <= 0)
+                    compareAndSetNext(pred, predNext, next);
+            } else {
+                unparkSuccessor(node);
+            }
 
-	    node.next = node; // help GC
-	}
+            node.next = node; // help GC
+        }
     }
 
     /**
@@ -580,10 +580,10 @@ public abstract class AbstractQueuedLongSynchronizer
              * Predecessor was cancelled. Skip over predecessors and
              * indicate retry.
              */
-	    do {
-		node.prev = pred = pred.prev;
-	    } while (pred.waitStatus > 0);
-	    pred.next = node;
+            do {
+                node.prev = pred = pred.prev;
+            } while (pred.waitStatus > 0);
+            pred.next = node;
         } else {
             /*
              * waitStatus must be 0 or PROPAGATE.  Indicate that we
@@ -630,25 +630,25 @@ public abstract class AbstractQueuedLongSynchronizer
      * @return {@code true} if interrupted while waiting
      */
     final boolean acquireQueued(final Node node, long arg) {
-	boolean failed = true;
-	try {
-	    boolean interrupted = false;
-	    for (;;) {
-		final Node p = node.predecessor();
-		if (p == head && tryAcquire(arg)) {
-		    setHead(node);
-		    p.next = null; // help GC
-		    failed = false;
-		    return interrupted;
-		}
-		if (shouldParkAfterFailedAcquire(p, node) &&
-		    parkAndCheckInterrupt())
-		    interrupted = true;
-	    }
-	} finally {
-	    if (failed)
-		cancelAcquire(node);
-	}
+        boolean failed = true;
+        try {
+            boolean interrupted = false;
+            for (;;) {
+                final Node p = node.predecessor();
+                if (p == head && tryAcquire(arg)) {
+                    setHead(node);
+                    p.next = null; // help GC
+                    failed = false;
+                    return interrupted;
+                }
+                if (shouldParkAfterFailedAcquire(p, node) &&
+                    parkAndCheckInterrupt())
+                    interrupted = true;
+            }
+        } finally {
+            if (failed)
+                cancelAcquire(node);
+        }
     }
 
     /**
@@ -656,26 +656,26 @@ public abstract class AbstractQueuedLongSynchronizer
      * @param arg the acquire argument
      */
     private void doAcquireInterruptibly(long arg)
-	throws InterruptedException {
-	final Node node = addWaiter(Node.EXCLUSIVE);
-	boolean failed = true;
-	try {
-	    for (;;) {
-		final Node p = node.predecessor();
-		if (p == head && tryAcquire(arg)) {
-		    setHead(node);
-		    p.next = null; // help GC
-		    failed = false;
-		    return;
-		}
-		if (shouldParkAfterFailedAcquire(p, node) &&
-		    parkAndCheckInterrupt())
-		    throw new InterruptedException();
-	    }
-	} finally {
-	    if (failed)
-		cancelAcquire(node);
-	}
+        throws InterruptedException {
+        final Node node = addWaiter(Node.EXCLUSIVE);
+        boolean failed = true;
+        try {
+            for (;;) {
+                final Node p = node.predecessor();
+                if (p == head && tryAcquire(arg)) {
+                    setHead(node);
+                    p.next = null; // help GC
+                    failed = false;
+                    return;
+                }
+                if (shouldParkAfterFailedAcquire(p, node) &&
+                    parkAndCheckInterrupt())
+                    throw new InterruptedException();
+            }
+        } finally {
+            if (failed)
+                cancelAcquire(node);
+        }
     }
 
     /**
@@ -686,34 +686,34 @@ public abstract class AbstractQueuedLongSynchronizer
      * @return {@code true} if acquired
      */
     private boolean doAcquireNanos(long arg, long nanosTimeout)
-	throws InterruptedException {
-	long lastTime = System.nanoTime();
-	final Node node = addWaiter(Node.EXCLUSIVE);
-	boolean failed = true;
-	try {
-	    for (;;) {
-		final Node p = node.predecessor();
-		if (p == head && tryAcquire(arg)) {
-		    setHead(node);
-		    p.next = null; // help GC
-		    failed = false;
-		    return true;
-		}
-		if (nanosTimeout <= 0)
-		    return false;
+        throws InterruptedException {
+        long lastTime = System.nanoTime();
+        final Node node = addWaiter(Node.EXCLUSIVE);
+        boolean failed = true;
+        try {
+            for (;;) {
+                final Node p = node.predecessor();
+                if (p == head && tryAcquire(arg)) {
+                    setHead(node);
+                    p.next = null; // help GC
+                    failed = false;
+                    return true;
+                }
+                if (nanosTimeout <= 0)
+                    return false;
                 if (shouldParkAfterFailedAcquire(p, node) &&
                     nanosTimeout > spinForTimeoutThreshold)
-		    LockSupport.parkNanos(this, nanosTimeout);
-		long now = System.nanoTime();
-		nanosTimeout -= now - lastTime;
-		lastTime = now;
-		if (Thread.interrupted())
-		    throw new InterruptedException();
-	    }
-	} finally {
-	    if (failed)
-		cancelAcquire(node);
-	}
+                    LockSupport.parkNanos(this, nanosTimeout);
+                long now = System.nanoTime();
+                nanosTimeout -= now - lastTime;
+                lastTime = now;
+                if (Thread.interrupted())
+                    throw new InterruptedException();
+            }
+        } finally {
+            if (failed)
+                cancelAcquire(node);
+        }
     }
 
     /**
@@ -721,31 +721,31 @@ public abstract class AbstractQueuedLongSynchronizer
      * @param arg the acquire argument
      */
     private void doAcquireShared(long arg) {
-	final Node node = addWaiter(Node.SHARED);
-	boolean failed = true;
-	try {
-	    boolean interrupted = false;
-	    for (;;) {
-		final Node p = node.predecessor();
-		if (p == head) {
-		    long r = tryAcquireShared(arg);
-		    if (r >= 0) {
-			setHeadAndPropagate(node, r);
-			p.next = null; // help GC
-			if (interrupted)
-			    selfInterrupt();
-			failed = false;
-			return;
-		    }
-		}
-		if (shouldParkAfterFailedAcquire(p, node) &&
-		    parkAndCheckInterrupt())
-		    interrupted = true;
-	    }
-	} finally {
-	    if (failed)
-		cancelAcquire(node);
-	}
+        final Node node = addWaiter(Node.SHARED);
+        boolean failed = true;
+        try {
+            boolean interrupted = false;
+            for (;;) {
+                final Node p = node.predecessor();
+                if (p == head) {
+                    long r = tryAcquireShared(arg);
+                    if (r >= 0) {
+                        setHeadAndPropagate(node, r);
+                        p.next = null; // help GC
+                        if (interrupted)
+                            selfInterrupt();
+                        failed = false;
+                        return;
+                    }
+                }
+                if (shouldParkAfterFailedAcquire(p, node) &&
+                    parkAndCheckInterrupt())
+                    interrupted = true;
+            }
+        } finally {
+            if (failed)
+                cancelAcquire(node);
+        }
     }
 
     /**
@@ -753,29 +753,29 @@ public abstract class AbstractQueuedLongSynchronizer
      * @param arg the acquire argument
      */
     private void doAcquireSharedInterruptibly(long arg)
-	throws InterruptedException {
-	final Node node = addWaiter(Node.SHARED);
-	boolean failed = true;
-	try {
-	    for (;;) {
-		final Node p = node.predecessor();
-		if (p == head) {
-		    long r = tryAcquireShared(arg);
-		    if (r >= 0) {
-			setHeadAndPropagate(node, r);
-			p.next = null; // help GC
-			failed = false;
-			return;
-		    }
-		}
-		if (shouldParkAfterFailedAcquire(p, node) &&
-		    parkAndCheckInterrupt())
-		    throw new InterruptedException();
-	    }
-	} finally {
-	    if (failed)
-		cancelAcquire(node);
-	}
+        throws InterruptedException {
+        final Node node = addWaiter(Node.SHARED);
+        boolean failed = true;
+        try {
+            for (;;) {
+                final Node p = node.predecessor();
+                if (p == head) {
+                    long r = tryAcquireShared(arg);
+                    if (r >= 0) {
+                        setHeadAndPropagate(node, r);
+                        p.next = null; // help GC
+                        failed = false;
+                        return;
+                    }
+                }
+                if (shouldParkAfterFailedAcquire(p, node) &&
+                    parkAndCheckInterrupt())
+                    throw new InterruptedException();
+            }
+        } finally {
+            if (failed)
+                cancelAcquire(node);
+        }
     }
 
     /**
@@ -786,38 +786,38 @@ public abstract class AbstractQueuedLongSynchronizer
      * @return {@code true} if acquired
      */
     private boolean doAcquireSharedNanos(long arg, long nanosTimeout)
-	throws InterruptedException {
+        throws InterruptedException {
 
-	long lastTime = System.nanoTime();
-	final Node node = addWaiter(Node.SHARED);
-	boolean failed = true;
-	try {
-	    for (;;) {
-		final Node p = node.predecessor();
-		if (p == head) {
-		    long r = tryAcquireShared(arg);
-		    if (r >= 0) {
-			setHeadAndPropagate(node, r);
-			p.next = null; // help GC
-			failed = false;
-			return true;
-		    }
-		}
-		if (nanosTimeout <= 0)
-		    return false;
+        long lastTime = System.nanoTime();
+        final Node node = addWaiter(Node.SHARED);
+        boolean failed = true;
+        try {
+            for (;;) {
+                final Node p = node.predecessor();
+                if (p == head) {
+                    long r = tryAcquireShared(arg);
+                    if (r >= 0) {
+                        setHeadAndPropagate(node, r);
+                        p.next = null; // help GC
+                        failed = false;
+                        return true;
+                    }
+                }
+                if (nanosTimeout <= 0)
+                    return false;
                 if (shouldParkAfterFailedAcquire(p, node) &&
                     nanosTimeout > spinForTimeoutThreshold)
-		    LockSupport.parkNanos(this, nanosTimeout);
-		long now = System.nanoTime();
-		nanosTimeout -= now - lastTime;
-		lastTime = now;
-		if (Thread.interrupted())
-		    throw new InterruptedException();
-	    }
-	} finally {
-	    if (failed)
-		cancelAcquire(node);
-	}
+                    LockSupport.parkNanos(this, nanosTimeout);
+                long now = System.nanoTime();
+                nanosTimeout -= now - lastTime;
+                lastTime = now;
+                if (Thread.interrupted())
+                    throw new InterruptedException();
+            }
+        } finally {
+            if (failed)
+                cancelAcquire(node);
+        }
     }
 
     // Main exported methods
@@ -990,7 +990,8 @@ public abstract class AbstractQueuedLongSynchronizer
      *        can represent anything you like.
      * @throws InterruptedException if the current thread is interrupted
      */
-    public final void acquireInterruptibly(long arg) throws InterruptedException {
+    public final void acquireInterruptibly(long arg)
+            throws InterruptedException {
         if (Thread.interrupted())
             throw new InterruptedException();
         if (!tryAcquire(arg))
@@ -1014,11 +1015,12 @@ public abstract class AbstractQueuedLongSynchronizer
      * @return {@code true} if acquired; {@code false} if timed out
      * @throws InterruptedException if the current thread is interrupted
      */
-    public final boolean tryAcquireNanos(long arg, long nanosTimeout) throws InterruptedException {
-	if (Thread.interrupted())
-	    throw new InterruptedException();
-	return tryAcquire(arg) ||
-	    doAcquireNanos(arg, nanosTimeout);
+    public final boolean tryAcquireNanos(long arg, long nanosTimeout)
+            throws InterruptedException {
+        if (Thread.interrupted())
+            throw new InterruptedException();
+        return tryAcquire(arg) ||
+            doAcquireNanos(arg, nanosTimeout);
     }
 
     /**
@@ -1070,7 +1072,8 @@ public abstract class AbstractQueuedLongSynchronizer
      * you like.
      * @throws InterruptedException if the current thread is interrupted
      */
-    public final void acquireSharedInterruptibly(long arg) throws InterruptedException {
+    public final void acquireSharedInterruptibly(long arg)
+            throws InterruptedException {
         if (Thread.interrupted())
             throw new InterruptedException();
         if (tryAcquireShared(arg) < 0)
@@ -1093,11 +1096,12 @@ public abstract class AbstractQueuedLongSynchronizer
      * @return {@code true} if acquired; {@code false} if timed out
      * @throws InterruptedException if the current thread is interrupted
      */
-    public final boolean tryAcquireSharedNanos(long arg, long nanosTimeout) throws InterruptedException {
-	if (Thread.interrupted())
-	    throw new InterruptedException();
-	return tryAcquireShared(arg) >= 0 ||
-	    doAcquireSharedNanos(arg, nanosTimeout);
+    public final boolean tryAcquireSharedNanos(long arg, long nanosTimeout)
+            throws InterruptedException {
+        if (Thread.interrupted())
+            throw new InterruptedException();
+        return tryAcquireShared(arg) >= 0 ||
+            doAcquireSharedNanos(arg, nanosTimeout);
     }
 
     /**
@@ -1281,7 +1285,7 @@ public abstract class AbstractQueuedLongSynchronizer
      *         is at the head of the queue or the queue is empty
      * @since 1.7
      */
-    final boolean hasQueuedPredecessors() {
+    public final boolean hasQueuedPredecessors() {
         // The correctness of this depends on head being initialized
         // before tail and on head.next being accurate if the current
         // thread is first in queue.
@@ -1490,19 +1494,19 @@ public abstract class AbstractQueuedLongSynchronizer
      * @return previous sync state
      */
     final long fullyRelease(Node node) {
-	boolean failed = true;
-	try {
-	    long savedState = getState();
-	    if (release(savedState)) {
-		failed = false;
-		return savedState;
-	    } else {
-		throw new IllegalMonitorStateException();
-	    }
-	} finally {
-	    if (failed)
-		node.waitStatus = Node.CANCELLED;
-	}
+        boolean failed = true;
+        try {
+            long savedState = getState();
+            if (release(savedState)) {
+                failed = false;
+                return savedState;
+            } else {
+                throw new IllegalMonitorStateException();
+            }
+        } finally {
+            if (failed)
+                node.waitStatus = Node.CANCELLED;
+        }
     }
 
     // Instrumentation methods for conditions
@@ -1841,7 +1845,8 @@ public abstract class AbstractQueuedLongSynchronizer
          * <li> If interrupted while blocked in step 4, throw InterruptedException.
          * </ol>
          */
-        public final long awaitNanos(long nanosTimeout) throws InterruptedException {
+        public final long awaitNanos(long nanosTimeout)
+                throws InterruptedException {
             if (Thread.interrupted())
                 throw new InterruptedException();
             Node node = addConditionWaiter();
@@ -1885,7 +1890,8 @@ public abstract class AbstractQueuedLongSynchronizer
          * <li> If timed out while blocked in step 4, return false, else true.
          * </ol>
          */
-        public final boolean awaitUntil(Date deadline) throws InterruptedException {
+        public final boolean awaitUntil(Date deadline)
+                throws InterruptedException {
             if (deadline == null)
                 throw new NullPointerException();
             long abstime = deadline.getTime();
@@ -1928,7 +1934,8 @@ public abstract class AbstractQueuedLongSynchronizer
          * <li> If timed out while blocked in step 4, return false, else true.
          * </ol>
          */
-        public final boolean await(long time, TimeUnit unit) throws InterruptedException {
+        public final boolean await(long time, TimeUnit unit)
+                throws InterruptedException {
             if (unit == null)
                 throw new NullPointerException();
             long nanosTimeout = unit.toNanos(time);
@@ -2084,7 +2091,7 @@ public abstract class AbstractQueuedLongSynchronizer
     /**
      * CAS waitStatus field of a node.
      */
-    private final static boolean compareAndSetWaitStatus(Node node,
+    private static final boolean compareAndSetWaitStatus(Node node,
                                                          int expect,
                                                          int update) {
         return unsafe.compareAndSwapInt(node, waitStatusOffset,
@@ -2094,7 +2101,7 @@ public abstract class AbstractQueuedLongSynchronizer
     /**
      * CAS next field of a node.
      */
-    private final static boolean compareAndSetNext(Node node,
+    private static final boolean compareAndSetNext(Node node,
                                                    Node expect,
                                                    Node update) {
         return unsafe.compareAndSwapObject(node, nextOffset, expect, update);

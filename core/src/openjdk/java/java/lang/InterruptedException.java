@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -48,20 +48,22 @@ package java.lang;
  */
 public
 class InterruptedException extends Exception {
+    private static final long serialVersionUID = 6700697376100628473L;
+
     /**
-     * Constructs an <code>InterruptedException</code> with no detail  message. 
+     * Constructs an <code>InterruptedException</code> with no detail  message.
      */
     public InterruptedException() {
-	super();
+        super();
     }
 
     /**
-     * Constructs an <code>InterruptedException</code> with the 
-     * specified detail message. 
+     * Constructs an <code>InterruptedException</code> with the
+     * specified detail message.
      *
      * @param   s   the detail message.
      */
     public InterruptedException(String s) {
-	super(s);
+        super(s);
     }
 }

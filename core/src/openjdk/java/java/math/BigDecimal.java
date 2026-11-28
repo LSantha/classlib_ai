@@ -1,23 +1,23 @@
 /*
- * Copyright (c) 1996, 2010, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
- * 
+ *
  * This code is free software; you can redistribute it and/or modify it
  * under the terms of the GNU General Public License version 2 only, as
  * published by the Free Software Foundation.  Oracle designates this
  * particular file as subject to the "Classpath" exception as provided
  * by Oracle in the LICENSE file that accompanied this code.
- *  
+ *
  * This code is distributed in the hope that it will be useful, but WITHOUT
  * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
  * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
  * version 2 for more details (a copy is included in the LICENSE file that
  * accompanied this code).
- *  
+ *
  * You should have received a copy of the GNU General Public License version
  * 2 along with this work; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA.
- *  
+ *
  * Please contact Oracle, 500 Oracle Parkway, Redwood Shores, CA 94065 USA
  * or visit www.oracle.com if you need additional information or have any
  * questions.
@@ -41,12 +41,12 @@ import static java.math.BigInteger.LONG_MASK;
  * multiplied by ten to the power of the negation of the scale.  The
  * value of the number represented by the {@code BigDecimal} is
  * therefore <tt>(unscaledValue &times; 10<sup>-scale</sup>)</tt>.
- * 
+ *
  * <p>The {@code BigDecimal} class provides operations for
  * arithmetic, scale manipulation, rounding, comparison, hashing, and
  * format conversion.  The {@link #toString} method provides a
  * canonical representation of a {@code BigDecimal}.
- * 
+ *
  * <p>The {@code BigDecimal} class gives its user complete control
  * over rounding behavior.  If no rounding mode is specified and the
  * exact result cannot be represented, an exception is thrown;
@@ -58,7 +58,7 @@ import static java.math.BigInteger.LONG_MASK;
  * represent rounding mode is largely obsolete; the enumeration values
  * of the {@code RoundingMode} {@code enum}, (such as {@link
  * RoundingMode#HALF_UP}) should be used instead.
- * 
+ *
  * <p>When a {@code MathContext} object is supplied with a precision
  * setting of 0 (for example, {@link MathContext#UNLIMITED}),
  * arithmetic operations are exact, as are the arithmetic methods
@@ -82,7 +82,7 @@ import static java.math.BigInteger.LONG_MASK;
  * were mandatory for division in {@code BigDecimal} releases prior
  * to 5.  Any conflicts between these ANSI standards and the
  * {@code BigDecimal} specification are resolved in favor of
- * {@code BigDecimal}.  
+ * {@code BigDecimal}.
  *
  * <p>Since the same numerical value can have different
  * representations (with different scales), the rules of arithmetic
@@ -121,8 +121,8 @@ import static java.math.BigInteger.LONG_MASK;
  * scale for each operation is listed in the table below.
  *
  * <table border>
- * <caption top><h3>Preferred Scales for Results of Arithmetic Operations
- * </h3></caption>
+ * <caption><b>Preferred Scales for Results of Arithmetic Operations
+ * </b></caption>
  * <tr><th>Operation</th><th>Preferred Scale of Result</th></tr>
  * <tr><td>Add</td><td>max(addend.scale(), augend.scale())</td>
  * <tr><td>Subtract</td><td>max(minuend.scale(), subtrahend.scale())</td>
@@ -180,7 +180,7 @@ import static java.math.BigInteger.LONG_MASK;
  * {@link #movePointRight movePointRight}) return a
  * {@code BigDecimal} created from the operand by moving the decimal
  * point a specified distance in the specified direction.
- * 
+ *
  * <p>For the sake of brevity and clarity, pseudo-code is used
  * throughout the descriptions of {@code BigDecimal} methods.  The
  * pseudo-code expression {@code (i + j)} is shorthand for "a
@@ -202,7 +202,7 @@ import static java.math.BigInteger.LONG_MASK;
  * with equals</i>.  See {@link Comparable}, {@link
  * java.util.SortedMap} or {@link java.util.SortedSet} for more
  * information.
- * 
+ *
  * <p>All methods and constructors for this class throw
  * {@code NullPointerException} when passed a {@code null} object
  * reference for any input parameter.
@@ -233,7 +233,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @see #scale
      */
     private int scale;  // Note: this may have any value, so
-                            // calculations must be done in longs
+                        // calculations must be done in longs
     /**
      * The number of decimal digits in this BigDecimal, or 0 if the
      * number of digits are not known (lookaside information).  If
@@ -342,7 +342,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @since  1.5
      */
     public static final BigDecimal TEN =
-	zeroThroughTen[10];
+        zeroThroughTen[10];
 
     // Constructors
 
@@ -363,7 +363,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * {@code BigDecimal} into a {@code BigDecimal}, accepting the
      * same sequence of characters as the {@link #BigDecimal(String)}
      * constructor, while allowing a sub-array to be specified.
-     * 
+     *
      * <p>Note that if the sequence of characters is already available
      * within a character array, using this constructor is faster than
      * converting the {@code char} array to string and using the
@@ -420,7 +420,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
 
             for (; len > 0; offset++, len--) {
                 c = in[offset];
-                    // have digit
+                // have digit
                 if ((c >= '0' && c <= '9') || Character.isDigit(c)) {
                     // First compact case, we need not to preserve the character
                     // and we can just compute the value in place.
@@ -480,13 +480,13 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
                 }
                 if (len <= 0)    // no exponent digits
                     throw new NumberFormatException();
-		// skip leading zeros in the exponent 
-		while (len > 10 && Character.digit(c, 10) == 0) {
-			offset++;
-			c = in[offset];
-			len--;
-		}
-		if (len > 10)  // too many nonzero exponent digits
+                // skip leading zeros in the exponent
+                while (len > 10 && Character.digit(c, 10) == 0) {
+                    offset++;
+                    c = in[offset];
+                    len--;
+                }
+                if (len > 10)  // too many nonzero exponent digits
                     throw new NumberFormatException();
                 // c now holds first digit of exponent
                 for (;; len--) {
@@ -510,7 +510,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
                 if ((int)exp != exp)         // overflow
                     throw new NumberFormatException();
                 break;                       // [saves a test]
-                }
+            }
             // here when no characters left
             if (prec == 0)              // no digits found
                 throw new NumberFormatException();
@@ -521,7 +521,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
                 long adjustedScale = scl - exp;
                 if (adjustedScale > Integer.MAX_VALUE ||
                     adjustedScale < Integer.MIN_VALUE)
-		    throw new NumberFormatException("Scale out of range.");
+                    throw new NumberFormatException("Scale out of range.");
                 scl = (int)adjustedScale;
             }
 
@@ -529,18 +529,18 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
             if (isCompact) {
                 rs = isneg ? -rs : rs;
             } else {
-	    char quick[];
-	    if (!isneg) {
+                char quick[];
+                if (!isneg) {
                     quick = (coeff.length != prec) ?
                         Arrays.copyOf(coeff, prec) : coeff;
-	    } else {
+                } else {
                     quick = new char[prec + 1];
-		quick[0] = '-';
+                    quick[0] = '-';
                     System.arraycopy(coeff, 0, quick, 1, prec);
                 }
                 rb = new BigInteger(quick);
                 rs = compactValFor(rb);
-	    }
+            }
         } catch (ArrayIndexOutOfBoundsException e) {
             throw new NumberFormatException();
         } catch (NegativeArraySizeException e) {
@@ -558,7 +558,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * same sequence of characters as the {@link #BigDecimal(String)}
      * constructor, while allowing a sub-array to be specified and
      * with rounding according to the context settings.
-     * 
+     *
      * <p>Note that if the sequence of characters is already available
      * within a character array, using this constructor is faster than
      * converting the {@code char} array to string and using the
@@ -586,7 +586,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * {@code BigDecimal} into a {@code BigDecimal}, accepting the
      * same sequence of characters as the {@link #BigDecimal(String)}
      * constructor.
-     * 
+     *
      * <p>Note that if the sequence of characters is already available
      * as a character array, using this constructor is faster than
      * converting the {@code char} array to string and using the
@@ -607,7 +607,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * same sequence of characters as the {@link #BigDecimal(String)}
      * constructor and with rounding according to the context
      * settings.
-     * 
+     *
      * <p>Note that if the sequence of characters is already available
      * as a character array, using this constructor is faster than
      * converting the {@code char} array to string and using the
@@ -632,7 +632,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * {@code '-'} (<tt>'&#92;u002D'</tt>), followed by a sequence of
      * zero or more decimal digits ("the integer"), optionally
      * followed by a fraction, optionally followed by an exponent.
-     * 
+     *
      * <p>The fraction consists of a decimal point followed by zero
      * or more decimal digits.  The string must contain at least one
      * digit in either the integer or the fraction.  The number formed
@@ -661,25 +661,25 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * <dd>{@code .} <i>FractionPart</i>
      * <dd><i>IntegerPart</i>
      * <p>
-     * <dt><i>IntegerPart:
-     * <dd>Digits</i>
+     * <dt><i>IntegerPart:</i>
+     * <dd><i>Digits</i>
      * <p>
-     * <dt><i>FractionPart:
-     * <dd>Digits</i>
+     * <dt><i>FractionPart:</i>
+     * <dd><i>Digits</i>
      * <p>
-     * <dt><i>Exponent:
-     * <dd>ExponentIndicator SignedInteger</i>
+     * <dt><i>Exponent:</i>
+     * <dd><i>ExponentIndicator SignedInteger</i>
      * <p>
      * <dt><i>ExponentIndicator:</i>
      * <dd>{@code e}
      * <dd>{@code E}
      * <p>
-     * <dt><i>SignedInteger:
-     * <dd>Sign<sub>opt</sub> Digits</i>
+     * <dt><i>SignedInteger:</i>
+     * <dd><i>Sign<sub>opt</sub> Digits</i>
      * <p>
-     * <dt><i>Digits:
-     * <dd>Digit
-     * <dd>Digits Digit</i>
+     * <dt><i>Digits:</i>
+     * <dd><i>Digit</i>
+     * <dd><i>Digits Digit</i>
      * <p>
      * <dt><i>Digit:</i>
      * <dd>any character for which {@link Character#isDigit}
@@ -702,7 +702,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      *
      * <p><b>Examples:</b><br>
      * The value of the returned {@code BigDecimal} is equal to
-     * <i>significand</i> &times; 10<sup>&nbsp;<i>exponent</i></sup>.  
+     * <i>significand</i> &times; 10<sup>&nbsp;<i>exponent</i></sup>.
      * For each string on the left, the resulting representation
      * [{@code BigInteger}, {@code scale}] is shown on the right.
      * <pre>
@@ -732,8 +732,8 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      *
      * @param val String representation of {@code BigDecimal}.
      *
-     * @throws NumberFormatException if {@code val} is not a valid 
-     *	       representation of a {@code BigDecimal}.
+     * @throws NumberFormatException if {@code val} is not a valid
+     *         representation of a {@code BigDecimal}.
      */
     public BigDecimal(String val) {
         this(val.toCharArray(), 0, val.length());
@@ -744,7 +744,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * into a {@code BigDecimal}, accepting the same strings as the
      * {@link #BigDecimal(String)} constructor, with rounding
      * according to the context settings.
-     * 
+     *
      * @param  val string representation of a {@code BigDecimal}.
      * @param  mc the context to use.
      * @throws ArithmeticException if the result is inexact but the
@@ -799,52 +799,52 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * use the {@code static} {@link #valueOf(double)} method.
      * </ol>
      *
-     * @param val {@code double} value to be converted to 
+     * @param val {@code double} value to be converted to
      *        {@code BigDecimal}.
      * @throws NumberFormatException if {@code val} is infinite or NaN.
      */
     public BigDecimal(double val) {
- 	if (Double.isInfinite(val) || Double.isNaN(val))
- 	    throw new NumberFormatException("Infinite or NaN");
+        if (Double.isInfinite(val) || Double.isNaN(val))
+            throw new NumberFormatException("Infinite or NaN");
 
- 	// Translate the double into sign, exponent and significand, according
- 	// to the formulae in JLS, Section 20.10.22.
- 	long valBits = Double.doubleToLongBits(val);
- 	int sign = ((valBits >> 63)==0 ? 1 : -1);
- 	int exponent = (int) ((valBits >> 52) & 0x7ffL);
- 	long significand = (exponent==0 ? (valBits & ((1L<<52) - 1)) << 1
-			    : (valBits & ((1L<<52) - 1)) | (1L<<52));
- 	exponent -= 1075;
- 	// At this point, val == sign * significand * 2**exponent.
+        // Translate the double into sign, exponent and significand, according
+        // to the formulae in JLS, Section 20.10.22.
+        long valBits = Double.doubleToLongBits(val);
+        int sign = ((valBits >> 63)==0 ? 1 : -1);
+        int exponent = (int) ((valBits >> 52) & 0x7ffL);
+        long significand = (exponent==0 ? (valBits & ((1L<<52) - 1)) << 1
+                            : (valBits & ((1L<<52) - 1)) | (1L<<52));
+        exponent -= 1075;
+        // At this point, val == sign * significand * 2**exponent.
 
- 	/*
- 	 * Special case zero to supress nonterminating normalization
- 	 * and bogus scale calculation.
- 	 */
- 	if (significand == 0) {
- 	    intVal = BigInteger.ZERO;
-  	    intCompact = 0;
- 	    precision = 1;
- 	    return;
- 	}
+        /*
+         * Special case zero to supress nonterminating normalization
+         * and bogus scale calculation.
+         */
+        if (significand == 0) {
+            intVal = BigInteger.ZERO;
+            intCompact = 0;
+            precision = 1;
+            return;
+        }
 
- 	// Normalize
- 	while((significand & 1) == 0) {    //  i.e., significand is even
- 	    significand >>= 1;
- 	    exponent++;
- 	}
+        // Normalize
+        while((significand & 1) == 0) {    //  i.e., significand is even
+            significand >>= 1;
+            exponent++;
+        }
 
- 	// Calculate intVal and scale
+        // Calculate intVal and scale
         long s = sign * significand;
         BigInteger b;
- 	if (exponent < 0) {
+        if (exponent < 0) {
             b = BigInteger.valueOf(5).pow(-exponent).multiply(s);
- 	    scale = -exponent;
- 	} else if (exponent > 0) {
+            scale = -exponent;
+        } else if (exponent > 0) {
             b = BigInteger.valueOf(2).pow(exponent).multiply(s);
         } else {
             b = BigInteger.valueOf(s);
-   	}
+        }
         intCompact = compactValFor(b);
         intVal = (intCompact != INFLATED) ? null : b;
     }
@@ -854,12 +854,12 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * rounding according to the context settings.  The scale of the
      * {@code BigDecimal} is the smallest value such that
      * <tt>(10<sup>scale</sup> &times; val)</tt> is an integer.
-     * 
+     *
      * <p>The results of this constructor can be somewhat unpredictable
      * and its use is generally not recommended; see the notes under
      * the {@link #BigDecimal(double)} constructor.
      *
-     * @param  val {@code double} value to be converted to 
+     * @param  val {@code double} value to be converted to
      *         {@code BigDecimal}.
      * @param  mc the context to use.
      * @throws ArithmeticException if the result is inexact but the
@@ -889,7 +889,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * Translates a {@code BigInteger} into a {@code BigDecimal}
      * rounding according to the context settings.  The scale of the
      * {@code BigDecimal} is zero.
-     * 
+     *
      * @param val {@code BigInteger} value to be converted to
      *            {@code BigDecimal}.
      * @param  mc the context to use.
@@ -949,14 +949,14 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @since  1.5
      */
     public BigDecimal(int val) {
-	intCompact = val;
+        intCompact = val;
     }
 
     /**
      * Translates an {@code int} into a {@code BigDecimal}, with
      * rounding according to the context settings.  The scale of the
      * {@code BigDecimal}, before any rounding, is zero.
-     * 
+     *
      * @param  val {@code int} value to be converted to {@code BigDecimal}.
      * @param  mc the context to use.
      * @throws ArithmeticException if the result is inexact but the
@@ -964,7 +964,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @since  1.5
      */
     public BigDecimal(int val, MathContext mc) {
-	intCompact = val;
+        intCompact = val;
         if (mc.precision > 0)
             roundThis(mc);
     }
@@ -985,7 +985,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * Translates a {@code long} into a {@code BigDecimal}, with
      * rounding according to the context settings.  The scale of the
      * {@code BigDecimal}, before any rounding, is zero.
-     * 
+     *
      * @param  val {@code long} value to be converted to {@code BigDecimal}.
      * @param  mc the context to use.
      * @throws ArithmeticException if the result is inexact but the
@@ -1010,7 +1010,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @param unscaledVal unscaled value of the {@code BigDecimal}.
      * @param scale scale of the {@code BigDecimal}.
      * @return a {@code BigDecimal} whose value is
-     *	       <tt>(unscaledVal &times; 10<sup>-scale</sup>)</tt>.
+     *         <tt>(unscaledVal &times; 10<sup>-scale</sup>)</tt>.
      */
     public static BigDecimal valueOf(long unscaledVal, int scale) {
         if (scale == 0)
@@ -1048,7 +1048,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * Translates a {@code double} into a {@code BigDecimal}, using
      * the {@code double}'s canonical string representation provided
      * by the {@link Double#toString(double)} method.
-     * 
+     *
      * <p><b>Note:</b> This is generally the preferred way to convert
      * a {@code double} (or {@code float}) into a
      * {@code BigDecimal}, as the value returned is equal to that
@@ -1136,28 +1136,28 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
             return add(augend);
         BigDecimal lhs = this;
 
-	// Could optimize if values are compact
-	this.inflate();
-	augend.inflate();
-	
+        // Could optimize if values are compact
+        this.inflate();
+        augend.inflate();
+
         // If either number is zero then the other number, rounded and
         // scaled if necessary, is used as the result.
-	{
-	    boolean lhsIsZero = lhs.signum() == 0;
-	    boolean augendIsZero = augend.signum() == 0;
+        {
+            boolean lhsIsZero = lhs.signum() == 0;
+            boolean augendIsZero = augend.signum() == 0;
 
-	    if (lhsIsZero || augendIsZero) {
-		int preferredScale = Math.max(lhs.scale(), augend.scale());
-		BigDecimal result;
+            if (lhsIsZero || augendIsZero) {
+                int preferredScale = Math.max(lhs.scale(), augend.scale());
+                BigDecimal result;
 
-		// Could use a factory for zero instead of a new object
-		if (lhsIsZero && augendIsZero)
+                // Could use a factory for zero instead of a new object
+                if (lhsIsZero && augendIsZero)
                     return new BigDecimal(BigInteger.ZERO, 0, preferredScale, 0);
 
                 result = lhsIsZero ? doRound(augend, mc) : doRound(lhs, mc);
 
-		if (result.scale() == preferredScale) 
-		    return result;
+                if (result.scale() == preferredScale)
+                    return result;
                 else if (result.scale() > preferredScale) {
                     BigDecimal scaledResult =
                         new BigDecimal(result.intVal, result.intCompact,
@@ -1165,16 +1165,16 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
                     scaledResult.stripZerosToMatchScale(preferredScale);
                     return scaledResult;
                 } else { // result.scale < preferredScale
-		    int precisionDiff = mc.precision - result.precision();
-		    int scaleDiff     = preferredScale - result.scale();
+                    int precisionDiff = mc.precision - result.precision();
+                    int scaleDiff     = preferredScale - result.scale();
 
-		    if (precisionDiff >= scaleDiff)
-			return result.setScale(preferredScale); // can achieve target scale
-		    else
-			return result.setScale(result.scale() + precisionDiff);
-		} 
-	    }
-	}
+                    if (precisionDiff >= scaleDiff)
+                        return result.setScale(preferredScale); // can achieve target scale
+                    else
+                        return result.setScale(result.scale() + precisionDiff);
+                }
+            }
+        }
 
         long padding = (long)lhs.scale - augend.scale;
         if (padding != 0) {        // scales differ; alignment needed
@@ -1183,7 +1183,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
             lhs    = arg[0];
             augend = arg[1];
         }
-	
+
         BigDecimal d = new BigDecimal(lhs.inflate().add(augend.inflate()),
                                       lhs.scale);
         return doRound(d, mc);
@@ -1202,7 +1202,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      *
      * <p>Note that while strictly speaking this is an optimization,
      * it makes a much wider range of additions practical.
-     * 
+     *
      * <p>This corresponds to a pre-shift operation in a fixed
      * precision floating-point adder; this method is complicated by
      * variable precision of the result as determined by the
@@ -1212,47 +1212,47 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * reduced even though the significands partially overlapped.
      */
     private BigDecimal[] preAlign(BigDecimal lhs, BigDecimal augend,
-				  long padding, MathContext mc) {
-	assert padding != 0;
-	BigDecimal big;
-	BigDecimal small;
-	
-	if (padding < 0) {     // lhs is big;   augend is small
-	    big   = lhs;
-	    small = augend;
-	} else {               // lhs is small; augend is big
-	    big   = augend;
-	    small = lhs;
-	}
+                                  long padding, MathContext mc) {
+        assert padding != 0;
+        BigDecimal big;
+        BigDecimal small;
 
-	/*
-	 * This is the estimated scale of an ulp of the result; it
-	 * assumes that the result doesn't have a carry-out on a true
-	 * add (e.g. 999 + 1 => 1000) or any subtractive cancellation
-	 * on borrowing (e.g. 100 - 1.2 => 98.8)
-	 */
-	long estResultUlpScale = (long)big.scale - big.precision() + mc.precision;
+        if (padding < 0) {     // lhs is big;   augend is small
+            big   = lhs;
+            small = augend;
+        } else {               // lhs is small; augend is big
+            big   = augend;
+            small = lhs;
+        }
 
-	/*
-	 * The low-order digit position of big is big.scale().  This
-	 * is true regardless of whether big has a positive or
-	 * negative scale.  The high-order digit position of small is
-	 * small.scale - (small.precision() - 1).  To do the full
-	 * condensation, the digit positions of big and small must be
-	 * disjoint *and* the digit positions of small should not be
-	 * directly visible in the result.
-	 */
-	long smallHighDigitPos = (long)small.scale - small.precision() + 1;
-	if (smallHighDigitPos > big.scale + 2 && 	 // big and small disjoint
-	    smallHighDigitPos > estResultUlpScale + 2) { // small digits not visible
-	    small = BigDecimal.valueOf(small.signum(),
-				       this.checkScale(Math.max(big.scale, estResultUlpScale) + 3));
-	}
-	
-	// Since addition is symmetric, preserving input order in
-	// returned operands doesn't matter
-	BigDecimal[] result = {big, small};
-	return result;
+        /*
+         * This is the estimated scale of an ulp of the result; it
+         * assumes that the result doesn't have a carry-out on a true
+         * add (e.g. 999 + 1 => 1000) or any subtractive cancellation
+         * on borrowing (e.g. 100 - 1.2 => 98.8)
+         */
+        long estResultUlpScale = (long)big.scale - big.precision() + mc.precision;
+
+        /*
+         * The low-order digit position of big is big.scale().  This
+         * is true regardless of whether big has a positive or
+         * negative scale.  The high-order digit position of small is
+         * small.scale - (small.precision() - 1).  To do the full
+         * condensation, the digit positions of big and small must be
+         * disjoint *and* the digit positions of small should not be
+         * directly visible in the result.
+         */
+        long smallHighDigitPos = (long)small.scale - small.precision() + 1;
+        if (smallHighDigitPos > big.scale + 2 &&         // big and small disjoint
+            smallHighDigitPos > estResultUlpScale + 2) { // small digits not visible
+            small = BigDecimal.valueOf(small.signum(),
+                                       this.checkScale(Math.max(big.scale, estResultUlpScale) + 3));
+        }
+
+        // Since addition is symmetric, preserving input order in
+        // returned operands doesn't matter
+        BigDecimal[] result = {big, small};
+        return result;
     }
 
     /**
@@ -1298,29 +1298,29 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @return {@code this * multiplicand}
      */
     public BigDecimal multiply(BigDecimal multiplicand) {
-	long x = this.intCompact;
-	long y = multiplicand.intCompact;
+        long x = this.intCompact;
+        long y = multiplicand.intCompact;
         int productScale = checkScale((long)scale + multiplicand.scale);
 
-	// Might be able to do a more clever check incorporating the
-	// inflated check into the overflow computation.
-	if (x != INFLATED && y != INFLATED) {
-	    /*
-	     * If the product is not an overflowed value, continue
-	     * to use the compact representation.  if either of x or y
-	     * is INFLATED, the product should also be regarded as
+        // Might be able to do a more clever check incorporating the
+        // inflated check into the overflow computation.
+        if (x != INFLATED && y != INFLATED) {
+            /*
+             * If the product is not an overflowed value, continue
+             * to use the compact representation.  if either of x or y
+             * is INFLATED, the product should also be regarded as
              * an overflow. Before using the overflow test suggested in
              * "Hacker's Delight" section 2-12, we perform quick checks
              * using the precision information to see whether the overflow
              * would occur since division is expensive on most CPUs.
-	     */
-	    long product = x * y;
+             */
+            long product = x * y;
             long prec = this.precision() + multiplicand.precision();
             if (prec < 19 || (prec < 21 && (y == 0 || product / y == x)))
-		return BigDecimal.valueOf(product, productScale);
+                return BigDecimal.valueOf(product, productScale);
             return new BigDecimal(BigInteger.valueOf(x).multiply(y), INFLATED,
                                   productScale, 0);
-	}
+        }
         BigInteger rb;
         if (x == INFLATED && y == INFLATED)
             rb = this.intVal.multiply(multiplicand.intVal);
@@ -1353,10 +1353,10 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * divisor)}, and whose scale is as specified.  If rounding must
      * be performed to generate a result with the specified scale, the
      * specified rounding mode is applied.
-     * 
+     *
      * <p>The new {@link #divide(BigDecimal, int, RoundingMode)} method
      * should be used in preference to this legacy method.
-     * 
+     *
      * @param  divisor value by which this {@code BigDecimal} is to be divided.
      * @param  scale scale of the {@code BigDecimal} quotient to be returned.
      * @param  roundingMode rounding mode to apply.
@@ -1377,11 +1377,11 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @see    #ROUND_UNNECESSARY
      */
     public BigDecimal divide(BigDecimal divisor, int scale, int roundingMode) {
-	/* 
-	 * IMPLEMENTATION NOTE: This method *must* return a new object
+        /*
+         * IMPLEMENTATION NOTE: This method *must* return a new object
          * since divideAndRound uses divide to generate a value whose
-	 * scale is then modified.
-	 */
+         * scale is then modified.
+         */
         if (roundingMode < ROUND_UP || roundingMode > ROUND_UNNECESSARY)
             throw new IllegalArgumentException("Invalid rounding mode");
         /*
@@ -1398,8 +1398,8 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
         return divideAndRound(dividend.intCompact, dividend.intVal,
                               divisor.intCompact, divisor.intVal,
                               scale, roundingMode, scale);
-        }
-	
+    }
+
     /**
      * Internally used for division operation. The dividend and divisor are
      * passed both in {@code long} format and {@code BigInteger} format. The
@@ -1427,7 +1427,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
             r = ldividend % ldivisor;
             isRemainderZero = (r == 0);
             qsign = ((ldividend < 0) == (ldivisor < 0)) ? 1 : -1;
-	} else {
+        } else {
             if (bdividend == null)
                 bdividend = BigInteger.valueOf(ldividend);
             // Descend into mutables for faster remainder checks
@@ -1437,41 +1437,41 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
                 r = mdividend.divide(ldivisor, mq);
                 isRemainderZero = (r == 0);
                 qsign = (ldivisor < 0) ? -bdividend.signum : bdividend.signum;
-	} else {
+            } else {
                 mdivisor = new MutableBigInteger(bdivisor.mag);
                 mr = mdividend.divide(mdivisor, mq);
                 isRemainderZero = mr.isZero();
                 qsign = (bdividend.signum != bdivisor.signum) ? -1 : 1;
-	}
+            }
         }
         boolean increment = false;
         if (!isRemainderZero) {
             int cmpFracHalf;
-        /* Round as appropriate */
+            /* Round as appropriate */
             if (roundingMode == ROUND_UNNECESSARY) {  // Rounding prohibited
                 throw new ArithmeticException("Rounding necessary");
             } else if (roundingMode == ROUND_UP) {      // Away from zero
-            increment = true;
-        } else if (roundingMode == ROUND_DOWN) {    // Towards zero
-            increment = false;
-        } else if (roundingMode == ROUND_CEILING) { // Towards +infinity
+                increment = true;
+            } else if (roundingMode == ROUND_DOWN) {    // Towards zero
+                increment = false;
+            } else if (roundingMode == ROUND_CEILING) { // Towards +infinity
                 increment = (qsign > 0);
-        } else if (roundingMode == ROUND_FLOOR) {   // Towards -infinity
+            } else if (roundingMode == ROUND_FLOOR) {   // Towards -infinity
                 increment = (qsign < 0);
             } else {
                 if (isLongDivision || ldivisor != INFLATED) {
                     if (r <= HALF_LONG_MIN_VALUE || r > HALF_LONG_MAX_VALUE) {
                         cmpFracHalf = 1;    // 2 * r can't fit into long
-	    } else {
+                    } else {
                         cmpFracHalf = longCompareMagnitude(2 * r, ldivisor);
-	    }
+                    }
                 } else {
                     cmpFracHalf = mr.compareHalf(mdivisor);
                 }
                 if (cmpFracHalf < 0)
                     increment = false;     // We're closer to higher digit
                 else if (cmpFracHalf > 0)  // We're closer to lower digit
-                increment = true;
+                    increment = true;
                 else if (roundingMode == ROUND_HALF_UP)
                     increment = true;
                 else if (roundingMode == ROUND_HALF_DOWN)
@@ -1479,15 +1479,15 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
                 else  // roundingMode == ROUND_HALF_EVEN, true iff quotient is odd
                     increment = isLongDivision ? (q & 1L) != 0L : mq.isOdd();
             }
-	}
+        }
         BigDecimal res;
         if (isLongDivision)
             res = new BigDecimal(null, (increment ? q + qsign : q), scale, 0);
         else {
-	    if (increment)
+            if (increment)
                 mq.add(MutableBigInteger.ONE);
             res = mq.toBigDecimal(qsign, scale);
-	}
+        }
         if (isRemainderZero && preferredScale != scale)
             res.stripZerosToMatchScale(preferredScale);
         return res;
@@ -1498,7 +1498,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * divisor)}, and whose scale is as specified.  If rounding must
      * be performed to generate a result with the specified scale, the
      * specified rounding mode is applied.
-     * 
+     *
      * @param  divisor value by which this {@code BigDecimal} is to be divided.
      * @param  scale scale of the {@code BigDecimal} quotient to be returned.
      * @param  roundingMode rounding mode to apply.
@@ -1510,7 +1510,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @since 1.5
      */
     public BigDecimal divide(BigDecimal divisor, int scale, RoundingMode roundingMode) {
-	return divide(divisor, scale, roundingMode.oldMode);
+        return divide(divisor, scale, roundingMode.oldMode);
     }
 
     /**
@@ -1518,10 +1518,10 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * divisor)}, and whose scale is {@code this.scale()}.  If
      * rounding must be performed to generate a result with the given
      * scale, the specified rounding mode is applied.
-     * 
+     *
      * <p>The new {@link #divide(BigDecimal, RoundingMode)} method
      * should be used in preference to this legacy method.
-     * 
+     *
      * @param  divisor value by which this {@code BigDecimal} is to be divided.
      * @param  roundingMode rounding mode to apply.
      * @return {@code this / divisor}
@@ -1549,7 +1549,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * divisor)}, and whose scale is {@code this.scale()}.  If
      * rounding must be performed to generate a result with the given
      * scale, the specified rounding mode is applied.
-     * 
+     *
      * @param  divisor value by which this {@code BigDecimal} is to be divided.
      * @param  roundingMode rounding mode to apply.
      * @return {@code this / divisor}
@@ -1560,7 +1560,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @since 1.5
      */
     public BigDecimal divide(BigDecimal divisor, RoundingMode roundingMode) {
-	return this.divide(divisor, scale, roundingMode.oldMode);
+        return this.divide(divisor, scale, roundingMode.oldMode);
     }
 
     /**
@@ -1578,57 +1578,57 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @author Joseph D. Darcy
      */
     public BigDecimal divide(BigDecimal divisor) {
-	/*
-	 * Handle zero cases first.
-	 */
+        /*
+         * Handle zero cases first.
+         */
         if (divisor.signum() == 0) {   // x/0
             if (this.signum() == 0)    // 0/0
                 throw new ArithmeticException("Division undefined");  // NaN
             throw new ArithmeticException("Division by zero");
-	}
+        }
 
-	// Calculate preferred scale
+        // Calculate preferred scale
         int preferredScale = saturateLong((long)this.scale - divisor.scale);
         if (this.signum() == 0)        // 0/y
             return (preferredScale >= 0 &&
                     preferredScale < ZERO_SCALED_BY.length) ?
                 ZERO_SCALED_BY[preferredScale] :
                 BigDecimal.valueOf(0, preferredScale);
-	else {
-	    this.inflate();
-	    divisor.inflate();
-	    /*
-	     * If the quotient this/divisor has a terminating decimal
-	     * expansion, the expansion can have no more than
-	     * (a.precision() + ceil(10*b.precision)/3) digits.
-	     * Therefore, create a MathContext object with this
-	     * precision and do a divide with the UNNECESSARY rounding
-	     * mode.
-	     */
-	    MathContext mc = new MathContext( (int)Math.min(this.precision() + 
-							    (long)Math.ceil(10.0*divisor.precision()/3.0),
-							    Integer.MAX_VALUE),
-					      RoundingMode.UNNECESSARY);
-	    BigDecimal quotient;
-	    try {
-		quotient = this.divide(divisor, mc);
-	    } catch (ArithmeticException e) {
-		throw new ArithmeticException("Non-terminating decimal expansion; " + 
-					      "no exact representable decimal result.");
-	    }
+        else {
+            this.inflate();
+            divisor.inflate();
+            /*
+             * If the quotient this/divisor has a terminating decimal
+             * expansion, the expansion can have no more than
+             * (a.precision() + ceil(10*b.precision)/3) digits.
+             * Therefore, create a MathContext object with this
+             * precision and do a divide with the UNNECESSARY rounding
+             * mode.
+             */
+            MathContext mc = new MathContext( (int)Math.min(this.precision() +
+                                                            (long)Math.ceil(10.0*divisor.precision()/3.0),
+                                                            Integer.MAX_VALUE),
+                                              RoundingMode.UNNECESSARY);
+            BigDecimal quotient;
+            try {
+                quotient = this.divide(divisor, mc);
+            } catch (ArithmeticException e) {
+                throw new ArithmeticException("Non-terminating decimal expansion; " +
+                                              "no exact representable decimal result.");
+            }
 
-	    int quotientScale = quotient.scale();
+            int quotientScale = quotient.scale();
 
-	    // divide(BigDecimal, mc) tries to adjust the quotient to
-	    // the desired one by removing trailing zeros; since the
-	    // exact divide method does not have an explicit digit
-	    // limit, we can add zeros too.
-	    
-	    if (preferredScale > quotientScale)
+            // divide(BigDecimal, mc) tries to adjust the quotient to
+            // the desired one by removing trailing zeros; since the
+            // exact divide method does not have an explicit digit
+            // limit, we can add zeros too.
+
+            if (preferredScale > quotientScale)
                 return quotient.setScale(preferredScale, ROUND_UNNECESSARY);
 
-	    return quotient;
-	}
+            return quotient;
+        }
     }
 
     /**
@@ -1639,8 +1639,8 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @param  mc the context to use.
      * @return {@code this / divisor}, rounded as necessary.
      * @throws ArithmeticException if the result is inexact but the
-     *         rounding mode is {@code UNNECESSARY} or 
-     *         {@code mc.precision == 0} and the quotient has a 
+     *         rounding mode is {@code UNNECESSARY} or
+     *         {@code mc.precision == 0} and the quotient has a
      *         non-terminating decimal expansion.
      * @since  1.5
      */
@@ -1667,7 +1667,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
             if (dividend.signum() == 0)    // 0/0
                 throw new ArithmeticException("Division undefined");  // NaN
             throw new ArithmeticException("Division by zero");
-	}
+        }
         if (dividend.signum() == 0)        // 0/y
             return new BigDecimal(BigInteger.ZERO, 0,
                                   saturateLong(preferredScale), 1);
@@ -1698,7 +1698,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
                                   checkScale(preferredScale));
         // doRound, here, only affects 1000000000 case.
         quotient = doRound(quotient, mc);
-	    
+
         return quotient;
     }
 
@@ -1714,35 +1714,35 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @since  1.5
      */
     public BigDecimal divideToIntegralValue(BigDecimal divisor) {
-	// Calculate preferred scale
+        // Calculate preferred scale
         int preferredScale = saturateLong((long)this.scale - divisor.scale);
         if (this.compareMagnitude(divisor) < 0) {
-	    // much faster when this << divisor
+            // much faster when this << divisor
             return BigDecimal.valueOf(0, preferredScale);
         }
 
-	if(this.signum() == 0 && divisor.signum() != 0)
+        if(this.signum() == 0 && divisor.signum() != 0)
             return this.setScale(preferredScale, ROUND_UNNECESSARY);
 
-	// Perform a divide with enough digits to round to a correct
-	// integer value; then remove any fractional digits
+        // Perform a divide with enough digits to round to a correct
+        // integer value; then remove any fractional digits
 
-	int maxDigits = (int)Math.min(this.precision() +
-				      (long)Math.ceil(10.0*divisor.precision()/3.0) +
-				      Math.abs((long)this.scale() - divisor.scale()) + 2,
-				      Integer.MAX_VALUE);
+        int maxDigits = (int)Math.min(this.precision() +
+                                      (long)Math.ceil(10.0*divisor.precision()/3.0) +
+                                      Math.abs((long)this.scale() - divisor.scale()) + 2,
+                                      Integer.MAX_VALUE);
         BigDecimal quotient = this.divide(divisor, new MathContext(maxDigits,
-								   RoundingMode.DOWN));
-	if (quotient.scale > 0) {
+                                                                   RoundingMode.DOWN));
+        if (quotient.scale > 0) {
             quotient = quotient.setScale(0, RoundingMode.DOWN);
             quotient.stripZerosToMatchScale(preferredScale);
-	}
-	
-	if (quotient.scale < preferredScale) {
-	    // pad with zeros if necessary
+        }
+
+        if (quotient.scale < preferredScale) {
+            // pad with zeros if necessary
             quotient = quotient.setScale(preferredScale, ROUND_UNNECESSARY);
-	}
-	return quotient;
+        }
+        return quotient;
     }
 
     /**
@@ -1766,50 +1766,50 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @author Joseph D. Darcy
      */
     public BigDecimal divideToIntegralValue(BigDecimal divisor, MathContext mc) {
-        if (mc.precision == 0 || 			// exact result
+        if (mc.precision == 0 ||                        // exact result
             (this.compareMagnitude(divisor) < 0) )      // zero result
             return divideToIntegralValue(divisor);
-	
-	// Calculate preferred scale
+
+        // Calculate preferred scale
         int preferredScale = saturateLong((long)this.scale - divisor.scale);
-	
-	/*
-	 * Perform a normal divide to mc.precision digits.  If the
-	 * remainder has absolute value less than the divisor, the
-	 * integer portion of the quotient fits into mc.precision
-	 * digits.  Next, remove any fractional digits from the
-	 * quotient and adjust the scale to the preferred value.
-	 */
+
+        /*
+         * Perform a normal divide to mc.precision digits.  If the
+         * remainder has absolute value less than the divisor, the
+         * integer portion of the quotient fits into mc.precision
+         * digits.  Next, remove any fractional digits from the
+         * quotient and adjust the scale to the preferred value.
+         */
         BigDecimal result = this.
             divide(divisor, new MathContext(mc.precision, RoundingMode.DOWN));
-	
-	if (result.scale() < 0) {
-	    /*
-	     * Result is an integer. See if quotient represents the
-	     * full integer portion of the exact quotient; if it does,
-	     * the computed remainder will be less than the divisor.
-	     */
-	    BigDecimal product = result.multiply(divisor);
-	    // If the quotient is the full integer value,
-	    // |dividend-product| < |divisor|.
-            if (this.subtract(product).compareMagnitude(divisor) >= 0) {
-		throw new ArithmeticException("Division impossible");
-	    }
-	} else if (result.scale() > 0) { 
-	    /*
-	     * Integer portion of quotient will fit into precision
-	     * digits; recompute quotient to scale 0 to avoid double
-	     * rounding and then try to adjust, if necessary.
-	     */
-	    result = result.setScale(0, RoundingMode.DOWN);
-	}
-	// else result.scale() == 0; 
 
-	int precisionDiff;
-	if ((preferredScale > result.scale()) && 
+        if (result.scale() < 0) {
+            /*
+             * Result is an integer. See if quotient represents the
+             * full integer portion of the exact quotient; if it does,
+             * the computed remainder will be less than the divisor.
+             */
+            BigDecimal product = result.multiply(divisor);
+            // If the quotient is the full integer value,
+            // |dividend-product| < |divisor|.
+            if (this.subtract(product).compareMagnitude(divisor) >= 0) {
+                throw new ArithmeticException("Division impossible");
+            }
+        } else if (result.scale() > 0) {
+            /*
+             * Integer portion of quotient will fit into precision
+             * digits; recompute quotient to scale 0 to avoid double
+             * rounding and then try to adjust, if necessary.
+             */
+            result = result.setScale(0, RoundingMode.DOWN);
+        }
+        // else result.scale() == 0;
+
+        int precisionDiff;
+        if ((preferredScale > result.scale()) &&
             (precisionDiff = mc.precision - result.precision()) > 0) {
-	    return result.setScale(result.scale() + 
-				   Math.min(precisionDiff, preferredScale - result.scale) );
+            return result.setScale(result.scale() +
+                                   Math.min(precisionDiff, preferredScale - result.scale) );
         } else {
             result.stripZerosToMatchScale(preferredScale);
             return result;
@@ -1818,7 +1818,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
 
     /**
      * Returns a {@code BigDecimal} whose value is {@code (this % divisor)}.
-     * 
+     *
      * <p>The remainder is given by
      * {@code this.subtract(this.divideToIntegralValue(divisor).multiply(divisor))}.
      * Note that this is not the modulo operation (the result can be
@@ -1842,7 +1842,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * used to compute the remainder.  The remainder computation
      * itself is by definition exact.  Therefore, the remainder may
      * contain more than {@code mc.getPrecision()} digits.
-     * 
+     *
      * <p>The remainder is given by
      * {@code this.subtract(this.divideToIntegralValue(divisor,
      * mc).multiply(divisor))}.  Note that this is not the modulo
@@ -1853,8 +1853,8 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @return {@code this % divisor}, rounded as necessary.
      * @throws ArithmeticException if {@code divisor==0}
      * @throws ArithmeticException if the result is inexact but the
-     *         rounding mode is {@code UNNECESSARY}, or {@code mc.precision} 
-     *         {@literal >} 0 and the result of {@code this.divideToIntgralValue(divisor)} would 
+     *         rounding mode is {@code UNNECESSARY}, or {@code mc.precision}
+     *         {@literal >} 0 and the result of {@code this.divideToIntgralValue(divisor)} would
      *         require a precision of more than {@code mc.precision} digits.
      * @see    #divideToIntegralValue(java.math.BigDecimal, java.math.MathContext)
      * @since  1.5
@@ -1868,16 +1868,16 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * Returns a two-element {@code BigDecimal} array containing the
      * result of {@code divideToIntegralValue} followed by the result of
      * {@code remainder} on the two operands.
-     * 
+     *
      * <p>Note that if both the integer quotient and remainder are
      * needed, this method is faster than using the
      * {@code divideToIntegralValue} and {@code remainder} methods
      * separately because the division need only be carried out once.
      *
-     * @param  divisor value by which this {@code BigDecimal} is to be divided, 
+     * @param  divisor value by which this {@code BigDecimal} is to be divided,
      *         and the remainder computed.
-     * @return a two element {@code BigDecimal} array: the quotient 
-     *         (the result of {@code divideToIntegralValue}) is the initial element 
+     * @return a two element {@code BigDecimal} array: the quotient
+     *         (the result of {@code divideToIntegralValue}) is the initial element
      *         and the remainder is the final element.
      * @throws ArithmeticException if {@code divisor==0}
      * @see    #divideToIntegralValue(java.math.BigDecimal, java.math.MathContext)
@@ -1889,7 +1889,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
         BigDecimal[] result = new BigDecimal[2];
 
         result[0] = this.divideToIntegralValue(divisor);
-	result[1] = this.subtract(result[0].multiply(divisor));
+        result[1] = this.subtract(result[0].multiply(divisor));
         return result;
     }
 
@@ -1898,22 +1898,22 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * result of {@code divideToIntegralValue} followed by the result of
      * {@code remainder} on the two operands calculated with rounding
      * according to the context settings.
-     * 
+     *
      * <p>Note that if both the integer quotient and remainder are
      * needed, this method is faster than using the
      * {@code divideToIntegralValue} and {@code remainder} methods
      * separately because the division need only be carried out once.
      *
-     * @param  divisor value by which this {@code BigDecimal} is to be divided, 
+     * @param  divisor value by which this {@code BigDecimal} is to be divided,
      *         and the remainder computed.
      * @param  mc the context to use.
-     * @return a two element {@code BigDecimal} array: the quotient 
-     *         (the result of {@code divideToIntegralValue}) is the 
+     * @return a two element {@code BigDecimal} array: the quotient
+     *         (the result of {@code divideToIntegralValue}) is the
      *         initial element and the remainder is the final element.
      * @throws ArithmeticException if {@code divisor==0}
      * @throws ArithmeticException if the result is inexact but the
-     *         rounding mode is {@code UNNECESSARY}, or {@code mc.precision} 
-     *         {@literal >} 0 and the result of {@code this.divideToIntgralValue(divisor)} would 
+     *         rounding mode is {@code UNNECESSARY}, or {@code mc.precision}
+     *         {@literal >} 0 and the result of {@code this.divideToIntgralValue(divisor)} would
      *         require a precision of more than {@code mc.precision} digits.
      * @see    #divideToIntegralValue(java.math.BigDecimal, java.math.MathContext)
      * @see    #remainder(java.math.BigDecimal, java.math.MathContext)
@@ -1927,7 +1927,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
         BigDecimal lhs = this;
 
         result[0] = lhs.divideToIntegralValue(divisor, mc);
-	result[1] = lhs.subtract(result[0].multiply(divisor));
+        result[1] = lhs.subtract(result[0].multiply(divisor));
         return result;
     }
 
@@ -1935,7 +1935,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * Returns a {@code BigDecimal} whose value is
      * <tt>(this<sup>n</sup>)</tt>, The power is computed exactly, to
      * unlimited precision.
-     * 
+     *
      * <p>The parameter {@code n} must be in the range 0 through
      * 999999999, inclusive.  {@code ZERO.pow(0)} returns {@link
      * #ONE}.
@@ -1951,10 +1951,10 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
     public BigDecimal pow(int n) {
         if (n < 0 || n > 999999999)
             throw new ArithmeticException("Invalid operation");
-	// No need to calculate pow(n) if result will over/underflow.
-	// Don't attempt to support "supernormal" numbers.
-	int newScale = checkScale((long)scale * n);
-	this.inflate();
+        // No need to calculate pow(n) if result will over/underflow.
+        // Don't attempt to support "supernormal" numbers.
+        int newScale = checkScale((long)scale * n);
+        this.inflate();
         return new BigDecimal(intVal.pow(n), newScale);
     }
 
@@ -2005,7 +2005,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @return <tt>this<sup>n</sup></tt> using the ANSI standard X3.274-1996
      *         algorithm
      * @throws ArithmeticException if the result is inexact but the
-     *         rounding mode is {@code UNNECESSARY}, or {@code n} is out 
+     *         rounding mode is {@code UNNECESSARY}, or {@code n} is out
      *         of range.
      * @since  1.5
      */
@@ -2016,7 +2016,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
             throw new ArithmeticException("Invalid operation");
         if (n == 0)
             return ONE;                      // x**0 == 1 in X3.274
-	this.inflate();
+        this.inflate();
         BigDecimal lhs = this;
         MathContext workmc = mc;           // working settings
         int mag = Math.abs(n);               // magnitude of n
@@ -2026,7 +2026,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
             if (elength > mc.precision)        // X3.274 rule
                 throw new ArithmeticException("Invalid operation");
             workmc = new MathContext(mc.precision + elength + 1,
-				      mc.roundingMode);
+                                      mc.roundingMode);
         }
         // ready to carry out power calculation...
         BigDecimal acc = ONE;           // accumulator
@@ -2083,13 +2083,13 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @return {@code -this}.
      */
     public BigDecimal negate() {
-	BigDecimal result;
-	if (intCompact != INFLATED)
-	    result = BigDecimal.valueOf(-intCompact, scale);
-	else {
-	    result = new BigDecimal(intVal.negate(), scale);
-	    result.precision = precision;
-	}
+        BigDecimal result;
+        if (intCompact != INFLATED)
+            result = BigDecimal.valueOf(-intCompact, scale);
+        else {
+            result = new BigDecimal(intVal.negate(), scale);
+            result.precision = precision;
+        }
         return result;
     }
 
@@ -2099,7 +2099,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      *
      * @param mc the context to use.
      * @return {@code -this}, rounded as necessary.
-     * @throws ArithmeticException if the result is inexact but the 
+     * @throws ArithmeticException if the result is inexact but the
      *         rounding mode is {@code UNNECESSARY}.
      * @since  1.5
      */
@@ -2110,11 +2110,11 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
     /**
      * Returns a {@code BigDecimal} whose value is {@code (+this)}, and whose
      * scale is {@code this.scale()}.
-     * 
+     *
      * <p>This method, which simply returns this {@code BigDecimal}
      * is included for symmetry with the unary minus method {@link
      * #negate()}.
-     * 
+     *
      * @return {@code this}.
      * @see #negate()
      * @since  1.5
@@ -2126,7 +2126,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
     /**
      * Returns a {@code BigDecimal} whose value is {@code (+this)},
      * with rounding according to the context settings.
-     * 
+     *
      * <p>The effect of this method is identical to that of the {@link
      * #round(MathContext)} method.
      *
@@ -2147,13 +2147,13 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
     /**
      * Returns the signum function of this {@code BigDecimal}.
      *
-     * @return -1, 0, or 1 as the value of this {@code BigDecimal} 
+     * @return -1, 0, or 1 as the value of this {@code BigDecimal}
      *         is negative, zero, or positive.
      */
     public int signum() {
-	return (intCompact != INFLATED)?
-	    Long.signum(intCompact):
-	    intVal.signum();
+        return (intCompact != INFLATED)?
+            Long.signum(intCompact):
+            intVal.signum();
     }
 
     /**
@@ -2285,12 +2285,12 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * Returns a {@code BigDecimal} rounded according to the
      * {@code MathContext} settings.  If the precision setting is 0 then
      * no rounding takes place.
-     * 
+     *
      * <p>The effect of this method is identical to that of the
      * {@link #plus(MathContext)} method.
      *
      * @param mc the context to use.
-     * @return a {@code BigDecimal} rounded according to the 
+     * @return a {@code BigDecimal} rounded according to the
      *         {@code MathContext} settings.
      * @throws ArithmeticException if the rounding mode is
      *         {@code UNNECESSARY} and the
@@ -2318,12 +2318,12 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * named <tt>set<i>X</i></tt> mutate field <i>{@code X}</i>.
      * Instead, {@code setScale} returns an object with the proper
      * scale; the returned object may or may not be newly allocated.
-     * 
+     *
      * @param  newScale scale of the {@code BigDecimal} value to be returned.
      * @param  roundingMode The rounding mode to apply.
-     * @return a {@code BigDecimal} whose scale is the specified value, 
-     *         and whose unscaled value is determined by multiplying or 
-     *         dividing this {@code BigDecimal}'s unscaled value by the 
+     * @return a {@code BigDecimal} whose scale is the specified value,
+     *         and whose unscaled value is determined by multiplying or
+     *         dividing this {@code BigDecimal}'s unscaled value by the
      *         appropriate power of ten to maintain its overall value.
      * @throws ArithmeticException if {@code roundingMode==UNNECESSARY}
      *         and the specified scaling operation would require
@@ -2344,22 +2344,22 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * divided (rather than multiplied), and the value may be changed;
      * in this case, the specified rounding mode is applied to the
      * division.
-     * 
+     *
      * <p>Note that since BigDecimal objects are immutable, calls of
      * this method do <i>not</i> result in the original object being
      * modified, contrary to the usual convention of having methods
      * named <tt>set<i>X</i></tt> mutate field <i>{@code X}</i>.
      * Instead, {@code setScale} returns an object with the proper
      * scale; the returned object may or may not be newly allocated.
-     * 
+     *
      * <p>The new {@link #setScale(int, RoundingMode)} method should
      * be used in preference to this legacy method.
-     * 
+     *
      * @param  newScale scale of the {@code BigDecimal} value to be returned.
      * @param  roundingMode The rounding mode to apply.
-     * @return a {@code BigDecimal} whose scale is the specified value, 
-     *         and whose unscaled value is determined by multiplying or 
-     *         dividing this {@code BigDecimal}'s unscaled value by the 
+     * @return a {@code BigDecimal} whose scale is the specified value,
+     *         and whose unscaled value is determined by multiplying or
+     *         dividing this {@code BigDecimal}'s unscaled value by the
      *         appropriate power of ten to maintain its overall value.
      * @throws ArithmeticException if {@code roundingMode==ROUND_UNNECESSARY}
      *         and the specified scaling operation would require
@@ -2382,8 +2382,8 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
         int oldScale = this.scale;
         if (newScale == oldScale)        // easy case
             return this;
-	if (this.signum() == 0) 	   // zero can have any scale
-	    return BigDecimal.valueOf(0, newScale);
+        if (this.signum() == 0)            // zero can have any scale
+            return BigDecimal.valueOf(0, newScale);
 
         long rs = this.intCompact;
         if (newScale > oldScale) {
@@ -2414,7 +2414,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * value, and whose value is numerically equal to this
      * {@code BigDecimal}'s.  Throws an {@code ArithmeticException}
      * if this is not possible.
-     * 
+     *
      * <p>This call is typically used to increase the scale, in which
      * case it is guaranteed that there exists a {@code BigDecimal}
      * of the specified scale and the correct value.  The call can
@@ -2422,11 +2422,11 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * {@code BigDecimal} has sufficiently many zeros at the end of
      * its fractional part (i.e., factors of ten in its integer value)
      * to allow for the rescaling without changing its value.
-     * 
+     *
      * <p>This method returns the same result as the two-argument
      * versions of {@code setScale}, but saves the caller the trouble
      * of specifying a rounding mode in cases where it is irrelevant.
-     * 
+     *
      * <p>Note that since {@code BigDecimal} objects are immutable,
      * calls of this method do <i>not</i> result in the original
      * object being modified, contrary to the usual convention of
@@ -2436,9 +2436,9 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * not be newly allocated.
      *
      * @param  newScale scale of the {@code BigDecimal} value to be returned.
-     * @return a {@code BigDecimal} whose scale is the specified value, and 
-     *         whose unscaled value is determined by multiplying or dividing 
-     *         this {@code BigDecimal}'s unscaled value by the appropriate 
+     * @return a {@code BigDecimal} whose scale is the specified value, and
+     *         whose unscaled value is determined by multiplying or dividing
+     *         this {@code BigDecimal}'s unscaled value by the appropriate
      *         power of ten to maintain its overall value.
      * @throws ArithmeticException if the specified scaling operation would
      *         require rounding.
@@ -2462,13 +2462,13 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * 0)}.
      *
      * @param  n number of places to move the decimal point to the left.
-     * @return a {@code BigDecimal} which is equivalent to this one with the 
+     * @return a {@code BigDecimal} which is equivalent to this one with the
      *         decimal point moved {@code n} places to the left.
      * @throws ArithmeticException if scale overflows.
      */
     public BigDecimal movePointLeft(int n) {
         // Cannot use movePointRight(-n) in case of n==Integer.MIN_VALUE
-	int newScale = checkScale((long)scale + n);
+        int newScale = checkScale((long)scale + n);
         BigDecimal num = new BigDecimal(intVal, intCompact, newScale, 0);
         return num.scale < 0 ? num.setScale(0, ROUND_UNNECESSARY) : num;
     }
@@ -2490,7 +2490,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      */
     public BigDecimal movePointRight(int n) {
         // Cannot use movePointLeft(-n) in case of n==Integer.MIN_VALUE
-	int newScale = checkScale((long)scale - n);
+        int newScale = checkScale((long)scale - n);
         BigDecimal num = new BigDecimal(intVal, intCompact, newScale, 0);
         return num.scale < 0 ? num.setScale(0, ROUND_UNNECESSARY) : num;
     }
@@ -2524,7 +2524,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @since 1.5
      */
     public BigDecimal stripTrailingZeros() {
-	this.inflate();
+        this.inflate();
         BigDecimal result = new BigDecimal(intVal, scale);
         result.stripZerosToMatchScale(Long.MIN_VALUE);
         return result;
@@ -2544,9 +2544,9 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * {@code (x.compareTo(y)} &lt;<i>op</i>&gt; {@code 0)}, where
      * &lt;<i>op</i>&gt; is one of the six comparison operators.
      *
-     * @param  val {@code BigDecimal} to which this {@code BigDecimal} is 
+     * @param  val {@code BigDecimal} to which this {@code BigDecimal} is
      *         to be compared.
-     * @return -1, 0, or 1 as this {@code BigDecimal} is numerically 
+     * @return -1, 0, or 1 as this {@code BigDecimal} is numerically
      *          less than, equal to, or greater than {@code val}.
      */
     public int compareTo(BigDecimal val) {
@@ -2621,10 +2621,10 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * value and scale (thus 2.0 is not equal to 2.00 when compared by
      * this method).
      *
-     * @param  x {@code Object} to which this {@code BigDecimal} is 
+     * @param  x {@code Object} to which this {@code BigDecimal} is
      *         to be compared.
      * @return {@code true} if and only if the specified {@code Object} is a
-     *         {@code BigDecimal} whose value and scale are equal to this 
+     *         {@code BigDecimal} whose value and scale are equal to this
      *         {@code BigDecimal}'s.
      * @see    #compareTo(java.math.BigDecimal)
      * @see    #hashCode
@@ -2636,8 +2636,8 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
         BigDecimal xDec = (BigDecimal) x;
         if (x == this)
             return true;
-	if (scale != xDec.scale)
-	    return false;
+        if (scale != xDec.scale)
+            return false;
         long s = this.intCompact;
         long xs = xDec.intCompact;
         if (s != INFLATED) {
@@ -2655,9 +2655,9 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * {@code val}.
      *
      * @param  val value with which the minimum is to be computed.
-     * @return the {@code BigDecimal} whose value is the lesser of this 
-     *         {@code BigDecimal} and {@code val}.  If they are equal, 
-     *         as defined by the {@link #compareTo(BigDecimal) compareTo}  
+     * @return the {@code BigDecimal} whose value is the lesser of this
+     *         {@code BigDecimal} and {@code val}.  If they are equal,
+     *         as defined by the {@link #compareTo(BigDecimal) compareTo}
      *         method, {@code this} is returned.
      * @see    #compareTo(java.math.BigDecimal)
      */
@@ -2669,9 +2669,9 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * Returns the maximum of this {@code BigDecimal} and {@code val}.
      *
      * @param  val value with which the maximum is to be computed.
-     * @return the {@code BigDecimal} whose value is the greater of this 
-     *         {@code BigDecimal} and {@code val}.  If they are equal, 
-     *         as defined by the {@link #compareTo(BigDecimal) compareTo} 
+     * @return the {@code BigDecimal} whose value is the greater of this
+     *         {@code BigDecimal} and {@code val}.  If they are equal,
+     *         as defined by the {@link #compareTo(BigDecimal) compareTo}
      *         method, {@code this} is returned.
      * @see    #compareTo(java.math.BigDecimal)
      */
@@ -2692,13 +2692,13 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      */
     @Override
     public int hashCode() {
- 	if (intCompact != INFLATED) {
+        if (intCompact != INFLATED) {
             long val2 = (intCompact < 0)? -intCompact : intCompact;
- 	    int temp = (int)( ((int)(val2 >>> 32)) * 31  +
+            int temp = (int)( ((int)(val2 >>> 32)) * 31  +
                               (val2 & LONG_MASK));
- 	    return 31*((intCompact < 0) ?-temp:temp) + scale;
- 	} else
-	    return 31*intVal.hashCode() + scale;
+            return 31*((intCompact < 0) ?-temp:temp) + scale;
+        } else
+            return 31*intVal.hashCode() + scale;
     }
 
     // Format Converters
@@ -2706,7 +2706,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
     /**
      * Returns the string representation of this {@code BigDecimal},
      * using scientific notation if an exponent is needed.
-     * 
+     *
      * <p>A standard canonical string form of the {@code BigDecimal}
      * is created as though by the following steps: first, the
      * absolute value of the unscaled value of the {@code BigDecimal}
@@ -2714,14 +2714,14 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * {@code '0'} through {@code '9'} with no leading zeros (except
      * if its value is zero, in which case a single {@code '0'}
      * character is used).
-     * 
+     *
      * <p>Next, an <i>adjusted exponent</i> is calculated; this is the
      * negated scale, plus the number of characters in the converted
      * unscaled value, less one.  That is,
      * {@code -scale+(ulength-1)}, where {@code ulength} is the
      * length of the absolute value of the unscaled value in decimal
      * digits (its <i>precision</i>).
-     * 
+     *
      * <p>If the scale is greater than or equal to zero and the
      * adjusted exponent is greater than or equal to {@code -6}, the
      * number will be converted to a character form without using
@@ -2733,7 +2733,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * unscaled value as necessary.  If no character precedes the
      * decimal point after this insertion then a conventional
      * {@code '0'} character is prefixed.
-     * 
+     *
      * <p>Otherwise (that is, if the scale is negative, or the
      * adjusted exponent is less than {@code -6}), the number will be
      * converted to a character form using exponential notation.  In
@@ -2748,12 +2748,12 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * sign character {@code '-'} (<tt>'&#92;u002D'</tt>) if the
      * adjusted exponent is negative, {@code '+'}
      * (<tt>'&#92;u002B'</tt>) otherwise).
-     * 
+     *
      * <p>Finally, the entire string is prefixed by a minus sign
      * character {@code '-'} (<tt>'&#92;u002D'</tt>) if the unscaled
      * value is less than zero.  No sign character is prefixed if the
      * unscaled value is zero or positive.
-     * 
+     *
      * <p><b>Examples:</b>
      * <p>For each representation [<i>unscaled value</i>, <i>scale</i>]
      * on the left, the resulting string is shown on the right.
@@ -2779,20 +2779,20 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * representation is converted back to a {@code BigDecimal} using
      * the {@link #BigDecimal(String)} constructor, then the original
      * value will be recovered.
-     * 
+     *
      * <li>The string produced for a given number is always the same;
      * it is not affected by locale.  This means that it can be used
      * as a canonical string representation for exchanging decimal
      * data, or as a key for a Hashtable, etc.  Locale-sensitive
      * number formatting and parsing is handled by the {@link
      * java.text.NumberFormat} class and its subclasses.
-     * 
+     *
      * <li>The {@link #toEngineeringString} method may be used for
      * presenting numbers with exponents in engineering notation, and the
      * {@link #setScale(int,RoundingMode) setScale} method may be used for
      * rounding a {@code BigDecimal} so it has a known number of digits after
      * the decimal point.
-     * 
+     *
      * <li>The digit-to-character mapping provided by
      * {@code Character.forDigit} is used.
      *
@@ -2813,7 +2813,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
     /**
      * Returns a string representation of this {@code BigDecimal},
      * using engineering notation if an exponent is needed.
-     * 
+     *
      * <p>Returns a string that represents the {@code BigDecimal} as
      * described in the {@link #toString()} method, except that if
      * exponential notation is used, the power of ten is adjusted to
@@ -2872,45 +2872,44 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @see #toEngineeringString()
      */
     public String toPlainString() {
-	BigDecimal bd = this;
-	if (bd.scale < 0)
-	    bd = bd.setScale(0);
-	bd.inflate();
-	if (bd.scale == 0)	// No decimal point
-	    return bd.intVal.toString();
+        BigDecimal bd = this;
+        if (bd.scale < 0)
+            bd = bd.setScale(0);
+        bd.inflate();
+        if (bd.scale == 0)      // No decimal point
+            return bd.intVal.toString();
         return bd.getValueString(bd.signum(), bd.intVal.abs().toString(), bd.scale);
     }
 
     /* Returns a digit.digit string */
     private String getValueString(int signum, String intString, int scale) {
- 	/* Insert decimal point */
- 	StringBuilder buf;
- 	int insertionPoint = intString.length() - scale;
- 	if (insertionPoint == 0) {  /* Point goes right before intVal */
- 	    return (signum<0 ? "-0." : "0.") + intString;
- 	} else if (insertionPoint > 0) { /* Point goes inside intVal */
- 	    buf = new StringBuilder(intString);
- 	    buf.insert(insertionPoint, '.');
- 	    if (signum < 0)
- 		buf.insert(0, '-');
- 	} else { /* We must insert zeros between point and intVal */
- 	    buf = new StringBuilder(3-insertionPoint + intString.length());
- 	    buf.append(signum<0 ? "-0." : "0.");
- 	    for (int i=0; i<-insertionPoint; i++)
- 		buf.append('0');
- 	    buf.append(intString);
- 	}
- 	return buf.toString();
+        /* Insert decimal point */
+        StringBuilder buf;
+        int insertionPoint = intString.length() - scale;
+        if (insertionPoint == 0) {  /* Point goes right before intVal */
+            return (signum<0 ? "-0." : "0.") + intString;
+        } else if (insertionPoint > 0) { /* Point goes inside intVal */
+            buf = new StringBuilder(intString);
+            buf.insert(insertionPoint, '.');
+            if (signum < 0)
+                buf.insert(0, '-');
+        } else { /* We must insert zeros between point and intVal */
+            buf = new StringBuilder(3-insertionPoint + intString.length());
+            buf.append(signum<0 ? "-0." : "0.");
+            for (int i=0; i<-insertionPoint; i++)
+                buf.append('0');
+            buf.append(intString);
+        }
+        return buf.toString();
     }
 
     /**
      * Converts this {@code BigDecimal} to a {@code BigInteger}.
-     * This conversion is analogous to a <a
-     * href="http://java.sun.com/docs/books/jls/second_edition/html/conversions.doc.html#25363"><i>narrowing
-     * primitive conversion</i></a> from {@code double} to
-     * {@code long} as defined in the <a
-     * href="http://java.sun.com/docs/books/jls/html/">Java Language
-     * Specification</a>: any fractional part of this
+     * This conversion is analogous to the
+     * <i>narrowing primitive conversion</i> from {@code double} to
+     * {@code long} as defined in section 5.1.3 of
+     * <cite>The Java&trade; Language Specification</cite>:
+     * any fractional part of this
      * {@code BigDecimal} will be discarded.  Note that this
      * conversion can lose information about the precision of the
      * {@code BigDecimal} value.
@@ -2942,26 +2941,25 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
     }
 
     /**
-     * Converts this {@code BigDecimal} to a {@code long}.  This
-     * conversion is analogous to a <a
-     * href="http://java.sun.com/docs/books/jls/second_edition/html/conversions.doc.html#25363"><i>narrowing
-     * primitive conversion</i></a> from {@code double} to
-     * {@code short} as defined in the <a
-     * href="http://java.sun.com/docs/books/jls/html/">Java Language
-     * Specification</a>: any fractional part of this
+     * Converts this {@code BigDecimal} to a {@code long}.
+     * This conversion is analogous to the
+     * <i>narrowing primitive conversion</i> from {@code double} to
+     * {@code short} as defined in section 5.1.3 of
+     * <cite>The Java&trade; Language Specification</cite>:
+     * any fractional part of this
      * {@code BigDecimal} will be discarded, and if the resulting
      * "{@code BigInteger}" is too big to fit in a
      * {@code long}, only the low-order 64 bits are returned.
      * Note that this conversion can lose information about the
      * overall magnitude and precision of this {@code BigDecimal} value as well
      * as return a result with the opposite sign.
-     * 
+     *
      * @return this {@code BigDecimal} converted to a {@code long}.
      */
     public long longValue(){
-	return (intCompact != INFLATED && scale == 0) ?
-	    intCompact:
-	    toBigInteger().longValue();
+        return (intCompact != INFLATED && scale == 0) ?
+            intCompact:
+            toBigInteger().longValue();
     }
 
     /**
@@ -2977,8 +2975,8 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @since  1.5
      */
     public long longValueExact() {
-	if (intCompact != INFLATED && scale == 0) 
-	    return intCompact;
+        if (intCompact != INFLATED && scale == 0)
+            return intCompact;
         // If more than 19 digits in integer part it cannot possibly fit
         if ((precision() - scale) > 19) // [OK for negative scale too]
             throw new java.lang.ArithmeticException("Overflow");
@@ -2993,7 +2991,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
         if (num.precision() >= 19) // need to check carefully
             LongOverflow.check(num);
         return num.inflate().longValue();
-            }
+    }
 
     private static class LongOverflow {
         /** BigInteger equal to Long.MIN_VALUE. */
@@ -3011,26 +3009,25 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
     }
 
     /**
-     * Converts this {@code BigDecimal} to an {@code int}.  This
-     * conversion is analogous to a <a
-     * href="http://java.sun.com/docs/books/jls/second_edition/html/conversions.doc.html#25363"><i>narrowing
-     * primitive conversion</i></a> from {@code double} to
-     * {@code short} as defined in the <a
-     * href="http://java.sun.com/docs/books/jls/html/">Java Language
-     * Specification</a>: any fractional part of this
+     * Converts this {@code BigDecimal} to an {@code int}.
+     * This conversion is analogous to the
+     * <i>narrowing primitive conversion</i> from {@code double} to
+     * {@code short} as defined in section 5.1.3 of
+     * <cite>The Java&trade; Language Specification</cite>:
+     * any fractional part of this
      * {@code BigDecimal} will be discarded, and if the resulting
      * "{@code BigInteger}" is too big to fit in an
      * {@code int}, only the low-order 32 bits are returned.
      * Note that this conversion can lose information about the
      * overall magnitude and precision of this {@code BigDecimal}
      * value as well as return a result with the opposite sign.
-     * 
+     *
      * @return this {@code BigDecimal} converted to an {@code int}.
      */
     public int intValue() {
-	return  (intCompact != INFLATED && scale == 0) ?
-	    (int)intCompact :
-	    toBigInteger().intValue();
+        return  (intCompact != INFLATED && scale == 0) ?
+            (int)intCompact :
+            toBigInteger().intValue();
     }
 
     /**
@@ -3095,50 +3092,48 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
 
     /**
      * Converts this {@code BigDecimal} to a {@code float}.
-     * This conversion is similar to the <a
-     * href="http://java.sun.com/docs/books/jls/second_edition/html/conversions.doc.html#25363"><i>narrowing
-     * primitive conversion</i></a> from {@code double} to
-     * {@code float} defined in the <a
-     * href="http://java.sun.com/docs/books/jls/html/">Java Language
-     * Specification</a>: if this {@code BigDecimal} has too great a
+     * This conversion is similar to the
+     * <i>narrowing primitive conversion</i> from {@code double} to
+     * {@code float} as defined in section 5.1.3 of
+     * <cite>The Java&trade; Language Specification</cite>:
+     * if this {@code BigDecimal} has too great a
      * magnitude to represent as a {@code float}, it will be
      * converted to {@link Float#NEGATIVE_INFINITY} or {@link
      * Float#POSITIVE_INFINITY} as appropriate.  Note that even when
      * the return value is finite, this conversion can lose
      * information about the precision of the {@code BigDecimal}
      * value.
-     * 
+     *
      * @return this {@code BigDecimal} converted to a {@code float}.
      */
     public float floatValue(){
-	if (scale == 0 && intCompact != INFLATED)
-		return (float)intCompact;
-	// Somewhat inefficient, but guaranteed to work.
-	return Float.parseFloat(this.toString());
+        if (scale == 0 && intCompact != INFLATED)
+                return (float)intCompact;
+        // Somewhat inefficient, but guaranteed to work.
+        return Float.parseFloat(this.toString());
     }
 
     /**
      * Converts this {@code BigDecimal} to a {@code double}.
-     * This conversion is similar to the <a
-     * href="http://java.sun.com/docs/books/jls/second_edition/html/conversions.doc.html#25363"><i>narrowing
-     * primitive conversion</i></a> from {@code double} to
-     * {@code float} as defined in the <a
-     * href="http://java.sun.com/docs/books/jls/html/">Java Language
-     * Specification</a>: if this {@code BigDecimal} has too great a
+     * This conversion is similar to the
+     * <i>narrowing primitive conversion</i> from {@code double} to
+     * {@code float} as defined in section 5.1.3 of
+     * <cite>The Java&trade; Language Specification</cite>:
+     * if this {@code BigDecimal} has too great a
      * magnitude represent as a {@code double}, it will be
      * converted to {@link Double#NEGATIVE_INFINITY} or {@link
      * Double#POSITIVE_INFINITY} as appropriate.  Note that even when
      * the return value is finite, this conversion can lose
      * information about the precision of the {@code BigDecimal}
      * value.
-     * 
+     *
      * @return this {@code BigDecimal} converted to a {@code double}.
      */
     public double doubleValue(){
-	if (scale == 0 && intCompact != INFLATED)
-	    return (double)intCompact;
-	// Somewhat inefficient, but guaranteed to work.
-	return Double.parseDouble(this.toString());
+        if (scale == 0 && intCompact != INFLATED)
+            return (double)intCompact;
+        // Somewhat inefficient, but guaranteed to work.
+        return Double.parseDouble(this.toString());
     }
 
     /**
@@ -3156,7 +3151,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * @since 1.5
      */
     public BigDecimal ulp() {
-	return BigDecimal.valueOf(1, this.scale());
+        return BigDecimal.valueOf(1, this.scale());
     }
 
 
@@ -3270,9 +3265,9 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      */
     private String layoutChars(boolean sci) {
         if (scale == 0)                      // zero scale is trivial
-	    return (intCompact != INFLATED) ? 
-		Long.toString(intCompact):
-		intVal.toString();
+            return (intCompact != INFLATED) ?
+                Long.toString(intCompact):
+                intVal.toString();
 
         StringBuilderHelper sbHelper = threadLocalStringBuilderHelper.get();
         char[] coeff;
@@ -3283,7 +3278,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
             coeff  = sbHelper.getCompactCharArray();
         } else {
             offset = 0;
-	    coeff = intVal.abs().toString().toCharArray();
+            coeff  = intVal.abs().toString().toCharArray();
         }
 
         // Construct a buffer, with sufficient capacity for all cases.
@@ -3297,7 +3292,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
         long adjusted = -(long)scale + (coeffLen -1);
         if ((scale >= 0) && (adjusted >= -6)) { // plain number
             int pad = scale - coeffLen;         // count of padding zeros
-            if (pad >= 0) {                  // 0.xxx form
+            if (pad >= 0) {                     // 0.xxx form
                 buf.append('0');
                 buf.append('.');
                 for (; pad>0; pad--) {
@@ -3322,22 +3317,22 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
                     sig += 3;                // [adjusted was negative]
                 adjusted -= sig;             // now a multiple of 3
                 sig++;
-		if (signum() == 0) {
-		    switch (sig) {
-		    case 1:
-			buf.append('0'); // exponent is a multiple of three
-			break;
-		    case 2:
-			buf.append("0.00");
-			adjusted += 3;
-			break;
-		    case 3:
-			buf.append("0.0");
-			adjusted += 3;
-			break;
-		    default:
-			throw new AssertionError("Unexpected sig value " + sig);
-		    }
+                if (signum() == 0) {
+                    switch (sig) {
+                    case 1:
+                        buf.append('0'); // exponent is a multiple of three
+                        break;
+                    case 2:
+                        buf.append("0.00");
+                        adjusted += 3;
+                        break;
+                    case 3:
+                        buf.append("0.0");
+                        adjusted += 3;
+                        break;
+                    default:
+                        throw new AssertionError("Unexpected sig value " + sig);
+                    }
                 } else if (sig >= coeffLen) {   // significand all in integer
                     buf.append(coeff, offset, coeffLen);
                     // may need some zeros, too
@@ -3381,7 +3376,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
         char tenpow[] = new char[n + 1];
         tenpow[0] = '1';
         for (int i = 1; i <= n; i++)
-	    tenpow[i] = '0';
+            tenpow[i] = '0';
         return new BigInteger(tenpow);
     }
 
@@ -3497,8 +3492,8 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
                 return tenpower;
             if (Math.abs(val) <= bounds[n])
                 return val * tenpower;
-	    }
-	return INFLATED;
+        }
+        return INFLATED;
     }
 
     /**
@@ -3520,15 +3515,15 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * null, i.e. the compact representation is in use.
      */
     private BigInteger inflate() {
-	if (intVal == null)
-	    intVal = BigInteger.valueOf(intCompact);
+        if (intVal == null)
+            intVal = BigInteger.valueOf(intCompact);
         return intVal;
     }
 
     /**
      * Match the scales of two {@code BigDecimal}s to align their
      * least significant digits.
-     * 
+     *
      * <p>If the scales of val[0] and val[1] differ, rescale
      * (non-destructively) the lower-scaled {@code BigDecimal} so
      * they match.  That is, the lower-scaled reference will be
@@ -3559,7 +3554,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
         // Read in all fields
         s.defaultReadObject();
         // validate possibly bad fields
-	if (intVal == null) {
+        if (intVal == null) {
             String message = "BigDecimal: null intVal in stream";
             throw new java.io.StreamCorruptedException(message);
         // [all values of scale are now allowed]
@@ -3635,7 +3630,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
          * is accurate up to max possible reported bitLength.
          */
         if (b.signum == 0)
-		return 1;
+            return 1;
         int r = (int)((((long)b.bitLength() + 1) * 646456993) >>> 31);
         return b.compareMagnitude(bigTenToThe(r)) < 0? r : r+1;
     }
@@ -3656,10 +3651,10 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * to be closed to the preferred scale.
      */
     private BigDecimal stripZerosToMatchScale(long preferredScale) {
-	this.inflate();
+        this.inflate();
         BigInteger qr[];                // quotient-remainder pair
         while ( intVal.compareMagnitude(BigInteger.TEN) >= 0 &&
-		scale > preferredScale) {
+                scale > preferredScale) {
             if (intVal.testBit(0))
                 break;                  // odd number cannot end in 0
             qr = intVal.divideAndRemainder(BigInteger.TEN);
@@ -3727,10 +3722,10 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
         BigDecimal rounded = doRound(this, mc);
         if (rounded == this)                 // wasn't rounded
             return;
-        this.intVal	= rounded.intVal;
-        this.intCompact	= rounded.intCompact;
-        this.scale	= rounded.scale;
-        this.precision	= rounded.precision;
+        this.intVal     = rounded.intVal;
+        this.intCompact = rounded.intCompact;
+        this.scale      = rounded.scale;
+        this.precision  = rounded.precision;
     }
 
     /**
@@ -3761,7 +3756,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
                 d = divideAndRound(d.intCompact, d.intVal,
                                    INFLATED, bigTenToThe(drop),
                                    newScale, mode, newScale);
-	}
+        }
         return d;
     }
 
@@ -3802,12 +3797,12 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * Internal printing routine
      */
     private static void print(String name, BigDecimal bd) {
-	System.err.format("%s:\tintCompact %d\tintVal %d\tscale %d\tprecision %d%n",
-			  name,
-			  bd.intCompact,
-			  bd.intVal,
-			  bd.scale,
-			  bd.precision);
+        System.err.format("%s:\tintCompact %d\tintVal %d\tscale %d\tprecision %d%n",
+                          name,
+                          bd.intCompact,
+                          bd.intVal,
+                          bd.scale,
+                          bd.precision);
     }
 
     /**
@@ -3822,7 +3817,7 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      *
      * <li>If both intCompact and intVal and set, their values must be
      * consistent.
-     * 
+     *
      * <li>If precision is nonzero, it must have the right value.
      * </ul>
      *
@@ -3830,31 +3825,31 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
      * state of this BigDecimal object.
      */
     private BigDecimal audit() {
-	if (intCompact == INFLATED) {
-	    if (intVal == null) { 
-		print("audit", this);
-		throw new AssertionError("null intVal");
-	    }
+        if (intCompact == INFLATED) {
+            if (intVal == null) {
+                print("audit", this);
+                throw new AssertionError("null intVal");
+            }
             // Check precision
             if (precision > 0 && precision != bigDigitLength(intVal)) {
                 print("audit", this);
                 throw new AssertionError("precision mismatch");
             }
-	} else {
-	    if (intVal != null) {
-		long val = intVal.longValue();
-		if (val != intCompact) {
-		    print("audit", this);
-		    throw new AssertionError("Inconsistent state, intCompact=" + 
-					     intCompact + "\t intVal=" + val);
-		}
-	    }
+        } else {
+            if (intVal != null) {
+                long val = intVal.longValue();
+                if (val != intCompact) {
+                    print("audit", this);
+                    throw new AssertionError("Inconsistent state, intCompact=" +
+                                             intCompact + "\t intVal=" + val);
+                }
+            }
             // Check precision
             if (precision > 0 && precision != longDigitLength(intCompact)) {
                 print("audit", this);
                 throw new AssertionError("precision mismatch");
             }
-	}
-	return this;
+        }
+        return this;
     }
 }

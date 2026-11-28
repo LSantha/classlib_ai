@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -42,8 +42,8 @@ import java.beans.PropertyVetoException;
  *
  * @since 1.3
  */
-public class MotifInternalFrameTitlePane 
-    extends BasicInternalFrameTitlePane implements LayoutManager, ActionListener, PropertyChangeListener 
+public class MotifInternalFrameTitlePane
+    extends BasicInternalFrameTitlePane implements LayoutManager, ActionListener, PropertyChangeListener
 {
     SystemButton systemButton;
     MinimizeButton minimizeButton;
@@ -64,7 +64,7 @@ public class MotifInternalFrameTitlePane
 
     protected void installDefaults() {
         setFont(UIManager.getFont("InternalFrame.titleFont"));
-	setPreferredSize(new Dimension(100, BUTTON_SIZE));
+        setPreferredSize(new Dimension(100, BUTTON_SIZE));
     }
 
     protected void uninstallListeners() {
@@ -85,23 +85,23 @@ public class MotifInternalFrameTitlePane
     }
 
     protected void assembleSystemMenu() {
-	systemMenu = new JPopupMenu();
-	JMenuItem mi = (JMenuItem)systemMenu.add(new JMenuItem(restoreAction));
+        systemMenu = new JPopupMenu();
+        JMenuItem mi = systemMenu.add(new JMenuItem(restoreAction));
         mi.setMnemonic('R');
-	mi = (JMenuItem) systemMenu.add(new JMenuItem(moveAction));
+        mi = systemMenu.add(new JMenuItem(moveAction));
         mi.setMnemonic('M');
-	mi = (JMenuItem) systemMenu.add(new JMenuItem(sizeAction));
+        mi = systemMenu.add(new JMenuItem(sizeAction));
         mi.setMnemonic('S');
-	mi = (JMenuItem) systemMenu.add(new JMenuItem(iconifyAction));
+        mi = systemMenu.add(new JMenuItem(iconifyAction));
         mi.setMnemonic('n');
-	mi = (JMenuItem) systemMenu.add(new JMenuItem(maximizeAction));
+        mi = systemMenu.add(new JMenuItem(maximizeAction));
         mi.setMnemonic('x');
-	systemMenu.add(new JSeparator());
-	mi = (JMenuItem) systemMenu.add(new JMenuItem(closeAction));
+        systemMenu.add(new JSeparator());
+        mi = systemMenu.add(new JMenuItem(closeAction));
         mi.setMnemonic('C');
-	
+
         systemButton = new SystemButton();
-	systemButton.addActionListener(new ActionListener() {
+        systemButton.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 systemMenu.show(systemButton, 0, BUTTON_SIZE);
             }
@@ -126,11 +126,11 @@ public class MotifInternalFrameTitlePane
 
 
     protected void createButtons() {
-	minimizeButton = new MinimizeButton();
-	minimizeButton.addActionListener(iconifyAction);
+        minimizeButton = new MinimizeButton();
+        minimizeButton.addActionListener(iconifyAction);
 
-	maximizeButton = new MaximizeButton();
-	maximizeButton.addActionListener(maximizeAction);
+        maximizeButton = new MaximizeButton();
+        maximizeButton.addActionListener(maximizeAction);
     }
 
 
@@ -138,10 +138,10 @@ public class MotifInternalFrameTitlePane
         title = new Title(frame.getTitle());
         title.setFont(getFont());
 
-	add(systemButton);
+        add(systemButton);
         add(title);
-	add(minimizeButton);
-	add(maximizeButton);
+        add(minimizeButton);
+        add(maximizeButton);
     }
 
     public void paintComponent(Graphics g) {
@@ -157,11 +157,11 @@ public class MotifInternalFrameTitlePane
     }
 
     public void propertyChange(PropertyChangeEvent evt) {
-	String prop = (String)evt.getPropertyName();
-	JInternalFrame f = (JInternalFrame)evt.getSource();
-	boolean value = false;
-	if (JInternalFrame.IS_SELECTED_PROPERTY.equals(prop)) {
-	    repaint();
+        String prop = evt.getPropertyName();
+        JInternalFrame f = (JInternalFrame)evt.getSource();
+        boolean value = false;
+        if (JInternalFrame.IS_SELECTED_PROPERTY.equals(prop)) {
+            repaint();
         } else if (prop.equals("maximizable")) {
             if ((Boolean)evt.getNewValue() == Boolean.TRUE)
                 add(maximizeButton);
@@ -183,57 +183,57 @@ public class MotifInternalFrameTitlePane
     }
 
     public void addLayoutComponent(String name, Component c) {}
-    public void removeLayoutComponent(Component c) {}    
+    public void removeLayoutComponent(Component c) {}
     public Dimension preferredLayoutSize(Container c)  {
         return minimumLayoutSize(c);
     }
-    
-    public Dimension minimumLayoutSize(Container c) {
-	return new Dimension(100, BUTTON_SIZE);
-    }
-    
-    public void layoutContainer(Container c) {
-	int w = getWidth();
-	systemButton.setBounds(0, 0, BUTTON_SIZE, BUTTON_SIZE);
-	int x = w - BUTTON_SIZE;
 
-	if(frame.isMaximizable()) {
-	    maximizeButton.setBounds(x, 0, BUTTON_SIZE, BUTTON_SIZE);
-	    x -= BUTTON_SIZE;
-	} else if(maximizeButton.getParent() != null) {
-	    maximizeButton.getParent().remove(maximizeButton);
-	}
-        
-	if(frame.isIconifiable()) {
-	    minimizeButton.setBounds(x, 0, BUTTON_SIZE, BUTTON_SIZE);
-	    x -= BUTTON_SIZE;
-	} else if(minimizeButton.getParent() != null) {
-	    minimizeButton.getParent().remove(minimizeButton);
-	}
+    public Dimension minimumLayoutSize(Container c) {
+        return new Dimension(100, BUTTON_SIZE);
+    }
+
+    public void layoutContainer(Container c) {
+        int w = getWidth();
+        systemButton.setBounds(0, 0, BUTTON_SIZE, BUTTON_SIZE);
+        int x = w - BUTTON_SIZE;
+
+        if(frame.isMaximizable()) {
+            maximizeButton.setBounds(x, 0, BUTTON_SIZE, BUTTON_SIZE);
+            x -= BUTTON_SIZE;
+        } else if(maximizeButton.getParent() != null) {
+            maximizeButton.getParent().remove(maximizeButton);
+        }
+
+        if(frame.isIconifiable()) {
+            minimizeButton.setBounds(x, 0, BUTTON_SIZE, BUTTON_SIZE);
+            x -= BUTTON_SIZE;
+        } else if(minimizeButton.getParent() != null) {
+            minimizeButton.getParent().remove(minimizeButton);
+        }
 
         title.setBounds(BUTTON_SIZE, 0, x, BUTTON_SIZE);
     }
 
     protected void showSystemMenu(){
       systemMenu.show(systemButton, 0, BUTTON_SIZE);
-    }    
-   
+    }
+
     protected void hideSystemMenu(){
       systemMenu.setVisible(false);
     }
-    
+
     static Dimension buttonDimension = new Dimension(BUTTON_SIZE, BUTTON_SIZE);
 
     private abstract class FrameButton extends JButton {
 
         FrameButton() {
             super();
-            setFocusPainted(false);     
+            setFocusPainted(false);
             setBorderPainted(false);
         }
 
-        public boolean isFocusTraversable() { 
-            return false; 
+        public boolean isFocusTraversable() {
+            return false;
         }
 
         public void requestFocus() {
@@ -267,10 +267,10 @@ public class MotifInternalFrameTitlePane
             g.drawLine(maxX, 1, maxX, maxY);
         }
     }
-    
+
     private class MinimizeButton extends FrameButton {
         public void paintComponent(Graphics g) {
-            super.paintComponent(g); 
+            super.paintComponent(g);
             g.setColor(highlight);
             g.drawLine(7, 8, 7, 11);
             g.drawLine(7, 8, 10, 8);
@@ -282,7 +282,7 @@ public class MotifInternalFrameTitlePane
 
     private class MaximizeButton extends FrameButton {
         public void paintComponent(Graphics g) {
-            super.paintComponent(g); 
+            super.paintComponent(g);
             int max = BUTTON_SIZE - 5;
             boolean isMaxed = frame.isMaximum();
             g.setColor(isMaxed ? shadow : highlight);

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2001, 2010, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2001, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -44,19 +44,19 @@ import javax.tools.JavaFileObject;
 public class Todo extends AbstractQueue<Env<AttrContext>> {
     /** The context key for the todo list. */
     protected static final Context.Key<Todo> todoKey =
-	new Context.Key<Todo>();
+        new Context.Key<Todo>();
 
     /** Get the Todo instance for this context. */
     public static Todo instance(Context context) {
-	Todo instance = context.get(todoKey);
-	if (instance == null)
-	    instance = new Todo(context);
-	return instance;
+        Todo instance = context.get(todoKey);
+        if (instance == null)
+            instance = new Todo(context);
+        return instance;
     }
 
     /** Create a new todo list. */
     protected Todo(Context context) {
-	context.put(todoKey, this);
+        context.put(todoKey, this);
     }
 
     public void append(Env<AttrContext> env) {

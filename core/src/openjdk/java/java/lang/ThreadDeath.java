@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -30,7 +30,7 @@ package java.lang;
  * when the (deprecated) {@link Thread#stop()} method is invoked.
  *
  * <p>An application should catch instances of this class only if it
- * must clean up after being terminated asynchronously. If 
+ * must clean up after being terminated asynchronously.  If
  * {@code ThreadDeath} is caught by a method, it is important that it
  * be rethrown so that the thread actually dies.
  *
@@ -46,4 +46,6 @@ package java.lang;
  * @since   JDK1.0
  */
 
-public class ThreadDeath extends Error {}
+public class ThreadDeath extends Error {
+    private static final long serialVersionUID = -4417128565033088268L;
+}

@@ -176,32 +176,32 @@ public class ZipArchive implements Archive {
             return createJarUri(zipFile, entry.getName());
         }
 
-        //@Override
+        @Override
         public String getName() {
             return zarch.zfile.getName() + "(" + entry.getName() + ")";
         }
 
-        //@Override
+        @Override
         public String getShortName() {
             return new File(zarch.zfile.getName()).getName() + "(" + entry + ")";
         }
 
-        //@Override
+        @Override
         public JavaFileObject.Kind getKind() {
             return getKind(entry.getName());
         }
 
-        //@Override
+        @Override
         public InputStream openInputStream() throws IOException {
             return zarch.zfile.getInputStream(entry);
         }
 
-        //@Override
+        @Override
         public OutputStream openOutputStream() throws IOException {
             throw new UnsupportedOperationException();
         }
 
-        //@Override
+        @Override
         public CharBuffer getCharContent(boolean ignoreEncodingErrors) throws IOException {
             CharBuffer cb = fileManager.getCachedContent(this);
             if (cb == null) {
@@ -225,33 +225,33 @@ public class ZipArchive implements Archive {
             return cb;
         }
 
-        //@Override
+        @Override
         public Writer openWriter() throws IOException {
             throw new UnsupportedOperationException();
         }
 
-        //@Override
+        @Override
         public long getLastModified() {
             return entry.getTime();
         }
 
-        //@Override
+        @Override
         public boolean delete() {
             throw new UnsupportedOperationException();
         }
 
-        //@Override
+        @Override
         protected CharsetDecoder getDecoder(boolean ignoreEncodingErrors) {
             return fileManager.getDecoder(fileManager.getEncodingName(), ignoreEncodingErrors);
         }
 
-        //@Override
+        @Override
         protected String inferBinaryName(Iterable<? extends File> path) {
             String entryName = entry.getName();
             return removeExtension(entryName).replace('/', '.');
         }
 
-        //@Override
+        @Override
         public boolean isNameCompatible(String cn, JavaFileObject.Kind k) {
             cn.getClass();
             // null check
@@ -266,7 +266,7 @@ public class ZipArchive implements Archive {
          * Two ZipFileObjects are equal if the absolute paths of the underlying
          * zip files are equal and if the paths within those zip files are equal.
          */
-        //@Override
+        @Override
         public boolean equals(Object other) {
             if (this == other)
                 return true;
@@ -279,7 +279,7 @@ public class ZipArchive implements Archive {
                     && name.equals(o.name);
         }
 
-        //@Override
+        @Override
         public int hashCode() {
             return zarch.getAbsoluteFile().hashCode() + name.hashCode();
         }

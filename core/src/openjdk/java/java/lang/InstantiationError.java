@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 1997, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,12 +26,12 @@
 package java.lang;
 
 /**
- * Thrown when an application tries to use the Java <code>new</code> 
- * construct to instantiate an abstract class or an interface. 
+ * Thrown when an application tries to use the Java <code>new</code>
+ * construct to instantiate an abstract class or an interface.
  * <p>
- * Normally, this error is caught by the compiler; this error can 
- * only occur at run time if the definition of a class has 
- * incompatibly changed. 
+ * Normally, this error is caught by the compiler; this error can
+ * only occur at run time if the definition of a class has
+ * incompatibly changed.
  *
  * @author  unascribed
  * @since   JDK1.0
@@ -40,20 +40,22 @@ package java.lang;
 
 public
 class InstantiationError extends IncompatibleClassChangeError {
+    private static final long serialVersionUID = -4885810657349421204L;
+
     /**
      * Constructs an <code>InstantiationError</code> with no detail  message.
      */
     public InstantiationError() {
-	super();
+        super();
     }
 
     /**
-     * Constructs an <code>InstantiationError</code> with the specified 
-     * detail message. 
+     * Constructs an <code>InstantiationError</code> with the specified
+     * detail message.
      *
      * @param   s   the detail message.
      */
     public InstantiationError(String s) {
-	super(s);
+        super(s);
     }
 }

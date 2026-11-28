@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -49,19 +49,20 @@ class ObjectInputStreamWithLoader extends ObjectInputStream {
      * @exception StreamCorruptedException The object stream is corrupt.
      */
     public ObjectInputStreamWithLoader(InputStream in, ClassLoader theLoader)
-	    throws IOException {
-	super(in);
-	this.loader = theLoader;
+            throws IOException {
+        super(in);
+        this.loader = theLoader;
     }
 
-    protected Class resolveClass(ObjectStreamClass aClass)
-	    throws IOException, ClassNotFoundException {
-	if (loader == null) {
-	    return super.resolveClass(aClass);
-	} else {
-	    String name = aClass.getName();
-	    // Query the class loader ...
-	    return Class.forName(name, false, loader);
-	}
+    @Override
+    protected Class<?> resolveClass(ObjectStreamClass aClass)
+            throws IOException, ClassNotFoundException {
+        if (loader == null) {
+            return super.resolveClass(aClass);
+        } else {
+            String name = aClass.getName();
+            // Query the class loader ...
+            return Class.forName(name, false, loader);
+        }
     }
 }

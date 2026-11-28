@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 2000, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,10 +26,10 @@
 package java.lang;
 
 /**
- * An IllegalAccessException is thrown when an application tries 
- * to reflectively create an instance (other than an array), 
- * set or get a field, or invoke a method, but the currently 
- * executing method does not have access to the definition of 
+ * An IllegalAccessException is thrown when an application tries
+ * to reflectively create an instance (other than an array),
+ * set or get a field, or invoke a method, but the currently
+ * executing method does not have access to the definition of
  * the specified class, field, method or constructor.
  *
  * @author  unascribed
@@ -56,21 +56,23 @@ package java.lang;
  * @see     java.lang.reflect.Constructor#newInstance(Object[])
  * @since   JDK1.0
  */
-public class IllegalAccessException extends Exception {
+public class IllegalAccessException extends ReflectiveOperationException {
+    private static final long serialVersionUID = 6616958222490762034L;
+
     /**
-     * Constructs an <code>IllegalAccessException</code> without a 
-     * detail message. 
+     * Constructs an <code>IllegalAccessException</code> without a
+     * detail message.
      */
     public IllegalAccessException() {
-	super();
+        super();
     }
 
     /**
-     * Constructs an <code>IllegalAccessException</code> with a detail message. 
+     * Constructs an <code>IllegalAccessException</code> with a detail message.
      *
      * @param   s   the detail message.
      */
     public IllegalAccessException(String s) {
-	super(s);
+        super(s);
     }
 }

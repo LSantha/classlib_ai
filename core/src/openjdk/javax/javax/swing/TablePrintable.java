@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -174,7 +174,7 @@ class TablePrintable implements Printable {
         header = table.getTableHeader();
         colModel = table.getColumnModel();
         totalColWidth = colModel.getTotalColumnWidth();
-        
+
         if (header != null) {
             // the header clip height can be set once since it's unchanging
             hclip.height = header.getHeight();
@@ -215,7 +215,7 @@ class TablePrintable implements Printable {
         }
 
         // to pass the page number when formatting the header and footer text
-        Object[] pageNumber = new Object[]{new Integer(pageIndex + 1)};
+        Object[] pageNumber = new Object[]{Integer.valueOf(pageIndex + 1)};
 
         // fetch the formatted header text, if any
         String headerText = null;
@@ -314,10 +314,10 @@ class TablePrintable implements Printable {
 
         // translate into the co-ordinate system of the pageFormat
         g2d.translate(pageFormat.getImageableX(), pageFormat.getImageableY());
-        
+
         // to save and store the transform
         AffineTransform oldTrans;
-        
+
         // if there's footer text, print it at the bottom of the imageable area
         if (footerText != null) {
             oldTrans = g2d.getTransform();
@@ -382,11 +382,11 @@ class TablePrintable implements Printable {
         g2d.translate(-clip.x, -clip.y);
         g2d.clip(clip);
         table.print(g2d);
-        
+
         // restore the original transform and clip
         g2d.setTransform(oldTrans);
         g2d.setClip(oldClip);
-        
+
         // draw a box around the table
         g2d.setColor(Color.BLACK);
         g2d.drawRect(0, 0, clip.width, hclip.height + clip.height);
@@ -462,7 +462,7 @@ class TablePrintable implements Printable {
 
             // adjust clip to the top of the next set of rows
             clip.y += clip.height;
-            
+
             // adjust clip width and height to be zero
             clip.width = 0;
             clip.height = 0;

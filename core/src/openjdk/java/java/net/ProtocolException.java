@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 1997, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -28,24 +28,26 @@ package java.net;
 import java.io.IOException;
 
 /**
- * Thrown to indicate that there is an error in the underlying 
- * protocol, such as a TCP error. 
+ * Thrown to indicate that there is an error in the underlying
+ * protocol, such as a TCP error.
  *
  * @author  Chris Warth
  * @since   JDK1.0
  */
-public 
-class ProtocolException extends IOException { 
+public
+class ProtocolException extends IOException {
+    private static final long serialVersionUID = -6098449442062388080L;
+
     /**
-     * Constructs a new <code>ProtocolException</code> with the 
-     * specified detail message. 
+     * Constructs a new <code>ProtocolException</code> with the
+     * specified detail message.
      *
      * @param   host   the detail message.
      */
     public ProtocolException(String host) {
-	super(host);
+        super(host);
     }
-    
+
     /**
      * Constructs a new <code>ProtocolException</code> with no detail message.
      */

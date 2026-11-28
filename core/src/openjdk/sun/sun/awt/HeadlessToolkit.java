@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -44,7 +44,7 @@ import sun.awt.im.InputContext;
 import sun.awt.image.ImageRepresentation;
 
 public class HeadlessToolkit extends Toolkit
-    implements ComponentFactory {
+    implements ComponentFactory, KeyboardFocusManagerPeerProvider {
 
     private Toolkit tk;
     private ComponentFactory componentFactory;
@@ -178,10 +178,16 @@ public class HeadlessToolkit extends Toolkit
         throws AWTException, HeadlessException {
         throw new HeadlessException();
     }
-    
-    public  KeyboardFocusManagerPeer createKeyboardFocusManagerPeer(KeyboardFocusManager manager) throws HeadlessException {
-        KeyboardFocusManagerPeerImpl peer = new KeyboardFocusManagerPeerImpl(manager);
-        return peer;
+
+    public KeyboardFocusManagerPeer createKeyboardFocusManagerPeer(KeyboardFocusManager manager) {
+        // See 6833019.
+        return
+            new KeyboardFocusManagerPeer() {
+                public Window getCurrentFocusedWindow() { return null; }
+                public void setCurrentFocusOwner(Component comp) {}
+                public Component getCurrentFocusOwner() { return null; }
+                public void clearGlobalFocusOwner(Window activeWindow) {}
+            };
     }
 
     public TrayIconPeer createTrayIcon(TrayIcon target)
@@ -202,7 +208,7 @@ public class HeadlessToolkit extends Toolkit
         throws HeadlessException {
         throw new HeadlessException();
     }
-    
+
     /*
      * Headless toolkit - unsupported.
      */
@@ -257,9 +263,9 @@ public class HeadlessToolkit extends Toolkit
     }
 
     public <T extends DragGestureRecognizer> T
-	createDragGestureRecognizer(Class<T> abstractRecognizerClass,
-				    DragSource ds, Component c,
-				    int srcActions, DragGestureListener dgl)
+        createDragGestureRecognizer(Class<T> abstractRecognizerClass,
+                                    DragSource ds, Component c,
+                                    int srcActions, DragGestureListener dgl)
     {
         return null;
     }
@@ -271,14 +277,14 @@ public class HeadlessToolkit extends Toolkit
 
     public int getScreenWidth()
         throws HeadlessException {
-        throw new HeadlessException(); 
-    } 
+        throw new HeadlessException();
+    }
 
     public Dimension getScreenSize()
         throws HeadlessException {
-        throw new HeadlessException(); 
+        throw new HeadlessException();
     }
-    
+
     public Insets getScreenInsets(GraphicsConfiguration gc)
         throws HeadlessException {
         throw new HeadlessException();
@@ -301,10 +307,10 @@ public class HeadlessToolkit extends Toolkit
 
     public Clipboard getSystemClipboard()
         throws HeadlessException {
-        throw new HeadlessException(); 
-    } 
+        throw new HeadlessException();
+    }
 
-    /* 
+    /*
      * Printing
      */
     public PrintJob getPrintJob(Frame frame, String jobtitle,
@@ -314,8 +320,7 @@ public class HeadlessToolkit extends Toolkit
             // Should never happen
             throw new HeadlessException();
         }
-	throw new IllegalArgumentException(
-                "PrintJob not supported in a headless environment");
+        throw new NullPointerException("frame must not be null");
     }
 
     public PrintJob getPrintJob(Frame frame, String doctitle, Properties props)
@@ -324,8 +329,7 @@ public class HeadlessToolkit extends Toolkit
             // Should never happen
             throw new HeadlessException();
         }
-	throw new IllegalArgumentException(
-                "PrintJob not supported in a headless environment");
+        throw new NullPointerException("frame must not be null");
     }
 
     /*
@@ -334,12 +338,12 @@ public class HeadlessToolkit extends Toolkit
 
     public void sync() {
         // Do nothing
-    } 
+    }
 
     public void beep() {
         // Send alert character
         System.out.write(0x07);
-    } 
+    }
 
     /*
      * Event Queue
@@ -348,18 +352,18 @@ public class HeadlessToolkit extends Toolkit
         return SunToolkit.getSystemEventQueueImplPP();
     }
 
-    /* 
-     * Images. 
-     */ 
-    public int checkImage(Image img, int w, int h, ImageObserver o) { 
-        return tk.checkImage(img, w, h, o); 
-    } 
+    /*
+     * Images.
+     */
+    public int checkImage(Image img, int w, int h, ImageObserver o) {
+        return tk.checkImage(img, w, h, o);
+    }
 
     public boolean prepareImage(
         Image img, int w, int h, ImageObserver o) {
         return tk.prepareImage(img, w, h, o);
     }
-       
+
     public Image getImage(String filename) {
         return tk.getImage(filename);
     }
@@ -455,13 +459,21 @@ public class HeadlessToolkit extends Toolkit
     public AWTEventListener[] getAWTEventListeners() {
         return tk.getAWTEventListeners();
     }
-    
+
+    public AWTEventListener[] getAWTEventListeners(long eventMask) {
+        return tk.getAWTEventListeners(eventMask);
+    }
+
     public boolean isDesktopSupported() {
         return false;
     }
-    
-    public DesktopPeer createDesktopPeer(Desktop target) 
+
+    public DesktopPeer createDesktopPeer(Desktop target)
     throws HeadlessException{
         throw new HeadlessException();
-    }    
+    }
+
+    public boolean areExtraMouseButtonsEnabled() throws HeadlessException{
+        throw new HeadlessException();
+    }
 }

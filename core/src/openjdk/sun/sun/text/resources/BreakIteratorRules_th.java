@@ -23,20 +23,11 @@
  * questions.
  */
 
-
+/*
+ */
 
 /*
- * IBM Confidential
- * OCO Source Materials
- *
- * IBM Java(tm)2 SDK, Standard Edition, v 1.2
- *
- * (C) Copyright IBM Corp. 1999
- *
- * The source code for this program is not published or otherwise divested of
- * its trade secrets, irrespective of what has been deposited with the U.S.
- * Copyright office.
- *
+ *  (C) Copyright IBM Corp. 1999 All Rights Reserved.
  */
 
 /*
@@ -53,9 +44,9 @@ import java.net.URL;
 
 public class BreakIteratorRules_th extends ListResourceBundle {
     protected final Object[][] getContents() {
-	return new Object[][] {
+        return new Object[][] {
             { "WordBreakRules",
-	      // this rule breaks the iterator with mixed Thai and English
+              // this rule breaks the iterator with mixed Thai and English
                 "<dictionary>=[\u0e01-\u0e2e\u0e30-\u0e3a\u0e40-\u0e44\u0e47-\u0e4e];"
 
                 + "<ignore>=[:Mn::Me::Cf:^<dictionary>];"
@@ -120,6 +111,6 @@ public class BreakIteratorRules_th extends ListResourceBundle {
                 + "<word>(<nbsp><nbsp>*<word>)*<paiyannoi>/([^[\u0e25<ignore>]]|"
                         + "\u0e25[^[<paiyannoi><ignore>]]);"
             }
-	};
+        };
     }
 }

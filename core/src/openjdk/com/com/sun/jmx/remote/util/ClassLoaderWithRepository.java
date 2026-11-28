@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -28,26 +28,26 @@ package com.sun.jmx.remote.util;
 import javax.management.loading.ClassLoaderRepository;
 
 public class ClassLoaderWithRepository extends ClassLoader {
-    public ClassLoaderWithRepository(ClassLoaderRepository clr, 
-				     ClassLoader cl2) {
+    public ClassLoaderWithRepository(ClassLoaderRepository clr,
+                                     ClassLoader cl2) {
 
-	if (clr == null) throw new 
-	    IllegalArgumentException("Null ClassLoaderRepository object.");
+        if (clr == null) throw new
+            IllegalArgumentException("Null ClassLoaderRepository object.");
 
-	repository = clr;
-	this.cl2 = cl2;
+        repository = clr;
+        this.cl2 = cl2;
    }
 
-    protected Class findClass(String name) throws ClassNotFoundException {
-	try {
-	    return repository.loadClass(name);
-	} catch (ClassNotFoundException cne) {
-	    if (cl2 != null) {
-		return cl2.loadClass(name);
-	    } else {
-		throw cne;
-	    }
-	}
+    protected Class<?> findClass(String name) throws ClassNotFoundException {
+        try {
+            return repository.loadClass(name);
+        } catch (ClassNotFoundException cne) {
+            if (cl2 != null) {
+                return cl2.loadClass(name);
+            } else {
+                throw cne;
+            }
+        }
     }
 
     private ClassLoaderRepository repository;

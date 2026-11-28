@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -44,10 +44,14 @@ package java.lang.management;
  *      <tt>java.lang:type=OperatingSystem</tt>}
  * </blockquote>
  *
- * <p> This interface defines several convenient methods for accessing 
- * system properties about the operating system on which the Java 
+ * It can be obtained by calling the
+ * {@link PlatformManagedObject#getObjectName} method.
+ *
+ * <p> This interface defines several convenient methods for accessing
+ * system properties about the operating system on which the Java
  * virtual machine is running.
  *
+ * @see ManagementFactory#getPlatformMXBeans(Class)
  * @see <a href="../../../javax/management/package-summary.html">
  *      JMX Specification.</a>
  * @see <a href="package-summary.html#examples">
@@ -56,9 +60,9 @@ package java.lang.management;
  * @author  Mandy Chung
  * @since   1.5
  */
-public interface OperatingSystemMXBean {
+public interface OperatingSystemMXBean extends PlatformManagedObject {
     /**
-     * Returns the operating system name. 
+     * Returns the operating system name.
      * This method is equivalent to <tt>System.getProperty("os.name")</tt>.
      *
      * @return the operating system name.
@@ -73,7 +77,7 @@ public interface OperatingSystemMXBean {
     public String getName();
 
     /**
-     * Returns the operating system architecture. 
+     * Returns the operating system architecture.
      * This method is equivalent to <tt>System.getProperty("os.arch")</tt>.
      *
      * @return the operating system architecture.
@@ -88,7 +92,7 @@ public interface OperatingSystemMXBean {
     public String getArch();
 
     /**
-     * Returns the operating system version. 
+     * Returns the operating system version.
      * This method is equivalent to <tt>System.getProperty("os.version")</tt>.
      *
      * @return the operating system version.

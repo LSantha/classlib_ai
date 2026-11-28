@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 1997, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,31 +26,33 @@
 package java.lang;
 
 /**
- * Thrown if an application attempts to access or modify a field, or 
- * to call a method that it does not have access to. 
+ * Thrown if an application attempts to access or modify a field, or
+ * to call a method that it does not have access to.
  * <p>
- * Normally, this error is caught by the compiler; this error can 
- * only occur at run time if the definition of a class has 
- * incompatibly changed. 
+ * Normally, this error is caught by the compiler; this error can
+ * only occur at run time if the definition of a class has
+ * incompatibly changed.
  *
  * @author  unascribed
  * @since   JDK1.0
  */
 public class IllegalAccessError extends IncompatibleClassChangeError {
+    private static final long serialVersionUID = -8988904074992417891L;
+
     /**
      * Constructs an <code>IllegalAccessError</code> with no detail message.
      */
     public IllegalAccessError() {
-	super();
+        super();
     }
 
     /**
-     * Constructs an <code>IllegalAccessError</code> with the specified 
-     * detail message. 
+     * Constructs an <code>IllegalAccessError</code> with the specified
+     * detail message.
      *
      * @param   s   the detail message.
      */
     public IllegalAccessError(String s) {
-	super(s);
+        super(s);
     }
 }

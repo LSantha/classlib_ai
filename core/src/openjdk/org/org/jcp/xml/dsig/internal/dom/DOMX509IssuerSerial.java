@@ -1,29 +1,28 @@
 /*
- * Copyright (c) 2005, Oracle and/or its affiliates. All rights reserved.
- * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
- *
- * This code is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License version 2 only, as
- * published by the Free Software Foundation.  Oracle designates this
- * particular file as subject to the "Classpath" exception as provided
- * by Oracle in the LICENSE file that accompanied this code.
- *
- * This code is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
- * version 2 for more details (a copy is included in the LICENSE file that
- * accompanied this code).
- *
- * You should have received a copy of the GNU General Public License version
- * 2 along with this work; if not, write to the Free Software Foundation,
- * Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA.
- *
- * Please contact Oracle, 500 Oracle Parkway, Redwood Shores, CA 94065 USA
- * or visit www.oracle.com if you need additional information or have any
- * questions.
+ * reserved comment block
+ * DO NOT REMOVE OR ALTER!
  */
 /*
- * $Id: DOMX509IssuerSerial.java,v 1.13 2005/05/10 18:15:35 mullan Exp $
+ * Copyright 2005 The Apache Software Foundation.
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
+/*
+ * Copyright (c) 2005, 2008, Oracle and/or its affiliates. All rights reserved.
+ */
+/*
+ * $Id: DOMX509IssuerSerial.java,v 1.2 2008/07/24 15:20:32 mullan Exp $
  */
 package org.jcp.xml.dsig.internal.dom;
 
@@ -43,35 +42,35 @@ import org.w3c.dom.Node;
  *
  * @author Sean Mullan
  */
-public final class DOMX509IssuerSerial extends DOMStructure 
+public final class DOMX509IssuerSerial extends DOMStructure
     implements X509IssuerSerial {
 
     private final String issuerName;
     private final BigInteger serialNumber;
 
     /**
-     * Creates a <code>DOMX509IssuerSerial</code> containing the specified 
+     * Creates a <code>DOMX509IssuerSerial</code> containing the specified
      * issuer distinguished name/serial number pair.
      *
-     * @param issuerName the X.509 issuer distinguished name in RFC 2253 
+     * @param issuerName the X.509 issuer distinguished name in RFC 2253
      *    String format
      * @param serialNumber the serial number
      * @throws IllegalArgumentException if the format of <code>issuerName</code>
      *    is not RFC 2253 compliant
-     * @throws NullPointerException if <code>issuerName</code> or 
-     *    <code>serialNumber</code> is <code>null</code> 
+     * @throws NullPointerException if <code>issuerName</code> or
+     *    <code>serialNumber</code> is <code>null</code>
      */
     public DOMX509IssuerSerial(String issuerName, BigInteger serialNumber) {
-	if (issuerName == null) {
-	    throw new NullPointerException("issuerName cannot be null");
-	}
-	if (serialNumber == null) {
-	    throw new NullPointerException("serialNumber cannot be null");
-	}
-	// check that issuer distinguished name conforms to RFC 2253
-	new X500Principal(issuerName);
-	this.issuerName = issuerName;
-	this.serialNumber = serialNumber;
+        if (issuerName == null) {
+            throw new NullPointerException("issuerName cannot be null");
+        }
+        if (serialNumber == null) {
+            throw new NullPointerException("serialNumber cannot be null");
+        }
+        // check that issuer distinguished name conforms to RFC 2253
+        new X500Principal(issuerName);
+        this.issuerName = issuerName;
+        this.serialNumber = serialNumber;
     }
 
     /**
@@ -83,19 +82,19 @@ public final class DOMX509IssuerSerial extends DOMStructure
         Element iNElem = DOMUtils.getFirstChildElement(isElem);
         Element sNElem = DOMUtils.getNextSiblingElement(iNElem);
         issuerName = iNElem.getFirstChild().getNodeValue();
-	serialNumber = new BigInteger(sNElem.getFirstChild().getNodeValue());
+        serialNumber = new BigInteger(sNElem.getFirstChild().getNodeValue());
     }
 
     public String getIssuerName() {
-	return issuerName;
+        return issuerName;
     }
 
     public BigInteger getSerialNumber() {
-	return serialNumber;
+        return serialNumber;
     }
 
     public void marshal(Node parent, String dsPrefix, DOMCryptoContext context)
-	throws MarshalException {
+        throws MarshalException {
         Document ownerDoc = DOMUtils.getOwnerDocument(parent);
 
         Element isElem = DOMUtils.createElement
@@ -112,14 +111,14 @@ public final class DOMX509IssuerSerial extends DOMStructure
     }
 
     public boolean equals(Object obj) {
-	if (this == obj) {
+        if (this == obj) {
             return true;
-	}
+        }
         if (!(obj instanceof X509IssuerSerial)) {
             return false;
-	}
+        }
         X509IssuerSerial ois = (X509IssuerSerial) obj;
-	return (issuerName.equals(ois.getIssuerName()) && 
-	    serialNumber.equals(ois.getSerialNumber()));
+        return (issuerName.equals(ois.getIssuerName()) &&
+            serialNumber.equals(ois.getSerialNumber()));
     }
 }

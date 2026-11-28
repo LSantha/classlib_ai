@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -38,14 +38,17 @@ import static javax.lang.model.SourceVersion.*;
  * source version.
  *
  * Visit methods corresponding to {@code RELEASE_6} language
- * constructs call {@link #defaultAction}, passing their arguments to
- * {@code defaultAction}'s corresponding parameters.
+ * constructs call {@link #defaultAction defaultAction}, passing their
+ * arguments to {@code defaultAction}'s corresponding parameters.
+ *
+ * For constructs introduced in {@code RELEASE_7} and later, {@code
+ * visitUnknown} is called instead.
  *
  * <p> Methods in this class may be overridden subject to their
  * general contract.  Note that annotating methods in concrete
  * subclasses with {@link java.lang.Override @Override} will help
  * ensure that methods are overridden as intended.
- * 
+ *
  * <p> <b>WARNING:</b> The {@code ElementVisitor} interface
  * implemented by this class may have methods added to it in the
  * future to accommodate new, currently unknown, language structures
@@ -54,7 +57,7 @@ import static javax.lang.model.SourceVersion.*;
  * added to this class in the future; to avoid incompatibilities,
  * classes which extend this class should not declare any instance
  * methods with names beginning with {@code "visit"}.
- * 
+ *
  * <p>When such a new visit method is added, the default
  * implementation in this class will be to call the {@link
  * #visitUnknown visitUnknown} method.  A new simple element visitor
@@ -64,13 +67,15 @@ import static javax.lang.model.SourceVersion.*;
  * or portions of this visitor may be deprecated.
  *
  * @param <R> the return type of this visitor's methods.  Use {@code Void}
- *	       for visitors that do not need to return results.
+ *             for visitors that do not need to return results.
  * @param <P> the type of the additional parameter to this visitor's methods.  Use {@code Void}
- *		for visitors that do not need an additional parameter.
+ *              for visitors that do not need an additional parameter.
  *
  * @author Joseph D. Darcy
  * @author Scott Seligman
  * @author Peter von der Ah&eacute;
+ *
+ * @see SimpleElementVisitor7
  * @since 1.6
  */
 @SupportedSourceVersion(RELEASE_6)
@@ -87,7 +92,7 @@ public class SimpleElementVisitor6<R, P> extends AbstractElementVisitor6<R, P> {
      * default value.
      */
     protected SimpleElementVisitor6(){
-	DEFAULT_VALUE = null;
+        DEFAULT_VALUE = null;
     }
 
     /**
@@ -97,7 +102,7 @@ public class SimpleElementVisitor6<R, P> extends AbstractElementVisitor6<R, P> {
      * @param defaultValue the value to assign to {@link #DEFAULT_VALUE}
      */
     protected SimpleElementVisitor6(R defaultValue){
-	DEFAULT_VALUE = defaultValue;
+        DEFAULT_VALUE = defaultValue;
     }
     /**
      * The default action for visit methods.  The implementation in
@@ -109,7 +114,7 @@ public class SimpleElementVisitor6<R, P> extends AbstractElementVisitor6<R, P> {
      * @return {@code DEFAULT_VALUE} unless overridden
      */
     protected R defaultAction(Element e, P p) {
-	return DEFAULT_VALUE;
+        return DEFAULT_VALUE;
     }
 
     /**
@@ -120,7 +125,7 @@ public class SimpleElementVisitor6<R, P> extends AbstractElementVisitor6<R, P> {
      * @return  the result of {@code defaultAction}
      */
     public R visitPackage(PackageElement e, P p) {
-	return defaultAction(e, p);
+        return defaultAction(e, p);
     }
 
     /**
@@ -131,18 +136,25 @@ public class SimpleElementVisitor6<R, P> extends AbstractElementVisitor6<R, P> {
      * @return  the result of {@code defaultAction}
      */
     public R visitType(TypeElement e, P p) {
-	return defaultAction(e, p);
+        return defaultAction(e, p);
     }
 
     /**
-     * {@inheritDoc} This implementation calls {@code defaultAction}.
+     * {@inheritDoc}
+     *
+     * This implementation calls {@code defaultAction}, unless the
+     * element is a {@code RESOURCE_VARIABLE} in which case {@code
+     * visitUnknown} is called.
      *
      * @param e {@inheritDoc}
      * @param p {@inheritDoc}
-     * @return  the result of {@code defaultAction}
+     * @return  the result of {@code defaultAction} or {@code visitUnknown}
      */
     public R visitVariable(VariableElement e, P p) {
-	return defaultAction(e, p);
+        if (e.getKind() != ElementKind.RESOURCE_VARIABLE)
+            return defaultAction(e, p);
+        else
+            return visitUnknown(e, p);
     }
 
     /**
@@ -153,7 +165,7 @@ public class SimpleElementVisitor6<R, P> extends AbstractElementVisitor6<R, P> {
      * @return  the result of {@code defaultAction}
      */
     public R visitExecutable(ExecutableElement e, P p) {
-	return defaultAction(e, p);
+        return defaultAction(e, p);
     }
 
     /**
@@ -164,6 +176,6 @@ public class SimpleElementVisitor6<R, P> extends AbstractElementVisitor6<R, P> {
      * @return  the result of {@code defaultAction}
      */
     public R visitTypeParameter(TypeParameterElement e, P p) {
-	return defaultAction(e, p);
+        return defaultAction(e, p);
     }
 }

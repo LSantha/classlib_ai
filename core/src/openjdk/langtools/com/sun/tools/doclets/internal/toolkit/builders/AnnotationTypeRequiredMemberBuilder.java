@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,12 +25,10 @@
 
 package com.sun.tools.doclets.internal.toolkit.builders;
 
-
+import java.util.*;
 import com.sun.tools.doclets.internal.toolkit.util.*;
 import com.sun.tools.doclets.internal.toolkit.*;
 import com.sun.javadoc.*;
-import java.util.*;
-import java.lang.reflect.*;
 
 /**
  * Builds documentation for required annotation type members.
@@ -38,38 +36,39 @@ import java.lang.reflect.*;
  * This code is not part of an API.
  * It is implementation that is subject to change.
  * Do not use it as an API
- * 
+ *
  * @author Jamie Ho
+ * @author Bhavesh Patel (Modified)
  * @since 1.5
  */
 public class AnnotationTypeRequiredMemberBuilder extends AbstractMemberBuilder {
-    
+
     /**
      * The annotation type whose members are being documented.
      */
     protected ClassDoc classDoc;
-    
+
     /**
      * The visible members for the given class.
      */
     protected VisibleMemberMap visibleMemberMap;
-    
+
     /**
      * The writer to output the member documentation.
      */
     protected AnnotationTypeRequiredMemberWriter writer;
-    
+
     /**
      * The list of members being documented.
      */
-    protected List members;
-    
+    protected List<ProgramElementDoc> members;
+
     /**
-     * The index of the current member that is being documented at this point 
+     * The index of the current member that is being documented at this point
      * in time.
      */
     protected int currentMemberIndex;
-    
+
     /**
      * Construct a new AnnotationTypeRequiredMemberBuilder.
      *
@@ -79,8 +78,8 @@ public class AnnotationTypeRequiredMemberBuilder extends AbstractMemberBuilder {
     protected AnnotationTypeRequiredMemberBuilder(Configuration configuration) {
         super(configuration);
     }
-    
-        
+
+
     /**
      * Construct a new AnnotationTypeMemberBuilder.
      *
@@ -91,54 +90,40 @@ public class AnnotationTypeRequiredMemberBuilder extends AbstractMemberBuilder {
     public static AnnotationTypeRequiredMemberBuilder getInstance(
             Configuration configuration, ClassDoc classDoc,
             AnnotationTypeRequiredMemberWriter writer) {
-        AnnotationTypeRequiredMemberBuilder builder = 
+        AnnotationTypeRequiredMemberBuilder builder =
             new AnnotationTypeRequiredMemberBuilder(configuration);
         builder.classDoc = classDoc;
         builder.writer = writer;
-        builder.visibleMemberMap = new VisibleMemberMap(classDoc, 
+        builder.visibleMemberMap = new VisibleMemberMap(classDoc,
             VisibleMemberMap.ANNOTATION_TYPE_MEMBER_REQUIRED, configuration.nodeprecated);
-        builder.members = new ArrayList(
+        builder.members = new ArrayList<ProgramElementDoc>(
             builder.visibleMemberMap.getMembersFor(classDoc));
         if (configuration.getMemberComparator() != null) {
-            Collections.sort(builder.members, 
+            Collections.sort(builder.members,
                 configuration.getMemberComparator());
         }
         return builder;
     }
-    
+
     /**
      * {@inheritDoc}
      */
     public String getName() {
         return "AnnotationTypeRequiredMemberDetails";
     }
-    
+
     /**
-     * {@inheritDoc}
-     */
-    public void invokeMethod(String methodName, Class[] paramClasses, 
-            Object[] params) 
-    throws Exception {
-        if (DEBUG) {
-            configuration.root.printError("DEBUG: " + this.getClass().getName() 
-                + "." + methodName);
-        }
-        Method method = this.getClass().getMethod(methodName, paramClasses);
-        method.invoke(this, params);
-    }
-    
-    /**
-     * Returns a list of members that will be documented for the given class.  
-     * This information can be used for doclet specific documentation 
+     * Returns a list of members that will be documented for the given class.
+     * This information can be used for doclet specific documentation
      * generation.
      *
      * @param classDoc the {@link ClassDoc} we want to check.
      * @return a list of members that will be documented.
      */
-    public List members(ClassDoc classDoc) {
+    public List<ProgramElementDoc> members(ClassDoc classDoc) {
         return visibleMemberMap.getMembersFor(classDoc);
     }
-    
+
     /**
      * Returns the visible member map for the members of this class.
      *
@@ -147,96 +132,101 @@ public class AnnotationTypeRequiredMemberBuilder extends AbstractMemberBuilder {
     public VisibleMemberMap getVisibleMemberMap() {
         return visibleMemberMap;
     }
-    
+
     /**
      * summaryOrder.size()
      */
     public boolean hasMembersToDocument() {
         return members.size() > 0;
     }
-    
+
+    /**
+     * Build the annotation type required member documentation.
+     *
+     * @param node the XML element that specifies which components to document
+     * @param memberDetailsTree the content tree to which the documentation will be added
+     */
+    public void buildAnnotationTypeRequiredMember(XMLNode node, Content memberDetailsTree) {
+        buildAnnotationTypeMember(node, memberDetailsTree);
+    }
+
     /**
      * Build the member documentation.
      *
-     * @param elements the XML elements that specify how to construct this 
-     *                documentation.
+     * @param node the XML element that specifies which components to document
+     * @param memberDetailsTree the content tree to which the documentation will be added
      */
-    public void buildAnnotationTypeRequiredMember(List elements) {
+    public void buildAnnotationTypeMember(XMLNode node, Content memberDetailsTree) {
         if (writer == null) {
             return;
         }
-        for (currentMemberIndex = 0; currentMemberIndex < members.size(); 
+        int size = members.size();
+        if (size > 0) {
+            writer.addAnnotationDetailsTreeHeader(
+                    classDoc, memberDetailsTree);
+            for (currentMemberIndex = 0; currentMemberIndex < size;
             currentMemberIndex++) {
-            build(elements);
+                Content annotationDocTree = writer.getAnnotationDocTreeHeader(
+                        (MemberDoc) members.get(currentMemberIndex),
+                        memberDetailsTree);
+                buildChildren(node, annotationDocTree);
+                memberDetailsTree.addContent(writer.getAnnotationDoc(
+                        annotationDocTree, (currentMemberIndex == size - 1)));
+            }
         }
     }
-    
-    /**
-     * Build the overall header.
-     */
-    public void buildHeader() {
-        writer.writeHeader(classDoc, 
-            configuration.getText("doclet.Annotation_Type_Member_Detail"));
-    }
-    
-    /**
-     * Build the header for the individual members.
-     */
-    public void buildMemberHeader() {
-        writer.writeMemberHeader((MemberDoc) members.get(
-                currentMemberIndex), 
-            currentMemberIndex == 0); 
-    }
-    
+
     /**
      * Build the signature.
+     *
+     * @param node the XML element that specifies which components to document
+     * @param annotationDocTree the content tree to which the documentation will be added
      */
-    public void buildSignature() {
-        writer.writeSignature((MemberDoc) members.get(currentMemberIndex));
+    public void buildSignature(XMLNode node, Content annotationDocTree) {
+        annotationDocTree.addContent(
+                writer.getSignature((MemberDoc) members.get(currentMemberIndex)));
     }
-    
+
     /**
      * Build the deprecation information.
+     *
+     * @param node the XML element that specifies which components to document
+     * @param annotationDocTree the content tree to which the documentation will be added
      */
-    public void buildDeprecationInfo() {
-        writer.writeDeprecated((MemberDoc) members.get(currentMemberIndex));
+    public void buildDeprecationInfo(XMLNode node, Content annotationDocTree) {
+        writer.addDeprecated((MemberDoc) members.get(currentMemberIndex),
+                annotationDocTree);
     }
-    
+
     /**
-     * Build the comments for the member.  Do nothing if 
+     * Build the comments for the member.  Do nothing if
      * {@link Configuration#nocomment} is set to true.
+     *
+     * @param node the XML element that specifies which components to document
+     * @param annotationDocTree the content tree to which the documentation will be added
      */
-    public void buildMemberComments() {
+    public void buildMemberComments(XMLNode node, Content annotationDocTree) {
         if(! configuration.nocomment){
-            writer.writeComments((MemberDoc) members.get(currentMemberIndex));
+            writer.addComments((MemberDoc) members.get(currentMemberIndex),
+                    annotationDocTree);
         }
     }
-    
+
     /**
      * Build the tag information.
+     *
+     * @param node the XML element that specifies which components to document
+     * @param annotationDocTree the content tree to which the documentation will be added
      */
-    public void buildTagInfo() {
-        writer.writeTags((MemberDoc) members.get(currentMemberIndex));
+    public void buildTagInfo(XMLNode node, Content annotationDocTree) {
+        writer.addTags((MemberDoc) members.get(currentMemberIndex),
+                annotationDocTree);
     }
-    
-    /**
-     * Build the footer for the individual member.
-     */
-    public void buildMemberFooter() {
-        writer.writeMemberFooter(); 
-    }
-    
-    /**
-     * Build the overall footer.
-     */
-    public void buildFooter() {
-        writer.writeFooter(classDoc);
-    }
-    
+
     /**
      * Return the annotation type required member writer for this builder.
      *
-     * @return the annotation type required member constant writer for this 
+     * @return the annotation type required member constant writer for this
      * builder.
      */
     public AnnotationTypeRequiredMemberWriter getWriter() {

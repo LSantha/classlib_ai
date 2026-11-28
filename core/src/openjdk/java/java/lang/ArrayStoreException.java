@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 1997, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,9 +26,9 @@
 package java.lang;
 
 /**
- * Thrown to indicate that an attempt has been made to store the 
- * wrong type of object into an array of objects. For example, the 
- * following code generates an <code>ArrayStoreException</code>: 
+ * Thrown to indicate that an attempt has been made to store the
+ * wrong type of object into an array of objects. For example, the
+ * following code generates an <code>ArrayStoreException</code>:
  * <p><blockquote><pre>
  *     Object x[] = new String[3];
  *     x[0] = new Integer(0);
@@ -39,20 +39,22 @@ package java.lang;
  */
 public
 class ArrayStoreException extends RuntimeException {
+    private static final long serialVersionUID = -4522193890499838241L;
+
     /**
-     * Constructs an <code>ArrayStoreException</code> with no detail message. 
+     * Constructs an <code>ArrayStoreException</code> with no detail message.
      */
     public ArrayStoreException() {
-	super();
+        super();
     }
 
     /**
-     * Constructs an <code>ArrayStoreException</code> with the specified 
-     * detail message. 
+     * Constructs an <code>ArrayStoreException</code> with the specified
+     * detail message.
      *
      * @param   s   the detail message.
      */
     public ArrayStoreException(String s) {
-	super(s);
+        super(s);
     }
 }

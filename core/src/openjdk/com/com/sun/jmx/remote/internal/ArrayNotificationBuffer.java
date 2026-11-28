@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -110,24 +110,24 @@ import com.sun.jmx.remote.util.ClassLogger;
  */
 public class ArrayNotificationBuffer implements NotificationBuffer {
     private boolean disposed = false;
-    
+
     // FACTORY STUFF, INCLUDING SHARING
-    
+
     private static final Object globalLock = new Object();
     private static final
-	HashMap<MBeanServer,ArrayNotificationBuffer> mbsToBuffer =
-	new HashMap<MBeanServer,ArrayNotificationBuffer>(1);
+        HashMap<MBeanServer,ArrayNotificationBuffer> mbsToBuffer =
+        new HashMap<MBeanServer,ArrayNotificationBuffer>(1);
     private final Collection<ShareBuffer> sharers = new HashSet<ShareBuffer>(1);
 
     public static NotificationBuffer getNotificationBuffer(
-            MBeanServer mbs, Map env) {
+            MBeanServer mbs, Map<String, ?> env) {
 
         if (env == null)
             env = Collections.emptyMap();
-	
-	//Find out queue size	
-	int queueSize = EnvHelp.getNotifBufferSize(env);
-	
+
+        //Find out queue size
+        int queueSize = EnvHelp.getNotifBufferSize(env);
+
         ArrayNotificationBuffer buf;
         boolean create;
         NotificationBuffer sharer;
@@ -135,9 +135,9 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
             buf = mbsToBuffer.get(mbs);
             create = (buf == null);
             if (create) {
-	    buf = new ArrayNotificationBuffer(mbs, queueSize);
-	    mbsToBuffer.put(mbs, buf);
-	}
+                buf = new ArrayNotificationBuffer(mbs, queueSize);
+                mbsToBuffer.put(mbs, buf);
+            }
             sharer = buf.new ShareBuffer(queueSize);
         }
         /* We avoid holding any locks while calling createListeners.
@@ -153,25 +153,25 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
             buf.createListeners();
         return sharer;
     }
-    
+
     /* Ensure that this buffer is no longer the one that will be returned by
      * getNotificationBuffer.  This method is idempotent - calling it more
      * than once has no effect beyond that of calling it once.
      */
     static void removeNotificationBuffer(MBeanServer mbs) {
         synchronized (globalLock) {
-	mbsToBuffer.remove(mbs);
+            mbsToBuffer.remove(mbs);
+        }
     }
-    }
-    
+
     void addSharer(ShareBuffer sharer) {
         synchronized (globalLock) {
             synchronized (this) {
-	if (sharer.getSize() > queueSize)
-	    resize(sharer.getSize());
+                if (sharer.getSize() > queueSize)
+                    resize(sharer.getSize());
             }
-	sharers.add(sharer);
-    }
+            sharers.add(sharer);
+        }
     }
 
     private void removeSharer(ShareBuffer sharer) {
@@ -203,40 +203,40 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
     }
 
     private synchronized void resize(int newSize) {
-	if (newSize == queueSize)
-	    return;
-	while (queue.size() > newSize)
-	    dropNotification();
-	queue.resize(newSize);
-	queueSize = newSize;
+        if (newSize == queueSize)
+            return;
+        while (queue.size() > newSize)
+            dropNotification();
+        queue.resize(newSize);
+        queueSize = newSize;
     }
 
     private class ShareBuffer implements NotificationBuffer {
-	ShareBuffer(int size) {
-	    this.size = size;
-	    addSharer(this);
-	}
+        ShareBuffer(int size) {
+            this.size = size;
+            addSharer(this);
+        }
 
-	public NotificationResult
-	    fetchNotifications(NotificationBufferFilter filter,
-			       long startSequenceNumber,
-			       long timeout,
-			       int maxNotifications)
-		throws InterruptedException {
-	    NotificationBuffer buf = ArrayNotificationBuffer.this;
-	    return buf.fetchNotifications(filter, startSequenceNumber,
-					  timeout, maxNotifications);
-	}
+        public NotificationResult
+            fetchNotifications(NotificationBufferFilter filter,
+                               long startSequenceNumber,
+                               long timeout,
+                               int maxNotifications)
+                throws InterruptedException {
+            NotificationBuffer buf = ArrayNotificationBuffer.this;
+            return buf.fetchNotifications(filter, startSequenceNumber,
+                                          timeout, maxNotifications);
+        }
 
-	public void dispose() {
-	    ArrayNotificationBuffer.this.removeSharer(this);
-	}
+        public void dispose() {
+            ArrayNotificationBuffer.this.removeSharer(this);
+        }
 
-	int getSize() {
-	    return size;
-	}
+        int getSize() {
+            return size;
+        }
 
-	private final int size;
+        private final int size;
     }
 
 
@@ -259,7 +259,7 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
     }
 
     private synchronized boolean isDisposed() {
-	return disposed;
+        return disposed;
     }
 
     // We no longer support calling this method from outside.
@@ -305,14 +305,14 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
 
         logger.trace("fetchNotifications", "starts");
 
-	if (startSequenceNumber < 0 || isDisposed()) {
-	    synchronized(this) {
-		return new NotificationResult(earliestSequenceNumber(), 
-					      nextSequenceNumber(), 
-					      new TargetedNotification[0]);
-	    }
-	}
-	
+        if (startSequenceNumber < 0 || isDisposed()) {
+            synchronized(this) {
+                return new NotificationResult(earliestSequenceNumber(),
+                                              nextSequenceNumber(),
+                                              new TargetedNotification[0]);
+            }
+        }
+
         // Check arg validity
         if (filter == null
             || startSequenceNumber < 0 || timeout < 0
@@ -366,7 +366,7 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
             /* Get the next available notification regardless of filters,
                or wait for one to arrive if there is none.  */
             synchronized (this) {
-		
+
                 /* First time through.  The current earliestSequenceNumber
                    is the first one we could have examined.  */
                 if (earliestSeq < 0) {
@@ -377,8 +377,8 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
                     }
                     if (nextSeq < earliestSeq) {
                         nextSeq = earliestSeq;
-                        logger.debug("fetchNotifications", 
-				     "nextSeq=earliestSeq");
+                        logger.debug("fetchNotifications",
+                                     "nextSeq=earliestSeq");
                     }
                 } else
                     earliestSeq = earliestSequenceNumber();
@@ -398,10 +398,10 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
                 if (nextSeq < nextSequenceNumber()) {
                     candidate = notificationAt(nextSeq);
                     if (logger.debugOn()) {
-                        logger.debug("fetchNotifications", "candidate: " + 
-				     candidate);
-                        logger.debug("fetchNotifications", "nextSeq now " + 
-				     nextSeq);
+                        logger.debug("fetchNotifications", "candidate: " +
+                                     candidate);
+                        logger.debug("fetchNotifications", "nextSeq now " +
+                                     nextSeq);
                     }
                 } else {
                     /* nextSeq is the largest sequence number.  If we
@@ -418,26 +418,26 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
                         logger.debug("fetchNotifications", "timeout");
                         break;
                     }
-		    
-		    /* dispose called */
-		    if (isDisposed()) {
-			if (logger.debugOn())
-			    logger.debug("fetchNotifications", 
-					 "dispose callled, no wait");
-			return new NotificationResult(earliestSequenceNumber(),
-						  nextSequenceNumber(), 
-						  new TargetedNotification[0]);
-		    }
-		    
-		    if (logger.debugOn())
-			logger.debug("fetchNotifications", 
-				     "wait(" + toWait + ")");
-		    wait(toWait);
-		    
+
+                    /* dispose called */
+                    if (isDisposed()) {
+                        if (logger.debugOn())
+                            logger.debug("fetchNotifications",
+                                         "dispose callled, no wait");
+                        return new NotificationResult(earliestSequenceNumber(),
+                                                  nextSequenceNumber(),
+                                                  new TargetedNotification[0]);
+                    }
+
+                    if (logger.debugOn())
+                        logger.debug("fetchNotifications",
+                                     "wait(" + toWait + ")");
+                    wait(toWait);
+
                     continue;
                 }
             }
-	    
+
             /* We have a candidate notification.  See if it matches
                our filters.  We do this outside the synchronized block
                so we don't hold up everyone accessing the buffer
@@ -447,8 +447,8 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
             Notification notif = candidate.getNotification();
             List<TargetedNotification> matchedNotifs =
                 new ArrayList<TargetedNotification>();
-            logger.debug("fetchNotifications", 
-			 "applying filter to candidate");
+            logger.debug("fetchNotifications",
+                         "applying filter to candidate");
             filter.apply(matchedNotifs, name, notif);
 
             if (matchedNotifs.size() > 0) {
@@ -458,14 +458,14 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
                    interesting notifications when in fact we knew they
                    weren't.  */
                 if (maxNotifications <= 0) {
-                    logger.debug("fetchNotifications", 
-				 "reached maxNotifications");
+                    logger.debug("fetchNotifications",
+                                 "reached maxNotifications");
                     break;
                 }
                 --maxNotifications;
                 if (logger.debugOn())
-                    logger.debug("fetchNotifications", "add: " + 
-				 matchedNotifs);
+                    logger.debug("fetchNotifications", "add: " +
+                                 matchedNotifs);
                 notifs.addAll(matchedNotifs);
             }
 
@@ -499,7 +499,7 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
             logger.trace("addNotification", notif.toString());
 
         while (queue.size() >= queueSize) {
-	    dropNotification();
+            dropNotification();
             if (logger.debugOn()) {
                 logger.debug("addNotification",
                       "dropped oldest notif, earliestSeq=" +
@@ -514,8 +514,8 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
     }
 
     private void dropNotification() {
-	queue.remove(0);
-	earliestSequenceNumber++;
+        queue.remove(0);
+        earliestSequenceNumber++;
     }
 
     synchronized NamedNotification notificationAt(long seqNo) {
@@ -585,7 +585,7 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
      */
     private void createListeners() {
         logger.debug("createListeners", "starts");
-        
+
         synchronized (this) {
             createdDuringQuery = new HashSet<ObjectName>();
         }
@@ -631,7 +631,7 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
                throw unexpected exception.  */
         }
     }
-    
+
     private void removeBufferListener(ObjectName name) {
         checkNoLocks();
         if (logger.debugOn())
@@ -642,7 +642,7 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
             logger.trace("removeBufferListener", e);
         }
     }
-    
+
     private void addNotificationListener(final ObjectName name,
                                          final NotificationListener listener,
                                          final NotificationFilter filter,
@@ -662,7 +662,7 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
             throw extractException(e);
         }
     }
-    
+
     private void removeNotificationListener(final ObjectName name,
                                             final NotificationListener listener)
             throws Exception {
@@ -677,7 +677,7 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
             throw extractException(e);
         }
     }
-    
+
     private Set<ObjectName> queryNames(final ObjectName name,
                                        final QueryExp query) {
         PrivilegedAction<Set<ObjectName>> act =
@@ -690,11 +690,11 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
             return AccessController.doPrivileged(act);
         } catch (RuntimeException e) {
             logger.fine("queryNames", "Failed to query names: " + e);
-	    logger.debug("queryNames", e);
+            logger.debug("queryNames", e);
             throw e;
         }
     }
-    
+
     private static boolean isInstanceOf(final MBeanServer mbs,
                                         final ObjectName name,
                                         final String className) {
@@ -732,7 +732,7 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
         ObjectName name = n.getMBeanName();
         if (logger.debugOn())
             logger.debug("createdNotification", "for: " + name);
-        
+
         synchronized (this) {
             if (createdDuringQuery != null) {
                 createdDuringQuery.add(name);
@@ -748,14 +748,14 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
     }
 
     private class BufferListener implements NotificationListener {
-	public void handleNotification(Notification notif, Object handback) {
-	    if (logger.debugOn()) {
-		logger.debug("BufferListener.handleNotification",
-		      "notif=" + notif + "; handback=" + handback);
-	    }
-	    ObjectName name = (ObjectName) handback;
-	    addNotification(new NamedNotification(name, notif));
-	}
+        public void handleNotification(Notification notif, Object handback) {
+            if (logger.debugOn()) {
+                logger.debug("BufferListener.handleNotification",
+                      "notif=" + notif + "; handback=" + handback);
+            }
+            ObjectName name = (ObjectName) handback;
+            addNotification(new NamedNotification(name, notif));
+        }
     }
 
     private final NotificationListener bufferListener = new BufferListener();
@@ -779,13 +779,13 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
     }
 
     private final NotificationListener creationListener =
-	new NotificationListener() {
-	    public void handleNotification(Notification notif,
-					   Object handback) {
-		logger.debug("creationListener", "handleNotification called");
-		createdNotification((MBeanServerNotification) notif);
-	    }
-	};
+        new NotificationListener() {
+            public void handleNotification(Notification notif,
+                                           Object handback) {
+                logger.debug("creationListener", "handleNotification called");
+                createdNotification((MBeanServerNotification) notif);
+            }
+        };
 
     private void destroyListeners() {
         checkNoLocks();
@@ -799,8 +799,8 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
         Set<ObjectName> names = queryNames(null, broadcasterQuery);
         for (final ObjectName name : names) {
             if (logger.debugOn())
-                logger.debug("destroyListeners", 
-			     "remove listener from " + name);
+                logger.debug("destroyListeners",
+                             "remove listener from " + name);
             removeBufferListener(name);
         }
         logger.debug("destroyListeners", "ends");
@@ -817,14 +817,14 @@ public class ArrayNotificationBuffer implements NotificationBuffer {
      */
     private static Exception extractException(Exception e) {
         while (e instanceof PrivilegedActionException) {
-            e = ((PrivilegedActionException)e).getException(); 
+            e = ((PrivilegedActionException)e).getException();
         }
         return e;
     }
 
     private static final ClassLogger logger =
-	new ClassLogger("javax.management.remote.misc",
-			"ArrayNotificationBuffer");
+        new ClassLogger("javax.management.remote.misc",
+                        "ArrayNotificationBuffer");
 
     private final MBeanServer mBeanServer;
     private final ArrayQueue<NamedNotification> queue;

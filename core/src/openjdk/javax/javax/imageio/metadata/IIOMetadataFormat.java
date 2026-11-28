@@ -207,7 +207,7 @@ public interface IIOMetadataFormat {
      */
     int VALUE_RANGE_MIN_MAX_INCLUSIVE =
         VALUE_RANGE |
-        VALUE_RANGE_MIN_INCLUSIVE_MASK | 
+        VALUE_RANGE_MIN_INCLUSIVE_MASK |
         VALUE_RANGE_MAX_INCLUSIVE_MASK;
 
     /**
@@ -242,8 +242,12 @@ public interface IIOMetadataFormat {
 
     /**
      * A constant returned by <code>getAttributeDataType</code>
-     * indicating that the value of an attribute is one of 'true' or
-     * 'false'.
+     * indicating that the value of an attribute is one of the boolean
+     * values 'true' or 'false'.
+     * Attribute values of type DATATYPE_BOOLEAN should be marked as
+     * enumerations, and the permitted values should be the string
+     * literal values "TRUE" or "FALSE", although a plugin may also
+     * recognise lower or mixed case equivalents.
      */
     int DATATYPE_BOOLEAN = 1;
 
@@ -391,7 +395,7 @@ public interface IIOMetadataFormat {
     String[] getChildNames(String elementName);
 
     // Attributes
-    
+
     /**
      * Returns an array of <code>String</code>s listing the names of
      * the attributes that may be associated with the named element.
@@ -416,7 +420,7 @@ public interface IIOMetadataFormat {
      * @param elementName the name of the element being queried.
      * @param attrName the name of the attribute being queried.
      *
-     * @return one of the <code>VALUE_*</code> constants. 
+     * @return one of the <code>VALUE_*</code> constants.
      *
      * @exception IllegalArgumentException if <code>elementName</code>
      * is <code>null</code> or is not a legal element name for this
@@ -526,7 +530,7 @@ public interface IIOMetadataFormat {
      *
      * @return a <code>String</code> containing the smallest legal
      * value for the attribute.
-     * 
+     *
      * @exception IllegalArgumentException if <code>elementName</code>
      * is <code>null</code> or is not a legal element name for this
      * format.
@@ -659,7 +663,7 @@ public interface IIOMetadataFormat {
      *
      * @param elementName the name of the element being queried.
      *
-     * @return one of the <code>VALUE_*</code> constants. 
+     * @return one of the <code>VALUE_*</code> constants.
      *
      * @exception IllegalArgumentException if <code>elementName</code>
      * is <code>null</code> or is not a legal element name for this

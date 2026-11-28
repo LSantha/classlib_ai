@@ -213,6 +213,8 @@ class MulticastSocket extends DatagramSocket {
      *
      * <P> The ttl <B>must</B> be in the range {@code  0 <= ttl <=
      * 255} or an {@code IllegalArgumentException} will be thrown.
+     * Multicast packets sent with a TTL of {@code 0} are not transmitted
+     * on the network but may be delivered locally.
      *
      * @param  ttl
      *         the time-to-live

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,35 +27,31 @@ package com.sun.tools.javadoc;
 
 import com.sun.javadoc.*;
 
-import static com.sun.javadoc.LanguageVersion.*;
 
-import com.sun.tools.javac.code.Flags;
 import com.sun.tools.javac.code.Kinds;
 import com.sun.tools.javac.code.Scope;
-import com.sun.tools.javac.code.Symbol;
 import com.sun.tools.javac.code.Symbol.*;
 import com.sun.tools.javac.tree.JCTree.*;
 import com.sun.tools.javac.util.List;
-import com.sun.tools.javac.util.ListBuffer;
-import com.sun.tools.javac.util.Name;
+import com.sun.tools.javac.util.Names;
 import com.sun.tools.javac.util.Position;
 
 /**
  * Represents an annotation type.
- * 
+ *
  * @author Scott Seligman
  * @since 1.5
  */
 
 public class AnnotationTypeDocImpl
-	extends ClassDocImpl implements AnnotationTypeDoc {
+        extends ClassDocImpl implements AnnotationTypeDoc {
 
     AnnotationTypeDocImpl(DocEnv env, ClassSymbol sym) {
         this(env, sym, null, null, null);
     }
 
     AnnotationTypeDocImpl(DocEnv env, ClassSymbol sym,
-			  String doc, JCClassDecl tree, Position.LineMap lineMap) {
+                          String doc, JCClassDecl tree, Position.LineMap lineMap) {
         super(env, sym, doc, tree, lineMap);
     }
 
@@ -64,7 +60,7 @@ public class AnnotationTypeDocImpl
      * (For legacy doclets, return false.)
      */
     public boolean isAnnotationType() {
-	return !isInterface();
+        return !isInterface();
     }
 
     /**
@@ -73,7 +69,7 @@ public class AnnotationTypeDocImpl
      * (For legacy doclets, returns true.)
      */
     public boolean isInterface() {
-	return env.legacyDoclet;
+        return env.legacyDoclet;
     }
 
     /**
@@ -82,9 +78,9 @@ public class AnnotationTypeDocImpl
      * @see #elements()
      */
     public MethodDoc[] methods(boolean filter) {
-	return env.legacyDoclet
-		? (MethodDoc[])elements()
-		: new MethodDoc[0];
+        return env.legacyDoclet
+                ? (MethodDoc[])elements()
+                : new MethodDoc[0];
     }
 
     /**
@@ -93,15 +89,15 @@ public class AnnotationTypeDocImpl
      * Elements are always public, so no need to filter them.
      */
     public AnnotationTypeElementDoc[] elements() {
-	Name.Table names = tsym.name.table;
-	List<AnnotationTypeElementDoc> elements = List.nil();
-	for (Scope.Entry e = tsym.members().elems; e != null; e = e.sibling) {
-	    if (e.sym != null && e.sym.kind == Kinds.MTH) {
-		MethodSymbol s = (MethodSymbol)e.sym;
-		elements = elements.prepend(env.getAnnotationTypeElementDoc(s));
-	    }
-	}
-	return
-	    elements.toArray(new AnnotationTypeElementDoc[elements.length()]);
+        Names names = tsym.name.table.names;
+        List<AnnotationTypeElementDoc> elements = List.nil();
+        for (Scope.Entry e = tsym.members().elems; e != null; e = e.sibling) {
+            if (e.sym != null && e.sym.kind == Kinds.MTH) {
+                MethodSymbol s = (MethodSymbol)e.sym;
+                elements = elements.prepend(env.getAnnotationTypeElementDoc(s));
+            }
+        }
+        return
+            elements.toArray(new AnnotationTypeElementDoc[elements.length()]);
     }
 }

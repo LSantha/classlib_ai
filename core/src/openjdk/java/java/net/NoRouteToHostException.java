@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 1997, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -34,15 +34,17 @@ package java.net;
  * @since   JDK1.1
  */
 public class NoRouteToHostException extends SocketException {
+    private static final long serialVersionUID = -1897550894873493790L;
+
     /**
-     * Constructs a new NoRouteToHostException with the specified detail 
+     * Constructs a new NoRouteToHostException with the specified detail
      * message as to why the remote host cannot be reached.
-     * A detail message is a String that gives a specific 
+     * A detail message is a String that gives a specific
      * description of this error.
      * @param msg the detail message
      */
     public NoRouteToHostException(String msg) {
-	super(msg);
+        super(msg);
     }
 
     /**

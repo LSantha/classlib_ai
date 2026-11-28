@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 2000, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -41,12 +41,14 @@ package java.io;
  */
 public
 class InterruptedIOException extends IOException {
+    private static final long serialVersionUID = 4020568460727500567L;
+
     /**
      * Constructs an <code>InterruptedIOException</code> with
      * <code>null</code> as its error detail message.
      */
     public InterruptedIOException() {
-	super();
+        super();
     }
 
     /**
@@ -59,7 +61,7 @@ class InterruptedIOException extends IOException {
      * @param   s   the detail message.
      */
     public InterruptedIOException(String s) {
-	super(s);
+        super(s);
     }
 
     /**

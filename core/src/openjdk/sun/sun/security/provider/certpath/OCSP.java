@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -32,6 +32,8 @@ import java.net.URL;
 import java.net.HttpURLConnection;
 import java.security.cert.CertificateException;
 import java.security.cert.CertPathValidatorException;
+import java.security.cert.CRLReason;
+import java.security.cert.Extension;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.Collections;
@@ -308,12 +310,6 @@ public final class OCSP {
     public static interface RevocationStatus {
         public enum CertStatus { GOOD, REVOKED, UNKNOWN };
 
-        // The reason the certificate has been revoked.
-        public enum Reason {
-            UNSPECIFIED, KEY_COMPROMISE, CA_COMPROMISE, AFFILIATION_CHANGED,
-            SUPERSEDED, CESSATION_OF_OPERATION, CERTIFICATE_HOLD, UNUSED,
-            REMOVE_FROM_CRL, PRIVILEGE_WITHDRAWN, AA_COMPROMISE };
-
         /**
          * Returns the revocation status.
          */
@@ -327,6 +323,11 @@ public final class OCSP {
          * Returns the reason the certificate was revoked, or null if it
          * has not been revoked.
          */
-        Reason getRevocationReason();
+        CRLReason getRevocationReason();
+
+        /**
+         * Returns a Map of additional extensions.
+         */
+        Map<String, Extension> getSingleExtensions();
     }
 }

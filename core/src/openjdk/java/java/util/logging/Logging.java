@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,13 +29,13 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.ArrayList;
 
-/** 
+/**
  * Logging is the implementation class of LoggingMXBean.
  *
  * The <tt>LoggingMXBean</tt> interface provides a standard
  * method for management access to the individual
  * java.util.Logger objects available at runtime.
- * 
+ *
  * @author Ron Mann
  * @author Mandy Chung
  * @since 1.5
@@ -51,12 +51,12 @@ class Logging implements LoggingMXBean {
     /** Constructor of Logging which is the implementation class
      *  of LoggingMXBean.
      */
-    Logging() { 
+    Logging() {
     }
- 
+
     public List<String> getLoggerNames() {
         Enumeration loggers = logManager.getLoggerNames();
-        ArrayList<String> array = new ArrayList<String>();
+        ArrayList<String> array = new ArrayList<>();
 
         for (; loggers.hasMoreElements();) {
             array.add((String) loggers.nextElement());
@@ -85,15 +85,15 @@ class Logging implements LoggingMXBean {
         }
 
         Logger logger = logManager.getLogger(loggerName);
-        
+
         if (logger == null) {
             throw new IllegalArgumentException("Logger " + loggerName +
                 "does not exist");
         }
- 
-        Level level = null; 
+
+        Level level = null;
         if (levelName != null) {
-            // parse will throw IAE if logLevel is invalid 
+            // parse will throw IAE if logLevel is invalid
             level = Level.parse(levelName);
         }
 
@@ -106,7 +106,7 @@ class Logging implements LoggingMXBean {
             return null;
         }
 
-        Logger p = l.getParent();        
+        Logger p = l.getParent();
         if (p == null) {
             // root logger
             return EMPTY_STRING;
@@ -114,5 +114,4 @@ class Logging implements LoggingMXBean {
             return p.getName();
         }
     }
-
 }

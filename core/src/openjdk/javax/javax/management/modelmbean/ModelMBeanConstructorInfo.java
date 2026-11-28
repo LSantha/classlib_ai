@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -24,7 +24,7 @@
  */
 /*
  * @author    IBM Corp.
- * 
+ *
  * Copyright IBM Corp. 1999-2000.  All rights reserved.
  */
 
@@ -49,22 +49,33 @@ import javax.management.MBeanParameterInfo;
 import javax.management.RuntimeOperationsException;
 
 /**
- * The ModelMBeanConstructorInfo object describes a constructor of the ModelMBean.
+ * <p>The ModelMBeanConstructorInfo object describes a constructor of the ModelMBean.
  * It is a subclass of MBeanConstructorInfo with the addition of an associated Descriptor
- * and an implementation of the DescriptorAccess interface.
- * <P>
- * <PRE>
- * The fields in the descriptor are defined, but not limited to, the following: <P>
- * name           : constructor name
- * descriptorType : must be "operation"
- * role           : must be "constructor"
- * displayName    : human readable name of constructor
- * visibility            : 1-4 where 1: always visible 4: rarely visible
- * presentationString :  xml formatted string to describe how to present operation
- *</PRE>
+ * and an implementation of the DescriptorAccess interface.</p>
+ *
+ * <P id="descriptor">
+ * The fields in the descriptor are defined, but not limited to, the following.
+ * Note that when the Type in this table is Number, a String that is the decimal
+ * representation of a Long can also be used.</P>
+ *
+ * <table border="1" cellpadding="5">
+ * <tr><th>Name</th><th>Type</th><th>Meaning</th></tr>
+ * <tr><td>name</td><td>String</td>
+ *     <td>Constructor name.</td></tr>
+ * <tr><td>descriptorType</td><td>String</td>
+ *     <td>Must be "operation".</td></tr>
+ * <tr><td>role</td><td>String</td>
+ *     <td>Must be "constructor".</td></tr>
+ * <tr><td>displayName</td><td>String</td>
+ *     <td>Human readable name of constructor.</td></tr>
+ * <tr><td>visibility</td><td>Number</td>
+ *     <td>1-4 where 1: always visible 4: rarely visible.</td></tr>
+ * <tr><td>presentationString</td><td>String</td>
+ *     <td>XML formatted string to describe how to present operation</td></tr>
+ * </table>
  *
  * <p>The {@code persistPolicy} and {@code currencyTimeLimit} fields
- * are meaningless for constructors, but are not considered invalid.
+ * are meaningless for constructors, but are not considered invalid.</p>
  *
  * <p>The default descriptor will have the {@code name}, {@code
  * descriptorType}, {@code displayName} and {@code role} fields.
@@ -112,20 +123,20 @@ public class ModelMBeanConstructorInfo
     private static final ObjectStreamField[] serialPersistentFields;
     private static boolean compat = false;
     static {
-	try {
-	    GetPropertyAction act = new GetPropertyAction("jmx.serial.form");
-	    String form = AccessController.doPrivileged(act);
-	    compat = (form != null && form.equals("1.0"));
-	} catch (Exception e) {
-	    // OK: No compat with 1.0
-	}
-	if (compat) {
-	    serialPersistentFields = oldSerialPersistentFields;
-	    serialVersionUID = oldSerialVersionUID;
-	} else {
-	    serialPersistentFields = newSerialPersistentFields;
-	    serialVersionUID = newSerialVersionUID;
-	}
+        try {
+            GetPropertyAction act = new GetPropertyAction("jmx.serial.form");
+            String form = AccessController.doPrivileged(act);
+            compat = (form != null && form.equals("1.0"));
+        } catch (Exception e) {
+            // OK: No compat with 1.0
+        }
+        if (compat) {
+            serialPersistentFields = oldSerialPersistentFields;
+            serialVersionUID = oldSerialVersionUID;
+        } else {
+            serialPersistentFields = newSerialPersistentFields;
+            serialVersionUID = newSerialVersionUID;
+        }
     }
     //
     // END Serialization compatibility stuff
@@ -133,146 +144,127 @@ public class ModelMBeanConstructorInfo
         /**
          * @serial The {@link Descriptor} containing the metadata for this instance
          */
-	private Descriptor consDescriptor = createDefaultDescriptor();
+        private Descriptor consDescriptor = validDescriptor(null);
 
-	private final static String currClass = "ModelMBeanConstructorInfo";
+        private final static String currClass = "ModelMBeanConstructorInfo";
 
 
-	/**
-	* Constructs a ModelMBeanConstructorInfo object with a default
-	* descriptor.  The {@link Descriptor} of the constructed
-	* object will include fields contributed by any annotations on
-	* the {@code Constructor} object that contain the {@link
-	* DescriptorKey} meta-annotation.
-	*
-	* @param description A human readable description of the constructor.
-	* @param constructorMethod The java.lang.reflect.Constructor object
-	* describing the MBean constructor.
-	*/
-	public ModelMBeanConstructorInfo(String description,
-					 Constructor constructorMethod)
+        /**
+        * Constructs a ModelMBeanConstructorInfo object with a default
+        * descriptor.  The {@link Descriptor} of the constructed
+        * object will include fields contributed by any annotations on
+        * the {@code Constructor} object that contain the {@link
+        * DescriptorKey} meta-annotation.
+        *
+        * @param description A human readable description of the constructor.
+        * @param constructorMethod The java.lang.reflect.Constructor object
+        * describing the MBean constructor.
+        */
+        public ModelMBeanConstructorInfo(String description,
+                                         Constructor<?> constructorMethod)
     {
-		super(description, constructorMethod);
+                super(description, constructorMethod);
                 if (MODELMBEAN_LOGGER.isLoggable(Level.FINER)) {
                     MODELMBEAN_LOGGER.logp(Level.FINER,
                             ModelMBeanConstructorInfo.class.getName(),
                             "ModelMBeanConstructorInfo(String,Constructor)",
                             "Entry");
                 }
-		consDescriptor = createDefaultDescriptor();
+                consDescriptor = validDescriptor(null);
 
-		// put getter and setter methods in constructors list
-		// create default descriptor
+                // put getter and setter methods in constructors list
+                // create default descriptor
 
-	}
+        }
 
-	/**
-	* Constructs a ModelMBeanConstructorInfo object.  The {@link
-	* Descriptor} of the constructed object will include fields
-	* contributed by any annotations on the {@code Constructor}
-	* object that contain the {@link DescriptorKey}
-	* meta-annotation.
+        /**
+        * Constructs a ModelMBeanConstructorInfo object.  The {@link
+        * Descriptor} of the constructed object will include fields
+        * contributed by any annotations on the {@code Constructor}
+        * object that contain the {@link DescriptorKey}
+        * meta-annotation.
         *
-	* @param description A human readable description of the constructor.
-	* @param constructorMethod The java.lang.reflect.Constructor object
-	* describing the ModelMBean constructor.
-	* @param descriptor An instance of Descriptor containing the
-	* appropriate metadata for this instance of the
-	* ModelMBeanConstructorInfo.  If it is null, then a default
-	* descriptor will be created.If the descriptor does not
-	* contain the field "displayName" this fields is added in the
-	* descriptor with its default value.
-	*
-	* @exception RuntimeOperationsException Wraps an
-	* IllegalArgumentException. The descriptor is invalid, or
-	* descriptor field "name" is not equal to name parameter, or
-	* descriptor field "DescriptorType" is not equal to
-	* "operation" or descriptor field "role" is not equal to
-	* "constructor".
-	*/
+        * @param description A human readable description of the constructor.
+        * @param constructorMethod The java.lang.reflect.Constructor object
+        * describing the ModelMBean constructor.
+        * @param descriptor An instance of Descriptor containing the
+        * appropriate metadata for this instance of the
+        * ModelMBeanConstructorInfo.  If it is null, then a default
+        * descriptor will be created. If the descriptor does not
+        * contain the field "displayName" this field is added in the
+        * descriptor with its default value.
+        *
+        * @exception RuntimeOperationsException Wraps an
+        * IllegalArgumentException. The descriptor is invalid, or
+        * descriptor field "name" is not equal to name
+        * parameter, or descriptor field "descriptorType" is
+        * not equal to "operation" or descriptor field "role" is
+        * present but not equal to "constructor".
+        */
 
-	public ModelMBeanConstructorInfo(String description,
-					 Constructor constructorMethod,
-					 Descriptor descriptor)
-	{
+        public ModelMBeanConstructorInfo(String description,
+                                         Constructor<?> constructorMethod,
+                                         Descriptor descriptor)
+        {
 
-		super(description, constructorMethod);
-		// put getter and setter methods in constructors list
+                super(description, constructorMethod);
+                // put getter and setter methods in constructors list
                 if (MODELMBEAN_LOGGER.isLoggable(Level.FINER)) {
                     MODELMBEAN_LOGGER.logp(Level.FINER,
                             ModelMBeanConstructorInfo.class.getName(),
                             "ModelMBeanConstructorInfo(" +
                             "String,Constructor,Descriptor)", "Entry");
                 }
-		if (descriptor == null)
-		{
-                    if (MODELMBEAN_LOGGER.isLoggable(Level.FINER)) {
-                        MODELMBEAN_LOGGER.logp(Level.FINER,
-                                ModelMBeanConstructorInfo.class.getName(),
-                                "ModelMBeanConstructorInfo(" +
-                                "String,Constructor,Descriptor)",
-                                "Descriptor passed in is null, " +
-                                "setting descriptor to default values");
-                    }
-			consDescriptor = createDefaultDescriptor();
-		} else
-		{
-			if (isValid(descriptor))
-			{
-				consDescriptor = (Descriptor) descriptor.clone();
-			} else
-			{  // exception
-			    consDescriptor = createDefaultDescriptor();
-			    throw new RuntimeOperationsException(new IllegalArgumentException("Invalid descriptor passed in parameter"), ("Exception occurred in ModelMBeanConstructorInfo constructor"));
+                consDescriptor = validDescriptor(descriptor);
+        }
+        /**
+        * Constructs a ModelMBeanConstructorInfo object with a default descriptor.
+        *
+        * @param name The name of the constructor.
+        * @param description A human readable description of the constructor.
+        * @param signature MBeanParameterInfo object array describing the parameters(arguments) of the constructor.
+        */
 
-			}
+        public ModelMBeanConstructorInfo(String name,
+                                         String description,
+                                         MBeanParameterInfo[] signature)
+        {
 
-		}
-	}
-	/**
-	* Constructs a ModelMBeanConstructorInfo object with a default descriptor.
-	*
-	* @param name The name of the constructor.
-	* @param description A human readable description of the constructor.
-	* @param signature MBeanParameterInfo object array describing the parameters(arguments) of the constructor.
-	*/
-
-	public ModelMBeanConstructorInfo(String name,
-					 String description,
-					 MBeanParameterInfo[] signature)
-	{
-
-		super(name, description, signature);
-		// create default descriptor
+                super(name, description, signature);
+                // create default descriptor
                 if (MODELMBEAN_LOGGER.isLoggable(Level.FINER)) {
                     MODELMBEAN_LOGGER.logp(Level.FINER,
                             ModelMBeanConstructorInfo.class.getName(),
                             "ModelMBeanConstructorInfo(" +
                             "String,String,MBeanParameterInfo[])", "Entry");
                 }
-		consDescriptor = createDefaultDescriptor();
-	}
-	/**
-	* Constructs a ModelMBeanConstructorInfo object.
-	*
-	* @param name The name of the constructor.
-	* @param description A human readable description of the constructor.
-	* @param signature MBeanParameterInfo objects describing the parameters(arguments) of the constructor.
-	* @param descriptor An instance of Descriptor containing the appropriate metadata
-	*                   for this instance of the MBeanConstructorInfo. If it is null then a default descriptor will be created.
-	* If the descriptor does not contain the field "displayName" this field is added in the descriptor with its default value.
-	*
-	* @exception RuntimeOperationsException Wraps an IllegalArgumentException. The descriptor is invalid, or descriptor field "name"
-	* is not equal to name parameter, or descriptor field "DescriptorType" is not equal to "operation" or descriptor field "role"
-	* is not equal to "constructor".
-	*/
+                consDescriptor = validDescriptor(null);
+        }
+        /**
+        * Constructs a ModelMBeanConstructorInfo object.
+        *
+        * @param name The name of the constructor.
+        * @param description A human readable description of the constructor.
+        * @param signature MBeanParameterInfo objects describing the parameters(arguments) of the constructor.
+        * @param descriptor An instance of Descriptor containing the appropriate metadata
+        *                   for this instance of the MBeanConstructorInfo. If it is null then a default descriptor will be created.
+        * If the descriptor does not contain the field "displayName" this field
+        * is added in the descriptor with its default value.
+        *
+        * @exception RuntimeOperationsException Wraps an
+        * IllegalArgumentException. The descriptor is invalid, or
+        * descriptor field "name" is not equal to name
+        * parameter, or descriptor field "descriptorType" is
+        * not equal to "operation" or descriptor field "role" is
+        * present but not equal to "constructor".
+        */
 
-	public ModelMBeanConstructorInfo(String name,
-					 String description,
-					 MBeanParameterInfo[] signature,
-					 Descriptor descriptor)
-	{
-		super(name, description, signature);
+        public ModelMBeanConstructorInfo(String name,
+                                         String description,
+                                         MBeanParameterInfo[] signature,
+                                         Descriptor descriptor)
+        {
+                super(name, description, signature);
                 if (MODELMBEAN_LOGGER.isLoggable(Level.FINER)) {
                     MODELMBEAN_LOGGER.logp(Level.FINER,
                             ModelMBeanConstructorInfo.class.getName(),
@@ -280,270 +272,195 @@ public class ModelMBeanConstructorInfo
                             "String,String,MBeanParameterInfo[],Descriptor)",
                             "Entry");
                 }
-		if (descriptor == null)
-		{
-                    if (MODELMBEAN_LOGGER.isLoggable(Level.FINER)) {
-                        MODELMBEAN_LOGGER.logp(Level.FINER,
-                                ModelMBeanConstructorInfo.class.getName(),
-                                "ModelMBeanConstructorInfo(" +
-                                "String,Method,Descriptor)",
-                                "Descriptor passed in is null, " +
-                                "setting descriptor to default values");
-                    }
-			consDescriptor = createDefaultDescriptor();
-		} else
-		{
-			if (isValid(descriptor))
-			{
-				consDescriptor = (Descriptor) descriptor.clone();
-			} else
-			{  // exception
-				consDescriptor = createDefaultDescriptor();
-				throw new RuntimeOperationsException(new IllegalArgumentException("Invalid descriptor passed in parameter"), ("Exception occurred in ModelMBeanConstructorInfo constructor"));
+                consDescriptor = validDescriptor(descriptor);
+        }
 
-			}
-		}
-	}
-
-	/**
-	 * Constructs a new ModelMBeanConstructorInfo object from this ModelMBeanConstructor Object.
-	 *
-	 * @param old the ModelMBeanConstructorInfo to be duplicated
-	 *
-	 */
-	ModelMBeanConstructorInfo(ModelMBeanConstructorInfo old)
-	{
-		super(old.getName(), old.getDescription(), old.getSignature());
+        /**
+         * Constructs a new ModelMBeanConstructorInfo object from this ModelMBeanConstructor Object.
+         *
+         * @param old the ModelMBeanConstructorInfo to be duplicated
+         *
+         */
+        ModelMBeanConstructorInfo(ModelMBeanConstructorInfo old)
+        {
+                super(old.getName(), old.getDescription(), old.getSignature());
                 if (MODELMBEAN_LOGGER.isLoggable(Level.FINER)) {
                     MODELMBEAN_LOGGER.logp(Level.FINER,
                             ModelMBeanConstructorInfo.class.getName(),
                             "ModelMBeanConstructorInfo(" +
                             "ModelMBeanConstructorInfo)", "Entry");
                 }
-		if (old.consDescriptor == null)
-		{
-                    if (MODELMBEAN_LOGGER.isLoggable(Level.FINER)) {
-                        MODELMBEAN_LOGGER.logp(Level.FINER,
-                                ModelMBeanConstructorInfo.class.getName(),
-                                "ModelMBeanConstructorInfo(" +
-                                "String,Method,Descriptor)",
-                                "Existing descriptor passed in is null, " +
-                                "setting new descriptor to default values");
-                    }
-			consDescriptor = createDefaultDescriptor();
-		} else
-		{
-			if (isValid(consDescriptor))
-			{
-				consDescriptor = (Descriptor) old.consDescriptor.clone();
-			} else
-			{  // exception
-				consDescriptor = createDefaultDescriptor();
-				throw new RuntimeOperationsException(new IllegalArgumentException("Invalid descriptor passed in parameter"), ("Exception occurred in ModelMBeanConstructorInfo constructor"));
+                consDescriptor = validDescriptor(consDescriptor);
+        }
 
-			}
-
-		}
-	}
-
-	/**
-	* Creates and returns a new ModelMBeanConstructorInfo which is a duplicate of this ModelMBeanConstructorInfo.
-	*
-	*/
-	public Object clone ()
-	{
+        /**
+        * Creates and returns a new ModelMBeanConstructorInfo which is a duplicate of this ModelMBeanConstructorInfo.
+        *
+        */
+        @Override
+        public Object clone ()
+        {
             if (MODELMBEAN_LOGGER.isLoggable(Level.FINER)) {
                 MODELMBEAN_LOGGER.logp(Level.FINER,
                         ModelMBeanConstructorInfo.class.getName(),
                         "clone()", "Entry");
             }
-		return(new ModelMBeanConstructorInfo(this)) ;
-	}
+                return(new ModelMBeanConstructorInfo(this)) ;
+        }
 
-	/**
-	 * Returns a copy of the associated Descriptor.
-	 *
-	 * @return Descriptor associated with the
-	 * ModelMBeanConstructorInfo object.
-	 *
-	 * @see #setDescriptor
-	 */
+        /**
+         * Returns a copy of the associated Descriptor.
+         *
+         * @return Descriptor associated with the
+         * ModelMBeanConstructorInfo object.
+         *
+         * @see #setDescriptor
+         */
 
 
-	public Descriptor getDescriptor()
-	{
+        @Override
+        public Descriptor getDescriptor()
+        {
             if (MODELMBEAN_LOGGER.isLoggable(Level.FINER)) {
                 MODELMBEAN_LOGGER.logp(Level.FINER,
                         ModelMBeanConstructorInfo.class.getName(),
                         "getDescriptor()", "Entry");
             }
-		if (consDescriptor == null)
-		{
-			consDescriptor = createDefaultDescriptor();
-		}
-		return((Descriptor)consDescriptor.clone());
-	}
-	/**
-	* Sets associated Descriptor (full replace) of
-	* ModelMBeanConstructorInfo.  If the new Descriptor is null,
-	* then the associated Descriptor reverts to a default
-	* descriptor.  The Descriptor is validated before it is
-	* assigned.  If the new Descriptor is invalid, then a
-	* RuntimeOperationsException wrapping an
-	* IllegalArgumentException is thrown.
-	*
-	* @param inDescriptor replaces the Descriptor associated with
-	* the ModelMBeanConstructor. If the descriptor does not
-	* contain the field "displayName" this field is added in the
-	* descriptor with its default value.
-	*
-	* @exception RuntimeOperationsException Wraps an
-	* IllegalArgumentException.  The descriptor is invalid, or
-	* descriptor field "name" is not equal to name parameter, or
-	* descriptor field "DescriptorType" is not equal to
-	* "operation" or descriptor field "role" is not equal to
-	* "constructor".
-	*
-	* @see #getDescriptor
-	*/
-	public void setDescriptor(Descriptor inDescriptor)
-	{
+            if (consDescriptor == null){
+                consDescriptor = validDescriptor(null);
+            }
+            return((Descriptor)consDescriptor.clone());
+        }
+        /**
+        * Sets associated Descriptor (full replace) of
+        * ModelMBeanConstructorInfo.  If the new Descriptor is null,
+        * then the associated Descriptor reverts to a default
+        * descriptor.  The Descriptor is validated before it is
+        * assigned.  If the new Descriptor is invalid, then a
+        * RuntimeOperationsException wrapping an
+        * IllegalArgumentException is thrown.
+        *
+        * @param inDescriptor replaces the Descriptor associated with
+        * the ModelMBeanConstructor. If the descriptor does not
+        * contain all the following fields, the missing ones are added with
+        * their default values: displayName, name, role, descriptorType.
+        *
+        * @exception RuntimeOperationsException Wraps an
+        * IllegalArgumentException.  The descriptor is invalid, or
+        * descriptor field "name" is present but not equal to name
+        * parameter, or descriptor field "descriptorType" is present
+        * but not equal to "operation" or descriptor field "role" is
+        * present but not equal to "constructor".
+        *
+        * @see #getDescriptor
+        */
+        public void setDescriptor(Descriptor inDescriptor)
+        {
             if (MODELMBEAN_LOGGER.isLoggable(Level.FINER)) {
                 MODELMBEAN_LOGGER.logp(Level.FINER,
                         ModelMBeanConstructorInfo.class.getName(),
                         "setDescriptor()", "Entry");
             }
-		if (inDescriptor == null)
-		{
-                if (MODELMBEAN_LOGGER.isLoggable(Level.FINER)) {
-                    MODELMBEAN_LOGGER.logp(Level.FINER,
-                            ModelMBeanConstructorInfo.class.getName(),
-                            "ModelMBeanConstructorInfo(" +
-                            "String,Method,Descriptor)",
-                            "Descriptor passed in is null, " +
-                            "setting descriptor to default values");
-                }
-			consDescriptor = createDefaultDescriptor();
-		} else
-		{
-			if (isValid(inDescriptor))
-			{
-				consDescriptor = (Descriptor) inDescriptor.clone();
-			} else
-			{
-			    throw new RuntimeOperationsException(new IllegalArgumentException("Invalid descriptor passed in parameter"), ("Exception occurred in ModelMBeanConstructorInfo setDescriptor"));
-			}
-		}
-	}
+            consDescriptor = validDescriptor(inDescriptor);
+        }
 
-	/**
-	* Returns a string containing the entire contents of the ModelMBeanConstructorInfo in human readable form.
-	*/
-	public String toString()
-	{
+        /**
+        * Returns a string containing the entire contents of the ModelMBeanConstructorInfo in human readable form.
+        */
+        @Override
+        public String toString()
+        {
             if (MODELMBEAN_LOGGER.isLoggable(Level.FINER)) {
                 MODELMBEAN_LOGGER.logp(Level.FINER,
                         ModelMBeanConstructorInfo.class.getName(),
                         "toString()", "Entry");
             }
-		String retStr =
-		    "ModelMBeanConstructorInfo: " + this.getName() +
-		    " ; Description: " + this.getDescription() +
-		    " ; Descriptor: " + this.getDescriptor() +
-		    " ; Signature: ";
-		MBeanParameterInfo[] pTypes = this.getSignature();
-		for (int i=0; i < pTypes.length; i++)
-		{
-			retStr = retStr.concat((pTypes[i]).getType() + ", ");
-		}
-		return retStr;
-	}
-	/**
-	* Creates default descriptor for constructor as follows:
-	* descriptorType=operation,role=constructor,
-	* name=this.getName(),displayname=this.getName(),visibility=1
-	*/
-	private Descriptor createDefaultDescriptor()
-	{
-            if (MODELMBEAN_LOGGER.isLoggable(Level.FINER)) {
-                MODELMBEAN_LOGGER.logp(Level.FINER,
-                        ModelMBeanConstructorInfo.class.getName(),
-                        "createDefaultDescriptor()", "Entry");
-            }
-		return new DescriptorSupport(new String[] {"descriptorType=operation",
-							       "role=constructor",
-							       ("name=" + this.getName()),
-							       ("displayname=" + this.getName())});
-	}
-
-	/**
-	* Tests that the descriptor is valid and adds appropriate default fields not already
-	* specified. Field values must be correct for field names.
-	* Descriptor must have the same name as the operation,the descriptorType field must
-	* be "operation", the role field must be set to "constructor".
-	* The following fields will be defaulted if they are not already set:
-	* displayName=this.getName()
-	*/
-	private boolean isValid(Descriptor inDesc)
-	{
-		boolean results = true;
-		String badField="none";
-		// if name != this.getName
-		// if (descriptorType != operation)
-		// look for displayName, persistPolicy, visibility and add in
-		if (inDesc == null)
-		{
-			badField="nullDescriptor";
-			results = false;
-		}
-
-		else if (!inDesc.isValid())
-		{	 // checks for empty descriptors, null,
-			// checks for empty name and descriptorType adn valid values for fields.
-			badField="invalidDescriptor";
-			results = false;
-		}
-
-		else
-		{
-			if (! ((String)inDesc.getFieldValue("name")).equalsIgnoreCase(this.getName()))
-			{
-				badField="name";
-				results = false;
-			}
-			if (! ((String)inDesc.getFieldValue("descriptorType")).equalsIgnoreCase("operation"))
-			{
-				badField="descriptorType";
-				results = false;
-			}
-			if (inDesc.getFieldValue("role") == null)
-			{
-				inDesc.setField("role","constructor");
-			}
-			if (! ((String)inDesc.getFieldValue("role")).equalsIgnoreCase("constructor"))
-			{
-				badField = "role";
-				results = false;
-			} else if ((inDesc.getFieldValue("displayName")) == null)
-			{
-				inDesc.setField("displayName",this.getName());
-			}
-		}
-                if (MODELMBEAN_LOGGER.isLoggable(Level.FINER)) {
-                    MODELMBEAN_LOGGER.logp(Level.FINER,
-                            ModelMBeanConstructorInfo.class.getName(),
-                            "isValid(Descriptor)", "Returning " + results +
-                            " : Invalid field is " + badField);
+                String retStr =
+                    "ModelMBeanConstructorInfo: " + this.getName() +
+                    " ; Description: " + this.getDescription() +
+                    " ; Descriptor: " + this.getDescriptor() +
+                    " ; Signature: ";
+                MBeanParameterInfo[] pTypes = this.getSignature();
+                for (int i=0; i < pTypes.length; i++)
+                {
+                        retStr = retStr.concat((pTypes[i]).getType() + ", ");
                 }
-		return results;
-	}
+                return retStr;
+        }
 
+
+        /**
+         * Clones the passed in Descriptor, sets default values, and checks for validity.
+         * If the Descriptor is invalid (for instance by having the wrong "name"),
+         * this indicates programming error and a RuntimeOperationsException will be thrown.
+         *
+         * The following fields will be defaulted if they are not already set:
+         * displayName=this.getName(), name=this.getName(), descriptorType="operation",
+         * role="constructor"
+         *
+         *
+         * @param in Descriptor to be checked, or null which is equivalent to
+         * an empty Descriptor.
+         * @exception RuntimeOperationsException if Descriptor is invalid
+         */
+        private Descriptor validDescriptor(final Descriptor in) throws RuntimeOperationsException {
+            Descriptor clone;
+            boolean defaulted = (in == null);
+            if (defaulted) {
+                clone = new DescriptorSupport();
+                MODELMBEAN_LOGGER.finer("Null Descriptor, creating new.");
+            } else {
+                clone = (Descriptor) in.clone();
+            }
+
+            //Setting defaults.
+            if (defaulted && clone.getFieldValue("name")==null) {
+                clone.setField("name", this.getName());
+                MODELMBEAN_LOGGER.finer("Defaulting Descriptor name to " + this.getName());
+            }
+            if (defaulted && clone.getFieldValue("descriptorType")==null) {
+                clone.setField("descriptorType", "operation");
+                MODELMBEAN_LOGGER.finer("Defaulting descriptorType to \"operation\"");
+            }
+            if (clone.getFieldValue("displayName") == null) {
+                clone.setField("displayName",this.getName());
+                MODELMBEAN_LOGGER.finer("Defaulting Descriptor displayName to " + this.getName());
+            }
+            if (clone.getFieldValue("role") == null) {
+                clone.setField("role","constructor");
+                MODELMBEAN_LOGGER.finer("Defaulting Descriptor role field to \"constructor\"");
+            }
+
+            //Checking validity
+            if (!clone.isValid()) {
+                 throw new RuntimeOperationsException(new IllegalArgumentException("Invalid Descriptor argument"),
+                    "The isValid() method of the Descriptor object itself returned false,"+
+                    "one or more required fields are invalid. Descriptor:" + clone.toString());
+            }
+            if (!getName().equalsIgnoreCase((String) clone.getFieldValue("name"))) {
+                    throw new RuntimeOperationsException(new IllegalArgumentException("Invalid Descriptor argument"),
+                    "The Descriptor \"name\" field does not match the object described. " +
+                     " Expected: "+ this.getName() + " , was: " + clone.getFieldValue("name"));
+            }
+            if (!"operation".equalsIgnoreCase((String) clone.getFieldValue("descriptorType"))) {
+                     throw new RuntimeOperationsException(new IllegalArgumentException("Invalid Descriptor argument"),
+                    "The Descriptor \"descriptorType\" field does not match the object described. " +
+                     " Expected: \"operation\" ," + " was: " + clone.getFieldValue("descriptorType"));
+            }
+            if (! ((String)clone.getFieldValue("role")).equalsIgnoreCase("constructor")) {
+                     throw new RuntimeOperationsException(new IllegalArgumentException("Invalid Descriptor argument"),
+                    "The Descriptor \"role\" field does not match the object described. " +
+                     " Expected: \"constructor\" ," + " was: " + clone.getFieldValue("role"));
+            }
+
+            return clone;
+        }
 
     /**
      * Deserializes a {@link ModelMBeanConstructorInfo} from an {@link ObjectInputStream}.
      */
     private void readObject(ObjectInputStream in)
-	    throws IOException, ClassNotFoundException {
+            throws IOException, ClassNotFoundException {
       // New serial form ignores extra field "currClass"
       in.defaultReadObject();
     }
@@ -553,15 +470,15 @@ public class ModelMBeanConstructorInfo
      * Serializes a {@link ModelMBeanConstructorInfo} to an {@link ObjectOutputStream}.
      */
     private void writeObject(ObjectOutputStream out)
-	    throws IOException {
+            throws IOException {
       if (compat)
       {
         // Serializes this instance in the old serial form
         //
         ObjectOutputStream.PutField fields = out.putFields();
-	fields.put("consDescriptor", consDescriptor);
-	fields.put("currClass", currClass);
-	out.writeFields();
+        fields.put("consDescriptor", consDescriptor);
+        fields.put("currClass", currClass);
+        out.writeFields();
       }
       else
       {

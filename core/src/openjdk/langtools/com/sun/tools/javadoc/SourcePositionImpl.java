@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2001, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2001, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -43,7 +43,7 @@ public class SourcePositionImpl implements SourcePosition {
     int position;
     Position.LineMap lineMap;
 
-    /** The source file. Returns null if no file information is 
+    /** The source file. Returns null if no file information is
      *  available. */
     public File file() {
         return (filename == null) ? null : new File(filename.getName());
@@ -58,11 +58,11 @@ public class SourcePositionImpl implements SourcePosition {
     /** The line in the source file. The first line is numbered 1;
      *  0 means no line number information is available. */
     public int line() {
-	if (lineMap == null) {
-	    return 0;
-	} else {
-	    return lineMap.getLineNumber(position);
-	}
+        if (lineMap == null) {
+            return 0;
+        } else {
+            return lineMap.getLineNumber(position);
+        }
     }
 
     /** The column in the source file. The first column is
@@ -71,25 +71,25 @@ public class SourcePositionImpl implements SourcePosition {
      *  advances the column number to the next 8-column tab stop.
      */
     public int column() {
-	if (lineMap == null) {
-	    return 0;
-	}else {
-	    return lineMap.getColumnNumber(position);
-	}
+        if (lineMap == null) {
+            return 0;
+        }else {
+            return lineMap.getColumnNumber(position);
+        }
     }
 
     private SourcePositionImpl(FileObject file, int position,
-			       Position.LineMap lineMap) {
-	super();
-	this.filename = file;
-	this.position = position;
-	this.lineMap = lineMap;
+                               Position.LineMap lineMap) {
+        super();
+        this.filename = file;
+        this.position = position;
+        this.lineMap = lineMap;
     }
 
     public static SourcePosition make(FileObject file, int pos,
-				      Position.LineMap lineMap) {
-	if (file == null) return null;
-	return new SourcePositionImpl(file, pos, lineMap);
+                                      Position.LineMap lineMap) {
+        if (file == null) return null;
+        return new SourcePositionImpl(file, pos, lineMap);
     }
 
     public String toString() {
@@ -104,9 +104,9 @@ public class SourcePositionImpl implements SourcePosition {
                         + fn.substring(paren + 1, fn.length() - 1);
         }
 
-	if (position == Position.NOPOS)
+        if (position == Position.NOPOS)
             return fn;
-	else
+        else
             return fn + ":" + line();
     }
 }

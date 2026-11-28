@@ -25,20 +25,24 @@
 
 package com.sun.mirror.apt;
 
-
 import com.sun.mirror.util.SourcePosition;
-
 
 /**
  * A <tt>Messager</tt> provides the way for
  * an annotation processor to report error messages, warnings, and
  * other notices.
  *
+ * @deprecated All components of this API have been superseded by the
+ * standardized annotation processing API.  The replacement for the
+ * functionality of this interface is {@link
+ * javax.annotation.processing.Messager}.
+ *
  * @author Joseph D. Darcy
  * @author Scott Seligman
  * @since 1.5
  */
-
+@Deprecated
+@SuppressWarnings("deprecation")
 public interface Messager {
 
     /**
@@ -51,7 +55,7 @@ public interface Messager {
     /**
      * Prints an error message.
      * @param pos  the position where the error occured, or null if it is
-     *			unknown or not applicable
+     *                  unknown or not applicable
      * @param msg  the message, or an empty string if none
      */
     void printError(SourcePosition pos, String msg);
@@ -66,7 +70,7 @@ public interface Messager {
     /**
      * Prints a warning message.
      * @param pos  the position where the warning occured, or null if it is
-     *			unknown or not applicable
+     *                  unknown or not applicable
      * @param msg  the message, or an empty string if none
      */
     void printWarning(SourcePosition pos, String msg);
@@ -81,7 +85,7 @@ public interface Messager {
     /**
      * Prints a notice.
      * @param pos  the position where the noticed occured, or null if it is
-     *			unknown or not applicable
+     *                  unknown or not applicable
      * @param msg  the message, or an empty string if none
      */
     void printNotice(SourcePosition pos, String msg);

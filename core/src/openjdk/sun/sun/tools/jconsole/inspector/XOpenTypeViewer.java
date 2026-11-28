@@ -50,9 +50,10 @@ import java.lang.reflect.Array;
 import javax.management.*;
 import javax.management.openmbean.*;
 
-import sun.tools.jconsole.Resources;
 import sun.tools.jconsole.BorderedComponent;
+import sun.tools.jconsole.JConsole;
 import sun.tools.jconsole.LabeledComponent;
+import sun.tools.jconsole.Resources;
 import sun.tools.jconsole.VariableGridLayout;
 
 @SuppressWarnings("serial")
@@ -250,21 +251,55 @@ public class XOpenTypeViewer extends JPanel implements ActionListener {
         }
     }
 
+    static class TabularDataComparator implements Comparator<CompositeData> {
+
+        private final List<String> indexNames;
+
+        public TabularDataComparator(TabularType type) {
+            indexNames = type.getIndexNames();
+        }
+
+        @SuppressWarnings("unchecked")
+        public int compare(CompositeData o1, CompositeData o2) {
+            for (String key : indexNames) {
+                Object c1 = o1.get(key);
+                Object c2 = o2.get(key);
+                if (c1 instanceof Comparable && c2 instanceof Comparable) {
+                    int result = ((Comparable) c1).compareTo(c2);
+                    if (result != 0)
+                        return result;
+                }
+            }
+            return 0;
+        }
+    }
+
     static class XTabularData extends XCompositeData
             implements XViewedTabularData {
-        TabularData tabular;
-        TabularType type;
+
+        final TabularData tabular;
+        final TabularType type;
         int currentIndex = 0;
-        Object[] elements;
-        int size;
+        final Object[] elements;
+        final int size;
         private Font normalFont, italicFont;
-        public XTabularData(XOpenTypeData parent,
-                TabularData tabular) {
+
+        @SuppressWarnings("unchecked")
+        public XTabularData(XOpenTypeData parent, TabularData tabular) {
             super(parent, accessFirstElement(tabular));
-            elements = tabular.values().toArray();
-            size = elements.length;
             this.tabular = tabular;
             type = tabular.getTabularType();
+            size = tabular.values().size();
+            if (size > 0) {
+                // Order tabular data elements using index names
+                List<CompositeData> data = new ArrayList<CompositeData>(
+                        (Collection<CompositeData>) tabular.values());
+                Collections.sort(data, new TabularDataComparator(type));
+                elements = data.toArray();
+                loadCompositeData((CompositeData) elements[0]);
+            } else {
+                elements = new Object[0];
+            }
         }
 
         private static CompositeData accessFirstElement(TabularData tabular) {
@@ -621,7 +656,10 @@ public class XOpenTypeViewer extends JPanel implements ActionListener {
             comp.viewed(this);
         } catch (Exception e) {
             // Nothing to change, the element can't be displayed
-            System.out.println("Exception viewing openType : " + e);
+            if (JConsole.isDebug()) {
+                System.out.println("Exception viewing openType : " + e);
+                e.printStackTrace();
+            }
         }
     }
 
@@ -782,7 +820,7 @@ public class XOpenTypeViewer extends JPanel implements ActionListener {
         navigationPanel.add(buttons, BorderLayout.WEST);
         add(navigationPanel, BorderLayout.NORTH);
 
-        add(container, BorderLayout.WEST);
+        add(container, BorderLayout.CENTER);
         Dimension d = new Dimension((int)container.getPreferredSize().
                 getWidth() + 20,
                 (int)container.getPreferredSize().

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2006, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -32,10 +32,6 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.MalformedURLException;
 import java.net.URL;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Set;
 
 /**
  * Utility class to determine if a service can be found on the
@@ -50,25 +46,25 @@ import java.util.Set;
 // based on sun.misc.Service
 class ServiceProxy {
     static class ServiceConfigurationError extends Error {
-	static final long serialVersionUID = 7732091036771098303L;
+        static final long serialVersionUID = 7732091036771098303L;
 
-	ServiceConfigurationError(String msg) {
-	    super(msg);
-	}
+        ServiceConfigurationError(String msg) {
+            super(msg);
+        }
     }
-    
+
     private static final String prefix = "META-INF/services/";
 
-    private static void fail(Class service, String msg)
-	    throws ServiceConfigurationError {
-	throw new ServiceConfigurationError(service.getName() + ": " + msg);
+    private static void fail(Class<?> service, String msg)
+            throws ServiceConfigurationError {
+        throw new ServiceConfigurationError(service.getName() + ": " + msg);
     }
-    
-    private static void fail(Class service, URL u, int line, String msg)
-	    throws ServiceConfigurationError {
-	fail(service, u + ":" + line + ": " + msg);
+
+    private static void fail(Class<?> service, URL u, int line, String msg)
+            throws ServiceConfigurationError {
+        fail(service, u + ":" + line + ": " + msg);
     }
-    
+
     /**
      * Parse the content of the given URL as a provider-configuration file.
      *
@@ -85,69 +81,69 @@ class ServiceProxy {
      *         If an I/O error occurs while reading from the given URL, or
      *         if a configuration-file format error is detected
      */
-    private static boolean parse(Class service, URL u) throws ServiceConfigurationError {
-	InputStream in = null;
-	BufferedReader r = null;
-	try {
-	    in = u.openStream();
-	    r = new BufferedReader(new InputStreamReader(in, "utf-8"));
-	    int lc = 1;
-	    String ln;
-	    while ((ln = r.readLine()) != null) {
-		int ci = ln.indexOf('#');
-		if (ci >= 0) ln = ln.substring(0, ci);
-		ln = ln.trim();
-		int n = ln.length();
-		if (n != 0) {
-		    if ((ln.indexOf(' ') >= 0) || (ln.indexOf('\t') >= 0))
-			fail(service, u, lc, "Illegal configuration-file syntax");
-		    int cp = ln.codePointAt(0);
-		    if (!Character.isJavaIdentifierStart(cp))
-			fail(service, u, lc, "Illegal provider-class name: " + ln);
-		    for (int i = Character.charCount(cp); i < n; i += Character.charCount(cp)) {
-			cp = ln.codePointAt(i);
-			if (!Character.isJavaIdentifierPart(cp) && (cp != '.'))
-			    fail(service, u, lc, "Illegal provider-class name: " + ln);
-		    }
-		    return true;
-		}
-	    }
-	} catch (FileNotFoundException x) {
-	    return false;
-	} catch (IOException x) {
-	    fail(service, ": " + x);
-	} finally {
-	    try {
-		if (r != null) r.close();
-	    } catch (IOException y) {
-		fail(service, ": " + y);
-	    }
-	    try {
-		if (in != null) in.close();
-	    } catch (IOException y) {
-		fail(service, ": " + y);
-	    }
-	}
-	return false;
+    private static boolean parse(Class<?> service, URL u) throws ServiceConfigurationError {
+        InputStream in = null;
+        BufferedReader r = null;
+        try {
+            in = u.openStream();
+            r = new BufferedReader(new InputStreamReader(in, "utf-8"));
+            int lc = 1;
+            String ln;
+            while ((ln = r.readLine()) != null) {
+                int ci = ln.indexOf('#');
+                if (ci >= 0) ln = ln.substring(0, ci);
+                ln = ln.trim();
+                int n = ln.length();
+                if (n != 0) {
+                    if ((ln.indexOf(' ') >= 0) || (ln.indexOf('\t') >= 0))
+                        fail(service, u, lc, "Illegal configuration-file syntax");
+                    int cp = ln.codePointAt(0);
+                    if (!Character.isJavaIdentifierStart(cp))
+                        fail(service, u, lc, "Illegal provider-class name: " + ln);
+                    for (int i = Character.charCount(cp); i < n; i += Character.charCount(cp)) {
+                        cp = ln.codePointAt(i);
+                        if (!Character.isJavaIdentifierPart(cp) && (cp != '.'))
+                            fail(service, u, lc, "Illegal provider-class name: " + ln);
+                    }
+                    return true;
+                }
+            }
+        } catch (FileNotFoundException x) {
+            return false;
+        } catch (IOException x) {
+            fail(service, ": " + x);
+        } finally {
+            try {
+                if (r != null) r.close();
+            } catch (IOException y) {
+                fail(service, ": " + y);
+            }
+            try {
+                if (in != null) in.close();
+            } catch (IOException y) {
+                fail(service, ": " + y);
+            }
+        }
+        return false;
     }
-    
+
     /**
      * Return true if a description for at least one service is found in the
      * service configuration files in the given URLs.
      */
-    public static boolean hasService(Class<?> service, URL[] urls) 
-	    throws ServiceConfigurationError {
-	for (URL url: urls) {
-	    try {
-		String fullName = prefix + service.getName();
-		URL u = new URL(url, fullName);
-		boolean found = parse(service, u);
-		if (found)
-		    return true;
-	    } catch (MalformedURLException e) {
-		// should not happen; ignore it if it does
-	    }
-	}
-	return false;
+    public static boolean hasService(Class<?> service, URL[] urls)
+            throws ServiceConfigurationError {
+        for (URL url: urls) {
+            try {
+                String fullName = prefix + service.getName();
+                URL u = new URL(url, fullName);
+                boolean found = parse(service, u);
+                if (found)
+                    return true;
+            } catch (MalformedURLException e) {
+                // should not happen; ignore it if it does
+            }
+        }
+        return false;
     }
 }

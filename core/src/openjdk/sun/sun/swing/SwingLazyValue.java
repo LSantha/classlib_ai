@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2010, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -57,15 +57,14 @@ public class SwingLazyValue implements UIDefaults.LazyValue {
         className = c;
         methodName = m;
         if (o != null) {
-            args = (Object[])o.clone();
+            args = o.clone();
         }
     }
 
     public Object createValue(final UIDefaults table) {
         try {
-            Class c;
             Object cl;
-            c = Class.forName(className, true, null);
+            Class<?> c = Class.forName(className, true, null);
             if (methodName != null) {
                 Class[] types = getClassArray(args);
                 Method m = c.getMethod(methodName, types);
@@ -101,15 +100,15 @@ public class SwingLazyValue implements UIDefaults.LazyValue {
         if (args!=null) {
             types = new Class[args.length];
             for (int i = 0; i< args.length; i++) {
-                /* PENDING(ges): At present only the primitive types 
+                /* PENDING(ges): At present only the primitive types
                    used are handled correctly; this should eventually
                    handle all primitive types */
                 if (args[i] instanceof java.lang.Integer) {
                     types[i]=Integer.TYPE;
                 } else if (args[i] instanceof java.lang.Boolean) {
-                    types[i]=Boolean.TYPE;			
+                    types[i]=Boolean.TYPE;
                 } else if (args[i] instanceof javax.swing.plaf.ColorUIResource) {
-                    /* PENDING(ges) Currently the Reflection APIs do not 
+                    /* PENDING(ges) Currently the Reflection APIs do not
                        search superclasses of parameters supplied for
                        constructor/method lookup.  Since we only have
                        one case where this is needed, we substitute

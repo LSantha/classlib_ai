@@ -1,29 +1,28 @@
 /*
- * Copyright (c) 2005, 2009, Oracle and/or its affiliates. All rights reserved.
- * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
- *
- * This code is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License version 2 only, as
- * published by the Free Software Foundation.  Oracle designates this
- * particular file as subject to the "Classpath" exception as provided
- * by Oracle in the LICENSE file that accompanied this code.
- *
- * This code is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
- * version 2 for more details (a copy is included in the LICENSE file that
- * accompanied this code).
- *
- * You should have received a copy of the GNU General Public License version
- * 2 along with this work; if not, write to the Free Software Foundation,
- * Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA.
- *
- * Please contact Oracle, 500 Oracle Parkway, Redwood Shores, CA 94065 USA
- * or visit www.oracle.com if you need additional information or have any
- * questions.
+ * reserved comment block
+ * DO NOT REMOVE OR ALTER!
  */
 /*
- * $Id: DOMHMACSignatureMethod.java,v 1.17 2005/09/15 14:29:04 mullan Exp $
+ * Copyright 2005 The Apache Software Foundation.
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
+/*
+ * Copyright (c) 2005, 2009, Oracle and/or its affiliates. All rights reserved.
+ */
+/*
+ * $Id: DOMHMACSignatureMethod.java,v 1.2 2008/07/24 15:20:32 mullan Exp $
  */
 package org.jcp.xml.dsig.internal.dom;
 
@@ -55,21 +54,21 @@ import org.jcp.xml.dsig.internal.MacOutputStream;
  */
 public abstract class DOMHMACSignatureMethod extends DOMSignatureMethod {
 
-    private static Logger log = 
-	Logger.getLogger("org.jcp.xml.dsig.internal.dom");
+    private static Logger log =
+        Logger.getLogger("org.jcp.xml.dsig.internal.dom");
     private Mac hmac;
     private int outputLength;
     private boolean outputLengthSet;
 
     /**
-     * Creates a <code>DOMHMACSignatureMethod</code> with the specified params 
+     * Creates a <code>DOMHMACSignatureMethod</code> with the specified params
      *
      * @param params algorithm-specific parameters (may be <code>null</code>)
      * @throws InvalidAlgorithmParameterException if params are inappropriate
      */
-    DOMHMACSignatureMethod(AlgorithmParameterSpec params) 
-	throws InvalidAlgorithmParameterException {
-	super(params);
+    DOMHMACSignatureMethod(AlgorithmParameterSpec params)
+        throws InvalidAlgorithmParameterException {
+        super(params);
     }
 
     /**
@@ -78,52 +77,54 @@ public abstract class DOMHMACSignatureMethod extends DOMSignatureMethod {
      * @param smElem a SignatureMethod element
      */
     DOMHMACSignatureMethod(Element smElem) throws MarshalException {
-	super(smElem);
+        super(smElem);
     }
 
-    void checkParams(SignatureMethodParameterSpec params) 
-	throws InvalidAlgorithmParameterException {
+    void checkParams(SignatureMethodParameterSpec params)
+        throws InvalidAlgorithmParameterException {
         if (params != null) {
             if (!(params instanceof HMACParameterSpec)) {
-	        throw new InvalidAlgorithmParameterException
-	            ("params must be of type HMACParameterSpec");
-	    }
-	    outputLength = ((HMACParameterSpec) params).getOutputLength();
+                throw new InvalidAlgorithmParameterException
+                    ("params must be of type HMACParameterSpec");
+            }
+            outputLength = ((HMACParameterSpec) params).getOutputLength();
             outputLengthSet = true;
-	    if (log.isLoggable(Level.FINE)) {
-	        log.log(Level.FINE, 
-		    "Setting outputLength from HMACParameterSpec to: "
-		    + outputLength);
-	    }
+            if (log.isLoggable(Level.FINE)) {
+                log.log(Level.FINE,
+                    "Setting outputLength from HMACParameterSpec to: "
+                    + outputLength);
+            }
+        } else {
+            outputLength = -1;
         }
     }
 
-    SignatureMethodParameterSpec unmarshalParams(Element paramsElem) 
-	throws MarshalException {
+    SignatureMethodParameterSpec unmarshalParams(Element paramsElem)
+        throws MarshalException {
         outputLength = new Integer
-	    (paramsElem.getFirstChild().getNodeValue()).intValue();
+            (paramsElem.getFirstChild().getNodeValue()).intValue();
         outputLengthSet = true;
         if (log.isLoggable(Level.FINE)) {
             log.log(Level.FINE, "unmarshalled outputLength: " + outputLength);
-	}
-	return new HMACParameterSpec(outputLength);
+        }
+        return new HMACParameterSpec(outputLength);
     }
 
     void marshalParams(Element parent, String prefix)
-	throws MarshalException {
+        throws MarshalException {
 
-	Document ownerDoc = DOMUtils.getOwnerDocument(parent);
-        Element hmacElem = DOMUtils.createElement(ownerDoc, "HMACOutputLength", 
-	    XMLSignature.XMLNS, prefix);
+        Document ownerDoc = DOMUtils.getOwnerDocument(parent);
+        Element hmacElem = DOMUtils.createElement(ownerDoc, "HMACOutputLength",
+            XMLSignature.XMLNS, prefix);
         hmacElem.appendChild(ownerDoc.createTextNode
-	   (String.valueOf(outputLength)));
+           (String.valueOf(outputLength)));
 
         parent.appendChild(hmacElem);
     }
 
-    boolean verify(Key key, DOMSignedInfo si, byte[] sig, 
-	XMLValidateContext context) 
-	throws InvalidKeyException, SignatureException, XMLSignatureException {
+    boolean verify(Key key, DOMSignedInfo si, byte[] sig,
+        XMLValidateContext context)
+        throws InvalidKeyException, SignatureException, XMLSignatureException {
         if (key == null || si == null || sig == null) {
             throw new NullPointerException();
         }
@@ -140,16 +141,16 @@ public abstract class DOMHMACSignatureMethod extends DOMSignatureMethod {
         if (outputLengthSet && outputLength < getDigestLength()) {
             throw new XMLSignatureException
                 ("HMACOutputLength must not be less than " + getDigestLength());
-	}
+        }
         hmac.init((SecretKey) key);
-	si.canonicalize(context, new MacOutputStream(hmac));
+        si.canonicalize(context, new MacOutputStream(hmac));
         byte[] result = hmac.doFinal();
 
         return MessageDigest.isEqual(sig, result);
     }
 
-    byte[] sign(Key key, DOMSignedInfo si, XMLSignContext context) 
-	throws InvalidKeyException, XMLSignatureException {
+    byte[] sign(Key key, DOMSignedInfo si, XMLSignContext context)
+        throws InvalidKeyException, XMLSignatureException {
         if (key == null || si == null) {
             throw new NullPointerException();
         }
@@ -168,20 +169,20 @@ public abstract class DOMHMACSignatureMethod extends DOMSignatureMethod {
                 ("HMACOutputLength must not be less than " + getDigestLength());
         }
         hmac.init((SecretKey) key);
-	si.canonicalize(context, new MacOutputStream(hmac));
+        si.canonicalize(context, new MacOutputStream(hmac));
         return hmac.doFinal();
     }
 
     boolean paramsEqual(AlgorithmParameterSpec spec) {
-	if (getParameterSpec() == spec) {
-	    return true;
-	}
+        if (getParameterSpec() == spec) {
+            return true;
+        }
         if (!(spec instanceof HMACParameterSpec)) {
-	    return false;
-	}
-	HMACParameterSpec ospec = (HMACParameterSpec) spec;
+            return false;
+        }
+        HMACParameterSpec ospec = (HMACParameterSpec) spec;
 
-	return (outputLength == ospec.getOutputLength());
+        return (outputLength == ospec.getOutputLength());
     }
 
     /**

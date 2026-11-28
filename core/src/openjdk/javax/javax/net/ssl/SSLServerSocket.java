@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -56,8 +56,8 @@ import java.net.*;
  * @since 1.4
  * @author David Brownell
  */
-public abstract class SSLServerSocket extends ServerSocket
-{
+public abstract class SSLServerSocket extends ServerSocket {
+
     /**
      * Used only by subclasses.
      * <P>
@@ -68,7 +68,7 @@ public abstract class SSLServerSocket extends ServerSocket
      */
     protected SSLServerSocket()
     throws IOException
-	{ super(); }
+        { super(); }
 
 
     /**
@@ -78,13 +78,26 @@ public abstract class SSLServerSocket extends ServerSocket
      * authentication context.  The connection backlog defaults to
      * fifty connections queued up before the system starts to
      * reject new connection requests.
+     * <P>
+     * A port number of <code>0</code> creates a socket on any free port.
+     * <P>
+     * If there is a security manager, its <code>checkListen</code>
+     * method is called with the <code>port</code> argument as its
+     * argument to ensure the operation is allowed. This could result
+     * in a SecurityException.
      *
      * @param port the port on which to listen
      * @throws IOException if an I/O error occurs when creating the socket
+     * @throws SecurityException if a security manager exists and its
+     *         <code>checkListen</code> method doesn't allow the operation.
+     * @throws IllegalArgumentException if the port parameter is outside the
+     *         specified range of valid port values, which is between 0 and
+     *         65535, inclusive.
+     * @see    SecurityManager#checkListen
      */
     protected SSLServerSocket(int port)
     throws IOException
-	{ super(port); }
+        { super(port); }
 
 
     /**
@@ -92,15 +105,35 @@ public abstract class SSLServerSocket extends ServerSocket
      * <P>
      * Create a TCP server socket on a port, using the default
      * authentication context and a specified backlog of connections.
+     * <P>
+     * A port number of <code>0</code> creates a socket on any free port.
+     * <P>
+     * The <code>backlog</code> argument is the requested maximum number of
+     * pending connections on the socket. Its exact semantics are implementation
+     * specific. In particular, an implementation may impose a maximum length
+     * or may choose to ignore the parameter altogther. The value provided
+     * should be greater than <code>0</code>. If it is less than or equal to
+     * <code>0</code>, then an implementation specific default will be used.
+     * <P>
+     * If there is a security manager, its <code>checkListen</code>
+     * method is called with the <code>port</code> argument as its
+     * argument to ensure the operation is allowed. This could result
+     * in a SecurityException.
      *
      * @param port the port on which to listen
-     * @param backlog how many connections may be pending before
-     *		the system should start rejecting new requests
+     * @param backlog  requested maximum length of the queue of incoming
+     *                  connections.
      * @throws IOException if an I/O error occurs when creating the socket
+     * @throws SecurityException if a security manager exists and its
+     *         <code>checkListen</code> method doesn't allow the operation.
+     * @throws IllegalArgumentException if the port parameter is outside the
+     *         specified range of valid port values, which is between 0 and
+     *         65535, inclusive.
+     * @see    SecurityManager#checkListen
      */
     protected SSLServerSocket(int port, int backlog)
     throws IOException
-	{ super(port, backlog); }
+        { super(port, backlog); }
 
 
     /**
@@ -112,17 +145,40 @@ public abstract class SSLServerSocket extends ServerSocket
      * constructor is used on multihomed hosts, such as those used
      * for firewalls or as routers, to control through which interface
      * a network service is provided.
+     * <P>
+     * If there is a security manager, its <code>checkListen</code>
+     * method is called with the <code>port</code> argument as its
+     * argument to ensure the operation is allowed. This could result
+     * in a SecurityException.
+     * <P>
+     * A port number of <code>0</code> creates a socket on any free port.
+     * <P>
+     * The <code>backlog</code> argument is the requested maximum number of
+     * pending connections on the socket. Its exact semantics are implementation
+     * specific. In particular, an implementation may impose a maximum length
+     * or may choose to ignore the parameter altogther. The value provided
+     * should be greater than <code>0</code>. If it is less than or equal to
+     * <code>0</code>, then an implementation specific default will be used.
+     * <P>
+     * If <i>address</i> is null, it will default accepting connections
+     * on any/all local addresses.
      *
      * @param port the port on which to listen
-     * @param backlog how many connections may be pending before
-     *		the system should start rejecting new requests
+     * @param backlog  requested maximum length of the queue of incoming
+     *                  connections.
      * @param address the address of the network interface through
-     *		which connections will be accepted
+     *          which connections will be accepted
      * @throws IOException if an I/O error occurs when creating the socket
+     * @throws SecurityException if a security manager exists and its
+     *         <code>checkListen</code> method doesn't allow the operation.
+     * @throws IllegalArgumentException if the port parameter is outside the
+     *         specified range of valid port values, which is between 0 and
+     *         65535, inclusive.
+     * @see    SecurityManager#checkListen
      */
     protected SSLServerSocket(int port, int backlog, InetAddress address)
     throws IOException
-	{ super(port, backlog, address); }
+        { super(port, backlog, address); }
 
 
 
@@ -165,8 +221,8 @@ public abstract class SSLServerSocket extends ServerSocket
      *
      * @param suites Names of all the cipher suites to enable
      * @exception IllegalArgumentException when one or more of ciphers
-     *		named by the parameter is not supported, or when
-     *		the parameter is null.
+     *          named by the parameter is not supported, or when
+     *          the parameter is null.
      * @see #getSupportedCipherSuites()
      * @see #getEnabledCipherSuites()
      */
@@ -224,8 +280,8 @@ public abstract class SSLServerSocket extends ServerSocket
      *
      * @param protocols Names of all the protocols to enable.
      * @exception IllegalArgumentException when one or more of
-     *		  the protocols named by the parameter is not supported or
-     *		  when the protocols parameter is null.
+     *            the protocols named by the parameter is not supported or
+     *            when the protocols parameter is null.
      * @see #getEnabledProtocols()
      * @see #getSupportedProtocols()
      */
@@ -256,8 +312,8 @@ public abstract class SSLServerSocket extends ServerSocket
      * {@link SSLSocket#setNeedClientAuth(boolean)} or
      * {@link SSLSocket#setWantClientAuth(boolean)}.
      *
-     * @param	need set to true if client authentication is required,
-     *		or false if no client authentication is desired.
+     * @param   need set to true if client authentication is required,
+     *          or false if no client authentication is desired.
      * @see #getNeedClientAuth()
      * @see #setWantClientAuth(boolean)
      * @see #getWantClientAuth()
@@ -274,8 +330,8 @@ public abstract class SSLServerSocket extends ServerSocket
      * {@link SSLSocket#setNeedClientAuth(boolean)} or
      * {@link SSLSocket#setWantClientAuth(boolean)}.
      *
-     * @return	true if client authentication is required,
-     *		or false if no client authentication is desired.
+     * @return  true if client authentication is required,
+     *          or false if no client authentication is desired.
      * @see #setNeedClientAuth(boolean)
      * @see #setWantClientAuth(boolean)
      * @see #getWantClientAuth()
@@ -308,8 +364,8 @@ public abstract class SSLServerSocket extends ServerSocket
      * {@link SSLSocket#setNeedClientAuth(boolean)} or
      * {@link SSLSocket#setWantClientAuth(boolean)}.
      *
-     * @param	want set to true if client authentication is requested,
-     *		or false if no client authentication is desired.
+     * @param   want set to true if client authentication is requested,
+     *          or false if no client authentication is desired.
      * @see #getWantClientAuth()
      * @see #setNeedClientAuth(boolean)
      * @see #getNeedClientAuth()
@@ -326,8 +382,8 @@ public abstract class SSLServerSocket extends ServerSocket
      * {@link SSLSocket#setNeedClientAuth(boolean)} or
      * {@link SSLSocket#setWantClientAuth(boolean)}.
      *
-     * @return	true if client authentication is requested,
-     *		or false if no client authentication is desired.
+     * @return  true if client authentication is requested,
+     *          or false if no client authentication is desired.
      * @see #setWantClientAuth(boolean)
      * @see #setNeedClientAuth(boolean)
      * @see #getNeedClientAuth()
@@ -357,7 +413,7 @@ public abstract class SSLServerSocket extends ServerSocket
      * inherit this setting.
      *
      * @param mode true if newly accepted connections should use SSL
-     *		client mode.
+     *          client mode.
      * @see #getUseClientMode()
      */
     public abstract void setUseClientMode(boolean mode);
@@ -380,8 +436,8 @@ public abstract class SSLServerSocket extends ServerSocket
      * inherit this setting.
      *
      * @param flag true indicates that sessions may be created; this
-     *		is the default. false indicates that an existing session
-     *		must be resumed.
+     *          is the default. false indicates that an existing session
+     *          must be resumed.
      * @see #getEnableSessionCreation()
      */
     public abstract void setEnableSessionCreation(boolean flag);
@@ -392,9 +448,80 @@ public abstract class SSLServerSocket extends ServerSocket
      * sockets which are created from this server socket.
      *
      * @return true indicates that sessions may be created; this
-     *		is the default.  false indicates that an existing
-     *		session must be resumed.
+     *          is the default.  false indicates that an existing
+     *          session must be resumed
      * @see #setEnableSessionCreation(boolean)
      */
     public abstract boolean getEnableSessionCreation();
+
+    /**
+     * Returns the SSLParameters in effect for newly accepted connections.
+     * The ciphersuites and protocols of the returned SSLParameters
+     * are always non-null.
+     *
+     * @return the SSLParameters in effect for newly accepted connections
+     *
+     * @see #setSSLParameters(SSLParameters)
+     *
+     * @since 1.7
+     */
+    public SSLParameters getSSLParameters() {
+        SSLParameters parameters = new SSLParameters();
+
+        parameters.setCipherSuites(getEnabledCipherSuites());
+        parameters.setProtocols(getEnabledProtocols());
+        if (getNeedClientAuth()) {
+            parameters.setNeedClientAuth(true);
+        } else if (getWantClientAuth()) {
+            parameters.setWantClientAuth(true);
+        }
+
+        return parameters;
+    }
+
+    /**
+     * Applies SSLParameters to newly accepted connections.
+     *
+     * <p>This means:
+     * <ul>
+     * <li>if <code>params.getCipherSuites()</code> is non-null,
+     *   <code>setEnabledCipherSuites()</code> is called with that value
+     * <li>if <code>params.getProtocols()</code> is non-null,
+     *   <code>setEnabledProtocols()</code> is called with that value
+     * <li>if <code>params.getNeedClientAuth()</code> or
+     *   <code>params.getWantClientAuth()</code> return <code>true</code>,
+     *   <code>setNeedClientAuth(true)</code> and
+     *   <code>setWantClientAuth(true)</code> are called, respectively;
+     *   otherwise <code>setWantClientAuth(false)</code> is called.
+     * </ul>
+     *
+     * @param params the parameters
+     * @throws IllegalArgumentException if the setEnabledCipherSuites() or
+     *    the setEnabledProtocols() call fails
+     *
+     * @see #getSSLParameters()
+     *
+     * @since 1.7
+     */
+    public void setSSLParameters(SSLParameters params) {
+        String[] s;
+        s = params.getCipherSuites();
+        if (s != null) {
+            setEnabledCipherSuites(s);
+        }
+
+        s = params.getProtocols();
+        if (s != null) {
+            setEnabledProtocols(s);
+        }
+
+        if (params.getNeedClientAuth()) {
+            setNeedClientAuth(true);
+        } else if (params.getWantClientAuth()) {
+            setWantClientAuth(true);
+        } else {
+            setWantClientAuth(false);
+        }
+    }
+
 }

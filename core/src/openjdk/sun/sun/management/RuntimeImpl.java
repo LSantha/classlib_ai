@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,18 +26,14 @@
 package sun.management;
 
 import java.lang.management.RuntimeMXBean;
+import java.lang.management.ManagementFactory;
 
 import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.Properties;
-import javax.management.openmbean.CompositeData;
-import javax.management.openmbean.CompositeDataSupport;
-import javax.management.openmbean.CompositeType;
-import javax.management.openmbean.OpenType;
-import javax.management.openmbean.SimpleType;
-import javax.management.openmbean.OpenDataException;
+import javax.management.ObjectName;
 
 /**
  * Implementation class for the runtime subsystem.
@@ -73,7 +69,7 @@ class RuntimeImpl implements RuntimeMXBean {
 
     public String getVmVendor() {
         return jvm.getVmVendor();
-    } 
+    }
 
     public String getVmVersion() {
         return jvm.getVmVersion();
@@ -104,20 +100,20 @@ class RuntimeImpl implements RuntimeMXBean {
             throw new UnsupportedOperationException(
                 "Boot class path mechanism is not supported");
         }
-        ManagementFactory.checkMonitorAccess();
+        Util.checkMonitorAccess();
         return jvm.getBootClassPath();
     }
 
     public List<String> getInputArguments() {
-        ManagementFactory.checkMonitorAccess();
+        Util.checkMonitorAccess();
         return jvm.getVmArguments();
     }
 
-    public long getUptime() {       
+    public long getUptime() {
         long current = System.currentTimeMillis();
 
         // TODO: If called from client side when we support
-        // MBean proxy to read performance counters from shared memory, 
+        // MBean proxy to read performance counters from shared memory,
         // need to check if the monitored VM exitd.
         return (current - vmStartupTime);
     }
@@ -145,4 +141,9 @@ class RuntimeImpl implements RuntimeMXBean {
 
         return map;
     }
+
+    public ObjectName getObjectName() {
+        return Util.newObjectName(ManagementFactory.RUNTIME_MXBEAN_NAME);
+    }
+
 }

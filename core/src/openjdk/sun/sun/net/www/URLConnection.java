@@ -239,13 +239,13 @@ abstract public class URLConnection extends java.net.URLConnection {
         url = null;
     }
 
-    private static Map proxiedHosts = new HashMap();
+    private static HashMap<String,Void> proxiedHosts = new HashMap<>();
 
     public synchronized static void setProxiedHost(String host) {
-	proxiedHosts.put(host.toLowerCase(), null);
+        proxiedHosts.put(host.toLowerCase(), null);
     }
 
     public synchronized static boolean isProxiedHost(String host) {
-	return proxiedHosts.containsKey(host.toLowerCase());
+        return proxiedHosts.containsKey(host.toLowerCase());
     }
 }

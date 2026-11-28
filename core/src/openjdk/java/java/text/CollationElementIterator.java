@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -79,9 +79,13 @@ import sun.text.normalizer.NormalizerBase;
  * <pre>
  *
  *  String testString = "This is a test";
- *  RuleBasedCollator ruleBasedCollator = (RuleBasedCollator)Collator.getInstance();
- *  CollationElementIterator collationElementIterator = ruleBasedCollator.getCollationElementIterator(testString);
- *  int primaryOrder = CollationElementIterator.primaryOrder(collationElementIterator.next());
+ *  Collator col = Collator.getInstance();
+ *  if (col instanceof RuleBasedCollator) {
+ *      RuleBasedCollator ruleBasedCollator = (RuleBasedCollator)col;
+ *      CollationElementIterator collationElementIterator = ruleBasedCollator.getCollationElementIterator(testString);
+ *      int primaryOrder = CollationElementIterator.primaryOrder(collationElementIterator.next());
+ *          :
+ *  }
  * </pre>
  * </blockquote>
  *
@@ -92,6 +96,10 @@ import sun.text.normalizer.NormalizerBase;
  * order is <strong>int</strong>. The first 16 bits of a collation order
  * is its primary order; the next 8 bits is the secondary order and the
  * last 8 bits is the tertiary order.
+ *
+ * <p><b>Note:</b> <code>CollationElementIterator</code> is a part of
+ * <code>RuleBasedCollator</code> implementation. It is only usable
+ * with <code>RuleBasedCollator</code> instances.
  *
  * @see                Collator
  * @see                RuleBasedCollator
@@ -227,22 +235,22 @@ public final class CollationElementIterator
         if (ordering.isSEAsianSwapping()) {
             int consonant;
             if (isThaiPreVowel(ch)) {
-	        consonant = text.next();
+                consonant = text.next();
                 if (isThaiBaseConsonant(consonant)) {
                     buffer = makeReorderedBuffer(consonant, value, buffer, true);
                     value = buffer[0];
                     expIndex = 1;
-                } else {
+                } else if (consonant != NormalizerBase.DONE) {
                     text.previous();
                 }
             }
             if (isLaoPreVowel(ch)) {
-	        consonant = text.next();
+                consonant = text.next();
                 if (isLaoBaseConsonant(consonant)) {
                     buffer = makeReorderedBuffer(consonant, value, buffer, true);
                     value = buffer[0];
                     expIndex = 1;
-                } else {
+                } else if (consonant != NormalizerBase.DONE) {
                     text.previous();
                 }
             }
@@ -316,7 +324,7 @@ public final class CollationElementIterator
 
         if (ordering.isSEAsianSwapping()) {
             int vowel;
-            if (isThaiBaseConsonant(ch)) { 
+            if (isThaiBaseConsonant(ch)) {
                 vowel = text.previous();
                 if (isThaiPreVowel(vowel)) {
                     buffer = makeReorderedBuffer(vowel, value, buffer, false);
@@ -327,7 +335,7 @@ public final class CollationElementIterator
                 }
             }
             if (isLaoBaseConsonant(ch)) {
-	        vowel = text.previous();
+                vowel = text.previous();
                 if (isLaoPreVowel(vowel)) {
                     buffer = makeReorderedBuffer(vowel, value, buffer, false);
                     expIndex = buffer.length - 1;
@@ -403,7 +411,7 @@ public final class CollationElementIterator
      *
      * @param newOffset The new character offset into the original text.
      * @since 1.2
-     */  
+     */
     public void setOffset(int newOffset)
     {
         if (text != null) {
@@ -420,7 +428,7 @@ public final class CollationElementIterator
                     // walk backwards through the string until we see a character
                     // that DOESN'T participate in a contracting character sequence
                     while (ordering.usedInContractSeq(c)) {
-		        c = text.previous();
+                        c = text.previous();
                     }
                     // now walk forward using this object's next() method until
                     // we pass the starting point and set our current position
@@ -432,10 +440,10 @@ public final class CollationElementIterator
                         next();
                     }
                     text.setIndexOnly(last);
-		    // we don't need this, since last is the last index 
-		    // that is the starting of the contraction which encompass
-		    // newOffset 
-		    // text.previous();
+                    // we don't need this, since last is the last index
+                    // that is the starting of the contraction which encompass
+                    // newOffset
+                    // text.previous();
                 }
             }
         }
@@ -656,7 +664,7 @@ public final class CollationElementIterator
         // iterator is using) and store it in "fragment".
         tempText.previous();
         key.setLength(0);
-        int c = tempText.next();  
+        int c = tempText.next();
         while (maxLength > 0 && c != NormalizerBase.DONE) {
             if (Character.isSupplementaryCodePoint(c)) {
                 key.append(Character.toChars(c));

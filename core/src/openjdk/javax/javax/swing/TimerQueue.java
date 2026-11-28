@@ -29,6 +29,7 @@ package javax.swing;
 
 
 
+import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.locks.*;
 import java.util.concurrent.atomic.AtomicLong;
@@ -46,13 +47,16 @@ import sun.awt.AppContext;
  */
 class TimerQueue implements Runnable
 {
-    private static final Object sharedInstanceKey = new Object(); // TimerQueue.sharedInstanceKey
+    private static final Object sharedInstanceKey =
+        new StringBuffer("TimerQueue.sharedInstanceKey");
+    private static final Object expiredTimersKey =
+        new StringBuffer("TimerQueue.expiredTimersKey");
 
     private final DelayQueue<DelayedTimer> queue;
     private volatile boolean running;
     private final Lock runningLock;
 
-    /* Lock object used in place of class object for synchronization. 
+    /* Lock object used in place of class object for synchronization.
      * (4187686)
      */
     private static final Object classLock = new Object();
@@ -90,32 +94,32 @@ class TimerQueue implements Runnable
         if (! running) {
             runningLock.lock();
             try {
-            final ThreadGroup threadGroup = 
-                AppContext.getAppContext().getThreadGroup();
-            java.security.AccessController.doPrivileged(
-                new java.security.PrivilegedAction() {
-                public Object run() {
-                    Thread timerThread = new Thread(threadGroup, TimerQueue.this,
-                                                    "TimerQueue");
-                    timerThread.setDaemon(true);
-                    timerThread.setPriority(Thread.NORM_PRIORITY);
-                    timerThread.start();
-                    return null;
-                }
-            });
-            running = true;
+                final ThreadGroup threadGroup =
+                    AppContext.getAppContext().getThreadGroup();
+                java.security.AccessController.doPrivileged(
+                    new java.security.PrivilegedAction<Object>() {
+                    public Object run() {
+                        Thread timerThread = new Thread(threadGroup, TimerQueue.this,
+                                                        "TimerQueue");
+                        timerThread.setDaemon(true);
+                        timerThread.setPriority(Thread.NORM_PRIORITY);
+                        timerThread.start();
+                        return null;
+                    }
+                });
+                running = true;
             } finally {
                 runningLock.unlock();
+            }
         }
     }
-     }
 
     void addTimer(Timer timer, long delayMillis) {
         timer.getLock().lock();
         try {
             // If the Timer is already in the queue, then ignore the add.
             if (! containsTimer(timer)) {
-                addTimer(new DelayedTimer(timer, 
+                addTimer(new DelayedTimer(timer,
                                       TimeUnit.MILLISECONDS.toNanos(delayMillis)
                                       + now()));
             }
@@ -170,14 +174,14 @@ class TimerQueue implements Runnable
                         DelayedTimer delayedTimer = timer.delayedTimer;
                         if (delayedTimer != null) {
                             /*
-                             * Timer is not removed after we get it from 
-                             * the queue and before the lock on the timer is 
+                             * Timer is not removed after we get it from
+                             * the queue and before the lock on the timer is
                              * acquired
                              */
                             timer.post(); // have timer post an event
                             timer.delayedTimer = null;
                             if (timer.isRepeats()) {
-                                delayedTimer.setTime(now() 
+                                delayedTimer.setTime(now()
                                     + TimeUnit.MILLISECONDS.toNanos(
                                           timer.getDelay()));
                                 addTimer(delayedTimer);
@@ -187,16 +191,21 @@ class TimerQueue implements Runnable
                     } finally {
                         timer.getLock().unlock();
                     }
-                } catch (InterruptedException ignore) {
+                } catch (InterruptedException ie) {
+                    // Shouldn't ignore InterruptedExceptions here, so AppContext
+                    // is disposed gracefully, see 6799345 for details
+                    if (AppContext.getAppContext().isDisposed()) {
+                        break;
+                    }
                 }
             }
         }
         catch (ThreadDeath td) {
-                // Mark all the timers we contain as not being queued.
-                for (DelayedTimer delayedTimer : queue) {
-                    delayedTimer.getTimer().cancelEvent();
-                }
-                throw td;
+            // Mark all the timers we contain as not being queued.
+            for (DelayedTimer delayedTimer : queue) {
+                delayedTimer.getTimer().cancelEvent();
+            }
+            throw td;
         } finally {
             running = false;
             runningLock.unlock();
@@ -218,16 +227,16 @@ class TimerQueue implements Runnable
         buf.append(")");
         return buf.toString();
     }
-    
+
     /**
      * Returns nanosecond time offset by origin
      */
-    private final static long now() {
+    private static long now() {
         return System.nanoTime() - NANO_ORIGIN;
     }
-    
+
     static class DelayedTimer implements Delayed {
-        // most of it copied from 
+        // most of it copied from
         // java.util.concurrent.ScheduledThreadPoolExecutor
 
         /**
@@ -235,11 +244,11 @@ class TimerQueue implements Runnable
          * guarantee FIFO order among tied entries.
          */
         private static final AtomicLong sequencer = new AtomicLong(0);
-        
+
         /** Sequence number to break ties FIFO */
         private final long sequenceNumber;
-        
-    
+
+
         /** The time the task is enabled to execute in nanoTime units */
         private volatile long time;
 
@@ -265,7 +274,7 @@ class TimerQueue implements Runnable
         }
 
         public int compareTo(Delayed other) {
-            if (other == this) { // compare zero ONLY if same object 
+            if (other == this) { // compare zero ONLY if same object
                 return 0;
             }
             if (other instanceof DelayedTimer) {

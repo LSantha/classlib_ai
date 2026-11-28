@@ -38,7 +38,7 @@ import javax.sound.sampled.SourceDataLine;
 
 /**
  * SourceDataLine implemention for the SoftMixingMixer.
- * 
+ *
  * @author Karl Helgason
  */
 public class SoftMixingSourceDataLine extends SoftMixingDataLine implements
@@ -130,12 +130,6 @@ public class SoftMixingSourceDataLine extends SoftMixingDataLine implements
         if (len % framesize != 0)
             throw new IllegalArgumentException(
                     "Number of bytes does not represent an integral number of sample frames.");
-        if (off < 0) {
-            throw new ArrayIndexOutOfBoundsException(off);
-        }
-        if ((long)off + (long)len > (long)b.length) {
-            throw new ArrayIndexOutOfBoundsException(b.length);
-        }
 
         byte[] buff = cycling_buffer;
         int buff_len = cycling_buffer.length;

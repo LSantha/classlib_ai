@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,6 +26,7 @@
 package javax.management.timer;
 
 import static com.sun.jmx.defaults.JmxProperties.TIMER_LOGGER;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.Hashtable;
 import java.util.Iterator;
@@ -78,7 +79,7 @@ import javax.management.ObjectName;
  * @since 1.5
  */
 public class Timer extends NotificationBroadcasterSupport
-	implements TimerMBean, MBeanRegistration {
+        implements TimerMBean, MBeanRegistration {
 
 
     /*
@@ -128,7 +129,7 @@ public class Timer extends NotificationBroadcasterSupport
      * with the associated date, period and number of occurrences.
      */
     private Map<Integer,Object[]> timerTable =
-	new Hashtable<Integer,Object[]>();
+        new Hashtable<Integer,Object[]>();
 
     /**
      * Past notifications sending on/off flag value.
@@ -247,20 +248,19 @@ public class Timer extends NotificationBroadcasterSupport
      * that were given to addNotification.
      */
     public synchronized MBeanNotificationInfo[] getNotificationInfo() {
-	Set<String> notifTypes = new TreeSet<String>();
-	for (Iterator it = timerTable.values().iterator(); it.hasNext(); ) {
-	    Object[] entry = (Object[]) it.next();
-	    TimerNotification notif = (TimerNotification)
-		entry[TIMER_NOTIF_INDEX];
-	    notifTypes.add(notif.getType());
-	}
-	String[] notifTypesArray =
-	    notifTypes.toArray(new String[0]);
-	return new MBeanNotificationInfo[] {
-	    new MBeanNotificationInfo(notifTypesArray,
-				      TimerNotification.class.getName(),
-				      "Notification sent by Timer MBean")
-	};
+        Set<String> notifTypes = new TreeSet<String>();
+        for (Object[] entry : timerTable.values()) {
+            TimerNotification notif = (TimerNotification)
+                entry[TIMER_NOTIF_INDEX];
+            notifTypes.add(notif.getType());
+        }
+        String[] notifTypesArray =
+            notifTypes.toArray(new String[0]);
+        return new MBeanNotificationInfo[] {
+            new MBeanNotificationInfo(notifTypesArray,
+                                      TimerNotification.class.getName(),
+                                      "Notification sent by Timer MBean")
+        };
     }
 
     /**
@@ -281,7 +281,7 @@ public class Timer extends NotificationBroadcasterSupport
         //
         if (isActive == false) {
 
-	    timer = new java.util.Timer();
+            timer = new java.util.Timer();
 
             TimerAlarmClock alarmClock;
             Date date;
@@ -297,7 +297,7 @@ public class Timer extends NotificationBroadcasterSupport
             // Update and start all the TimerAlarmClocks.
             // Here, all the notifications in the timer table are later than the current date.
             //
-	    for (Object[] obj : timerTable.values()) {
+            for (Object[] obj : timerTable.values()) {
 
                 // Retrieve the date notification and the TimerAlarmClock.
                 //
@@ -344,13 +344,11 @@ public class Timer extends NotificationBroadcasterSupport
         //
         if (isActive == true) {
 
-            TimerAlarmClock alarmClock;
-
-	    for (Object[] obj : timerTable.values()) {
+            for (Object[] obj : timerTable.values()) {
 
                 // Stop all the TimerAlarmClock.
                 //
-                alarmClock = (TimerAlarmClock)obj[ALARM_CLOCK_INDEX];
+                TimerAlarmClock alarmClock = (TimerAlarmClock)obj[ALARM_CLOCK_INDEX];
                 if (alarmClock != null) {
 //                     alarmClock.interrupt();
 //                     try {
@@ -363,8 +361,7 @@ public class Timer extends NotificationBroadcasterSupport
 //                     // Remove the reference on the TimerAlarmClock.
 //                     //
 
-		    alarmClock.cancel();
-                    alarmClock = null;
+                    alarmClock.cancel();
                 }
             }
 
@@ -446,7 +443,7 @@ public class Timer extends NotificationBroadcasterSupport
         // Update the date if it is before the current date.
         //
         if (currentDate.after(date)) {
-            
+
             date.setTime(currentDate.getTime());
             if (TIMER_LOGGER.isLoggable(Level.FINER)) {
                 TIMER_LOGGER.logp(Level.FINER, Timer.class.getName(),
@@ -458,8 +455,7 @@ public class Timer extends NotificationBroadcasterSupport
 
         // Create and add the timer notification into the timer table.
         //
-        Integer notifID = null;
-        notifID = new Integer(++counterID);
+        Integer notifID = Integer.valueOf(++counterID);
 
         // The sequenceNumber and the timeStamp attributes are updated
         // when the notification is emitted by the timer.
@@ -486,8 +482,8 @@ public class Timer extends NotificationBroadcasterSupport
 
         obj[TIMER_NOTIF_INDEX] = (Object)notif;
         obj[TIMER_DATE_INDEX] = (Object)d;
-        obj[TIMER_PERIOD_INDEX] = (Object) new Long(period);
-        obj[TIMER_NB_OCCUR_INDEX] = (Object) new Long(nbOccurences);
+        obj[TIMER_PERIOD_INDEX] = (Object) period;
+        obj[TIMER_NB_OCCUR_INDEX] = (Object) nbOccurences;
         obj[ALARM_CLOCK_INDEX] = (Object)alarmClock;
         obj[FIXED_RATE_INDEX] = Boolean.valueOf(fixedRate);
 
@@ -519,7 +515,7 @@ public class Timer extends NotificationBroadcasterSupport
         if (isActive == true) {
           if (fixedRate)
           {
-	    timer.schedule(alarmClock, alarmClock.next);
+            timer.schedule(alarmClock, alarmClock.next);
           }
           else
           {
@@ -677,8 +673,7 @@ public class Timer extends NotificationBroadcasterSupport
 //             }
 //             // Remove the reference on the TimerAlarmClock.
 //             //
-	    alarmClock.cancel();
-            alarmClock = null;
+            alarmClock.cancel();
         }
 
         // Remove the timer notification from the timer table.
@@ -737,7 +732,7 @@ public class Timer extends NotificationBroadcasterSupport
 
         TimerAlarmClock alarmClock;
 
-	for (Object[] obj : timerTable.values()) {
+        for (Object[] obj : timerTable.values()) {
 
             // Stop the TimerAlarmClock.
             //
@@ -751,11 +746,10 @@ public class Timer extends NotificationBroadcasterSupport
 //                 } catch (InterruptedException ex) {
 //                     // Ignore...
 //                 }
-	          // Remove the reference on the TimerAlarmClock.
+                  // Remove the reference on the TimerAlarmClock.
                   //
-// 	       }
+//             }
             alarmClock.cancel();
-            alarmClock = null;
         }
 
         // Remove all the timer notifications from the timer table.
@@ -793,7 +787,7 @@ public class Timer extends NotificationBroadcasterSupport
      * <BR>The vector is empty if there is no timer notification registered for this timer MBean.
      */
     public synchronized Vector<Integer> getAllNotificationIDs() {
-	return new Vector<Integer>(timerTable.keySet());
+        return new Vector<Integer>(timerTable.keySet());
     }
 
     /**
@@ -812,12 +806,12 @@ public class Timer extends NotificationBroadcasterSupport
 
         Vector<Integer> v = new Vector<Integer>();
 
-	for (Map.Entry<Integer,Object[]> entry : timerTable.entrySet()) {
-	    Object[] obj = entry.getValue();
-	    s = ((TimerNotification)obj[TIMER_NOTIF_INDEX]).getType();
-	    if ((type == null) ? s == null : type.equals(s))
-		v.addElement(entry.getKey());
-	}
+        for (Map.Entry<Integer,Object[]> entry : timerTable.entrySet()) {
+            Object[] obj = entry.getValue();
+            s = ((TimerNotification)obj[TIMER_NOTIF_INDEX]).getType();
+            if ((type == null) ? s == null : type.equals(s))
+                v.addElement(entry.getKey());
+        }
         return v;
     }
     // 5089997: return is Vector<Integer> not Vector<TimerNotification>
@@ -906,8 +900,7 @@ public class Timer extends NotificationBroadcasterSupport
 
         Object[] obj = timerTable.get(id);
         if (obj != null) {
-            Long period = (Long)obj[TIMER_PERIOD_INDEX];
-            return (new Long(period.longValue()));
+            return (Long)obj[TIMER_PERIOD_INDEX];
         }
         return null;
     }
@@ -924,8 +917,7 @@ public class Timer extends NotificationBroadcasterSupport
 
         Object[] obj = timerTable.get(id);
         if (obj != null) {
-            Long nbOccurences = (Long)obj[TIMER_NB_OCCUR_INDEX];
-            return (new Long(nbOccurences.longValue()));
+            return (Long)obj[TIMER_NB_OCCUR_INDEX];
         }
         return null;
     }
@@ -1012,7 +1004,10 @@ public class Timer extends NotificationBroadcasterSupport
         Integer notifID;
         Date date;
 
-	for (Object[] obj : timerTable.values()) {
+        ArrayList<Object[]> values =
+            new ArrayList<Object[]>(timerTable.values());
+
+        for (Object[] obj : values) {
 
             // Retrieve the timer notification and the date notification.
             //
@@ -1096,7 +1091,7 @@ public class Timer extends NotificationBroadcasterSupport
             if ((nbOccurences.longValue() == 0) || (nbOccurences.longValue() > 1)) {
 
                 date.setTime(date.getTime() + period.longValue());
-                obj[TIMER_NB_OCCUR_INDEX] = new Long(java.lang.Math.max(0L, (nbOccurences.longValue() - 1)));
+                obj[TIMER_NB_OCCUR_INDEX] = Long.valueOf(java.lang.Math.max(0L, (nbOccurences.longValue() - 1)));
                 nbOccurences = (Long)obj[TIMER_NB_OCCUR_INDEX];
 
                 if (isActive == true) {
@@ -1104,13 +1099,13 @@ public class Timer extends NotificationBroadcasterSupport
                   {
                     alarmClock = new TimerAlarmClock(this, date);
                     obj[ALARM_CLOCK_INDEX] = (Object)alarmClock;
-		    timer.schedule(alarmClock, alarmClock.next);
+                    timer.schedule(alarmClock, alarmClock.next);
                   }
                   else
                   {
                     alarmClock = new TimerAlarmClock(this, period.longValue());
                     obj[ALARM_CLOCK_INDEX] = (Object)alarmClock;
-		    timer.schedule(alarmClock, alarmClock.timeout);
+                    timer.schedule(alarmClock, alarmClock.timeout);
                   }
                 }
                 if (TIMER_LOGGER.isLoggable(Level.FINER)) {
@@ -1145,10 +1140,7 @@ public class Timer extends NotificationBroadcasterSupport
 //                     } catch (InterruptedException e) {
 //                         // Ignore...
 //                     }
-		    alarmClock.cancel();
-                    // Remove the reference on the TimerAlarmClock.
-                    //
-                    alarmClock = null;
+                    alarmClock.cancel();
                 }
                 timerTable.remove(notifID);
             }
@@ -1164,11 +1156,7 @@ public class Timer extends NotificationBroadcasterSupport
 //                     // Ignore...
 //                 }
 
-		   alarmClock.cancel();
-
-                // Remove the reference on the TimerAlarmClock.
-                //
-                alarmClock = null;
+                   alarmClock.cancel();
             }
             timerTable.remove(notifID);
         }
@@ -1196,7 +1184,7 @@ public class Timer extends NotificationBroadcasterSupport
         //
         TimerAlarmClock alarmClock = (TimerAlarmClock)notification.getSource();
 
-	for (Object[] obj : timerTable.values()) {
+        for (Object[] obj : timerTable.values()) {
             if (obj[ALARM_CLOCK_INDEX] == alarmClock) {
                 timerNotification = (TimerNotification)obj[TIMER_NOTIF_INDEX];
                 timerDate = (Date)obj[TIMER_DATE_INDEX];
@@ -1239,7 +1227,7 @@ public class Timer extends NotificationBroadcasterSupport
         long curSeqNumber;
         synchronized(this) {
             sequenceNumber = sequenceNumber + 1;
-	    curSeqNumber = sequenceNumber;
+            curSeqNumber = sequenceNumber;
         }
         synchronized (notification) {
             notification.setTimeStamp(timeStamp.getTime());

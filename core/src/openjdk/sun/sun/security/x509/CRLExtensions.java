@@ -32,10 +32,8 @@ import java.lang.reflect.InvocationTargetException;
 import java.security.cert.CRLException;
 import java.security.cert.CertificateException;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.Enumeration;
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.Hashtable;
 
 import sun.security.util.*;
 import sun.misc.HexDumpEncoder;
@@ -64,8 +62,7 @@ import sun.misc.HexDumpEncoder;
  */
 public class CRLExtensions {
 
-    private Map<String,Extension> map = Collections.synchronizedMap(
-            new TreeMap<String,Extension>());
+    private Hashtable<String,Extension> map = new Hashtable<String,Extension>();
     private boolean unsupportedCritExt = false;
 
     /**
@@ -121,12 +118,12 @@ public class CRLExtensions {
                 return;
             }
             Constructor cons = ((Class<?>)extClass).getConstructor(PARAMS);
-	    Object[] passed = new Object[] {Boolean.valueOf(ext.isCritical()),
+            Object[] passed = new Object[] {Boolean.valueOf(ext.isCritical()),
                                             ext.getExtensionValue()};
             CertAttrSet crlExt = (CertAttrSet)cons.newInstance(passed);
-	    if (map.put(crlExt.getName(), (Extension)crlExt) != null) {
+            if (map.put(crlExt.getName(), (Extension)crlExt) != null) {
                 throw new CRLException("Duplicate extensions not allowed");
-	    }
+            }
         } catch (InvocationTargetException invk) {
             throw new CRLException(invk.getTargetException().getMessage());
         } catch (Exception e) {
@@ -218,7 +215,7 @@ public class CRLExtensions {
      * @return an enumeration of the extensions in this CRL.
      */
     public Enumeration<Extension> getElements() {
-        return Collections.enumeration(map.values());
+        return map.elements();
     }
 
     /**
@@ -253,7 +250,7 @@ public class CRLExtensions {
         if (!(other instanceof CRLExtensions))
             return false;
         Collection<Extension> otherC =
-			((CRLExtensions)other).getAllExtensions();
+                        ((CRLExtensions)other).getAllExtensions();
         Object[] objs = otherC.toArray();
 
         int len = objs.length;

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -28,21 +28,20 @@ package com.sun.jmx.mbeanserver;
 import javax.management.MBeanServer;
 import javax.management.MBeanServerDelegate;
 
-import com.sun.jmx.interceptor.MBeanServerInterceptor;
 
 /**
- * Extends the MBeanServer and MBeanServerInterceptor interface to 
- * provide methods for getting the MetaData and MBeanServerInstantiator 
+ * Extends the MBeanServer interface to
+ * provide methods for getting the MetaData and MBeanServerInstantiator
  * objects associated with an MBeanServer.
  *
  * @since 1.5
  */
-public interface SunJmxMBeanServer 
-    extends MBeanServerInterceptor, MBeanServer {
+public interface SunJmxMBeanServer
+    extends MBeanServer {
 
     /**
      * Return the MBeanInstantiator associated to this MBeanServer.
-     * @exception UnsupportedOperationException if 
+     * @exception UnsupportedOperationException if
      *            {@link MBeanServerInterceptor}s
      *            are not enabled on this object.
      * @see #interceptorsEnabled
@@ -63,21 +62,21 @@ public interface SunJmxMBeanServer
 
     /**
      * Return the MBeanServerInterceptor.
-     * @exception UnsupportedOperationException if 
+     * @exception UnsupportedOperationException if
      *            {@link MBeanServerInterceptor}s
      *            are not enabled on this object.
      * @see #interceptorsEnabled
      **/
-    public MBeanServerInterceptor getMBeanServerInterceptor();
+    public MBeanServer getMBeanServerInterceptor();
 
     /**
      * Set the MBeanServerInterceptor.
-     * @exception UnsupportedOperationException if 
+     * @exception UnsupportedOperationException if
      *            {@link MBeanServerInterceptor}s
      *            are not enabled on this object.
      * @see #interceptorsEnabled
      **/
-    public void setMBeanServerInterceptor(MBeanServerInterceptor interceptor);
+    public void setMBeanServerInterceptor(MBeanServer interceptor);
 
     /**
      * <p>Return the MBeanServerDelegate representing the MBeanServer.

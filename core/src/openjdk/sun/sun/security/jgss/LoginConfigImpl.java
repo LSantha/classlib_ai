@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -37,12 +37,12 @@ import org.ietf.jgss.Oid;
  * @since 1.6
  */
 public class LoginConfigImpl extends Configuration {
-    
+
     private final Configuration config;
-    private final int caller;
+    private final GSSCaller caller;
     private final String mechName;
     private static final sun.security.util.Debug debug =
-	sun.security.util.Debug.getInstance("gssloginconfig", "\t[GSS LoginConfigImpl]");
+        sun.security.util.Debug.getInstance("gssloginconfig", "\t[GSS LoginConfigImpl]");
 
     /**
      * A new instance of LoginConfigImpl must be created for each login request
@@ -50,10 +50,10 @@ public class LoginConfigImpl extends Configuration {
      * @param caller defined in GSSUtil as CALLER_XXX final fields
      * @param oid defined in GSSUtil as XXX_MECH_OID final fields
      */
-    public LoginConfigImpl(int caller, Oid mech) {
-        
+    public LoginConfigImpl(GSSCaller caller, Oid mech) {
+
         this.caller = caller;
-        
+
         if (mech.equals(GSSUtil.GSS_KRB5_MECH_OID)) {
             mechName = "krb5";
         } else {
@@ -66,7 +66,7 @@ public class LoginConfigImpl extends Configuration {
             }
         });
     }
-    
+
     /**
      * @param name Almost useless, since the (caller, mech) is already passed
      *             into constructor. The only use will be detecting OTHER which
@@ -75,53 +75,44 @@ public class LoginConfigImpl extends Configuration {
     public AppConfigurationEntry[] getAppConfigurationEntry(String name) {
 
         AppConfigurationEntry[] entries = null;
-        
+
         // This is the second call from LoginContext, which we will just ignore
         if ("OTHER".equalsIgnoreCase(name)) {
             return null;
         }
-        
+
         String[] alts = null;
-        
+
         // Compatibility:
         // For the 4 old callers, old entry names will be used if the new
         // entry name is not provided.
-        
+
         if ("krb5".equals(mechName)) {
-            switch (caller) {
-            case GSSUtil.CALLER_INITIATE:
+            if (caller == GSSCaller.CALLER_INITIATE) {
                 alts = new String[] {
                     "com.sun.security.jgss.krb5.initiate",
                     "com.sun.security.jgss.initiate",
                 };
-                break;
-            case GSSUtil.CALLER_ACCEPT:
+            } else if (caller == GSSCaller.CALLER_ACCEPT) {
                 alts = new String[] {
                     "com.sun.security.jgss.krb5.accept",
                     "com.sun.security.jgss.accept",
                 };
-                break;
-            case GSSUtil.CALLER_SSL_CLIENT:
+            } else if (caller == GSSCaller.CALLER_SSL_CLIENT) {
                 alts = new String[] {
                     "com.sun.security.jgss.krb5.initiate",
                     "com.sun.net.ssl.client",
                 };
-                break;
-            case GSSUtil.CALLER_SSL_SERVER:
+            } else if (caller == GSSCaller.CALLER_SSL_SERVER) {
                 alts = new String[] {
                     "com.sun.security.jgss.krb5.accept",
                     "com.sun.net.ssl.server",
                 };
-                break;
-            case GSSUtil.CALLER_HTTP_NEGOTIATE:
+            } else if (caller instanceof HttpCaller) {
                 alts = new String[] {
                     "com.sun.security.jgss.krb5.initiate",
                 };
-                break;
-            case GSSUtil.CALLER_UNKNOWN:
-                // should never use
-                throw new AssertionError("caller cannot be unknown");
-            default:
+            } else if (caller == GSSCaller.CALLER_UNKNOWN) {
                 throw new AssertionError("caller not defined");
             }
         } else {
@@ -148,19 +139,19 @@ public class LoginConfigImpl extends Configuration {
             default:
                 throw new AssertionError("caller not defined");
             }
-             */            
+             */
         }
         for (String alt: alts) {
             entries = config.getAppConfigurationEntry(alt);
             if (debug != null) {
-                debug.println("Trying " + alt + 
+                debug.println("Trying " + alt +
                         ((entries == null)?": does not exist.":": Found!"));
             }
             if (entries != null) {
                 break;
             }
         }
-        
+
         if (entries == null) {
             if (debug != null) {
                 debug.println("Cannot read JGSS entry, use default values instead.");
@@ -169,17 +160,17 @@ public class LoginConfigImpl extends Configuration {
         }
         return entries;
     }
-    
+
     /**
      * Default value for a caller-mech pair when no entry is defined in
      * the system-wide Configuration object.
      */
     private AppConfigurationEntry[] getDefaultConfigurationEntry() {
         HashMap <String, String> options = new HashMap <String, String> (2);
-        
+
         if (mechName == null || mechName.equals("krb5")) {
             if (isServerSide(caller)) {
-                // Assuming the keytab file can be found through 
+                // Assuming the keytab file can be found through
                 // krb5 config file or under user home directory
                 options.put("useKeyTab", "true");
                 options.put("storeKey", "true");
@@ -198,9 +189,9 @@ public class LoginConfigImpl extends Configuration {
         }
         return null;
     }
-    
-    private static boolean isServerSide (int caller) {
-        return GSSUtil.CALLER_ACCEPT == caller ||
-               GSSUtil.CALLER_SSL_SERVER == caller;
+
+    private static boolean isServerSide (GSSCaller caller) {
+        return GSSCaller.CALLER_ACCEPT == caller ||
+               GSSCaller.CALLER_SSL_SERVER == caller;
     }
 }

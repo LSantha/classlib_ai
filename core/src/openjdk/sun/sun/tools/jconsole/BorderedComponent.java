@@ -547,12 +547,8 @@ public class BorderedComponent extends JPanel implements ActionListener {
             }
         }
 
-        public Insets getBorderInsets(Component c)       {
-            return getBorderInsets(c, new Insets(0, 0, 0, 0));
-        }
-
         public Insets getBorderInsets(Component c, Insets insets) {
-            insets.left = insets.top = insets.right = insets.bottom = 2;
+            insets.set(2, 2, 2, 2);
             return insets;
         }
 

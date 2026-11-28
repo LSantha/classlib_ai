@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2002, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -32,16 +32,17 @@ import javax.swing.plaf.*;
 import javax.swing.plaf.basic.BasicProgressBarUI;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeEvent;
-import sun.swing.plaf.synth.SynthUI;
 import sun.swing.SwingUtilities2;
 
 /**
- * Synth's ProgressBarUI.
+ * Provides the Synth L&F UI delegate for
+ * {@link javax.swing.JProgressBar}.
  *
  * @author Joshua Outwater
+ * @since 1.7
  */
-class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
-        PropertyChangeListener {
+public class SynthProgressBarUI extends BasicProgressBarUI
+                                implements SynthUI, PropertyChangeListener {
     private SynthStyle style;
     private int progressPadding;
     private boolean rotateText; // added for Nimbus LAF
@@ -49,22 +50,37 @@ class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
     private boolean tileWhenIndeterminate; //whether to tile indeterminate painting
     private int tileWidth; //the width of each tile
 
+    /**
+     * Creates a new UI object for the given component.
+     *
+     * @param x component to create UI object for
+     * @return the UI object
+     */
     public static ComponentUI createUI(JComponent x) {
         return new SynthProgressBarUI();
     }
 
+    /**
+     * @inheritDoc
+     */
     @Override
     protected void installListeners() {
         super.installListeners();
         progressBar.addPropertyChangeListener(this);
     }
 
+    /**
+     * @inheritDoc
+     */
     @Override
     protected void uninstallListeners() {
         super.uninstallListeners();
         progressBar.removePropertyChangeListener(this);
     }
 
+    /**
+     * @inheritDoc
+     */
     @Override
     protected void installDefaults() {
         updateStyle(progressBar);
@@ -74,12 +90,12 @@ class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
         SynthContext context = getContext(c, ENABLED);
         SynthStyle oldStyle = style;
         style = SynthLookAndFeel.updateStyle(context, this);
-            setCellLength(style.getInt(context, "ProgressBar.cellLength", 1));
-            setCellSpacing(style.getInt(context, "ProgressBar.cellSpacing", 0));
-            progressPadding = style.getInt(context,
-                    "ProgressBar.progressPadding", 0);
-            paintOutsideClip = style.getBoolean(context,
-                    "ProgressBar.paintOutsideClip", false);
+        setCellLength(style.getInt(context, "ProgressBar.cellLength", 1));
+        setCellSpacing(style.getInt(context, "ProgressBar.cellSpacing", 0));
+        progressPadding = style.getInt(context,
+                "ProgressBar.progressPadding", 0);
+        paintOutsideClip = style.getBoolean(context,
+                "ProgressBar.paintOutsideClip", false);
         rotateText = style.getBoolean(context,
                 "ProgressBar.rotateText", false);
         tileWhenIndeterminate = style.getBoolean(context, "ProgressBar.tileWhenIndeterminate", false);
@@ -100,7 +116,10 @@ class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
         }
         context.dispose();
     }
-    
+
+    /**
+     * @inheritDoc
+     */
     @Override
     protected void uninstallDefaults() {
         SynthContext context = getContext(progressBar, ENABLED);
@@ -109,7 +128,11 @@ class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
         context.dispose();
         style = null;
     }
-    
+
+    /**
+     * @inheritDoc
+     */
+    @Override
     public SynthContext getContext(JComponent c) {
         return getContext(c, getComponentState(c));
     }
@@ -119,14 +142,13 @@ class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
                             SynthLookAndFeel.getRegion(c), style, state);
     }
 
-    private Region getRegion(JComponent c) {
-        return SynthLookAndFeel.getRegion(c);
-    }
-
     private int getComponentState(JComponent c) {
         return SynthLookAndFeel.getComponentState(c);
     }
 
+    /**
+     * @inheritDoc
+     */
     @Override
     public int getBaseline(JComponent c, int width, int height) {
         super.getBaseline(c, width, height);
@@ -142,6 +164,9 @@ class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
         return -1;
     }
 
+    /**
+     * @inheritDoc
+     */
     @Override
     protected Rectangle getBox(Rectangle r) {
         if (tileWhenIndeterminate) {
@@ -151,6 +176,9 @@ class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
         }
     }
 
+    /**
+     * @inheritDoc
+     */
     @Override
     protected void setAnimationIndex(int newValue) {
         if (paintOutsideClip) {
@@ -164,6 +192,18 @@ class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
         }
     }
 
+    /**
+     * Notifies this UI delegate to repaint the specified component.
+     * This method paints the component background, then calls
+     * the {@link #paint(SynthContext,Graphics)} method.
+     *
+     * <p>In general, this method does not need to be overridden by subclasses.
+     * All Look and Feel rendering code should reside in the {@code paint} method.
+     *
+     * @param g the {@code Graphics} object used for painting
+     * @param c the component being painted
+     * @see #paint(SynthContext,Graphics)
+     */
     @Override
     public void update(Graphics g, JComponent c) {
         SynthContext context = getContext(c);
@@ -176,6 +216,15 @@ class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
         context.dispose();
     }
 
+    /**
+     * Paints the specified component according to the Look and Feel.
+     * <p>This method is not used by Synth Look and Feel.
+     * Painting is handled by the {@link #paint(SynthContext,Graphics)} method.
+     *
+     * @param g the {@code Graphics} object used for painting
+     * @param c the component being painted
+     * @see #paint(SynthContext,Graphics)
+     */
     @Override
     public void paint(Graphics g, JComponent c) {
         SynthContext context = getContext(c);
@@ -184,9 +233,16 @@ class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
         context.dispose();
     }
 
+    /**
+     * Paints the specified component.
+     *
+     * @param context context for the component being painted
+     * @param g the {@code Graphics} object used for painting
+     * @see #update(Graphics,JComponent)
+     */
     protected void paint(SynthContext context, Graphics g) {
         JProgressBar pBar = (JProgressBar)context.getComponent();
-        int x = 0, y = 0, width = 0, height = 0; 
+        int x = 0, y = 0, width = 0, height = 0;
         if (!pBar.isIndeterminate()) {
             Insets pBarInsets = pBar.getInsets();
             double percentComplete = pBar.getPercentComplete();
@@ -194,26 +250,26 @@ class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
                 if (pBar.getOrientation() == JProgressBar.HORIZONTAL) {
                     x = pBarInsets.left + progressPadding;
                     y = pBarInsets.top + progressPadding;
-                    width = (int)(percentComplete * (pBar.getWidth() 
-                            - (pBarInsets.left + progressPadding 
+                    width = (int)(percentComplete * (pBar.getWidth()
+                            - (pBarInsets.left + progressPadding
                              + pBarInsets.right + progressPadding)));
-                    height = pBar.getHeight() 
-                            - (pBarInsets.top + progressPadding 
+                    height = pBar.getHeight()
+                            - (pBarInsets.top + progressPadding
                              + pBarInsets.bottom + progressPadding);
 
                     if (!SynthLookAndFeel.isLeftToRight(pBar)) {
-                        x = pBar.getWidth() - pBarInsets.right - width 
+                        x = pBar.getWidth() - pBarInsets.right - width
                                 - progressPadding;
                     }
                 } else {  // JProgressBar.VERTICAL
                     x = pBarInsets.left + progressPadding;
-                    width = pBar.getWidth() 
-                            - (pBarInsets.left + progressPadding 
+                    width = pBar.getWidth()
+                            - (pBarInsets.left + progressPadding
                             + pBarInsets.right + progressPadding);
                     height = (int)(percentComplete * (pBar.getHeight()
                             - (pBarInsets.top + progressPadding
                              + pBarInsets.bottom + progressPadding)));
-                    y = pBar.getHeight() - pBarInsets.bottom - height 
+                    y = pBar.getHeight() - pBarInsets.bottom - height
                             - progressPadding;
 
                     // When the progress bar is vertical we always paint
@@ -252,8 +308,8 @@ class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
             }
             g.setClip(clip);
         } else {
-        context.getPainter().paintProgressBarForeground(context, g,
-                x, y, width, height, pBar.getOrientation());
+            context.getPainter().paintProgressBarForeground(context, g,
+                    x, y, width, height, pBar.getOrientation());
         }
 
         if (pBar.isStringPainted()) {
@@ -261,8 +317,14 @@ class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
         }
     }
 
-    protected void paintText(SynthContext context, Graphics g,
-            String title) {
+    /**
+     * Paints the component's text.
+     *
+     * @param context context for the component being painted
+     * @param g {@code Graphics} object used for painting
+     * @param title the text to paint
+     */
+    protected void paintText(SynthContext context, Graphics g, String title) {
         if (progressBar.isStringPainted()) {
             SynthStyle style = context.getStyle();
             Font font = style.getFont(context);
@@ -302,63 +364,74 @@ class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
                 style.getGraphicsUtils(context).paintText(context, g, title,
                                                      textPos.x, textPos.y, -1);
             } else {
-            // Calculate the bounds for the text.
-            Rectangle textRect = new Rectangle(
-                (bounds.width / 2) - (strLength / 2),
-                (bounds.height -
+                // Calculate the bounds for the text.
+                Rectangle textRect = new Rectangle(
+                    (bounds.width / 2) - (strLength / 2),
+                    (bounds.height -
                         (fm.getAscent() + fm.getDescent())) / 2,
-                0, 0);
+                    0, 0);
 
-            // Progress bar isn't tall enough for the font.  Don't paint it.
-            if (textRect.y < 0) {
-                return;
-            }
+                // Progress bar isn't tall enough for the font.  Don't paint it.
+                if (textRect.y < 0) {
+                    return;
+                }
 
-            // Paint the text.
-            g.setColor(style.getColor(context, ColorType.TEXT_FOREGROUND));
+                // Paint the text.
+                g.setColor(style.getColor(context, ColorType.TEXT_FOREGROUND));
                 g.setFont(font);
-            style.getGraphicsUtils(context).paintText(context, g, title,
-                                                 textRect.x, textRect.y, -1);
+                style.getGraphicsUtils(context).paintText(context, g, title,
+                                                     textRect.x, textRect.y, -1);
+            }
         }
     }
-    }
 
+    /**
+     * @inheritDoc
+     */
+    @Override
     public void paintBorder(SynthContext context, Graphics g, int x,
                             int y, int w, int h) {
         context.getPainter().paintProgressBarBorder(context, g, x, y, w, h,
                                                     progressBar.getOrientation());
     }
 
+    /**
+     * @inheritDoc
+     */
+    @Override
     public void propertyChange(PropertyChangeEvent e) {
         if (SynthLookAndFeel.shouldUpdateStyle(e) ||
                 "indeterminate".equals(e.getPropertyName())) {
             updateStyle((JProgressBar)e.getSource());
         }
     }
-    
+
+    /**
+     * @inheritDoc
+     */
     @Override
-    public Dimension getPreferredSize(JComponent c) {       
+    public Dimension getPreferredSize(JComponent c) {
         Dimension size = null;
-        Insets		border = progressBar.getInsets();
+        Insets border = progressBar.getInsets();
         FontMetrics fontSizer = progressBar.getFontMetrics(progressBar.getFont());
         String progString = progressBar.getString();
         int stringHeight = fontSizer.getHeight() + fontSizer.getDescent();
 
         if (progressBar.getOrientation() == JProgressBar.HORIZONTAL) {
-            size = new Dimension(getPreferredInnerHorizontal());   
-        if (progressBar.isStringPainted()) {
+            size = new Dimension(getPreferredInnerHorizontal());
+            if (progressBar.isStringPainted()) {
                 // adjust the height if necessary to make room for the string
-            if (stringHeight > size.height) {
-                size.height = stringHeight;
-            }
+                if (stringHeight > size.height) {
+                    size.height = stringHeight;
+                }
 
                 // adjust the width if necessary to make room for the string
-            int stringWidth = SwingUtilities2.stringWidth(
-                                   progressBar, fontSizer, progString);
-            if (stringWidth > size.width) {
-                size.width = stringWidth;
+                int stringWidth = SwingUtilities2.stringWidth(
+                                       progressBar, fontSizer, progString);
+                if (stringWidth > size.width) {
+                    size.width = stringWidth;
+                }
             }
-        }       
         } else {
             size = new Dimension(getPreferredInnerVertical());
             if (progressBar.isStringPainted()) {
@@ -396,7 +469,7 @@ class SynthProgressBarUI extends BasicProgressBarUI implements SynthUI,
 
         size.width += border.left + border.right;
         size.height += border.top + border.bottom;
-        
-        return size; 
-   }
+
+        return size;
+    }
 }

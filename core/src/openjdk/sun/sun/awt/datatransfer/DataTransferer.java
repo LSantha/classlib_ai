@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,12 +29,10 @@ import java.awt.AWTError;
 import java.awt.EventQueue;
 import java.awt.Image;
 import java.awt.Graphics;
-import java.awt.Toolkit;
 
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.FlavorMap;
 import java.awt.datatransfer.FlavorTable;
-import java.awt.datatransfer.StringSelection;
 import java.awt.datatransfer.Transferable;
 import java.awt.datatransfer.UnsupportedFlavorException;
 
@@ -51,6 +49,9 @@ import java.io.Reader;
 import java.io.SequenceInputStream;
 import java.io.StringReader;
 
+import java.net.URI;
+import java.net.URISyntaxException;
+
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.Charset;
@@ -63,12 +64,11 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
-import java.rmi.MarshalledObject;
-
 import java.security.AccessController;
 import java.security.PrivilegedAction;
 import java.security.PrivilegedActionException;
 import java.security.PrivilegedExceptionAction;
+import java.security.ProtectionDomain;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -86,7 +86,7 @@ import java.util.Stack;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
-import java.util.logging.*;
+import sun.util.logging.PlatformLogger;
 
 import sun.awt.AppContext;
 import sun.awt.SunToolkit;
@@ -97,8 +97,6 @@ import java.awt.image.RenderedImage;
 import java.awt.image.WritableRaster;
 import java.awt.image.ColorModel;
 
-import java.io.FilePermission;
-import java.security.ProtectionDomain;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.ImageReadParam;
@@ -112,6 +110,8 @@ import javax.imageio.stream.ImageOutputStream;
 
 import sun.awt.image.ImageRepresentation;
 import sun.awt.image.ToolkitImage;
+
+import java.io.FilePermission;
 
 
 /**
@@ -167,7 +167,26 @@ public abstract class DataTransferer {
      */
     public static final DataFlavor javaTextEncodingFlavor;
 
-    private static SortedSet standardEncodings;
+    /**
+     * Lazy initialization of Standard Encodings.
+     */
+    private static class StandardEncodingsHolder {
+        private static final SortedSet standardEncodings = load();
+
+        private static SortedSet load() {
+            final Comparator comparator =
+                    new CharsetComparator(IndexedComparator.SELECT_WORST);
+            final SortedSet tempSet = new TreeSet(comparator);
+            tempSet.add("US-ASCII");
+            tempSet.add("ISO-8859-1");
+            tempSet.add("UTF-8");
+            tempSet.add("UTF-16BE");
+            tempSet.add("UTF-16LE");
+            tempSet.add("UTF-16");
+            tempSet.add(getDefaultTextCharset());
+            return Collections.unmodifiableSortedSet(tempSet);
+        }
+    }
 
     /**
      * Tracks whether a particular text/* MIME type supports the charset
@@ -219,7 +238,7 @@ public abstract class DataTransferer {
      */
     private static DataTransferer transferer;
 
-    private static final Logger dtLog = Logger.getLogger("sun.awt.datatransfer.DataTransfer");
+    private static final PlatformLogger dtLog = PlatformLogger.getLogger("sun.awt.datatransfer.DataTransfer");
 
     static {
         Class tCharArrayClass = null, tByteArrayClass = null;
@@ -230,7 +249,7 @@ public abstract class DataTransferer {
         }
         charArrayClass = tCharArrayClass;
         byteArrayClass = tByteArrayClass;
-        
+
         DataFlavor tPlainTextStringFlavor = null;
         try {
             tPlainTextStringFlavor = new DataFlavor
@@ -246,7 +265,7 @@ public abstract class DataTransferer {
         } catch (ClassNotFoundException cannotHappen) {
         }
         javaTextEncodingFlavor = tJavaTextEncodingFlavor;
-        
+
         Map tempMap = new HashMap(17);
         tempMap.put("sgml", Boolean.TRUE);
         tempMap.put("xml", Boolean.TRUE);
@@ -272,62 +291,58 @@ public abstract class DataTransferer {
      * instead, null will be returned.
      */
     public static DataTransferer getInstance() {
-        if (transferer == null) {
-            synchronized (DataTransferer.class) {
-                if (transferer == null) {
-                    final String name = SunToolkit.
-                        getDataTransfererClassName();
-                    if (name != null) {
-                        PrivilegedAction action = new PrivilegedAction() {
-                          public Object run() {
-                              Class cls = null;
-                              Method method = null;
-                              Object ret = null;
+        synchronized (DataTransferer.class) {
+            if (transferer == null) {
+                final String name = SunToolkit.getDataTransfererClassName();
+                if (name != null) {
+                    PrivilegedAction<DataTransferer> action = new PrivilegedAction<DataTransferer>()
+                    {
+                      public DataTransferer run() {
+                          Class cls = null;
+                          Method method = null;
+                          DataTransferer ret = null;
 
-                              try {
-                                  cls = Class.forName(name);
-                              } catch (ClassNotFoundException e) {
-                                  ClassLoader cl = ClassLoader.
-                                      getSystemClassLoader();
-                                  if (cl != null) {
-                                      try {
-                                          cls = cl.loadClass(name);
-                                      } catch (ClassNotFoundException ee) {
-                                          ee.printStackTrace();
-                                          throw new AWTError("DataTransferer not found: " + name);
-                                      }
-                                  }
-                              }
-                              if (cls != null) {
+                          try {
+                              cls = Class.forName(name);
+                          } catch (ClassNotFoundException e) {
+                              ClassLoader cl = ClassLoader.
+                                  getSystemClassLoader();
+                              if (cl != null) {
                                   try {
-                                      method = cls.getDeclaredMethod
-                                          ("getInstanceImpl");
-                                      method.setAccessible(true);
-                                  } catch (NoSuchMethodException e) {
-                                      e.printStackTrace();
-                                      throw new AWTError("Cannot instantiate DataTransferer: " + name);
-                                  } catch (SecurityException e) {
-                                      e.printStackTrace();
-                                      throw new AWTError("Access is denied for DataTransferer: " + name);
+                                      cls = cl.loadClass(name);
+                                  } catch (ClassNotFoundException ee) {
+                                      ee.printStackTrace();
+                                      throw new AWTError("DataTransferer not found: " + name);
                                   }
                               }
-                              if (method != null) {
-                                  try {
-                                      ret = method.invoke(null);
-                                  } catch (InvocationTargetException e) {
-                                      e.printStackTrace();
-                                      throw new AWTError("Cannot instantiate DataTransferer: " + name);
-                                  } catch (IllegalAccessException e) {
-                                      e.printStackTrace();
-                                      throw new AWTError("Cannot access DataTransferer: " + name);
-                                  }
-                              }
-                              return ret;
                           }
-                        };
-                        transferer = (DataTransferer)
-                            AccessController.doPrivileged(action);
-                    }
+                          if (cls != null) {
+                              try {
+                                  method = cls.getDeclaredMethod("getInstanceImpl");
+                                  method.setAccessible(true);
+                              } catch (NoSuchMethodException e) {
+                                  e.printStackTrace();
+                                  throw new AWTError("Cannot instantiate DataTransferer: " + name);
+                              } catch (SecurityException e) {
+                                  e.printStackTrace();
+                                  throw new AWTError("Access is denied for DataTransferer: " + name);
+                              }
+                          }
+                          if (method != null) {
+                              try {
+                                  ret = (DataTransferer) method.invoke(null);
+                              } catch (InvocationTargetException e) {
+                                  e.printStackTrace();
+                                  throw new AWTError("Cannot instantiate DataTransferer: " + name);
+                              } catch (IllegalAccessException e) {
+                                  e.printStackTrace();
+                                  throw new AWTError("Cannot access DataTransferer: " + name);
+                              }
+                          }
+                          return ret;
+                      }
+                    };
+                    transferer = AccessController.doPrivileged(action);
                 }
             }
         }
@@ -352,7 +367,7 @@ public abstract class DataTransferer {
 
     /**
      * If the specified flavor is a text flavor which supports the "charset"
-     * parameter, then this method returns that parameter, or the default 
+     * parameter, then this method returns that parameter, or the default
      * charset if no such parameter was specified at construction. For non-
      * text DataFlavors, and for non-charset text flavors, this method returns
      * null.
@@ -361,9 +376,9 @@ public abstract class DataTransferer {
         if (!isFlavorCharsetTextType(flavor)) {
             return null;
         }
-        
+
         String encoding = flavor.getParameter("charset");
-        
+
         return (encoding != null) ? encoding : getDefaultTextCharset();
     }
 
@@ -383,9 +398,9 @@ public abstract class DataTransferer {
      * "text".
      */
     public static boolean doesSubtypeSupportCharset(DataFlavor flavor) {
-        if (dtLog.isLoggable(Level.FINE)) {
+        if (dtLog.isLoggable(PlatformLogger.FINE)) {
             if (!"text".equals(flavor.getPrimaryType())) {
-                dtLog.log(Level.FINE, "Assertion (\"text\".equals(flavor.getPrimaryType())) failed");
+                dtLog.fine("Assertion (\"text\".equals(flavor.getPrimaryType())) failed");
             }
         }
 
@@ -484,14 +499,21 @@ public abstract class DataTransferer {
      * specified encoding.
      */
     public static boolean isEncodingSupported(String encoding) {
-        if (encoding == null) { 
-            return false; 
+        if (encoding == null) {
+            return false;
         }
         try {
             return Charset.isSupported(encoding);
         } catch (IllegalCharsetNameException icne) {
             return false;
         }
+    }
+
+    /**
+     * Returns {@code true} if the given type is a java.rmi.Remote.
+     */
+    public static boolean isRemote(Class<?> type) {
+        return RMI.isRemote(type);
     }
 
     /**
@@ -502,18 +524,7 @@ public abstract class DataTransferer {
      * non-standard, character sets are not included.
      */
     public static Iterator standardEncodings() {
-        if (standardEncodings == null) {
-            TreeSet tempSet = new TreeSet(defaultCharsetComparator);
-            tempSet.add("US-ASCII");
-            tempSet.add("ISO-8859-1");
-            tempSet.add("UTF-8");
-            tempSet.add("UTF-16BE");
-            tempSet.add("UTF-16LE");
-            tempSet.add("UTF-16");
-            tempSet.add(getDefaultTextCharset());
-            standardEncodings = Collections.unmodifiableSortedSet(tempSet);
-        }
-        return standardEncodings.iterator();
+        return StandardEncodingsHolder.standardEncodings.iterator();
     }
 
     /**
@@ -622,13 +633,21 @@ public abstract class DataTransferer {
     public abstract boolean isImageFormat(long format);
 
     /**
+     * Determines whether the format is a URI list we can convert to
+     * a DataFlavor.javaFileListFlavor.
+     */
+    protected boolean isURIListFormat(long format) {
+        return false;
+    }
+
+    /**
      * Returns a Map whose keys are all of the possible formats into which the
      * Transferable's transfer data flavors can be translated. The value of
      * each key is the DataFlavor in which the Transferable's data should be
      * requested when converting to the format.
      * <p>
      * The map keys are sorted according to the native formats preference
-     * order. 
+     * order.
      */
     public SortedMap getFormatsForTransferable(Transferable contents,
                                                FlavorTable map) {
@@ -646,7 +665,7 @@ public abstract class DataTransferer {
      * when converting to the format.
      * <p>
      * The map keys are sorted according to the native formats preference
-     * order. 
+     * order.
      */
     public SortedMap getFormatsForFlavor(DataFlavor flavor, FlavorTable map) {
         return getFormatsForFlavors(new DataFlavor[] { flavor },
@@ -660,7 +679,7 @@ public abstract class DataTransferer {
      * when converting to the format.
      * <p>
      * The map keys are sorted according to the native formats preference
-     * order. 
+     * order.
      *
      * @param flavors the data flavors
      * @param map the FlavorTable which contains mappings between
@@ -727,7 +746,7 @@ public abstract class DataTransferer {
         indexMap.putAll(textPlainIndexMap);
 
         // Sort the map keys according to the formats preference order.
-        Comparator comparator = 
+        Comparator comparator =
             new IndexOrderComparator(indexMap, IndexedComparator.SELECT_WORST);
         SortedMap sortedMap = new TreeMap(comparator);
         sortedMap.putAll(formatMap);
@@ -775,7 +794,7 @@ public abstract class DataTransferer {
 
         // First step: build flavorSet, mappingSet and initial flavorMap
         // flavorSet  - the set of all the DataFlavors into which
-        //              data in the specified formats can be translated; 
+        //              data in the specified formats can be translated;
         // mappingSet - the set of all the mappings from the specified formats
         //              into any DataFlavor;
         // flavorMap  - after this step, this map maps each of the DataFlavors
@@ -798,7 +817,7 @@ public abstract class DataTransferer {
                     flavor.isRepresentationClassRemote())
                 {
                     Long lFormat = Long.valueOf(format);
-                    Object mapping = 
+                    Object mapping =
                         DataTransferer.createMapping(lFormat, flavor);
                     flavorMap.put(flavor, lFormat);
                     mappingSet.add(mapping);
@@ -808,28 +827,28 @@ public abstract class DataTransferer {
         }
 
         // Second step: for each DataFlavor try to figure out which of the
-        // specified formats is the best to translate to this flavor. 
-        // Then map each flavor to the best format. 
+        // specified formats is the best to translate to this flavor.
+        // Then map each flavor to the best format.
         // For the given flavor, FlavorTable indicates which native will
         // best reflect data in the specified flavor to the underlying native
         // platform. We assume that this native is the best to translate
         // to this flavor.
-        // Note: FlavorTable allows one-way mappings, so we can occasionally 
-        // map a flavor to the format for which the corresponding 
+        // Note: FlavorTable allows one-way mappings, so we can occasionally
+        // map a flavor to the format for which the corresponding
         // format-to-flavor mapping doesn't exist. For this reason we have built
         // a mappingSet of all format-to-flavor mappings for the specified formats
         // and check if the format-to-flavor mapping exists for the
         // (flavor,format) pair being added.
-        for (Iterator flavorIter = flavorSet.iterator(); 
+        for (Iterator flavorIter = flavorSet.iterator();
              flavorIter.hasNext(); ) {
             DataFlavor flavor = (DataFlavor)flavorIter.next();
 
             List natives = map.getNativesForFlavor(flavor);
 
-            for (Iterator nativeIter = natives.iterator(); 
+            for (Iterator nativeIter = natives.iterator();
                  nativeIter.hasNext(); ) {
                 Long lFormat =
-                    getFormatForNativeAsLong((String)nativeIter.next()); 
+                    getFormatForNativeAsLong((String)nativeIter.next());
                 Object mapping = DataTransferer.createMapping(lFormat, flavor);
 
                 if (mappingSet.contains(mapping)) {
@@ -843,16 +862,16 @@ public abstract class DataTransferer {
     }
 
     /**
-     * Returns a Set of all DataFlavors for which 
+     * Returns a Set of all DataFlavors for which
      * 1) a mapping from at least one of the specified formats exists in the
      * specified map and
      * 2) the data translation for this mapping can be performed by the data
-     * transfer subsystem. 
+     * transfer subsystem.
      *
      * @param formats the data formats
      * @param map the FlavorTable which contains mappings between
      *            DataFlavors and data formats
-     * @throws NullPointerException if formats or map is <code>null</code> 
+     * @throws NullPointerException if formats or map is <code>null</code>
      */
     public Set getFlavorsForFormatsAsSet(long[] formats, FlavorTable map) {
         Set flavorSet = new HashSet(formats.length);
@@ -882,10 +901,10 @@ public abstract class DataTransferer {
     }
 
     /**
-     * Returns an array of all DataFlavors for which 
+     * Returns an array of all DataFlavors for which
      * 1) a mapping from the specified format exists in the specified map and
      * 2) the data translation for this mapping can be performed by the data
-     * transfer subsystem. 
+     * transfer subsystem.
      * The array will be sorted according to a
      * <code>DataFlavorComparator</code> created with the specified
      * map as an argument.
@@ -893,7 +912,7 @@ public abstract class DataTransferer {
      * @param format the data format
      * @param map the FlavorTable which contains mappings between
      *            DataFlavors and data formats
-     * @throws NullPointerException if map is <code>null</code> 
+     * @throws NullPointerException if map is <code>null</code>
      */
     public DataFlavor[] getFlavorsForFormatAsArray(long format,
                                                    FlavorTable map) {
@@ -901,11 +920,11 @@ public abstract class DataTransferer {
     }
 
     /**
-     * Returns an array of all DataFlavors for which 
+     * Returns an array of all DataFlavors for which
      * 1) a mapping from at least one of the specified formats exists in the
      * specified map and
      * 2) the data translation for this mapping can be performed by the data
-     * transfer subsystem. 
+     * transfer subsystem.
      * The array will be sorted according to a
      * <code>DataFlavorComparator</code> created with the specified
      * map as an argument.
@@ -913,12 +932,12 @@ public abstract class DataTransferer {
      * @param formats the data formats
      * @param map the FlavorTable which contains mappings between
      *            DataFlavors and data formats
-     * @throws NullPointerException if formats or map is <code>null</code> 
+     * @throws NullPointerException if formats or map is <code>null</code>
      */
     public DataFlavor[] getFlavorsForFormatsAsArray(long[] formats,
                                                     FlavorTable map) {
         // getFlavorsForFormatsAsSet() is less expensive than
-        // getFlavorsForFormats(). 
+        // getFlavorsForFormats().
         return setToSortedDataFlavorArray(getFlavorsForFormatsAsSet(formats, map));
     }
 
@@ -927,11 +946,11 @@ public abstract class DataTransferer {
      * key and value. <tt>null</tt> values and the <tt>null</tt> keys are
      * permitted. The internal representation of the mapping object is
      * irrelevant. The only requrement is that the two mapping objects are equal
-     * if and only if their keys are equal and their values are equal. 
+     * if and only if their keys are equal and their values are equal.
      * More formally, the two mapping objects are equal if and only if
      * <tt>(value1 == null ? value2 == null : value1.equals(value2))
      * && (key1 == null ? key2 == null : key1.equals(key2))</tt>.
-     */    
+     */
     private static Object createMapping(Object key, Object value) {
         // NOTE: Should be updated to use AbstractMap.SimpleEntry as
         // soon as it is made public.
@@ -950,11 +969,11 @@ public abstract class DataTransferer {
      */
     protected abstract String getNativeForFormat(long format);
 
-    /* Contains common code for finding the best charset for  
+    /* Contains common code for finding the best charset for
      * clipboard string encoding/decoding, basing on clipboard
      * format and localeTransferable(on decoding, if available)
      */
-    private String getBestCharsetForTextFormat(Long lFormat, 
+    private String getBestCharsetForTextFormat(Long lFormat,
         Transferable localeTransferable) throws IOException
     {
         String charset = null;
@@ -975,7 +994,7 @@ public abstract class DataTransferer {
         if (charset == null) {
             // Only happens when we have a custom text type.
             charset = getDefaultTextCharset();
-        }  
+        }
         return charset;
     }
 
@@ -983,7 +1002,7 @@ public abstract class DataTransferer {
      *  Translation function for converting string into
      *  a byte array. Search-and-replace EOLN. Encode into the
      *  target format. Append terminating NUL bytes.
-     * 
+     *
      *  Java to Native string conversion
      */
     private byte[] translateTransferableString(String str,
@@ -994,7 +1013,7 @@ public abstract class DataTransferer {
         // Search and replace EOLN. Note that if EOLN is "\n", then we
         // never added an entry to nativeEOLNs anyway, so we'll skip this
         // code altogether.
-        // windows: "abc\nde"->"abc\r\nde"  
+        // windows: "abc\nde"->"abc\r\nde"
         String eoln = (String)nativeEOLNs.get(lFormat);
         if (eoln != null) {
             int length = str.length();
@@ -1041,8 +1060,8 @@ public abstract class DataTransferer {
     /**
      * Translating either a byte array or an InputStream into an String.
      * Strip terminators and search-and-replace EOLN.
-     * 
-     * Native to Java string conversion      
+     *
+     * Native to Java string conversion
      */
     private String translateBytesOrStreamToString(InputStream str,  byte[] bytes,
                                                     long format,
@@ -1055,7 +1074,7 @@ public abstract class DataTransferer {
             bytes = inputStreamToByteArray(str);
         }
         str.close();
-        
+
         Long lFormat = Long.valueOf(format);
         String charset = getBestCharsetForTextFormat(lFormat, localeTransferable);
 
@@ -1063,9 +1082,9 @@ public abstract class DataTransferer {
         // the we never added an entry to nativeTerminators anyway, so
         // we'll skip code altogether.
 
-        // In other words: we are doing char alignment here basing on suggestion 
+        // In other words: we are doing char alignment here basing on suggestion
         // that count of zero-'terminators' is a number of bytes in one symbol
-        // for selected charset (clipboard format). It is not complitly true for 
+        // for selected charset (clipboard format). It is not complitly true for
         // multibyte coding like UTF-8, but helps understand the procedure.
         // "abcde\0" -> "abcde"
 
@@ -1148,8 +1167,8 @@ search:
     {
         // Obtain the transfer data in the source DataFlavor.
         //
-        // Note that we special case DataFlavor.plainTextFlavor because 
-        // StringSelection supports this flavor incorrectly -- instead of 
+        // Note that we special case DataFlavor.plainTextFlavor because
+        // StringSelection supports this flavor incorrectly -- instead of
         // returning an InputStream as the DataFlavor representation class
         // states, it returns a Reader. Instead of using this broken
         // functionality, we request the data in stringFlavor (the other
@@ -1183,8 +1202,10 @@ search:
             (String.class.equals(flavor.getRepresentationClass()) &&
              isFlavorCharsetTextType(flavor) && isTextFormat(format))) {
 
+            String str = removeSuspectedData(flavor, contents, (String)obj);
+
             return translateTransferableString(
-                removeSuspectedData(flavor, contents, (String)obj),
+                str,
                 format);
 
         // Source data is a Reader. Convert to a String and recur. In the
@@ -1269,8 +1290,8 @@ search:
         // Source data is Image
         } else if (DataFlavor.imageFlavor.equals(flavor)) {
             if (!isImageFormat(format)) {
-                throw new IOException("Data translation failed: " + 
-                                      "not an image format"); 
+                throw new IOException("Data translation failed: " +
+                                      "not an image format");
             }
 
             Image image = (Image)obj;
@@ -1278,8 +1299,8 @@ search:
 
             if (bytes == null) {
                 throw new IOException("Data translation failed: " +
-                    "cannot convert java image to native format"); 
-            }            
+                    "cannot convert java image to native format");
+            }
             return bytes;
         }
 
@@ -1291,48 +1312,54 @@ search:
             if (!DataFlavor.javaFileListFlavor.equals(flavor)) {
                 throw new IOException("data translation failed");
             }
-            final List list = (List)obj;
-            
-            final ArrayList <String> fileList = new ArrayList<String>();
 
-            final ProtectionDomain userProtectionDomain = getUserProtactionDomain(contents);
-            
-            int nFiles = 0;
-            for (int i = 0; i < list.size(); i++) {
-                Object o = list.get(i);
-                if (o instanceof File || o instanceof String) {
-                    nFiles++;
+            final List list = (List)obj;
+
+            final ProtectionDomain userProtectionDomain = getUserProtectionDomain(contents);
+
+            final ArrayList<String> fileList = castToFiles(list, userProtectionDomain);
+
+            bos = convertFileListToBytes(fileList);
+
+
+        // Target data is a URI list. Source data must be a
+        // java.util.List which contains java.io.File or String instances.
+        } else if (isURIListFormat(format)) {
+            if (!DataFlavor.javaFileListFlavor.equals(flavor)) {
+                throw new IOException("data translation failed");
+            }
+            String nat = getNativeForFormat(format);
+            String targetCharset = null;
+            if (nat != null) {
+                try {
+                    targetCharset = new DataFlavor(nat).getParameter("charset");
+                } catch (ClassNotFoundException cnfe) {
+                    throw new IOException(cnfe);
                 }
             }
-            final String[] files = new String[nFiles];
-
-            try {
-                AccessController.doPrivileged(new PrivilegedExceptionAction() {
-                    public Object run() throws IOException {
-                        for (int i = 0, j = 0; i < list.size(); i++) {
-                            Object o = list.get(i);
-                            File file = castToFile(o);  
-                            if ( null != System.getSecurityManager() 
-                                && (isFileInWebstartedCache(file) || 
-                                isForbiddenToRead(file, userProtectionDomain) )) 
-                            {  
-                                continue;  
-                            }
-                            fileList.add(file.getCanonicalPath());
-                        }
-                        return null;
-                    }
-                });
-            } catch (PrivilegedActionException pae) {
-                throw new IOException(pae.getMessage());
+            if (targetCharset == null) {
+                targetCharset = "UTF-8";
             }
+            final List list = (List)obj;
+            final ProtectionDomain userProtectionDomain = getUserProtectionDomain(contents);
+            final ArrayList<String> fileList = castToFiles(list, userProtectionDomain);
+            final ArrayList<String> uriList = new ArrayList<String>(fileList.size());
+            for (String fileObject : fileList) {
+                final URI uri = new File(fileObject).toURI();
+                // Some implementations are fussy about the number of slashes (file:///path/to/file is best)
+                try {
+                    uriList.add(new URI(uri.getScheme(), "", uri.getPath(), uri.getFragment()).toString());
+                } catch (URISyntaxException uriSyntaxException) {
+                    throw new IOException(uriSyntaxException);
+                  }
+              }
 
-            for (String fileName: fileList) {
-                byte[] bytes = fileName.getBytes();
-                 bos.write(bytes, 0, bytes.length);
-                bos.write(0);
+            byte[] eoln = "\r\n".getBytes(targetCharset);
+            for (int i = 0; i < uriList.size(); i++) {
+                byte[] bytes = uriList.get(i).getBytes(targetCharset);
+                bos.write(bytes, 0, bytes.length);
+                bos.write(eoln, 0, eoln.length);
             }
-            bos.write(0);
 
         // Source data is an InputStream. For arbitrary flavors, just grab the
         // bytes and dump them into a byte array. For text flavors, decode back
@@ -1361,7 +1388,7 @@ search:
 
         // Source data is an RMI object
         } else if (flavor.isRepresentationClassRemote()) {
-            MarshalledObject mo = new MarshalledObject(obj);
+            Object mo = RMI.newMarshalledObject(obj);
             ObjectOutputStream oos = new ObjectOutputStream(bos);
             oos.writeObject(mo);
             oos.close();
@@ -1380,6 +1407,154 @@ search:
         bos.close();
         return ret;
     }
+
+    protected abstract ByteArrayOutputStream convertFileListToBytes(ArrayList<String> fileList) throws IOException;
+
+    private String removeSuspectedData(DataFlavor flavor, final Transferable contents, final String str)
+            throws IOException
+    {
+        if (null == System.getSecurityManager()
+            || !flavor.isMimeTypeEqual("text/uri-list"))
+        {
+            return str;
+        }
+
+
+        String ret_val = "";
+        final ProtectionDomain userProtectionDomain = getUserProtectionDomain(contents);
+
+        try {
+            ret_val = (String) AccessController.doPrivileged(new PrivilegedExceptionAction() {
+                    public Object run() {
+
+                        StringBuffer allowedFiles = new StringBuffer(str.length());
+                        String [] uriArray = str.split("(\\s)+");
+
+                        for (String fileName : uriArray)
+                        {
+                            File file = new File(fileName);
+                            if (file.exists() &&
+                                !(isFileInWebstartedCache(file) ||
+                                isForbiddenToRead(file, userProtectionDomain)))
+                            {
+
+                                if (0 != allowedFiles.length())
+                                {
+                                    allowedFiles.append("\\r\\n");
+                                }
+
+                                allowedFiles.append(fileName);
+                            }
+                        }
+
+                        return allowedFiles.toString();
+                    }
+                });
+        } catch (PrivilegedActionException pae) {
+            throw new IOException(pae.getMessage(), pae);
+        }
+
+        return ret_val;
+    }
+
+    private static ProtectionDomain getUserProtectionDomain(Transferable contents) {
+        return contents.getClass().getProtectionDomain();
+    }
+
+    private boolean isForbiddenToRead (File file, ProtectionDomain protectionDomain)
+    {
+        if (null == protectionDomain) {
+            return false;
+        }
+        try {
+            FilePermission filePermission =
+                    new FilePermission(file.getCanonicalPath(), "read, delete");
+            if (protectionDomain.implies(filePermission)) {
+                return false;
+            }
+        } catch (IOException e) {}
+
+        return true;
+    }
+
+    private ArrayList<String> castToFiles(final List files,
+                                          final ProtectionDomain userProtectionDomain) throws IOException
+    {
+        final ArrayList<String> fileList = new ArrayList<String>();
+        try {
+            AccessController.doPrivileged(new PrivilegedExceptionAction() {
+                public Object run() throws IOException {
+                    for (Object fileObject : files)
+                    {
+                        File file = castToFile(fileObject);
+                        if (file != null &&
+                            (null == System.getSecurityManager() ||
+                            !(isFileInWebstartedCache(file) ||
+                            isForbiddenToRead(file, userProtectionDomain))))
+                        {
+                            fileList.add(file.getCanonicalPath());
+                        }
+                    }
+                    return null;
+                }
+            });
+        } catch (PrivilegedActionException pae) {
+            throw new IOException(pae.getMessage());
+        }
+        return fileList;
+    }
+
+    // It is important do not use user's successors
+    // of File class.
+    private File castToFile(Object fileObject) throws IOException {
+        String filePath = null;
+        if (fileObject instanceof File) {
+            filePath = ((File)fileObject).getCanonicalPath();
+        } else if (fileObject instanceof String) {
+           filePath = (String) fileObject;
+        } else {
+           return null;
+        }
+        return new File(filePath);
+    }
+
+    private final static String[] DEPLOYMENT_CACHE_PROPERTIES = {
+        "deployment.system.cachedir",
+        "deployment.user.cachedir",
+        "deployment.javaws.cachedir",
+        "deployment.javapi.cachedir"
+    };
+
+    private final static ArrayList <File> deploymentCacheDirectoryList =
+            new ArrayList<File>();
+
+    private static boolean isFileInWebstartedCache(File f) {
+
+        if (deploymentCacheDirectoryList.isEmpty()) {
+            for (String cacheDirectoryProperty : DEPLOYMENT_CACHE_PROPERTIES) {
+                String cacheDirectoryPath = System.getProperty(cacheDirectoryProperty);
+                if (cacheDirectoryPath != null) {
+                    try {
+                        File cacheDirectory = (new File(cacheDirectoryPath)).getCanonicalFile();
+                        if (cacheDirectory != null) {
+                            deploymentCacheDirectoryList.add(cacheDirectory);
+                        }
+                    } catch (IOException ioe) {}
+                }
+            }
+        }
+
+        for (File deploymentCacheDirectory : deploymentCacheDirectoryList) {
+            for (File dir = f; dir != null; dir = dir.getParentFile()) {
+                if (dir.equals(deploymentCacheDirectory)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
 
     public Object translateBytes(byte[] bytes, DataFlavor flavor,
                                  long format, Transferable localeTransferable)
@@ -1443,6 +1618,29 @@ search:
 
             // Turn the list of Files into a List and return
             return Arrays.asList(files);
+
+        // Source data is a URI list. Convert to DataFlavor.javaFileListFlavor
+        // where possible.
+        } else if (isURIListFormat(format) && DataFlavor.javaFileListFlavor.equals(flavor)) {
+            try {
+                URI uris[] = dragQueryURIs(str, bytes, format, localeTransferable);
+                if (uris == null) {
+                    return null;
+                }
+                ArrayList files = new ArrayList();
+                for (URI uri : uris) {
+                    try {
+                        files.add(new File(uri));
+                    } catch (IllegalArgumentException illegalArg) {
+                        // When converting from URIs to less generic files,
+                        // common practice (Wine, SWT) seems to be to
+                        // silently drop the URIs that aren't local files.
+                    }
+                }
+                return files;
+            } finally {
+                str.close();
+            }
 
         // Target data is a String. Strip terminating NUL bytes. Decode bytes
         // into characters. Search-and-replace EOLN.
@@ -1555,7 +1753,7 @@ search:
             try {
                 byte[] ba = inputStreamToByteArray(str);
                 ObjectInputStream ois = new ObjectInputStream(new ByteArrayInputStream(ba));
-                Object ret = ((MarshalledObject)(ois.readObject())).get();
+                Object ret = RMI.getMarshalledObject(ois.readObject());
                 ois.close();
                 str.close();
                 return ret;
@@ -1608,122 +1806,6 @@ search:
         return constructFlavoredObject(str, flavor, InputStream.class);
     }
 
-    private String removeSuspectedData(DataFlavor flavor, final Transferable contents, final String str)
-            throws IOException
-    {
-        if (null == System.getSecurityManager()
-            || !flavor.isMimeTypeEqual("text/uri-list"))
-        {
-            return str;
-        }
-        
-
-        String ret_val = "";
-        final ProtectionDomain userProtectionDomain = getUserProtactionDomain(contents);
-
-        try {
-            ret_val = (String) AccessController.doPrivileged(new PrivilegedExceptionAction() {
-                    public Object run() {
-                        StringBuffer allowedFiles = new StringBuffer(str.length());
-
-
-                        for (int i = 0; i < str.split("(\\s)+").length; i++) {
-                            String fileName = str.split("(\\s)+")[i];
-                            File file = new File(fileName);
-                            if (file.exists()
-                                && isFileInWebstartedCache(file) ||
-                                isForbiddenToRead(file, userProtectionDomain)) {
-                                continue;
-                            }
-
-                            if (0 != allowedFiles.length()) {
-                                allowedFiles.append("\\r\\n");
-                            }
-
-                            allowedFiles.append(fileName);
-                        }
-
-                        return allowedFiles.toString();
-                    }
-                });
-        } catch (PrivilegedActionException pae) {
-            throw new IOException(pae.getMessage(), pae);
-        }
-
-        return ret_val;
-    }
-
-    private static ProtectionDomain getUserProtactionDomain(Transferable contents) {
-        return contents.getClass().getProtectionDomain();
-    }
-
-    private boolean isForbiddenToRead (File file, ProtectionDomain protectionDomain)
-    {
-        if (null == protectionDomain) {
-            return false;
-        }
-        try {
-            FilePermission filePermission =
-                    new FilePermission(file.getCanonicalPath(), "read, delete");
-            if (protectionDomain.implies(filePermission)) {
-                return false;
-            }
-        } catch (IOException e) {}
-
-        return true;
-    }
-
-    // It is important do not use user's successors
-    // of File class.
-    private File castToFile(Object fileObject) throws IOException {
-        String filePath = null;
-        if (fileObject instanceof File) {
-            filePath = ((File)fileObject).getCanonicalPath();
-        } else if (fileObject instanceof String) {
-           filePath = (String) fileObject;
-        }
-        return new File(filePath);
-    }
-
-    private final static String[] DEPLOYMENT_CACHE_PROPERTIES = {
-        "deployment.system.cachedir",
-        "deployment.user.cachedir",
-        "deployment.javaws.cachedir",
-        "deployment.javapi.cachedir"
-    };
-
-    private final static ArrayList deploymentCacheDirectoryList =
-            new ArrayList();
-
-    private static boolean isFileInWebstartedCache(File f) {
-
-        if (deploymentCacheDirectoryList.isEmpty()) {
-            for (String cacheDirectoryProperty : DEPLOYMENT_CACHE_PROPERTIES) {
-                String cacheDirectoryPath = System.getProperty(cacheDirectoryProperty);
-                if (cacheDirectoryPath != null) {
-                    try {
-                        File cacheDirectory = (new File(cacheDirectoryPath)).getCanonicalFile();
-                        if (cacheDirectory != null) {
-                            deploymentCacheDirectoryList.add(cacheDirectory);
-                        }
-                    } catch (IOException ioe) {}
-                }
-            }
-        }
-
-        for (Iterator it = deploymentCacheDirectoryList.iterator(); it.hasNext();)
-        {
-            File deploymentCacheDirectory = (File) it.next();
-            for (File dir = f; dir != null; dir = dir.getParentFile()) {
-                if (dir.equals(deploymentCacheDirectory)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
     /**
      * We support representations which are exactly of the specified Class,
      * and also arbitrary Objects which have a constructor which takes an
@@ -1739,7 +1821,7 @@ search:
             return arg; // simple case
         } else {
             Constructor[] constructors = null;
-            
+
             try {
                 constructors = (Constructor[])
                     AccessController.doPrivileged(new PrivilegedAction() {
@@ -1750,7 +1832,7 @@ search:
             } catch (SecurityException se) {
                 throw new IOException(se.getMessage());
             }
-            
+
             Constructor constructor = null;
 
             for (int j = 0; j < constructors.length; j++) {
@@ -1771,7 +1853,7 @@ search:
                 throw new IOException("can't find <init>(L"+ clazz +
                                       ";)V for class: " + dfrc.getName());
             }
-            
+
             try {
                 return constructor.newInstance(new Object[] { arg } );
             } catch (Exception e) {
@@ -1798,7 +1880,7 @@ search:
 
         protected boolean eos;
         protected int index, limit;
-        
+
         public ReencodingInputStream(InputStream bytestream, long format,
                                      String targetEncoding,
                                      Transferable localeTransferable)
@@ -1828,7 +1910,7 @@ search:
             }
             wrapped = new BufferedReader
                 (new InputStreamReader(bytestream, sourceEncoding));
-  
+
             if (targetEncoding == null) {
                 // Throw NullPointerException for compatibility with the former
                 // call to sun.io.CharToByteConverter.getConverter(null)
@@ -1849,7 +1931,7 @@ search:
             } catch (UnsupportedOperationException e) {
                 throw new IOException(e.toString());
             }
-  
+
             String sEoln = (String)nativeEOLNs.get(lFormat);
             if (sEoln != null) {
                 eoln = sEoln.toCharArray();
@@ -1862,7 +1944,7 @@ search:
                 numTerminators = terminators.intValue();
             }
         }
-        
+
         public int read() throws IOException {
             if (eos) {
                 return -1;
@@ -1870,7 +1952,7 @@ search:
 
             if (index >= limit) {
                 int c = wrapped.read();
-                
+
                 if (c == -1) { // -1 is EOS
                     eos = true;
                     return -1;
@@ -1893,7 +1975,7 @@ search:
                 limit = outBuf.limit();
 
                 index = 0;
-                
+
                 return read();
             } else {
                 return out[index++] & 0xFF;
@@ -1945,6 +2027,19 @@ search:
     protected abstract String[] dragQueryFile(byte[] bytes);
 
     /**
+     * Decodes URIs from either a byte array or a stream.
+     */
+    protected URI[] dragQueryURIs(InputStream stream,
+                                  byte[] bytes,
+                                  long format,
+                                  Transferable localeTransferable)
+      throws IOException
+    {
+        throw new IOException(
+            new UnsupportedOperationException("not implemented on this platform"));
+    }
+
+    /**
      * Translates either a byte array or an input stream which contain
      * platform-specific image data in the given format into an Image.
      */
@@ -1959,8 +2054,8 @@ search:
      *
      * @param mimeType image MIME type, such as: image/png, image/jpeg, image/gif
      */
-    protected Image standardImageBytesOrStreamToImage(InputStream inputStream, 
-                                                      byte[] bytes, 
+    protected Image standardImageBytesOrStreamToImage(InputStream inputStream,
+                                                      byte[] bytes,
                                                       String mimeType)
       throws IOException {
         if (inputStream == null) {
@@ -1981,7 +2076,7 @@ search:
             try {
                 ImageInputStream imageInputStream =
                     ImageIO.createImageInputStream(inputStream);
-                
+
                 try {
                     ImageReadParam param = imageReader.getDefaultReadParam();
                     imageReader.setInput(imageInputStream, true, true);
@@ -2013,7 +2108,7 @@ search:
      * specific image data in the given format.
      */
     protected abstract byte[] imageToPlatformBytes(Image image, long format)
-      throws IOException; 
+      throws IOException;
 
     /**
      * Translates a Java Image into a byte array which contains
@@ -2055,14 +2150,14 @@ search:
         }
 
         ColorModel model = ColorModel.getRGBdefault();
-        WritableRaster raster = 
+        WritableRaster raster =
             model.createCompatibleWritableRaster(width, height);
-        
-        BufferedImage bufferedImage = 
-            new BufferedImage(model, raster, model.isAlphaPremultiplied(), 
+
+        BufferedImage bufferedImage =
+            new BufferedImage(model, raster, model.isAlphaPremultiplied(),
                               null);
 
-        Graphics g = bufferedImage.getGraphics(); 
+        Graphics g = bufferedImage.getGraphics();
         try {
             g.drawImage(image, 0, 0, width, height, null);
         } finally {
@@ -2080,13 +2175,13 @@ search:
         }
     }
 
-    protected byte[] imageToStandardBytesImpl(RenderedImage renderedImage, 
-                                              String mimeType) 
-        throws IOException { 
+    protected byte[] imageToStandardBytesImpl(RenderedImage renderedImage,
+                                              String mimeType)
+        throws IOException {
 
         Iterator writerIterator = ImageIO.getImageWritersByMIMEType(mimeType);
 
-        ImageTypeSpecifier typeSpecifier = 
+        ImageTypeSpecifier typeSpecifier =
             new ImageTypeSpecifier(renderedImage);
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -2102,7 +2197,7 @@ search:
 
             try {
                 ImageOutputStream imageOutputStream =
-                    ImageIO.createImageOutputStream(baos); 
+                    ImageIO.createImageOutputStream(baos);
                 try {
                     imageWriter.setOutput(imageOutputStream);
                     imageWriter.write(renderedImage);
@@ -2125,7 +2220,7 @@ search:
         baos.close();
 
         if (ioe == null) {
-            ioe = new IOException("Registered service providers failed to encode " 
+            ioe = new IOException("Registered service providers failed to encode "
                                   + renderedImage + " to " + mimeType);
         }
 
@@ -2143,10 +2238,10 @@ search:
      *
      * @param obj1 the first object to be concatenated.
      * @param obj2 the second object to be concatenated.
-     * @return a byte array or an <code>InputStream</code> which represents 
+     * @return a byte array or an <code>InputStream</code> which represents
      *         a logical concatenation of the two arguments.
      * @throws NullPointerException is either of the arguments is
-     *         <code>null</code> 
+     *         <code>null</code>
      * @throws ClassCastException is either of the arguments is
      *         neither byte array nor an instance of <code>InputStream</code>.
      */
@@ -2179,8 +2274,8 @@ search:
     }
 
     public byte[] convertData(final Object source,
-                              final Transferable contents, 
-                              final long format, 
+                              final Transferable contents,
+                              final long format,
                               final Map formatMap,
                               final boolean isToolkitThread)
         throws IOException
@@ -2279,7 +2374,7 @@ search:
      * Helper function to reduce a Map with Long keys to a long array.
      * <p>
      * The map keys are sorted according to the native formats preference
-     * order. 
+     * order.
      */
     public static long[] keysToLongArray(SortedMap map) {
         Set keySet = map.keySet();
@@ -2307,7 +2402,9 @@ search:
     public static DataFlavor[] setToSortedDataFlavorArray(Set flavorsSet) {
         DataFlavor[] flavors = new DataFlavor[flavorsSet.size()];
         flavorsSet.toArray(flavors);
-        Arrays.sort(flavors, defaultFlavorComparator);
+        final Comparator comparator =
+                new DataFlavorComparator(IndexedComparator.SELECT_WORST);
+        Arrays.sort(flavors, comparator);
         return flavors;
     }
 
@@ -2322,7 +2419,7 @@ search:
     {
         DataFlavor[] flavors = new DataFlavor[flavorsSet.size()];
         flavorsSet.toArray(flavors);
-        Comparator comparator = 
+        Comparator comparator =
             new DataFlavorComparator(flavorToNativeMap,
                                      IndexedComparator.SELECT_WORST);
         Arrays.sort(flavors, comparator);
@@ -2342,7 +2439,7 @@ search:
         while ((len = str.read(buf)) != -1) {
             baos.write(buf, 0, len);
         }
-        
+
         return baos.toByteArray();
     }
 
@@ -2363,11 +2460,6 @@ search:
     public List getPlatformMappingsForFlavor(DataFlavor df) {
         return new ArrayList();
     }
-
-    private static CharsetComparator defaultCharsetComparator =
-        new CharsetComparator(IndexedComparator.SELECT_WORST);
-    private static DataFlavorComparator defaultFlavorComparator = 
-        new DataFlavorComparator(IndexedComparator.SELECT_WORST);
 
     /**
      * A Comparator which includes a helper function for comparing two Objects
@@ -2390,7 +2482,7 @@ search:
         public IndexedComparator() {
             this(SELECT_BEST);
         }
-        
+
         public IndexedComparator(boolean order) {
             this.order = order;
         }
@@ -2398,18 +2490,18 @@ search:
         /**
          * Helper method to compare two objects by their Integer indices in the
          * given map. If the map doesn't contain an entry for either of the
-         * objects, the fallback index will be used for the object instead. 
+         * objects, the fallback index will be used for the object instead.
          *
-         * @param indexMap the map which maps objects into Integer indexes. 
+         * @param indexMap the map which maps objects into Integer indexes.
          * @param obj1 the first object to be compared.
          * @param obj2 the second object to be compared.
          * @param fallbackIndex the Integer to be used as a fallback index.
          * @return a negative integer, zero, or a positive integer as the
          *             first object is mapped to a less, equal to, or greater
-         *             index than the second. 
+         *             index than the second.
          */
-        protected static int compareIndices(Map indexMap, 
-                                            Object obj1, Object obj2, 
+        protected static int compareIndices(Map indexMap,
+                                            Object obj1, Object obj2,
                                             Integer fallbackIndex) {
             Integer index1 = (Integer)indexMap.get(obj1);
             Integer index2 = (Integer)indexMap.get(obj2);
@@ -2427,18 +2519,18 @@ search:
         /**
          * Helper method to compare two objects by their Long indices in the
          * given map. If the map doesn't contain an entry for either of the
-         * objects, the fallback index will be used for the object instead. 
+         * objects, the fallback index will be used for the object instead.
          *
-         * @param indexMap the map which maps objects into Long indexes. 
+         * @param indexMap the map which maps objects into Long indexes.
          * @param obj1 the first object to be compared.
          * @param obj2 the second object to be compared.
          * @param fallbackIndex the Long to be used as a fallback index.
          * @return a negative integer, zero, or a positive integer as the
          *             first object is mapped to a less, equal to, or greater
-         *             index than the second. 
+         *             index than the second.
          */
-        protected static int compareLongs(Map indexMap, 
-                                          Object obj1, Object obj2, 
+        protected static int compareLongs(Map indexMap,
+                                          Object obj1, Object obj2,
                                           Long fallbackIndex) {
             Long index1 = (Long)indexMap.get(obj1);
             Long index2 = (Long)indexMap.get(obj2);
@@ -2468,7 +2560,7 @@ search:
         private static final Integer DEFAULT_CHARSET_INDEX = Integer.valueOf(2);
         private static final Integer OTHER_CHARSET_INDEX = Integer.valueOf(1);
         private static final Integer WORST_CHARSET_INDEX = Integer.valueOf(0);
-        private static final Integer UNSUPPORTED_CHARSET_INDEX = 
+        private static final Integer UNSUPPORTED_CHARSET_INDEX =
             Integer.valueOf(Integer.MIN_VALUE);
 
         private static final String UNSUPPORTED_CHARSET = "UNSUPPORTED";
@@ -2497,15 +2589,15 @@ search:
         }
 
         public CharsetComparator() {
-            this(SELECT_BEST); 
+            this(SELECT_BEST);
         }
-        
+
         public CharsetComparator(boolean order) {
             super(order);
         }
 
         /**
-         * Compares two String objects. Returns a negative integer, zero, 
+         * Compares two String objects. Returns a negative integer, zero,
          * or a positive integer as the first charset is worse than, equal to,
          * or better than the second.
          *
@@ -2529,7 +2621,7 @@ search:
                 charset1 = (String)obj2;
                 charset2 = (String)obj1;
             }
-        
+
             return compareCharsets(charset1, charset2);
         }
 
@@ -2538,7 +2630,7 @@ search:
          * integer as the first charset is worse than, equal to, or better than
          * the second.
          * <p>
-         * Charsets are ordered according to the following rules: 
+         * Charsets are ordered according to the following rules:
          * <ul>
          * <li>All unsupported charsets are equal.
          * <li>Any unsupported charset is worse than any supported charset.
@@ -2554,7 +2646,7 @@ search:
          * @param charset2 the second charset to be compared.
          * @return a negative integer, zero, or a positive integer as the
          *             first argument is worse, equal to, or better than the
-         *             second. 
+         *             second.
          */
         protected int compareCharsets(String charset1, String charset2) {
             charset1 = getEncoding(charset1);
@@ -2572,19 +2664,19 @@ search:
 
         /**
          * Returns encoding for the specified charset according to the
-         * following rules: 
+         * following rules:
          * <ul>
          * <li>If the charset is <code>null</code>, then <code>null</code> will
-         *     be returned. 
+         *     be returned.
          * <li>Iff the charset specifies an encoding unsupported by this JRE,
-         *     <code>UNSUPPORTED_CHARSET</code> will be returned. 
+         *     <code>UNSUPPORTED_CHARSET</code> will be returned.
          * <li>If the charset specifies an alias name, the corresponding
          *     canonical name will be returned iff the charset is a known
          *     Unicode, ASCII, or default charset.
          * </ul>
          *
          * @param charset the charset.
-         * @return an encoding for this charset. 
+         * @return an encoding for this charset.
          */
         protected static String getEncoding(String charset) {
             if (charset == null) {
@@ -2617,7 +2709,7 @@ search:
      */
     public static class DataFlavorComparator extends IndexedComparator {
         protected final Map flavorToFormatMap;
-        
+
         private final CharsetComparator charsetComparator;
 
         private static final Map exactTypes;
@@ -2627,16 +2719,16 @@ search:
         private static final Map decodedTextRepresentations;
         private static final Map encodedTextRepresentations;
 
-        private static final Integer UNKNOWN_OBJECT_LOSES = 
+        private static final Integer UNKNOWN_OBJECT_LOSES =
             Integer.valueOf(Integer.MIN_VALUE);
         private static final Integer UNKNOWN_OBJECT_WINS =
             Integer.valueOf(Integer.MAX_VALUE);
-        
-        private static final Long UNKNOWN_OBJECT_LOSES_L = 
+
+        private static final Long UNKNOWN_OBJECT_LOSES_L =
             Long.valueOf(Long.MIN_VALUE);
         private static final Long UNKNOWN_OBJECT_WINS_L =
             Long.valueOf(Long.MAX_VALUE);
-        
+
         static {
             {
                 HashMap exactTypesMap = new HashMap(4, 1.0f);
@@ -2669,8 +2761,12 @@ search:
                                               Integer.valueOf(0));
                 nonTextRepresentationsMap.put(java.io.Serializable.class,
                                               Integer.valueOf(1));
-                nonTextRepresentationsMap.put(java.rmi.Remote.class,
-                                              Integer.valueOf(2));
+
+                Class<?> remoteClass = RMI.remoteClass();
+                if (remoteClass != null) {
+                    nonTextRepresentationsMap.put(remoteClass,
+                                                  Integer.valueOf(2));
+                }
 
                 nonTextRepresentations =
                     Collections.unmodifiableMap(nonTextRepresentationsMap);
@@ -2859,14 +2955,14 @@ search:
 
             // As a last resort, take the DataFlavor with the greater integer
             // format.
-            return compareLongs(flavorToFormatMap, flavor1, flavor2, 
+            return compareLongs(flavorToFormatMap, flavor1, flavor2,
                                 UNKNOWN_OBJECT_LOSES_L);
         }
     }
 
     /*
      * Given the Map that maps objects to Integer indices and a boolean value,
-     * this Comparator imposes a direct or reverse order on set of objects. 
+     * this Comparator imposes a direct or reverse order on set of objects.
      * <p>
      * If the specified boolean value is SELECT_BEST, the Comparator imposes the
      * direct index-based order: an object A is greater than an object B if and
@@ -2875,11 +2971,11 @@ search:
      * <p>
      * If the specified boolean value is SELECT_WORST, the Comparator imposes the
      * reverse index-based order: an object A is greater than an object B if and
-     * only if A is less than B with the direct index-based order. 
+     * only if A is less than B with the direct index-based order.
      */
     public static class IndexOrderComparator extends IndexedComparator {
         private final Map indexMap;
-        private static final Integer FALLBACK_INDEX = 
+        private static final Integer FALLBACK_INDEX =
             Integer.valueOf(Integer.MIN_VALUE);
 
         public IndexOrderComparator(Map indexMap) {
@@ -2897,6 +2993,97 @@ search:
                 return -compareIndices(indexMap, obj1, obj2, FALLBACK_INDEX);
             } else {
                 return compareIndices(indexMap, obj1, obj2, FALLBACK_INDEX);
+            }
+        }
+    }
+
+    /**
+     * A class that provides access to java.rmi.Remote and java.rmi.MarshalledObject
+     * without creating a static dependency.
+     */
+    private static class RMI {
+        private static final Class<?> remoteClass = getClass("java.rmi.Remote");
+        private static final Class<?> marshallObjectClass =
+            getClass("java.rmi.MarshalledObject");
+        private static final Constructor<?> marshallCtor =
+            getConstructor(marshallObjectClass, Object.class);
+        private static final Method marshallGet =
+            getMethod(marshallObjectClass, "get");
+
+        private static Class<?> getClass(String name) {
+            try {
+                return Class.forName(name, true, null);
+            } catch (ClassNotFoundException e) {
+                return null;
+            }
+        }
+
+        private static Constructor<?> getConstructor(Class<?> c, Class<?>... types) {
+            try {
+                return (c == null) ? null : c.getDeclaredConstructor(types);
+            } catch (NoSuchMethodException x) {
+                throw new AssertionError(x);
+            }
+        }
+
+        private static Method getMethod(Class<?> c, String name, Class<?>... types) {
+            try {
+                return (c == null) ? null : c.getMethod(name, types);
+            } catch (NoSuchMethodException e) {
+                throw new AssertionError(e);
+            }
+        }
+
+        /**
+         * Returns {@code true} if the given class is java.rmi.Remote.
+         */
+        static boolean isRemote(Class<?> c) {
+            return (remoteClass == null) ? null : remoteClass.isAssignableFrom(c);
+        }
+
+        /**
+         * Returns java.rmi.Remote.class if RMI is present; otherwise {@code null}.
+         */
+        static Class<?> remoteClass() {
+            return remoteClass;
+        }
+
+        /**
+         * Returns a new MarshalledObject containing the serialized representation
+         * of the given object.
+         */
+        static Object newMarshalledObject(Object obj) throws IOException {
+            try {
+                return marshallCtor.newInstance(obj);
+            } catch (InstantiationException x) {
+                throw new AssertionError(x);
+            } catch (IllegalAccessException x) {
+                throw new AssertionError(x);
+            } catch (InvocationTargetException  x) {
+                Throwable cause = x.getCause();
+                if (cause instanceof IOException)
+                    throw (IOException)cause;
+                throw new AssertionError(x);
+            }
+        }
+
+        /**
+         * Returns a new copy of the contained marshalled object.
+         */
+        static Object getMarshalledObject(Object obj)
+            throws IOException, ClassNotFoundException
+        {
+            try {
+                return marshallGet.invoke(obj);
+            } catch (IllegalAccessException x) {
+                throw new AssertionError(x);
+            } catch (InvocationTargetException x) {
+                Throwable cause = x.getCause();
+                if (cause instanceof IOException)
+                    throw (IOException)cause;
+                if (cause instanceof ClassNotFoundException)
+                    throw (ClassNotFoundException)cause;
+                throw new AssertionError(x);
             }
         }
     }

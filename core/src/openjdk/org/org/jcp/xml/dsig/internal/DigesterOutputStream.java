@@ -19,7 +19,10 @@
  *
  */
 /*
- * $Id: DigesterOutputStream.java,v 1.1.2.2 2005/08/12 18:15:35 mullan Exp $
+ * Copyright (c) 2005, 2008, Oracle and/or its affiliates. All rights reserved.
+ */
+/*
+ * $Id: DigesterOutputStream.java,v 1.2 2008/07/24 15:20:31 mullan Exp $
  */
 package org.jcp.xml.dsig.internal;
 
@@ -34,11 +37,12 @@ import com.sun.org.apache.xml.internal.security.utils.UnsyncByteArrayOutputStrea
 
 /**
  * This class has been modified slightly to use java.security.MessageDigest
- * objects as input, rather than 
- * org.apache.xml.security.algorithms.MessageDigestAlgorithm objects.
+ * objects as input, rather than
+ * com.sun.org.apache.xml.internal.security.algorithms.MessageDigestAlgorithm objects.
  * It also optionally caches the input bytes.
  *
  * @author raul
+ * @author Sean Mullan
  */
 public class DigesterOutputStream extends OutputStream {
     private boolean buffer = false;
@@ -71,17 +75,17 @@ public class DigesterOutputStream extends OutputStream {
 
     /** @inheritDoc */
     public void write(byte[] input) {
-	write(input, 0, input.length);
+        write(input, 0, input.length);
     }
-    
+
     /** @inheritDoc */
     public void write(int input) {
-	if (buffer) {
-	    bos.write(input);
-	}
-	md.update((byte)input);
+        if (buffer) {
+            bos.write(input);
+        }
+        md.update((byte)input);
     }
-    
+
     /** @inheritDoc */
     public void write(byte[] input, int offset, int len) {
         if (buffer) {
@@ -97,12 +101,12 @@ public class DigesterOutputStream extends OutputStream {
         }
         md.update(input, offset, len);
     }
-    
+
     /**
-     * @return the digest value 
+     * @return the digest value
      */
     public byte[] getDigestValue() {
-         return md.digest();   
+         return md.digest();
     }
 
     /**

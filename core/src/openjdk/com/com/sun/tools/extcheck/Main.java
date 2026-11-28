@@ -87,3 +87,4 @@ public final class Main {
         throw new Exception(msg + "\nUsage: extcheck [-verbose] <jar file>");
     }
 }
+

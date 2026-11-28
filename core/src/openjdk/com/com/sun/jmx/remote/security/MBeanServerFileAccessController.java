@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -68,14 +68,14 @@ import javax.security.auth.Subject;
  * qualified by one or more <i>clauses</i>, where each clause looks
  * like <code>create <i>classNamePattern</i></code> or {@code
  * unregister}.  For example:</p>
- * 
+ *
  * <pre>
  * monitorRole  readonly
  * controlRole  readwrite \
  *              create javax.management.timer.*,javax.management.monitor.* \
  *              unregister
  * </pre>
- * 
+ *
  * <p>(The continuation lines with {@code \} come from the parser for
  * Properties files.)</p>
  */
@@ -282,22 +282,23 @@ public class MBeanServerFileAccessController
      */
     public synchronized void refresh() throws IOException {
         Properties props;
-            if (accessFileName == null)
+        if (accessFileName == null)
             props = (Properties) originalProps;
-            else
-                props = propertiesFromFile(accessFileName);
+        else
+            props = propertiesFromFile(accessFileName);
         parseProperties(props);
     }
 
     private static Properties propertiesFromFile(String fname)
         throws IOException {
         FileInputStream fin = new FileInputStream(fname);
-        Properties p = new Properties();
-        p.load(fin);
-        // Properties.load does a buffered read so we don't need to wrap
-        // the FileInputStream in a BufferedInputStream.
-        fin.close();
-        return p;
+        try {
+            Properties p = new Properties();
+            p.load(fin);
+            return p;
+        } finally {
+            fin.close();
+        }
     }
 
     private synchronized void checkAccess(AccessType requiredAccess, String arg) {
@@ -422,7 +423,7 @@ public class MBeanServerFileAccessController
                 this.c = s.codePointAt(i);
             else
                 this.c = EOS;
-    }
+        }
 
         static Access parseAccess(String identity, String s) {
             return new Parser(identity, s).parseAccess();

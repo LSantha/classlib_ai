@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1994, 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1994, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -41,13 +41,14 @@ package java.io;
  */
 
 public class FileNotFoundException extends IOException {
+    private static final long serialVersionUID = -897856973823710492L;
 
     /**
      * Constructs a <code>FileNotFoundException</code> with
      * <code>null</code> as its error detail message.
      */
     public FileNotFoundException() {
-	super();
+        super();
     }
 
     /**
@@ -60,7 +61,7 @@ public class FileNotFoundException extends IOException {
      * @param   s   the detail message.
      */
     public FileNotFoundException(String s) {
-	super(s);
+        super(s);
     }
 
     /**
@@ -73,9 +74,9 @@ public class FileNotFoundException extends IOException {
      * @since 1.2
      */
     private FileNotFoundException(String path, String reason) {
-	super(path + ((reason == null)
-		      ? ""
-		      : " (" + reason + ")"));
+        super(path + ((reason == null)
+                      ? ""
+                      : " (" + reason + ")"));
     }
 
 }

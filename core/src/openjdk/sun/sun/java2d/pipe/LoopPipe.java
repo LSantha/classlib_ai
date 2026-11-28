@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -41,128 +41,132 @@ import sun.java2d.SunGraphics2D;
 import sun.java2d.SurfaceData;
 import sun.java2d.loops.FontInfo;
 import sun.java2d.loops.DrawPolygons;
+import sun.java2d.loops.FillParallelogram;
+import sun.java2d.loops.DrawParallelogram;
 import sun.awt.SunHints;
 
 public class LoopPipe
     implements PixelDrawPipe,
-	       PixelFillPipe,
-	       ShapeDrawPipe
+               PixelFillPipe,
+               ParallelogramPipe,
+               ShapeDrawPipe,
+               LoopBasedPipe
 {
     final static RenderingEngine RenderEngine = RenderingEngine.getInstance();
 
     public void drawLine(SunGraphics2D sg2d,
-			 int x1, int y1, int x2, int y2)
+                         int x1, int y1, int x2, int y2)
     {
-	int tX = sg2d.transX;
-	int tY = sg2d.transY;
-	sg2d.loops.drawLineLoop.DrawLine(sg2d, sg2d.getSurfaceData(),
-					 x1 + tX, y1 + tY,
-					 x2 + tX, y2 + tY);
+        int tX = sg2d.transX;
+        int tY = sg2d.transY;
+        sg2d.loops.drawLineLoop.DrawLine(sg2d, sg2d.getSurfaceData(),
+                                         x1 + tX, y1 + tY,
+                                         x2 + tX, y2 + tY);
     }
 
     public void drawRect(SunGraphics2D sg2d,
-			 int x, int y, int width, int height)
+                         int x, int y, int width, int height)
     {
-	sg2d.loops.drawRectLoop.DrawRect(sg2d, sg2d.getSurfaceData(),
-					 x + sg2d.transX,
-					 y + sg2d.transY,
-					 width, height);
+        sg2d.loops.drawRectLoop.DrawRect(sg2d, sg2d.getSurfaceData(),
+                                         x + sg2d.transX,
+                                         y + sg2d.transY,
+                                         width, height);
     }
 
     public void drawRoundRect(SunGraphics2D sg2d,
-			      int x, int y, int width, int height,
-			      int arcWidth, int arcHeight)
+                              int x, int y, int width, int height,
+                              int arcWidth, int arcHeight)
     {
-	sg2d.shapepipe.draw(sg2d,
-			    new RoundRectangle2D.Float(x, y, width, height,
-						       arcWidth, arcHeight));
+        sg2d.shapepipe.draw(sg2d,
+                            new RoundRectangle2D.Float(x, y, width, height,
+                                                       arcWidth, arcHeight));
     }
 
     public void drawOval(SunGraphics2D sg2d,
-			 int x, int y, int width, int height)
+                         int x, int y, int width, int height)
     {
-	sg2d.shapepipe.draw(sg2d, new Ellipse2D.Float(x, y, width, height));
+        sg2d.shapepipe.draw(sg2d, new Ellipse2D.Float(x, y, width, height));
     }
 
     public void drawArc(SunGraphics2D sg2d,
-			int x, int y, int width, int height,
-			int startAngle, int arcAngle)
+                        int x, int y, int width, int height,
+                        int startAngle, int arcAngle)
     {
-	sg2d.shapepipe.draw(sg2d, new Arc2D.Float(x, y, width, height,
-						  startAngle, arcAngle,
-						  Arc2D.OPEN));
+        sg2d.shapepipe.draw(sg2d, new Arc2D.Float(x, y, width, height,
+                                                  startAngle, arcAngle,
+                                                  Arc2D.OPEN));
     }
 
     public void drawPolyline(SunGraphics2D sg2d,
-			     int xPoints[], int yPoints[],
-			     int nPoints)
+                             int xPoints[], int yPoints[],
+                             int nPoints)
     {
-	int nPointsArray[] = { nPoints };
-	sg2d.loops.drawPolygonsLoop.DrawPolygons(sg2d, sg2d.getSurfaceData(),
-						 xPoints, yPoints,
-						 nPointsArray, 1,
-						 sg2d.transX, sg2d.transY,
-						 false);
+        int nPointsArray[] = { nPoints };
+        sg2d.loops.drawPolygonsLoop.DrawPolygons(sg2d, sg2d.getSurfaceData(),
+                                                 xPoints, yPoints,
+                                                 nPointsArray, 1,
+                                                 sg2d.transX, sg2d.transY,
+                                                 false);
     }
 
     public void drawPolygon(SunGraphics2D sg2d,
-			    int xPoints[], int yPoints[],
-			    int nPoints)
+                            int xPoints[], int yPoints[],
+                            int nPoints)
     {
-	int nPointsArray[] = { nPoints };
-	sg2d.loops.drawPolygonsLoop.DrawPolygons(sg2d, sg2d.getSurfaceData(),
-						 xPoints, yPoints,
-						 nPointsArray, 1,
-						 sg2d.transX, sg2d.transY,
-						 true);
+        int nPointsArray[] = { nPoints };
+        sg2d.loops.drawPolygonsLoop.DrawPolygons(sg2d, sg2d.getSurfaceData(),
+                                                 xPoints, yPoints,
+                                                 nPointsArray, 1,
+                                                 sg2d.transX, sg2d.transY,
+                                                 true);
     }
 
     public void fillRect(SunGraphics2D sg2d,
-			 int x, int y, int width, int height)
+                         int x, int y, int width, int height)
     {
-	sg2d.loops.fillRectLoop.FillRect(sg2d, sg2d.getSurfaceData(),
-					 x + sg2d.transX,
-					 y + sg2d.transY,
-					 width, height);
+        sg2d.loops.fillRectLoop.FillRect(sg2d, sg2d.getSurfaceData(),
+                                         x + sg2d.transX,
+                                         y + sg2d.transY,
+                                         width, height);
     }
 
     public void fillRoundRect(SunGraphics2D sg2d,
-			      int x, int y, int width, int height,
-			      int arcWidth, int arcHeight)
+                              int x, int y, int width, int height,
+                              int arcWidth, int arcHeight)
     {
-	sg2d.shapepipe.fill(sg2d,
-			    new RoundRectangle2D.Float(x, y, width, height,
-						       arcWidth, arcHeight));
+        sg2d.shapepipe.fill(sg2d,
+                            new RoundRectangle2D.Float(x, y, width, height,
+                                                       arcWidth, arcHeight));
     }
 
     public void fillOval(SunGraphics2D sg2d,
-			 int x, int y, int width, int height)
+                         int x, int y, int width, int height)
     {
-	sg2d.shapepipe.fill(sg2d, new Ellipse2D.Float(x, y, width, height));
+        sg2d.shapepipe.fill(sg2d, new Ellipse2D.Float(x, y, width, height));
     }
 
     public void fillArc(SunGraphics2D sg2d,
-			int x, int y, int width, int height,
-			int startAngle, int arcAngle)
+                        int x, int y, int width, int height,
+                        int startAngle, int arcAngle)
     {
-	sg2d.shapepipe.fill(sg2d, new Arc2D.Float(x, y, width, height,
-						  startAngle, arcAngle,
-						  Arc2D.PIE));
+        sg2d.shapepipe.fill(sg2d, new Arc2D.Float(x, y, width, height,
+                                                  startAngle, arcAngle,
+                                                  Arc2D.PIE));
     }
 
     public void fillPolygon(SunGraphics2D sg2d,
-			    int xPoints[], int yPoints[],
-			    int nPoints)
+                            int xPoints[], int yPoints[],
+                            int nPoints)
     {
         ShapeSpanIterator sr = getFillSSI(sg2d);
 
-	try {
-	    sr.setOutputArea(sg2d.getCompClip());
-	    sr.appendPoly(xPoints, yPoints, nPoints, sg2d.transX, sg2d.transY);
-	    fillSpans(sg2d, sr);
-	} finally {
-	    sr.dispose();
-	}
+        try {
+            sr.setOutputArea(sg2d.getCompClip());
+            sr.appendPoly(xPoints, yPoints, nPoints, sg2d.transX, sg2d.transY);
+            fillSpans(sg2d, sr);
+        } finally {
+            sr.dispose();
+        }
     }
 
 
@@ -185,7 +189,7 @@ public class LoopPipe
                 transY = 0;
             }
             sg2d.loops.drawPathLoop.DrawPath(sg2d, sg2d.getSurfaceData(),
-                                             transX, transY, p2df); 
+                                             transX, transY, p2df);
             return;
         }
 
@@ -258,30 +262,30 @@ public class LoopPipe
      * TODO: Add a dispose() method to the SpanIterator interface.
      */
     public static ShapeSpanIterator getStrokeSpans(SunGraphics2D sg2d,
-						   Shape s)
+                                                   Shape s)
     {
         ShapeSpanIterator sr = new ShapeSpanIterator(false);
 
-	try {
-	    sr.setOutputArea(sg2d.getCompClip());
-	    sr.setRule(PathIterator.WIND_NON_ZERO);
+        try {
+            sr.setOutputArea(sg2d.getCompClip());
+            sr.setRule(PathIterator.WIND_NON_ZERO);
 
-	    BasicStroke bs = (BasicStroke) sg2d.stroke;
-	    boolean thin = (sg2d.strokeState <= sg2d.STROKE_THINDASHED);
+            BasicStroke bs = (BasicStroke) sg2d.stroke;
+            boolean thin = (sg2d.strokeState <= sg2d.STROKE_THINDASHED);
             boolean normalize =
-		    (sg2d.strokeHint != SunHints.INTVAL_STROKE_PURE);
+                (sg2d.strokeHint != SunHints.INTVAL_STROKE_PURE);
 
             RenderEngine.strokeTo(s,
                                   sg2d.transform, bs,
                                   thin, normalize, false, sr);
-	} catch (Throwable t) {
-	    sr.dispose();
-	    sr = null;
+        } catch (Throwable t) {
+            sr.dispose();
+            sr = null;
             t.printStackTrace();
-	    throw new InternalError("Unable to Stroke shape ("+
-				    t.getMessage()+")");
-	}
-	return sr;
+            throw new InternalError("Unable to Stroke shape ("+
+                                    t.getMessage()+")");
+        }
+        return sr;
     }
 
     public void fill(SunGraphics2D sg2d, Shape s) {
@@ -308,42 +312,67 @@ public class LoopPipe
         }
 
         ShapeSpanIterator sr = getFillSSI(sg2d);
-	try {
-	    sr.setOutputArea(sg2d.getCompClip());
-	    AffineTransform at =
-		((sg2d.transformState == sg2d.TRANSFORM_ISIDENT)
-		 ? null
-		 : sg2d.transform);
-	    sr.appendPath(s.getPathIterator(at));
-	    fillSpans(sg2d, sr);
-	} finally {
-	    sr.dispose();
-	}
+        try {
+            sr.setOutputArea(sg2d.getCompClip());
+            AffineTransform at =
+                ((sg2d.transformState == sg2d.TRANSFORM_ISIDENT)
+                 ? null
+                 : sg2d.transform);
+            sr.appendPath(s.getPathIterator(at));
+            fillSpans(sg2d, sr);
+        } finally {
+            sr.dispose();
+        }
     }
 
     private static void fillSpans(SunGraphics2D sg2d, SpanIterator si) {
-	// REMIND: Eventually, the plan is that it will not be possible for
-	// fs to be null since the FillSpans loop will be the fundamental
-	// loop implemented for any destination type...
-	if (sg2d.clipState == sg2d.CLIP_SHAPE) {
-	    si = sg2d.clipRegion.filter(si);
-	    // REMIND: Region.filter produces a Java-only iterator
-	    // with no native counterpart...
-	} else {
-	    sun.java2d.loops.FillSpans fs = sg2d.loops.fillSpansLoop;
-	    if (fs != null) {
-		fs.FillSpans(sg2d, sg2d.getSurfaceData(), si);
-		return;
-	    }
-	}
-	int spanbox[] = new int[4];
-	SurfaceData sd = sg2d.getSurfaceData();
-	while (si.nextSpan(spanbox)) {
-	    int x = spanbox[0];
-	    int y = spanbox[1];
-	    int w = spanbox[2] - x;
-	    int h = spanbox[3] - y;
-	    sg2d.loops.fillRectLoop.FillRect(sg2d, sd, x, y, w, h);
-	}
+        // REMIND: Eventually, the plan is that it will not be possible for
+        // fs to be null since the FillSpans loop will be the fundamental
+        // loop implemented for any destination type...
+        if (sg2d.clipState == sg2d.CLIP_SHAPE) {
+            si = sg2d.clipRegion.filter(si);
+            // REMIND: Region.filter produces a Java-only iterator
+            // with no native counterpart...
+        } else {
+            sun.java2d.loops.FillSpans fs = sg2d.loops.fillSpansLoop;
+            if (fs != null) {
+                fs.FillSpans(sg2d, sg2d.getSurfaceData(), si);
+                return;
+            }
+        }
+        int spanbox[] = new int[4];
+        SurfaceData sd = sg2d.getSurfaceData();
+        while (si.nextSpan(spanbox)) {
+            int x = spanbox[0];
+            int y = spanbox[1];
+            int w = spanbox[2] - x;
+            int h = spanbox[3] - y;
+            sg2d.loops.fillRectLoop.FillRect(sg2d, sd, x, y, w, h);
+        }
+    }
+
+    public void fillParallelogram(SunGraphics2D sg2d,
+                                  double ux1, double uy1,
+                                  double ux2, double uy2,
+                                  double x, double y,
+                                  double dx1, double dy1,
+                                  double dx2, double dy2)
+    {
+        FillParallelogram fp = sg2d.loops.fillParallelogramLoop;
+        fp.FillParallelogram(sg2d, sg2d.getSurfaceData(),
+                             x, y, dx1, dy1, dx2, dy2);
+    }
+
+    public void drawParallelogram(SunGraphics2D sg2d,
+                                  double ux1, double uy1,
+                                  double ux2, double uy2,
+                                  double x, double y,
+                                  double dx1, double dy1,
+                                  double dx2, double dy2,
+                                  double lw1, double lw2)
+    {
+        DrawParallelogram dp = sg2d.loops.drawParallelogramLoop;
+        dp.DrawParallelogram(sg2d, sg2d.getSurfaceData(),
+                             x, y, dx1, dy1, dx2, dy2, lw1, lw2);
     }
 }

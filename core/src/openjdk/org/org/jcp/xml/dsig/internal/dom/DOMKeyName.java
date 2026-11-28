@@ -1,29 +1,28 @@
 /*
- * Copyright (c) 2005, Oracle and/or its affiliates. All rights reserved.
- * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
- *
- * This code is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License version 2 only, as
- * published by the Free Software Foundation.  Oracle designates this
- * particular file as subject to the "Classpath" exception as provided
- * by Oracle in the LICENSE file that accompanied this code.
- *
- * This code is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
- * version 2 for more details (a copy is included in the LICENSE file that
- * accompanied this code).
- *
- * You should have received a copy of the GNU General Public License version
- * 2 along with this work; if not, write to the Free Software Foundation,
- * Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA.
- *
- * Please contact Oracle, 500 Oracle Parkway, Redwood Shores, CA 94065 USA
- * or visit www.oracle.com if you need additional information or have any
- * questions.
+ * reserved comment block
+ * DO NOT REMOVE OR ALTER!
  */
 /*
- * $Id: DOMKeyName.java,v 1.12 2005/05/10 18:15:32 mullan Exp $
+ * Copyright 2005 The Apache Software Foundation.
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ *
+ */
+/*
+ * Copyright (c) 2005, 2008, Oracle and/or its affiliates. All rights reserved.
+ */
+/*
+ * $Id: DOMKeyName.java,v 1.2 2008/07/24 15:20:32 mullan Exp $
  */
 package org.jcp.xml.dsig.internal.dom;
 
@@ -46,16 +45,16 @@ public final class DOMKeyName extends DOMStructure implements KeyName {
     private final String name;
 
     /**
-     * Creates a <code>DOMKeyName</code>. 
+     * Creates a <code>DOMKeyName</code>.
      *
      * @param name the name of the key identifier
      * @throws NullPointerException if <code>name</code> is null
      */
     public DOMKeyName(String name) {
-	if (name == null) {
-	    throw new NullPointerException("name cannot be null");
-	}
-	this.name = name;
+        if (name == null) {
+            throw new NullPointerException("name cannot be null");
+        }
+        this.name = name;
     }
 
     /**
@@ -64,31 +63,31 @@ public final class DOMKeyName extends DOMStructure implements KeyName {
      * @param knElem a KeyName element
      */
     public DOMKeyName(Element knElem) {
-	name = knElem.getFirstChild().getNodeValue();
+        name = knElem.getFirstChild().getNodeValue();
     }
 
     public String getName() {
-	return name;
+        return name;
     }
 
     public void marshal(Node parent, String dsPrefix, DOMCryptoContext context)
-	throws MarshalException {
-	Document ownerDoc = DOMUtils.getOwnerDocument(parent);
-	// prepend namespace prefix, if necessary
-	Element knElem = DOMUtils.createElement
-	    (ownerDoc, "KeyName", XMLSignature.XMLNS, dsPrefix);
+        throws MarshalException {
+        Document ownerDoc = DOMUtils.getOwnerDocument(parent);
+        // prepend namespace prefix, if necessary
+        Element knElem = DOMUtils.createElement
+            (ownerDoc, "KeyName", XMLSignature.XMLNS, dsPrefix);
         knElem.appendChild(ownerDoc.createTextNode(name));
-	parent.appendChild(knElem);
+        parent.appendChild(knElem);
     }
 
     public boolean equals(Object obj) {
-	if (this == obj) {
+        if (this == obj) {
             return true;
-	}
+        }
         if (!(obj instanceof KeyName)) {
             return false;
-	}
+        }
         KeyName okn = (KeyName) obj;
-	return name.equals(okn.getName());
+        return name.equals(okn.getName());
     }
 }

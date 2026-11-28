@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -38,16 +38,18 @@ package sun.java2d.loops;
  */
 public class RenderLoops {
 
-    public static final int primTypeID = GraphicsPrimitive.makePrimTypeID(); 
+    public static final int primTypeID = GraphicsPrimitive.makePrimTypeID();
 
-    public DrawLine		drawLineLoop;
-    public FillRect		fillRectLoop;
-    public DrawRect		drawRectLoop;
-    public DrawPolygons		drawPolygonsLoop;
+    public DrawLine             drawLineLoop;
+    public FillRect             fillRectLoop;
+    public DrawRect             drawRectLoop;
+    public DrawPolygons         drawPolygonsLoop;
     public DrawPath             drawPathLoop;
     public FillPath             fillPathLoop;
-    public FillSpans		fillSpansLoop;
-    public DrawGlyphList	drawGlyphListLoop;
-    public DrawGlyphListAA	drawGlyphListAALoop;
-    public DrawGlyphListLCD	drawGlyphListLCDLoop;
+    public FillSpans            fillSpansLoop;
+    public FillParallelogram    fillParallelogramLoop;
+    public DrawParallelogram    drawParallelogramLoop;
+    public DrawGlyphList        drawGlyphListLoop;
+    public DrawGlyphListAA      drawGlyphListAALoop;
+    public DrawGlyphListLCD     drawGlyphListLCDLoop;
 }

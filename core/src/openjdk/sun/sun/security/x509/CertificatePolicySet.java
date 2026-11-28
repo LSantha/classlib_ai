@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -60,7 +60,7 @@ public class CertificatePolicySet {
     public CertificatePolicySet(DerInputStream in) throws IOException {
         ids = new Vector<CertificatePolicyId>();
         DerValue[] seq = in.getSequence(5);
- 
+
         for (int i = 0; i < seq.length; i++) {
             CertificatePolicyId id = new CertificatePolicyId(seq[i]);
             ids.addElement(id);
@@ -87,7 +87,7 @@ public class CertificatePolicySet {
         DerOutputStream tmp = new DerOutputStream();
 
         for (int i = 0; i < ids.size(); i++) {
-            ((CertificatePolicyId)ids.elementAt(i)).encode(tmp);
+            ids.elementAt(i).encode(tmp);
         }
         out.write(DerValue.tag_Sequence,tmp);
     }
@@ -96,9 +96,9 @@ public class CertificatePolicySet {
      * Return the sequence of CertificatePolicyIds.
      *
      * @return A List containing the CertificatePolicyId objects.
-     *	
+     *
      */
     public List<CertificatePolicyId> getCertPolicyIds() {
         return Collections.unmodifiableList(ids);
-    } 
+    }
 }

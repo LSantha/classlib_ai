@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2001, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -63,16 +63,18 @@ public abstract class TrustManagerFactorySpi {
      * implementation to obtain the needed information.
      *
      * @param spec an implementation of a provider-specific parameter
-     *		specification
+     *          specification
      * @throws InvalidAlgorithmParameterException if there is problem
-     *		with the parameters
+     *          with the parameters
      * @see TrustManagerFactory#init(ManagerFactoryParameters spec)
      */
     protected abstract void engineInit(ManagerFactoryParameters spec)
-	throws InvalidAlgorithmParameterException;
+        throws InvalidAlgorithmParameterException;
 
     /**
      * Returns one trust manager for each type of trust material.
+     *
+     * @throws IllegalStateException if the factory is not initialized.
      *
      * @return the trust managers
      */

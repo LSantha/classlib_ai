@@ -106,6 +106,9 @@ public abstract class PermissionCollection implements java.io.Serializable {
      *
      * @exception SecurityException -  if this PermissionCollection object
      *                                 has been marked readonly
+     * @exception IllegalArgumentException - if this PermissionCollection
+     *                object is a homogeneous collection and the permission
+     *                is not of the correct type.
      */
     public abstract void add(Permission permission);
 

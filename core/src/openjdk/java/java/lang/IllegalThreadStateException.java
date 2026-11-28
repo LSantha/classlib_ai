@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1994, 1997, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1994, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,10 +26,10 @@
 package java.lang;
 
 /**
- * Thrown to indicate that a thread is not in an appropriate state 
- * for the requested operation. See, for example, the 
- * <code>suspend</code> and <code>resume</code> methods in class 
- * <code>Thread</code>. 
+ * Thrown to indicate that a thread is not in an appropriate state
+ * for the requested operation. See, for example, the
+ * <code>suspend</code> and <code>resume</code> methods in class
+ * <code>Thread</code>.
  *
  * @author  unascribed
  * @see     java.lang.Thread#resume()
@@ -37,21 +37,23 @@ package java.lang;
  * @since   JDK1.0
  */
 public class IllegalThreadStateException extends IllegalArgumentException {
+    private static final long serialVersionUID = -7626246362397460174L;
+
     /**
-     * Constructs an <code>IllegalThreadStateException</code> with no 
-     * detail message. 
+     * Constructs an <code>IllegalThreadStateException</code> with no
+     * detail message.
      */
     public IllegalThreadStateException() {
-	super();
+        super();
     }
 
     /**
-     * Constructs an <code>IllegalThreadStateException</code> with the 
-     * specified detail message. 
+     * Constructs an <code>IllegalThreadStateException</code> with the
+     * specified detail message.
      *
      * @param   s   the detail message.
      */
     public IllegalThreadStateException(String s) {
-	super(s);
+        super(s);
     }
 }

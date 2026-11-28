@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -30,10 +30,12 @@ package java.io;
  *
  * @author  Ken Arnold
  * @see     java.io.FileDescriptor#sync
- * @see	    java.io.IOException
+ * @see     java.io.IOException
  * @since   JDK1.1
  */
 public class SyncFailedException extends IOException {
+    private static final long serialVersionUID = -2353342684412443330L;
+
     /**
      * Constructs an SyncFailedException with a detail message.
      * A detail message is a String that describes this particular exception.
@@ -41,6 +43,6 @@ public class SyncFailedException extends IOException {
      * @param desc  a String describing the exception.
      */
     public SyncFailedException(String desc) {
-	super(desc);
+        super(desc);
     }
 }

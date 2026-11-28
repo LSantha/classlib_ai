@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2002, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -44,7 +44,7 @@ import javax.swing.plaf.*;
  * @author Scott Violet
  */
 public class DefaultSynthStyle extends SynthStyle implements Cloneable {
-    private static final Object PENDING = new String("Pending");
+    private static final String PENDING = "Pending";
 
     /**
      * Should the component be opaque?
@@ -68,7 +68,7 @@ public class DefaultSynthStyle extends SynthStyle implements Cloneable {
      * define one.
      */
     private Font font;
-    
+
     /**
      * SynthGraphics, may be null.
      */
@@ -361,7 +361,7 @@ public class DefaultSynthStyle extends SynthStyle implements Cloneable {
     }
 
     /**
-     * Sets style specific values. This does NOT copy the data, it 
+     * Sets style specific values. This does NOT copy the data, it
      * assigns it directly to this Style.
      *
      * @param data Style specific values
@@ -387,25 +387,25 @@ public class DefaultSynthStyle extends SynthStyle implements Cloneable {
      * @return Value of the named property
      */
     public Object get(SynthContext state, Object key) {
-        // Look for the best match          
+        // Look for the best match
         StateInfo si = getStateInfo(state.getComponentState());
         if (si != null && si.getData() != null && getKeyFromData(si.getData(), key) != null) {
-            return getKeyFromData(si.getData(), key); 
-        } 
+            return getKeyFromData(si.getData(), key);
+        }
         si = getStateInfo(0);
         if (si != null && si.getData() != null && getKeyFromData(si.getData(), key) != null) {
             return getKeyFromData(si.getData(), key);
-        } 
+        }
         if(getKeyFromData(data, key) != null)
-          return getKeyFromData(data, key); 
+          return getKeyFromData(data, key);
         return getDefaultValue(state, key);
     }
-    
-    
+
+
     private Object getKeyFromData(Map stateData, Object key) {
           Object value = null;
           if (stateData != null) {
-            
+
             synchronized(stateData) {
                 value = stateData.get(key);
             }
@@ -605,7 +605,7 @@ public class DefaultSynthStyle extends SynthStyle implements Cloneable {
      */
     public StateInfo getStateInfo(int state) {
         // Use the StateInfo with the most bits that matches that of state.
-        // If there is none, than fallback to 
+        // If there is none, than fallback to
         // the StateInfo with a state of 0, indicating it'll match anything.
 
         // Consider if we have 3 StateInfos a, b and c with states:
@@ -618,7 +618,7 @@ public class DefaultSynthStyle extends SynthStyle implements Cloneable {
         // MOUSE_OVER                     c
         // SELECTED | ENABLED | FOCUSED   b
         // ENABLED                        c
-          
+
         if (states != null) {
             int bestCount = 0;
             int bestIndex = -1;
@@ -690,8 +690,8 @@ public class DefaultSynthStyle extends SynthStyle implements Cloneable {
         StateInfo[] states = getStateInfo();
         if (states != null) {
             buf.append("states[");
-            for (int i = 0; i < states.length; i++) {
-                buf.append(states[i].toString()).append(',');
+            for (StateInfo state : states) {
+                buf.append(state.toString()).append(',');
             }
             buf.append(']').append(',');
         }
@@ -736,7 +736,7 @@ public class DefaultSynthStyle extends SynthStyle implements Cloneable {
         }
 
         /**
-         * Creates a new StateInfo that is a copy of the passed in 
+         * Creates a new StateInfo that is a copy of the passed in
          * StateInfo.
          *
          * @param info StateInfo to copy.
@@ -888,7 +888,7 @@ public class DefaultSynthStyle extends SynthStyle implements Cloneable {
          * Returns the number of states that are similar between the
          * ComponentState this StateInfo represents and val.
          */
-        private final int getMatchCount(int val) {
+        private int getMatchCount(int val) {
             // This comes from BigInteger.bitCnt
             val &= state;
             val -= (0xaaaaaaaa & val) >>> 1;

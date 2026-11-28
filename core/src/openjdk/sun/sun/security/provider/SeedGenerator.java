@@ -68,6 +68,10 @@ import java.io.*;
 import java.util.Properties;
 import java.util.Enumeration;
 import java.net.*;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Random;
 import sun.security.util.Debug;
 
 abstract class SeedGenerator {
@@ -174,10 +178,23 @@ abstract class SeedGenerator {
 
                         // The temporary dir
                         File f = new File(p.getProperty("java.io.tmpdir"));
-                        String[] sa = f.list();
-                        for(int i = 0; i < sa.length; i++)
-                            md.update(sa[i].getBytes());
-
+                        int count = 0;
+                        try (DirectoryStream<Path> stream = Files.newDirectoryStream(f.toPath())) {
+                            // We use a Random object to choose what file names
+                            // should be used. Otherwise on a machine with too
+                            // many files, the same first 1024 files always get
+                            // used. Any, We make sure the first 512 files are
+                            // always used.
+                            Random r = new Random();
+                            for (Path entry: stream) {
+                                if (count < 512 || r.nextBoolean()) {
+                                    md.update(entry.getFileName().toString().getBytes());
+                                }
+                                if (count++ > 1024) {
+                                    break;
+                                }
+                            }
+                        }
                     } catch (Exception ex) {
                         md.update((byte)ex.hashCode());
                     }
@@ -336,7 +353,7 @@ abstract class SeedGenerator {
             for (int i = 0; i < result.length; i++) {
                 result[i] = getSeedByte();
             }
-        } 
+        }
 
         byte getSeedByte() {
             byte b = 0;
@@ -433,7 +450,7 @@ abstract class SeedGenerator {
          */
 
         URLSeedGenerator(String egdurl) throws IOException {
-            if (egdurl == null) {
+        if (egdurl == null) {
                 throw new IOException("No random source specified");
             }
             deviceName = egdurl;
@@ -446,7 +463,7 @@ abstract class SeedGenerator {
 
         private void init() throws IOException {
             final URL device = new URL(deviceName);
-                            try {
+            try {
                 devRandom = java.security.AccessController.doPrivileged
                     (new java.security.PrivilegedExceptionAction<InputStream>() {
                         public InputStream run() throws IOException {
@@ -519,6 +536,6 @@ abstract class SeedGenerator {
                                         ioe.getMessage());
             }
         }
-    }
 
+    }
 }

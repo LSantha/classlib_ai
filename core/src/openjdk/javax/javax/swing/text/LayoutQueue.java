@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -28,24 +28,24 @@ import java.util.Vector;
 import sun.awt.AppContext;
 
 /**
- * A queue of text layout tasks. 
+ * A queue of text layout tasks.
  *
  * @author  Timothy Prinzing
  * @see     AsyncBoxView
- * @since   1.3 
+ * @since   1.3
  */
 public class LayoutQueue {
 
     private static final Object DEFAULT_QUEUE = new Object();
 
-    private Vector tasks;
+    private Vector<Runnable> tasks;
     private Thread worker;
 
     /**
      * Construct a layout queue.
      */
     public LayoutQueue() {
-	tasks = new Vector();
+        tasks = new Vector<Runnable>();
     }
 
     /**
@@ -55,12 +55,12 @@ public class LayoutQueue {
         AppContext ac = AppContext.getAppContext();
         synchronized (DEFAULT_QUEUE) {
             LayoutQueue defaultQueue = (LayoutQueue) ac.get(DEFAULT_QUEUE);
-	if (defaultQueue == null) {
-	    defaultQueue = new LayoutQueue();
+            if (defaultQueue == null) {
+                defaultQueue = new LayoutQueue();
                 ac.put(DEFAULT_QUEUE, defaultQueue);
-	}
-	return defaultQueue;
-    }
+            }
+            return defaultQueue;
+        }
     }
 
     /**
@@ -79,49 +79,49 @@ public class LayoutQueue {
      * the results are not believed to be visible.
      */
     public synchronized void addTask(Runnable task) {
-	if (worker == null) {
-	    worker = new LayoutThread();
-	    worker.start();
-	}
-	tasks.addElement(task);
-	notifyAll();
+        if (worker == null) {
+            worker = new LayoutThread();
+            worker.start();
+        }
+        tasks.addElement(task);
+        notifyAll();
     }
 
     /**
      * Used by the worker thread to get a new task to execute
      */
     protected synchronized Runnable waitForWork() {
-	while (tasks.size() == 0) {
-	    try {
-		wait();
-	    } catch (InterruptedException ie) {
-		return null;
-	    }
-	}
-	Runnable work = (Runnable) tasks.firstElement();
-	tasks.removeElementAt(0);
-	return work;
+        while (tasks.size() == 0) {
+            try {
+                wait();
+            } catch (InterruptedException ie) {
+                return null;
+            }
+        }
+        Runnable work = tasks.firstElement();
+        tasks.removeElementAt(0);
+        return work;
     }
 
     /**
      * low priority thread to perform layout work forever
      */
     class LayoutThread extends Thread {
-	
-	LayoutThread() {
-	    super("text-layout");
-	    setPriority(Thread.MIN_PRIORITY);
-	}
-	
+
+        LayoutThread() {
+            super("text-layout");
+            setPriority(Thread.MIN_PRIORITY);
+        }
+
         public void run() {
-	    Runnable work;
-	    do {
-		work = waitForWork();
-		if (work != null) {
-		    work.run();
-		}
-	    } while (work != null);
-	}
+            Runnable work;
+            do {
+                work = waitForWork();
+                if (work != null) {
+                    work.run();
+                }
+            } while (work != null);
+        }
 
 
     }

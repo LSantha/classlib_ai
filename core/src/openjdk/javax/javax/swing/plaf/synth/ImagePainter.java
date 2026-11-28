@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002, 2009, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2002, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -41,7 +41,8 @@ import sun.swing.plaf.synth.Paint9Painter;
  * @author Scott Violet
  */
 class ImagePainter extends SynthPainter {
-    private static final Object CACHE_KEY = new Object(); // SynthCacheKey
+    private static final StringBuffer CACHE_KEY =
+                               new StringBuffer("SynthCacheKey");
 
     private Image image;
     private Insets sInsets;
@@ -65,14 +66,14 @@ class ImagePainter extends SynthPainter {
             Paint9Painter painter;
             if (cacheRef == null || (painter = cacheRef.get()) == null) {
                 painter = new Paint9Painter(30);
-                cacheRef = new WeakReference(painter);
+                cacheRef = new WeakReference<Paint9Painter>(painter);
                 AppContext.getAppContext().put(CACHE_KEY, cacheRef);
             }
             return painter;
         }
     }
 
-    ImagePainter(boolean tiles, boolean paintCenter, 
+    ImagePainter(boolean tiles, boolean paintCenter,
                  Insets sourceInsets, Insets destinationInsets, URL path,
                  boolean center) {
         if (sourceInsets != null) {
@@ -445,7 +446,7 @@ class ImagePainter extends SynthPainter {
                                      int w, int h) {
         paint(context, g, x, y, w, h);
     }
-    
+
     public void paintProgressBarBackground(SynthContext context,
                                            Graphics g, int x, int y,
                                            int w, int h, int orientation) {
@@ -457,7 +458,7 @@ class ImagePainter extends SynthPainter {
                                  int w, int h) {
         paint(context, g, x, y, w, h);
     }
-    
+
     public void paintProgressBarBorder(SynthContext context,
                                        Graphics g, int x, int y,
                                        int w, int h, int orientation) {
@@ -515,7 +516,7 @@ class ImagePainter extends SynthPainter {
                                      int w, int h) {
         paint(context, g, x, y, w, h);
     }
-    
+
     public void paintScrollBarBackground(SynthContext context,
                                      Graphics g, int x, int y,
                                      int w, int h, int orientation) {
@@ -553,7 +554,7 @@ class ImagePainter extends SynthPainter {
                                      int w, int h) {
         paint(context, g, x, y, w, h);
     }
-    
+
     public void paintScrollBarTrackBackground(SynthContext context,
                                               Graphics g, int x, int y,
                                               int w, int h, int orientation) {
@@ -571,7 +572,7 @@ class ImagePainter extends SynthPainter {
                                           int w, int h, int orientation) {
         paint(context, g, x, y, w, h);
     }
-    
+
     // SCROLL_PANE
     public void paintScrollPaneBackground(SynthContext context,
                                      Graphics g, int x, int y,
@@ -603,7 +604,7 @@ class ImagePainter extends SynthPainter {
                                  int w, int h) {
         paint(context, g, x, y, w, h);
     }
-    
+
     public void paintSeparatorBorder(SynthContext context,
                                      Graphics g, int x, int y,
                                      int w, int h, int orientation) {
@@ -622,7 +623,7 @@ class ImagePainter extends SynthPainter {
                                      int w, int h) {
         paint(context, g, x, y, w, h);
     }
-    
+
     public void paintSliderBackground(SynthContext context,
                                       Graphics g, int x, int y,
                                       int w, int h, int orientation) {
@@ -634,7 +635,7 @@ class ImagePainter extends SynthPainter {
                                  int w, int h) {
         paint(context, g, x, y, w, h);
     }
-    
+
     public void paintSliderBorder(SynthContext context,
                                   Graphics g, int x, int y,
                                   int w, int h, int orientation) {
@@ -660,7 +661,7 @@ class ImagePainter extends SynthPainter {
                                      int w, int h) {
         paint(context, g, x, y, w, h);
     }
-    
+
     public void paintSliderTrackBackground(SynthContext context,
                                            Graphics g, int x, int y,
                                            int w, int h, int orientation) {
@@ -673,7 +674,7 @@ class ImagePainter extends SynthPainter {
         paint(context, g, x, y, w, h);
     }
 
-    
+
     public void paintSliderTrackBorder(SynthContext context,
                                        Graphics g, int x, int y,
                                        int w, int h, int orientation) {
@@ -705,7 +706,7 @@ class ImagePainter extends SynthPainter {
                                                 int w, int h, int orientation) {
         paint(context, g, x, y, w, h);
     }
-    
+
     public void paintSplitPaneDividerForeground(SynthContext context,
                                      Graphics g, int x, int y,
                                      int w, int h, int orientation) {
@@ -750,7 +751,7 @@ class ImagePainter extends SynthPainter {
                                      int w, int h) {
         paint(context, g, x, y, w, h);
     }
-    
+
     public void paintTabbedPaneTabAreaBackground(SynthContext context,
                                                  Graphics g, int x, int y,
                                                  int w, int h, int orientation) {
@@ -933,7 +934,7 @@ class ImagePainter extends SynthPainter {
                                           int w, int h, int orientation) {
         paint(context, g, x, y, w, h);
     }
-    
+
     // TOOL_DRAG_WINDOW
     public void paintToolBarDragWindowBackground(SynthContext context,
                                      Graphics g, int x, int y,

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,6 +25,7 @@
 
 package com.sun.tools.javadoc;
 
+import java.io.DataInputStream;
 import java.io.InputStream;
 import java.io.IOException;
 import java.text.CollationKey;
@@ -33,6 +34,8 @@ import javax.tools.FileObject;
 import com.sun.javadoc.*;
 
 import com.sun.tools.javac.util.Position;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * abstract base class of all Doc classes.  Doc item's are representations
@@ -55,10 +58,10 @@ public abstract class DocImpl implements Doc, Comparable<Object> {
     /**
      *  The complex comment object, lazily initialized.
      */
-    private Comment comment;  
+    private Comment comment;
 
     /**
-     * The cached sort key, to take care of Natural Language Text sorting. 
+     * The cached sort key, to take care of Natural Language Text sorting.
      */
     private CollationKey collationkey = null;
 
@@ -86,11 +89,11 @@ public abstract class DocImpl implements Doc, Comparable<Object> {
     }
 
     /**
-     * So subclasses have the option to do lazy initialization of 
+     * So subclasses have the option to do lazy initialization of
      * "documentation" string.
      */
     String documentation() {
-	if (documentation == null) documentation = "";
+        if (documentation == null) documentation = "";
         return documentation;
     }
 
@@ -134,7 +137,7 @@ public abstract class DocImpl implements Doc, Comparable<Object> {
 
     /**
      * Return the see also tags in this Doc item.
-     * 
+     *
      * @return an array of SeeTag containing all &#64see tags.
      */
     public SeeTag[] seeTags() {
@@ -166,66 +169,43 @@ public abstract class DocImpl implements Doc, Comparable<Object> {
      * Utility for subclasses which read HTML documentation files.
      */
     String readHTMLDocumentation(InputStream input, FileObject filename) throws IOException {
-        int filesize = input.available();
-        byte[] filecontents = new byte[filesize];
-        input.read(filecontents, 0, filesize);
-        input.close();
-        String encoding = env.getEncoding();
-        String rawDoc = (encoding!=null) 
-            ? new String(filecontents, encoding) 
-            : new String(filecontents);
-        String upper = null;
-        int bodyIdx = rawDoc.indexOf("<body");
-        if (bodyIdx == -1) {
-            bodyIdx = rawDoc.indexOf("<BODY");
-            if (bodyIdx == -1) {
-                upper = rawDoc.toUpperCase();
-                bodyIdx = upper.indexOf("<BODY");
-                if (bodyIdx == -1) {
-                    env.error(SourcePositionImpl.make(filename, Position.NOPOS, null),
-				       "javadoc.Body_missing_from_html_file");
-                    return "";
-                }
-            }
+        byte[] filecontents = new byte[input.available()];
+        try {
+            DataInputStream dataIn = new DataInputStream(input);
+            dataIn.readFully(filecontents);
+        } finally {
+            input.close();
         }
-        bodyIdx = rawDoc.indexOf('>', bodyIdx);
-        if (bodyIdx == -1) {
-            env.error(SourcePositionImpl.make(filename, Position.NOPOS, null),
-			       "javadoc.Body_missing_from_html_file");
+        String encoding = env.getEncoding();
+        String rawDoc = (encoding!=null)
+            ? new String(filecontents, encoding)
+            : new String(filecontents);
+        Pattern bodyPat = Pattern.compile("(?is).*<body\\b[^>]*>(.*)</body\\b.*");
+        Matcher m = bodyPat.matcher(rawDoc);
+        if (m.matches()) {
+            return m.group(1);
+        } else {
+            String key = rawDoc.matches("(?is).*<body\\b.*")
+                    ? "javadoc.End_body_missing_from_html_file"
+                    : "javadoc.Body_missing_from_html_file";
+            env.error(SourcePositionImpl.make(filename, Position.NOPOS, null), key);
             return "";
         }
-        ++bodyIdx;
-        int endIdx = rawDoc.indexOf("</body", bodyIdx);
-        if (endIdx == -1) {
-            endIdx = rawDoc.indexOf("</BODY", bodyIdx);
-            if (endIdx == -1) {
-                if (upper == null) {
-                    upper = rawDoc.toUpperCase();
-                }
-                endIdx = upper.indexOf("</BODY", bodyIdx);
-                if (endIdx == -1) {
-                    env.error(SourcePositionImpl.make(filename, Position.NOPOS, null),
-				       "javadoc.End_body_missing_from_html_file");
-                    return "";
-                }
-            }
-        }
-        return rawDoc.substring(bodyIdx, endIdx);
     }
 
     /**
      * Return the full unprocessed text of the comment.  Tags
      * are included as text.  Used mainly for store and retrieve
-     * operations like internalization. 
+     * operations like internalization.
      */
     public String getRawCommentText() {
         return documentation();
     }
-    
+
     /**
      * Set the full unprocessed text of the comment.  Tags
      * are included as text.  Used mainly for store and retrieve
-     * operations like internalization. 
+     * operations like internalization.
      */
     public void setRawCommentText(String rawDocumentation) {
         documentation = rawDocumentation;
@@ -243,19 +223,20 @@ public abstract class DocImpl implements Doc, Comparable<Object> {
     }
 
     /**
-     * Generate a key for sorting. 
+     * Generate a key for sorting.
      * <p>
      * Default is name().
      */
     CollationKey generateKey() {
-	String k = name();
-	// System.out.println("COLLATION KEY FOR " + this + " is \"" + k + "\"");
+        String k = name();
+        // System.out.println("COLLATION KEY FOR " + this + " is \"" + k + "\"");
         return env.doclocale.collator.getCollationKey(k);
     }
 
     /**
      * Returns a string representation of this Doc item.
      */
+    @Override
     public String toString() {
         return qualifiedName();
     }
@@ -280,15 +261,15 @@ public abstract class DocImpl implements Doc, Comparable<Object> {
      * than, equal to, or greater than the given Object.
      * <p>
      * Included so that Doc item are java.lang.Comparable.
-     * 
+     *
      * @param   o the <code>Object</code> to be compared.
      * @return  a negative integer, zero, or a positive integer as this Object
-     *		is less than, equal to, or greater than the given Object.
+     *          is less than, equal to, or greater than the given Object.
      * @exception ClassCastException the specified Object's type prevents it
-     *		  from being compared to this Object. 
+     *            from being compared to this Object.
      */
     public int compareTo(Object obj) {
-	// System.out.println("COMPARE \"" + this + "\" to \"" + obj + "\" = " + key().compareTo(((DocImpl)obj).key()));
+        // System.out.println("COMPARE \"" + this + "\" to \"" + obj + "\" = " + key().compareTo(((DocImpl)obj).key()));
         return key().compareTo(((DocImpl)obj).key());
     }
 
@@ -307,7 +288,7 @@ public abstract class DocImpl implements Doc, Comparable<Object> {
      * @return true if it represents an enum constant
      */
     public boolean isEnumConstant() {
-	return false;
+        return false;
     }
 
     /**
@@ -337,7 +318,7 @@ public abstract class DocImpl implements Doc, Comparable<Object> {
      * @return true if it represents an annotation type element
      */
     public boolean isAnnotationTypeElement() {
-	return false;
+        return false;
     }
 
     /**
@@ -409,13 +390,13 @@ public abstract class DocImpl implements Doc, Comparable<Object> {
         return false;
     }
 
-    /** 
+    /**
      * return true if this Doc is include in the active set.
      */
     public abstract boolean isIncluded();
 
     /**
-     * Return the source position of the entity, or null if 
+     * Return the source position of the entity, or null if
      * no position is available.
      */
     public SourcePosition position() { return null; }

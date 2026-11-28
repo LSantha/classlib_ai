@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,7 +29,8 @@ import java.lang.ref.ReferenceQueue;
 
 
 /**
- * A hashtable-based <tt>Map</tt> implementation with <em>weak keys</em>.
+ * Hash table based implementation of the <tt>Map</tt> interface, with
+ * <em>weak keys</em>.
  * An entry in a <tt>WeakHashMap</tt> will automatically be removed when
  * its key is no longer in ordinary use.  More precisely, the presence of a
  * mapping for a given key will not prevent the key from being discarded by the
@@ -121,10 +122,10 @@ import java.lang.ref.ReferenceQueue;
  *
  * @author      Doug Lea
  * @author      Josh Bloch
- * @author	Mark Reinhold
- * @since	1.2
- * @see		java.util.HashMap
- * @see		java.lang.ref.WeakReference
+ * @author      Mark Reinhold
+ * @since       1.2
+ * @see         java.util.HashMap
+ * @see         java.lang.ref.WeakReference
  */
 public class WeakHashMap<K,V>
     extends AbstractMap<K,V>
@@ -170,7 +171,7 @@ public class WeakHashMap<K,V>
     /**
      * Reference queue for cleared WeakEntries
      */
-    private final ReferenceQueue<Object> queue = new ReferenceQueue<Object>();
+    private final ReferenceQueue<Object> queue = new ReferenceQueue<>();
 
     /**
      * The number of times this WeakHashMap has been structurally modified.
@@ -181,7 +182,7 @@ public class WeakHashMap<K,V>
      *
      * @see ConcurrentModificationException
      */
-    volatile int modCount;
+    int modCount;
 
     @SuppressWarnings("unchecked")
     private Entry<K,V>[] newTable(int n) {
@@ -244,7 +245,7 @@ public class WeakHashMap<K,V>
      *
      * @param   m the map whose mappings are to be placed in this map
      * @throws  NullPointerException if the specified map is null
-     * @since	1.3
+     * @since   1.3
      */
     public WeakHashMap(Map<? extends K, ? extends V> m) {
         this(Math.max((int) (m.size() / DEFAULT_LOAD_FACTOR) + 1, 16),
@@ -298,26 +299,26 @@ public class WeakHashMap<K,V>
                     Entry<K,V> e = (Entry<K,V>) x;
                 int i = indexFor(e.hash, table.length);
 
-            Entry<K,V> prev = table[i];
-            Entry<K,V> p = prev;
-            while (p != null) {
-                Entry<K,V> next = p.next;
-                if (p == e) {
-                    if (prev == e)
-                        table[i] = next;
-                    else
-                        prev.next = next;
+                Entry<K,V> prev = table[i];
+                Entry<K,V> p = prev;
+                while (p != null) {
+                    Entry<K,V> next = p.next;
+                    if (p == e) {
+                        if (prev == e)
+                            table[i] = next;
+                        else
+                            prev.next = next;
                         // Must not null out e.next;
                         // stale entries may be in use by a HashIterator
                         e.value = null; // Help GC
-                    size--;
-                    break;
+                        size--;
+                        break;
+                    }
+                    prev = p;
+                    p = next;
                 }
-                prev = p;
-                p = next;
             }
         }
-    }
     }
 
     /**
@@ -437,8 +438,8 @@ public class WeakHashMap<K,V>
         }
 
         modCount++;
-	Entry<K,V> e = tab[i];
-        tab[i] = new Entry<K,V>(k, value, queue, h, e);
+        Entry<K,V> e = tab[i];
+        tab[i] = new Entry<>(k, value, queue, h, e);
         if (++size >= threshold)
             resize(tab.length * 2);
         return null;
@@ -649,7 +650,7 @@ public class WeakHashMap<K,V>
      *         specified value
      */
     public boolean containsValue(Object value) {
-	if (value==null)
+        if (value==null)
             return containsNullValue();
 
         Entry<K,V>[] tab = getTable();
@@ -657,7 +658,7 @@ public class WeakHashMap<K,V>
             for (Entry<K,V> e = tab[i]; e != null; e = e.next)
                 if (value.equals(e.value))
                     return true;
-	return false;
+        return false;
     }
 
     /**
@@ -669,7 +670,7 @@ public class WeakHashMap<K,V>
             for (Entry<K,V> e = tab[i]; e != null; e = e.next)
                 if (e.value==null)
                     return true;
-	return false;
+        return false;
     }
 
     /**
@@ -703,7 +704,7 @@ public class WeakHashMap<K,V>
         }
 
         public V setValue(V newValue) {
-	    V oldValue = value;
+            V oldValue = value;
             value = newValue;
             return oldValue;
         }
@@ -726,8 +727,8 @@ public class WeakHashMap<K,V>
         public int hashCode() {
             K k = getKey();
             V v = getValue();
-            return  ((k==null ? 0 : k.hashCode()) ^
-                     (v==null ? 0 : v.hashCode()));
+            return ((k==null ? 0 : k.hashCode()) ^
+                    (v==null ? 0 : v.hashCode()));
         }
 
         public String toString() {
@@ -953,13 +954,12 @@ public class WeakHashMap<K,V>
             WeakHashMap.this.clear();
         }
 
-	private List<Map.Entry<K,V>> deepCopy() {
-            List<Map.Entry<K,V>> list =
-                new ArrayList<Map.Entry<K,V>>(size());
-	    for (Map.Entry<K,V> e : this)
-		list.add(new AbstractMap.SimpleEntry<K,V>(e));
-	    return list;
-	}
+        private List<Map.Entry<K,V>> deepCopy() {
+            List<Map.Entry<K,V>> list = new ArrayList<>(size());
+            for (Map.Entry<K,V> e : this)
+                list.add(new AbstractMap.SimpleEntry<>(e));
+            return list;
+        }
 
         public Object[] toArray() {
             return deepCopy().toArray();

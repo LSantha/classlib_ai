@@ -47,7 +47,8 @@ public class DefaultLookup {
     /**
      * Key used to store DefaultLookup for AppContext.
      */
-    private static final Object DEFAULT_LOOKUP_KEY = new Object(); // DefaultLookup
+    private static final Object DEFAULT_LOOKUP_KEY = new
+                                        StringBuffer("DefaultLookup");
     /**
      * Thread that last asked for a default.
      */

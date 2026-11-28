@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 1997, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2008, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,13 +26,13 @@
 package java.lang;
 
 /**
- * Thrown to indicate that the <code>clone</code> method in class 
- * <code>Object</code> has been called to clone an object, but that 
- * the object's class does not implement the <code>Cloneable</code> 
- * interface. 
+ * Thrown to indicate that the <code>clone</code> method in class
+ * <code>Object</code> has been called to clone an object, but that
+ * the object's class does not implement the <code>Cloneable</code>
+ * interface.
  * <p>
- * Applications that override the <code>clone</code> method can also 
- * throw this exception to indicate that an object could not or 
+ * Applications that override the <code>clone</code> method can also
+ * throw this exception to indicate that an object could not or
  * should not be cloned.
  *
  * @author  unascribed
@@ -43,21 +43,23 @@ package java.lang;
 
 public
 class CloneNotSupportedException extends Exception {
+    private static final long serialVersionUID = 5195511250079656443L;
+
     /**
-     * Constructs a <code>CloneNotSupportedException</code> with no 
-     * detail message. 
+     * Constructs a <code>CloneNotSupportedException</code> with no
+     * detail message.
      */
     public CloneNotSupportedException() {
-	super();
+        super();
     }
 
     /**
-     * Constructs a <code>CloneNotSupportedException</code> with the 
-     * specified detail message. 
+     * Constructs a <code>CloneNotSupportedException</code> with the
+     * specified detail message.
      *
      * @param   s   the detail message.
      */
     public CloneNotSupportedException(String s) {
-	super(s);
+        super(s);
     }
 }

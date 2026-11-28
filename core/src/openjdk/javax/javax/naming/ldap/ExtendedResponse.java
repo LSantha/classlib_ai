@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,7 +27,7 @@ package javax.naming.ldap;
 
 /**
   * This interface represents an LDAP extended operation response as defined in
-  * <A HREF="ftp://ftp.isi.edu/in-notes/rfc2251.txt">RFC 2251</A>.
+  * <A HREF="http://www.ietf.org/rfc/rfc2251.txt">RFC 2251</A>.
   * <pre>
   *     ExtendedResponse ::= [APPLICATION 24] SEQUENCE {
   *          COMPONENTS OF LDAPResult,
@@ -58,10 +58,10 @@ package javax.naming.ldap;
   * A program would use then these classes as follows:
   *<blockquote><pre>
   * GetTimeResponse resp =
-  * 	(GetTimeResponse) ectx.extendedOperation(new GetTimeRequest());
+  *     (GetTimeResponse) ectx.extendedOperation(new GetTimeRequest());
   * java.util.Date now = resp.getDate();
   *</pre></blockquote>
-  * 
+  *
   * @author Rosanna Lee
   * @author Scott Seligman
   * @author Vincent Ryan
@@ -77,7 +77,7 @@ public interface ExtendedResponse extends java.io.Serializable {
       * The LDAP protocol specifies that the response object identifier is optional.
       * If the server does not send it, the response will contain no ID (i.e. null).
       *
-      * @return	A possibly null object identifier string representing the LDAP
+      * @return A possibly null object identifier string representing the LDAP
       *         <tt>ExtendedResponse.responseName</tt> component.
       */
     public String getID();

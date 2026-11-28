@@ -23,7 +23,8 @@
  * questions.
  */
 
-
+/*
+ */
 
 package sun.nio.ch;                                     // Formerly in sun.misc
 

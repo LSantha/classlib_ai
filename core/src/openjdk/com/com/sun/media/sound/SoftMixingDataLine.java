@@ -41,7 +41,7 @@ import javax.sound.sampled.Control.Type;
 
 /**
  * General software mixing line.
- * 
+ *
  * @author Karl Helgason
  */
 public abstract class SoftMixingDataLine implements DataLine {
@@ -505,7 +505,7 @@ public abstract class SoftMixingDataLine implements DataLine {
     }
 
     public Control[] getControls() {
-        return controls;
+        return Arrays.copyOf(controls, controls.length);
     }
 
     public boolean isControlSupported(Type control) {
