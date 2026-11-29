@@ -52,6 +52,18 @@ public class LCMS implements PCMM {
 
     public static native long getProfileID(ICC_Profile profile);
 
+    /**
+     * jnode: 7's signature adds the input/output formatter parameters. JNode has
+     * no LCMS formatter support, so they are ignored (the native below keeps the
+     * port's own 3-argument form).
+     */
+    public static long createNativeTransform(
+        long[] profileIDs, int renderType, int inFormatter, int outFormatter,
+        Object disposerRef)
+    {
+        return createNativeTransform(profileIDs, renderType, disposerRef);
+    }
+
     public static native long createNativeTransform(
         long[] profileIDs, int renderType, Object disposerRef);
 
