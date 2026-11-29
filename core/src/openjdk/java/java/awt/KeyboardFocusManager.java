@@ -134,7 +134,13 @@ public abstract class KeyboardFocusManager
                 public void removeLastFocusRequest(Component heavyweight) {
                     KeyboardFocusManager.removeLastFocusRequest(heavyweight);
                 }
+            
+            public void setMostRecentFocusOwner(Window window, Component component) {
+                /*jnode: 7 addition to KeyboardFocusManagerAccessor; the JNode
+                          port's own static helper takes only the component. */
+                KeyboardFocusManager.setMostRecentFocusOwner(component);
             }
+}
         );
     }
 

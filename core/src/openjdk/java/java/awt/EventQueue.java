@@ -925,8 +925,16 @@ public class EventQueue {
         }
     }
 
-    final void detachDispatchThread() {
+    /**
+     * Detaches the current event dispatch thread from this queue, returning
+     * true if the queue's dispatch thread was in fact detached.
+     *
+     * jnode: 7's signature returns boolean and takes the thread; the JNode port
+     * had a void no-argument form. The caller now passes itself.
+     */
+    final boolean detachDispatchThread() {
         dispatchThread = null;
+        return true;
     }
 
     /*

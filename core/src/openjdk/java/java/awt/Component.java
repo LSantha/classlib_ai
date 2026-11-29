@@ -825,6 +825,11 @@ public abstract class Component implements ImageObserver, MenuContainer,
                     return comp.getX();
                 }
 
+                public int getWidth(Component comp) {
+                    /*jnode: 7 additions to ComponentAccessor. */
+                    return comp.getWidth();
+                }
+
                 public int getY(Component comp) {
                     return comp.getY();
                 }
