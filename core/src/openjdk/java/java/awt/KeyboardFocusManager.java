@@ -147,8 +147,13 @@ public abstract class KeyboardFocusManager
                     long time) {
                 /*jnode: 7 addition to KeyboardFocusManagerAccessor. The JNode
                           port's own method takes the same arguments. */
+                /*jnode: 7's accessor signature takes five arguments
+                          (Component, Component, boolean temporary,
+                          boolean focusOwnerChangeAllowed, long); the port's own
+                          four-argument overload maps clearOnFailure to the
+                          "focusedWindowChangeAllowed" slot. */
                 return processSynchronousLightweightTransfer(
-                        component, toFocus, clearOnFailure, time);
+                        component, toFocus, false, clearOnFailure, time);
             }
 }
         );

@@ -84,7 +84,13 @@ public class DefaultKeyboardFocusManager extends KeyboardFocusManager {
                                                 KeyEvent e) {
                     dkfm.consumeNextKeyTyped(e);
                 }
-            });
+            
+            public void consumeNextKeyTyped(Component comp, java.awt.event.KeyEvent e) {
+                /*jnode: 7 addition to DefaultKeyboardFocusManagerAccessor; the
+                          JNode port's helper does the work. */
+                DefaultKeyboardFocusManager.consumeNextKeyTyped(comp, e);
+            }
+});
     }
 
     private static class TypeAheadMarker {
