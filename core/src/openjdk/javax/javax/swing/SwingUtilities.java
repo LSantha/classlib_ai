@@ -1977,4 +1977,82 @@ public class SwingUtilities implements SwingConstants
             SwingUtilities.updateComponentTreeUI(component);
         }
     }
+
+    /**
+     * Returns the first {@code JComponent} ancestor of {@code component}
+     * which is not an instance of {@code JLayer}.
+     *
+     * jnode: OpenJDK 7 addition, verbatim. Used by JTable, JTextField,
+     * JEditorPane and JTextComponent at the 7 level.
+     */
+    public static Container getUnwrappedParent(Component component) {
+        Container parent = component.getParent();
+        while(parent instanceof JLayer) {
+            parent = parent.getParent();
+        }
+        return parent;
+    }
+
+    /**
+     * Returns the first {@code JViewport}'s descendant which is not an instance
+     * of {@code JLayer}.
+     *
+     * jnode: OpenJDK 7 addition, verbatim.
+     */
+    public static Component getUnwrappedView(JViewport viewport) {
+        Component view = viewport.getView();
+        while (view instanceof JLayer) {
+            view = ((JLayer)view).getView();
+        }
+        return view;
+    }
+
+    /**
+     * Retrieves the validate root of a given container.
+     *
+     * jnode: OpenJDK 7 addition, verbatim. Called from JViewport at the 7 level.
+     */
+    static Container getValidateRoot(Container c, boolean visibleOnly) {
+        Container root = null;
+
+        for (; c != null; c = c.getParent())
+        {
+            if (!c.isDisplayable() || c instanceof CellRendererPane) {
+                return null;
+            }
+            if (c.isValidateRoot()) {
+                root = c;
+                break;
+            }
+        }
+
+        if (root == null) {
+            return null;
+        }
+
+        for (; c != null; c = c.getParent()) {
+            if (!c.isVisible() && visibleOnly) {
+                return null;
+            }
+            if (c instanceof Window) {
+                break;
+            }
+        }
+        return root;
+    }
+
+    /**
+     * Returns the {@code JComponent} painting origin, i.e. the topmost
+     * {@code JComponent} descendant of the given component.
+     *
+     * jnode: OpenJDK 7 addition, verbatim. JComponent.paintImmediately calls it.
+     */
+    static JComponent getPaintingOrigin(JComponent c) {
+        java.awt.Container parent = c.getParent();
+        while (parent instanceof JComponent) {
+            c = (JComponent)parent;
+            parent = c.getParent();
+        }
+        return c;
+    }
 }

@@ -1851,4 +1851,12 @@ public class SwingUtilities2 {
                                          boolean three) {
         return liesIn(rect, p, false, false, three);
     }
+
+    /**
+     * Attribute key for the implied carriage return.
+     *
+     * jnode: OpenJDK 7 addition; DefaultStyledDocument, HTMLDocument and
+     * GlyphView static-import it from this class. Value verbatim.
+     */
+    public static final String IMPLIED_CR = "CR";
 }

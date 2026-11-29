@@ -9604,4 +9604,23 @@ public class JTable extends JComponent implements TableModelListener, Scrollable
 
     }  // inner class AccessibleJTable
 
+
+    /**
+     * Converts a column index in the given model to a view index.
+     *
+     * jnode: OpenJDK 7 addition, verbatim. Called by JTable and
+     * BasicTableHeaderUI at the 7 level.
+     */
+    static int convertColumnIndexToModel(TableColumnModel cm, int viewColumnIndex) {
+        return viewColumnIndex;
+    }
+
+    /**
+     * Converts a column index in the view to a column index in the given model.
+     *
+     * jnode: OpenJDK 7 addition, verbatim.
+     */
+    static int convertColumnIndexToView(TableColumnModel cm, int modelColumnIndex) {
+        return modelColumnIndex;
+    }
 }  // End of Class JTable

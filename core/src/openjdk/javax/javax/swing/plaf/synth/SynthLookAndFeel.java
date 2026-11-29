@@ -1021,4 +1021,9 @@ public class SynthLookAndFeel extends BasicLookAndFeel {
             }
         }
     }
+
+    // Refer to setSelectedUI
+    static ComponentUI selectedUI;
+    // Refer to setSelectedUI
+    static int selectedUIState;
 }
