@@ -1171,6 +1171,12 @@ public final class System {
             public void blockedOn(Thread t, Interruptible b) {
                 t.blockedOn(b);
             }
+            public void registerShutdownHook(int slot,
+                    boolean registerShutdownInProgress, Runnable hook) {
+                /*jnode: 7 addition to JavaLangAccess. */
+                Shutdown.add(slot, registerShutdownInProgress, hook);
+            }
+
             public int getStackTraceDepth(Throwable t) {
                 /*jnode: 7 addition to JavaLangAccess. */
                 return t.getStackTraceDepth();

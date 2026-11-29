@@ -336,6 +336,14 @@ public class NullComponentPeer implements LightweightPeer,
      * jnode: 7 addition to ComponentPeer.JavaNe - returns the given
      * configuration unchanged, as the headless CanvasPeer does upstream.
      */
+    /**
+     * jnode: implements the ContainerPeer.validateUnconditionally(Container)
+     * addition from the java.awt batch. The null peer has no native validation
+     * to do, so this is a no-op.
+     */
+    public void validateUnconditionally(java.awt.Container cont) {
+    }
+
     public java.awt.GraphicsConfiguration getAppropriateGraphicsConfiguration(
             java.awt.GraphicsConfiguration gc) {
         return gc;
