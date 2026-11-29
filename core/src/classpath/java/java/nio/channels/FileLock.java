@@ -55,6 +55,29 @@ public abstract class FileLock
    *
    * @exception IllegalArgumentException If the preconditions on the parameters do not hold
    */
+  /**
+   * Initializes a new instance of this class for the given asynchronous
+   * channel.
+   *
+   * jnode: OpenJDK 7 addition, verbatim. 7's sun.nio.ch.FileLockImpl is
+   * constructed with the AsynchronousFileChannel that FileLockTable tracks, and
+   * the JNode java.nio.channels.FileLock only had the FileChannel form.
+   */
+  protected FileLock(AsynchronousFileChannel channel,
+                     long position, long size, boolean shared)
+  {
+    if (position < 0)
+      throw new IllegalArgumentException("Negative position");
+    if (size < 0)
+      throw new IllegalArgumentException("Negative size");
+    if (position + size < 0)
+      throw new IllegalArgumentException("Negative position + size");
+    this.channel = channel;
+    this.position = position;
+    this.size = size;
+    this.shared = shared;
+  }
+
   protected FileLock(FileChannel channel, long position, long size,
                       boolean shared)
   {

@@ -215,7 +215,15 @@ public abstract class AbstractColorChooserPanel extends JPanel {
      *                     or is not an Integer
      * @return the int
      */
-    int getInt(Object key, int defaultValue) {
+    /**
+     * jnode: made static - our JNode DefaultRGBChooserPanel calls it from its
+     * static factory methods (7's own copy of that panel does not exist in the
+     * share tree, so there is nothing upstream to diverge from). The body only
+     * uses UIManager.get and the default locale, so it is static-able as-is;
+     * upstream keeps it an instance method because it defers to
+     * getLocale(), which is overridable.
+     */
+    static int getInt(Object key, int defaultValue) {
         Object value = UIManager.get(key, getLocale());
 
         if (value instanceof Integer) {
