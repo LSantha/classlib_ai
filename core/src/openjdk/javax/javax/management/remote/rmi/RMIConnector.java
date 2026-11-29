@@ -283,7 +283,7 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
             //
             boolean checkStub = EnvHelp.computeBooleanFromString(
                 usemap,
-                "jmx.remote.x.check.stub");
+                "jmx.remote.x.check.stub", false);
             if (checkStub) checkStub(stub, rmiServerImplStubClass);
 
 	    idstr = (tracing?"["+this.toString()+"]":null);

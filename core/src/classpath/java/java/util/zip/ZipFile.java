@@ -66,7 +66,13 @@ import java.util.LinkedHashMap;
  * @author Jochen Hoenicke
  * @author Artur Biesiadowski
  */
-public class ZipFile implements ZipConstants
+/**
+ * jnode: implements java.io.Closeable, as 7's java.util.zip.ZipFile does. The
+ * close() method already existed; declaring the interface is what lets 7-level
+ * java.net.URLClassLoader put a ZipFile/JarFile into its
+ * WeakHashMap<Closeable,Void> of closeables.
+ */
+public class ZipFile implements ZipConstants, java.io.Closeable
 {
 
 	/**
