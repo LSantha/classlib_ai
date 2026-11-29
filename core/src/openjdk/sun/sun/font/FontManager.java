@@ -511,7 +511,8 @@ public class FontManager {
 					     componentNames,
 					     numMetricsSlots,
 					     exclusionRanges,
-					     exclusionMaxIndex, defer);
+					     exclusionMaxIndex, defer,
+					     SunFontManager.getInstance());
 	addCompositeToFontList(cf, Font2D.FONT_CONFIG_RANK);
 	synchronized (compFonts) {
 	    compFonts[maxCompFont++] = cf;
@@ -537,7 +538,8 @@ public class FontManager {
 					     componentNames,
 					     numMetricsSlots,
 					     exclusionRanges,
-					     exclusionMaxIndex, defer);
+					     exclusionMaxIndex, defer,
+					     SunFontManager.getInstance());
 	/* if the cache has an existing composite for this case, make
 	 * its handle point to this new font.
 	 * This ensures that when the altNameCache that is passed in
