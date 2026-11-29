@@ -31,8 +31,7 @@
 package sun.security.krb5;
 
 import sun.security.krb5.internal.Krb5;
-import sun.security.krb5.internal.UDPClient;
-import sun.security.krb5.internal.TCPClient;
+import sun.security.krb5.internal.NetClient;
 import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.net.SocketTimeoutException;
@@ -245,7 +244,7 @@ public abstract class KrbKdcReq {
 	    byte[] ibuf = null;
 	    
 	    if (useTCP) {
-		TCPClient kdcClient = new TCPClient(kdc, port);
+		NetClient kdcClient = NetClient.getInstance("TCP", kdc, port, 0);
 		try {
 		    /*
 		     * Send the data to the kdc.
@@ -263,7 +262,7 @@ public abstract class KrbKdcReq {
 		// For each KDC we try DEFAULT_KDC_RETRY_LIMIT (3) times to
 		// get the response
 		for (int i=1; i <= DEFAULT_KDC_RETRY_LIMIT; i++) {
-		    UDPClient kdcClient = new UDPClient(kdc, port, timeout);
+		    NetClient kdcClient = NetClient.getInstance("UDP", kdc, port, timeout);
 		    
 		    if (DEBUG) {
 	    		System.out.println(">>> KDCCommunication: kdc=" + kdc 
