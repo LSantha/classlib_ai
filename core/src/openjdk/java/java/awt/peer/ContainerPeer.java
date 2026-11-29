@@ -76,4 +76,34 @@ public interface ContainerPeer extends ComponentPeer {
      * @see Container#validateTree()
      */
     void endLayout();
+
+    /**
+     * Returns whether the container is able to restack its children in the
+     * native window stacking order.
+     *
+     * jnode: this method (and restack below) are OpenJDK 6 API. 7 deleted them
+     * along with the restack feature, but the JNode port of java.awt.Container
+     * still keeps 6's z-order handling in NativeInLightFixer and
+     * setZOrder, so the pair is retained here rather than rewriting those
+     * call sites. JNode peers answer false, so the restack branches are inert -
+     * the same outcome 7 reaches by removing the feature.
+     */
+    boolean isRestackSupported();
+
+    /**
+     * Restacks the native windows of the children in the container.
+     *
+     * jnode: see isRestackSupported - retained for the JNode port, inert in
+     * practice because no JNode peer reports restack support.
+     */
+    void restack();
+
+    /**
+     * Notifies the peer that validation of the component tree is about to be
+     * performed unconditionally.
+     *
+     * jnode: OpenJDK 7 addition; the JNode port uses it in place of the 6-era
+     * restack pair (see isRestackSupported above).
+     */
+    void validateUnconditionally(Container cont);
 }

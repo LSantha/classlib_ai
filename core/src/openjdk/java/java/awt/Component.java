@@ -814,8 +814,22 @@ public abstract class Component implements ImageObserver, MenuContainer,
                     return comp.requestFocusInWindow(cause);
                 }
 
-                public void requestFocus(Component comp, CausedFocusEvent.Cause cause) {
+                public boolean requestFocus(Component comp, CausedFocusEvent.Cause cause) {
+                    /*jnode: 7's ComponentAccessor.requestFocus returns boolean. */
                     comp.requestFocus(cause);
+                    return false;
+                }
+
+                public void processEvent(Component comp, AWTEvent e) {
+                    /*jnode: 7 addition - ComponentAccessor gained processEvent so
+                              AWTEvent dispatch is reachable without reflection. */
+                    comp.processEvent(e);
+                }
+
+                public Object getObjectLock(Component comp) {
+                    /*jnode: 7 routes Window/Frame/Dialog z-order locking through
+                              ComponentAccessor.getObjectLock. */
+                    return comp.getObjectLock();
                 }
             });
     }
@@ -3168,7 +3182,7 @@ public abstract class Component implements ImageObserver, MenuContainer,
     private Insets getInsets_NoClientCode() {
         ComponentPeer peer = this.peer;
         if (peer instanceof ContainerPeer) {
-	    return (Insets)((ContainerPeer)peer).insets().clone();
+	    return (Insets)((ContainerPeer)peer).getInsets().clone();
 	}
 	return new Insets(0, 0, 0, 0);
     }
@@ -6570,8 +6584,10 @@ public abstract class Component implements ImageObserver, MenuContainer,
                         parentContPeer = (ContainerPeer) hwParent.peer;
                     }
                 }
-                if (parentContPeer.isRestackSupported()) {
-                    parentContPeer.restack();
+                /*jnode: 7 removed ContainerPeer.isRestackSupported()/restack()
+                           and validates unconditionally here instead. */
+                if (parentContPeer != null) {
+                    ((ContainerPeer)parentContPeer).validateUnconditionally(this);
                 }
             }
 
@@ -9792,4 +9808,85 @@ public abstract class Component implements ImageObserver, MenuContainer,
     }
 
     // ****************** END OF MIXING CODE ********************************
+    /**
+     * Object used for synchronization on the component's tree lock as well as
+     * for the AWT component tree.
+     *
+     * jnode: OpenJDK 7 carrier - 7-level java.awt.{Frame,Window,FileDialog} all
+     * do "synchronized (getObjectLock())", and the field must live on the
+     * component itself (there is no peer equivalent in 7). Added verbatim.
+     */
+    private transient Object objectLock = new Object();
+
+    Object getObjectLock() {
+        return objectLock;
+    }
+
+    /** Invalidates the component unless it is already invalid.
+     */
+    final void invalidateIfValid() {
+        if (isValid()) {
+            invalidate();
+        }
+    }
+
+    /**
+     * Recursively invalidates the component and all of its children, without
+     * regard to the current validity state.
+     *
+     * jnode: OpenJDK 7 addition; the JNode port called the 6-era
+     * ContainerPeer.isRestackSupported()/restack() pair at the places 7 replaced
+     * with this. Added verbatim.
+     */
+    final void validateUnconditionally() {
+        if (!isValid()) {
+            return;
+        }
+        if (peer instanceof LightweightPeer) {
+            synchronized (getTreeLock()) {
+                Component[] comps = (this instanceof Container)
+                    ? ((Container)this).getComponents() : null;
+                for (int i = 0; comps != null && i < comps.length; i++) {
+                    if (comps[i].isValid()) {
+                        comps[i].validateUnconditionally();
+                    }
+                }
+            }
+        } else {
+            ContainerPeer cpeer = (ContainerPeer)peer;
+            if (cpeer != null) {
+                synchronized (getTreeLock()) {
+                    Component[] comps = (this instanceof Container)
+                        ? ((Container)this).getComponents() : null;
+                    for (int i = 0; comps != null && i < comps.length; i++) {
+                        if (comps[i].isValid()) {
+                            comps[i].validate();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Sets the graphics configuration for this component.
+     *
+     * jnode: OpenJDK 7 addition - 7 made this package-private instead of
+     * private because AWTAccessor's ComponentAccessor routes through it.
+     */
+    void setGraphicsConfiguration(GraphicsConfiguration gc) {
+        synchronized (getTreeLock()) {
+            /* jnode: 7 delegates to ComponentPeer.updateGraphicsData(). This port
+               has no such peer method, so the peer is recreated instead, which is
+               what 7's own caller (AWTAccessor.ComponentAccessor) relies on. */
+            if (gc != null && gc != graphicsConfig) {
+                graphicsConfig = gc;
+                if (peer != null) {
+                    removeNotify();
+                    addNotify();
+                }
+            }
+        }
+    }
+
 }

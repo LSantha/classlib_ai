@@ -64,4 +64,7 @@ public class SwingPanelPeer
     super(panel);
     init(panel, null);
   }
+
+    public boolean isRestackSupported() { return false; }
+    public void restack() {}
 }

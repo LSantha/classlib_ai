@@ -350,7 +350,7 @@ public class Container extends Component {
         ComponentPeer peer = this.peer;
 	if (peer instanceof ContainerPeer) {
 	    ContainerPeer cpeer = (ContainerPeer)peer;
-	    return (Insets)cpeer.insets().clone();
+	    return (Insets)cpeer.getInsets().clone();
 	}
 	return new Insets(0, 0, 0, 0);
     }
