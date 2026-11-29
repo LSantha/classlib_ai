@@ -254,6 +254,66 @@ public abstract class ClassLoader {
      * @return Class
      * @throws ClassNotFoundException
      */
+    /**
+     * Registers the caller as parallel capable.
+     *
+     * jnode: OpenJDK 7 addition, added to this GNU Classpath port because the
+     * 7-level java.security.SecureClassLoader, java.net.URLClassLoader,
+     * java.net.Launcher's AppClassLoader and
+     * javax.management.remote.rmi.RMIConnector all call it from their static
+     * initializers (the parallel-capable loading model, which lets JVM's
+     * per-package locking be replaced by a per-class registration). The
+     * implementation and the ParallelLoaders registry are 7's, verbatim.
+     */
+    protected static boolean registerAsParallelCapable() {
+        /*jnode: 7 backs this with "private static native Class<? extends
+                  ClassLoader> getCaller(int index)", which this GNU Classpath
+                  port does not have. Use the same sun.reflect.Reflection lookup
+                  the port's own getCallerClassLoader() already uses, with the
+                  index one lower because this method is one frame shallower. */
+        Class caller = Reflection.getCallerClass(2);
+        if (caller == null || !ClassLoader.class.isAssignableFrom(caller)) {
+            return false;
+        }
+        return ParallelLoaders.register(caller.asSubclass(ClassLoader.class));
+    }
+
+    /**
+     * jnode: the parallel-capable loader registry, OpenJDK 7's, verbatim.
+     */
+    private static class ParallelLoaders {
+        private ParallelLoaders() {}
+
+        // the set of parallel capable loader types
+        private static final java.util.Set<Class<? extends ClassLoader>> loaderTypes =
+            java.util.Collections.newSetFromMap(
+                new java.util.WeakHashMap<Class<? extends ClassLoader>, Boolean>());
+        static {
+            synchronized (loaderTypes) { loaderTypes.add(ClassLoader.class); }
+        }
+
+        static boolean register(Class<? extends ClassLoader> c) {
+            synchronized (loaderTypes) {
+                if (loaderTypes.contains(c.getSuperclass())) {
+                    loaderTypes.add(c);
+                    return true;
+                } else {
+                    return false;
+                }
+            }
+        }
+
+        /**
+         * Returns {@code true} if the given class loader type is registered as
+         * parallel capable.
+         */
+        static boolean isRegistered(Class<? extends ClassLoader> c) {
+            synchronized (loaderTypes) {
+                return loaderTypes.contains(c);
+            }
+        }
+    }
+
     protected Class loadClass(String name, boolean resolve)
             throws ClassNotFoundException {
 
