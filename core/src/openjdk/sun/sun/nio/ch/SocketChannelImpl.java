@@ -888,7 +888,8 @@ class SocketChannelImpl
        supportedOptions() gate, the same isOpen()/null checks) and delegate to
        the Net bridge above. */
 
-    @Override
+    /*jnode: no @Override - the JNode java.nio.channels.SocketChannel interface
+              is 6-era and does not declare setOption/getOption yet. */
     public <T> SocketChannel setOption(SocketOption<T> name, T value)
         throws IOException
     {
@@ -905,7 +906,7 @@ class SocketChannelImpl
         }
     }
 
-    @Override
+    /*jnode: see setOption - no @Override, the 6-era interface lacks it. */
     @SuppressWarnings("unchecked")
     public <T> T getOption(SocketOption<T> name) throws IOException {
         if (name == null)
@@ -965,7 +966,6 @@ class SocketChannelImpl
         }
     }
 
-    @Override
     public final Set<SocketOption<?>> supportedOptions() {
         return DefaultOptionsHolder.defaultOptions;
     }

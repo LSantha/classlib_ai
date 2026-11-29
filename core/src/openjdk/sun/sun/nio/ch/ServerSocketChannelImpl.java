@@ -350,7 +350,7 @@ class ServerSocketChannelImpl
        supportedOptions() gate, the same isOpen()/null checks) and delegate to
        the Net bridge above. */
 
-    @Override
+    /*jnode: see setOption - no @Override, the 6-era interface lacks it. */
     public <T> ServerSocketChannel setOption(SocketOption<T> name, T value)
         throws IOException
     {
@@ -367,7 +367,7 @@ class ServerSocketChannelImpl
         }
     }
 
-    @Override
+    /*jnode: see setOption - no @Override, the 6-era interface lacks it. */
     @SuppressWarnings("unchecked")
     public <T> T getOption(SocketOption<T> name) throws IOException {
         if (name == null)
@@ -406,7 +406,6 @@ class ServerSocketChannelImpl
         }
     }
 
-    @Override
     public final Set<SocketOption<?>> supportedOptions() {
         return DefaultOptionsHolder.defaultOptions;
     }

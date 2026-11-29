@@ -1171,6 +1171,11 @@ public final class System {
             public void blockedOn(Thread t, Interruptible b) {
                 t.blockedOn(b);
             }
+            public StackTraceElement getStackTraceElement(Throwable t, int i) {
+                /*jnode: 7 addition to sun.misc.JavaLangAccess - Throwable reaches
+                          the VM-provided element without reflection. */
+                return t.getStackTraceElement(i);
+            }
         });
     }
 
@@ -1179,11 +1184,4 @@ public final class System {
         // NOTE use of more generic Reflection.getCallerClass()
         return Reflection.getCallerClass(3);
     }
-
-            public StackTraceElement getStackTraceElement(Throwable t, int i) {
-                /*jnode: 7 addition to sun.misc.JavaLangAccess - Throwable
-                          reaches the VM-provided element without reflection.
-                          Our Throwable keeps 6's accessor names. */
-                return t.getStackTraceElement(i);
-            }
 }
