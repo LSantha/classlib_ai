@@ -820,6 +820,13 @@ public abstract class Component implements ImageObserver, MenuContainer,
                     return false;
                 }
 
+                public java.awt.Font getFont(Component comp) {
+                    /*jnode: 7 addition to ComponentAccessor; the JNode port's
+                              own getFont() delegates to the NoClientCode
+                              variant, so route through that. */
+                    return comp.getFont_NoClientCode();
+                }
+
                 public void processEvent(Component comp, AWTEvent e) {
                     /*jnode: 7 addition - ComponentAccessor gained processEvent so
                               AWTEvent dispatch is reachable without reflection. */
@@ -4187,7 +4194,15 @@ public abstract class Component implements ImageObserver, MenuContainer,
             }
             return false;
 	}
-    }
+    }        public boolean showIfNotLost(int x1, int y1, int x2, int y2) {
+            /*jnode: OpenJDK 7 addition to sun.awt.SubRegionShowable, verbatim. */
+            if (!contentsLost()) {
+                showSubRegion(x1, y1, x2, y2);
+                return !contentsLost();
+            }
+            return false;
+        }
+
 
     /**
      * Inner class for flipping buffers on a component.  That component must
