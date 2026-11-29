@@ -489,6 +489,17 @@ public abstract class URLConnection {
      *          references, or <code>-1</code> if the content length is
      *          not known.
      */
+    /**
+     * Returns the value of the {@code content-length} header field as a long.
+     *
+     * jnode: OpenJDK 7 addition, verbatim. sun.net.www.protocol.{https,jar} and
+     * com.sun.net.ssl.internal.www.protocol.https call it, and it is the API 7
+     * introduced alongside getHeaderFieldLong for >2GB resources.
+     */
+    public long getContentLengthLong() {
+        return getHeaderFieldLong("content-length", -1);
+    }
+
     public int getContentLength() {
         return getHeaderFieldInt("content-length", -1);
     }
@@ -562,6 +573,20 @@ public abstract class URLConnection {
      * @return  the value of the named header field, or <code>null</code>
      *          if there is no such field in the header.
      */
+    /**
+     * Returns the value of the named header field as a long.
+     *
+     * jnode: OpenJDK 7 addition, verbatim (see getContentLengthLong).
+     */
+    public long getHeaderFieldLong(String name, long Default) {
+        String value = getHeaderField(name);
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+        }
+        return Default;
+    }
+
     public String getHeaderField(String name) {
         return null;
     }
