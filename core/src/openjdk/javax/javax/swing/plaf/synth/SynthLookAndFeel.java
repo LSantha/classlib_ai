@@ -794,7 +794,36 @@ public class SynthLookAndFeel extends BasicLookAndFeel {
     public boolean shouldUpdateStyleOnAncestorChanged() {
         return false;
     }
-    
+
+    /**
+     * Returns whether or not the UIs should update their styles when a
+     * particular event occurs.
+     *
+     * @param ev a {@code PropertyChangeEvent}
+     * @return whether or not the UIs should update their styles
+     * @since 1.7
+     *
+     * jnode: this is the OpenJDK 7 addition; the JNode port above keeps
+     *        shouldUpdateStyle at its 6 semantics (the Nimbus-specific
+     *        branch is commented out there with a jnode block because the
+     *        Nimbus L&F does not register on JNode), but
+     *        javax.swing.plaf.nimbus.NimbusLookAndFeel (7 level, now used
+     *        by the classlib) calls this method via super, so the carrier
+     *        must exist. Body copied verbatim from OpenJDK 7.
+     */
+    protected boolean shouldUpdateStyleOnEvent(PropertyChangeEvent ev) {
+        String eName = ev.getPropertyName();
+        if ("name" == eName || "componentOrientation" == eName) {
+            return true;
+        }
+        if ("ancestor" == eName && ev.getNewValue() != null) {
+            // Only update on an ancestor change when getting a valid
+            // parent and the LookAndFeel wants this.
+            return shouldUpdateStyleOnAncestorChanged();
+        }
+        return false;
+    }
+
     /**
      * Returns the antialiasing information as specified by the host desktop.
      * Antialiasing might be forced off if the desktop is GNOME and the user
