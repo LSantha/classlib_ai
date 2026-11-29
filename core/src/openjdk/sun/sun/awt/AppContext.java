@@ -778,6 +778,18 @@ jnode*/
             public boolean isDisposed() {
                 return getAppContext().isDisposed();
             }
+            public Object get(Object key) {
+                return getAppContext().get(key);
+            }
+            public void put(Object key, Object value) {
+                getAppContext().put(key, value);
+            }
+            public void remove(Object key) {
+                getAppContext().remove(key);
+            }
+            public boolean isMainAppContext() {
+                return (numAppContexts == 1);
+            }
         });
     }
 }

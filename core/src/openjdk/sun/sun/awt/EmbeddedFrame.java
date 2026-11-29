@@ -539,6 +539,12 @@ public abstract class EmbeddedFrame extends Frame
     
     private static class NullEmbeddedFramePeer
         extends NullComponentPeer implements FramePeer {
+    /**
+     * jnode: 7 addition to WindowPeer (via FramePeer). Embedded frames paint
+     * through Swing and have no native translucency, so opacity is ignored.
+     */
+    public void setOpaque(boolean isOpaque) {}
+
 
         //jnode todo remove these methods after java.awt.peer integration
         public void requestFocus() {
