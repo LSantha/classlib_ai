@@ -88,6 +88,16 @@ public interface ComponentPeer {
     boolean     handlesWheelScrolling();
     void createBuffers(int numBuffers, BufferCapabilities caps) throws AWTException;
     Image getBackBuffer();
+    /**
+     * Flips a specified region of the back buffer to the front buffer.
+     *
+     * jnode: OpenJDK 7 addition, verbatim - the region-aware flip that
+     * FlipBufferStrategy.flipSubRegion calls. JNode peers implement the whole
+     * region flip as the single whole-buffer flip (JNode has no partial flip).
+     */
+    void flip(int x1, int y1, int x2, int y2,
+              BufferCapabilities.FlipContents flipAction);
+
     void flip(BufferCapabilities.FlipContents flipAction);
     void destroyBuffers();
 

@@ -326,5 +326,15 @@ public class NullComponentPeer implements LightweightPeer,
     }
 
     //jnode
+
+    /**
+     * jnode: implements the 7 ComponentPeer.flip(int,int,int,int,FlipContents)
+     * addition. JNode peers have no partial-flip capability, so the region flip
+     * degrades to the whole-buffer flip they already do.
+     */
+    public void flip(int x1, int y1, int x2, int y2,
+                     java.awt.BufferCapabilities.FlipContents flipAction) {
+        flip(flipAction);
+    }
 }
 

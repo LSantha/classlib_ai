@@ -820,6 +820,22 @@ public abstract class Component implements ImageObserver, MenuContainer,
                     return false;
                 }
 
+                public java.awt.Color getForeground(Component comp) {
+                    /*jnode: 7 addition to ComponentAccessor. */
+                    return comp.getForeground();
+                }
+
+                public java.awt.Color getBackground(Component comp) {
+                    /*jnode: 7 addition to ComponentAccessor. */
+                    return comp.getBackground();
+                }
+
+                public void setBackground(Component comp, java.awt.Color background) {
+                    /*jnode: 7 addition to ComponentAccessor; the port's own
+                              setBackground does the revalidation and repaint. */
+                    comp.setBackground(background);
+                }
+
                 public java.awt.Font getFont(Component comp) {
                     /*jnode: 7 addition to ComponentAccessor; the JNode port's
                               own getFont() delegates to the NoClientCode
@@ -3879,6 +3895,30 @@ public abstract class Component implements ImageObserver, MenuContainer,
             }
         }
 
+        /**
+         * Makes specified region of the next available buffer visible by
+         * flipping.
+         *
+         * jnode: OpenJDK 7 addition; the companion to the one BltBufferStrategy
+         * already has, which is what FlipSubRegionBufferStrategy needs.
+         */
+        void flipSubRegion(int x1, int y1, int x2, int y2,
+                            BufferCapabilities.FlipContents flipAction)
+        {
+            /*jnode: OpenJDK 7 addition, verbatim: the peer gains a region-aware
+                      flip, which is what FlipSubRegionBufferStrategy.showIfNotLost
+                      ultimately drives. */
+            if (peer != null) {
+                peer.flip(x1, y1, x2, y2, flipAction);
+            } else {
+                throw new IllegalStateException(
+                    "Component must have a valid peer");
+            }
+        }
+
+        void showSubRegion(int x1, int y1, int x2, int y2) {
+            flipSubRegion(x1, y1, x2, y2, caps.getFlipContents());
+        }
     } // Inner class FlipBufferStrategy
     
     /**
@@ -4163,7 +4203,17 @@ public abstract class Component implements ImageObserver, MenuContainer,
             }
             return false;
 	}
-    }
+    
+        public boolean showIfNotLost(int x1, int y1, int x2, int y2) {
+            /*jnode: OpenJDK 7 addition to sun.awt.SubRegionShowable, verbatim. */
+            if (!contentsLost()) {
+                showSubRegion(x1, y1, x2, y2);
+                return !contentsLost();
+            }
+            return false;
+        }
+}
+
 
     /**
      * Private class to perform sub-region blitting.  Swing will use
@@ -4194,7 +4244,8 @@ public abstract class Component implements ImageObserver, MenuContainer,
             }
             return false;
 	}
-    }        public boolean showIfNotLost(int x1, int y1, int x2, int y2) {
+    
+        public boolean showIfNotLost(int x1, int y1, int x2, int y2) {
             /*jnode: OpenJDK 7 addition to sun.awt.SubRegionShowable, verbatim. */
             if (!contentsLost()) {
                 showSubRegion(x1, y1, x2, y2);
@@ -4202,6 +4253,7 @@ public abstract class Component implements ImageObserver, MenuContainer,
             }
             return false;
         }
+}
 
 
     /**
