@@ -1910,6 +1910,17 @@ public abstract class SunToolkit extends Toolkit
         return false;
     }
 
+    /**
+     * jnode: OpenJDK 7 addition - Component.getContainingWindow() delegates to
+     * it. Returns the Window ancestor, mirroring 7.
+     */
+    public static java.awt.Window getContainingWindow(java.awt.Component comp) {
+        while (comp != null && !(comp instanceof java.awt.Window)) {
+            comp = comp.getParent();
+        }
+        return (java.awt.Window)comp;
+    }
+
 } // class SunToolkit
 
 

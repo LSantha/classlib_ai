@@ -1524,6 +1524,15 @@ public class Container extends Component {
      * @see javax.swing.JComponent#revalidate()
      * @see #validateTree
      */
+    /**
+     * jnode: OpenJDK 7 addition; the JNode port only had the deprecated
+     * isValidateRoot in the form the 7-level SwingUtilities.getValidateRoot() calls
+     * it as. Added verbatim (default false, as in 7).
+     */
+    public boolean isValidateRoot() {
+        return false;
+    }
+
     public void validate() {
         /* Avoid grabbing lock unless really necessary. */
 	if (!valid) {

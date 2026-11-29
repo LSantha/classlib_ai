@@ -153,4 +153,27 @@ public class SharedSecrets {
             unsafe.ensureClassInitialized(KeyTab.class);
         return javaxSecurityAuthKerberosAccess;
     }
+
+    /**
+     * jnode: our JNode sun.awt.AppContext installs a JavaAWTAccess from its
+     * static initializer (that file is a JNode port and was not moved to 7, so it
+     * still uses the 6-era SharedSecrets shape). The setter and the accessor
+     * interface are restored here rather than editing the port; 7 removed them
+     * together with the console-restore hook this accessor fed.
+     */
+    public interface JavaAWTAccess {
+        public boolean isDisposed();
+        public java.lang.String[] getKeyStrokeDescriptions();
+        public java.lang.String[] getInputMethodDescriptions();
+    }
+
+    private static JavaAWTAccess javaAWTAccess;
+
+    public static void setJavaAWTAccess(JavaAWTAccess acc) {
+        javaAWTAccess = acc;
+    }
+
+    public static JavaAWTAccess getJavaAWTAccess() {
+        return javaAWTAccess;
+    }
 }

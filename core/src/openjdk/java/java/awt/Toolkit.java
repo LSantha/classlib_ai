@@ -1559,6 +1559,16 @@ public abstract class  Toolkit {
      * @see	java.awt.Frame#setExtendedState
      * @since	1.4
      */
+    /**
+     * jnode: OpenJDK 7 addition; MouseEvent at the 7 level asks the toolkit
+     * whether the extra (4/5) mouse buttons are enabled. JNode has no
+     * multi-button mouse support, so false - the same answer a headless
+     * toolkit gives upstream.
+     */
+    public boolean areExtraMouseButtonsEnabled() {
+        return false;
+    }
+
     public boolean isFrameStateSupported(int state) 
 	throws HeadlessException
     {
