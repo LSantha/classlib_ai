@@ -316,16 +316,33 @@ class EventDispatchThread extends Thread {
      * 6's) calls it, so the carrier is restored here rather than rewriting the
      * caller.
      */
+    /**
+     * jnode: the event 7's stopDispatchingLater() posts - an AWTEvent
+     * implementing ActiveEvent whose dispatch() stops the thread. This is 7's
+     * replacement for 6's anonymous sun.awt.SequencedEvent.
+     */
+    class StopDispatchEvent extends AWTEvent implements ActiveEvent {
+        static final long serialVersionUID = -3692158172100730735L;
+        public StopDispatchEvent() {
+            super(EventDispatchThread.this, 0);
+        }
+        public void dispatch() {
+            stopDispatching();
+        }
+    }
+
     public void stopDispatchingLater() {
         /*
          * Post the stopping runnable to the queue to make sure that all
          * pending events are dispatched first.
          */
-        java.awt.SequencedEvent stop = new java.awt.SequencedEvent() {
-                public void dispatch() {
-                    stopDispatching();
-                }
-            };
-        postEvent(stop);
+        /*jnode: 6's implementation used an anonymous
+                  sun.awt.SequencedEvent (which takes the nested event in its
+                  constructor). 7 replaced that idiom with a plain AWTEvent
+                  implementing ActiveEvent - which is also what this tree's
+                  java.awt.SequencedEvent requires - so the anonymous class is
+                  expressed as a StopDispatchEvent exactly as upstream does. */
+        StopDispatchEvent stopEvent = new StopDispatchEvent();
+        theQueue.postEvent(stopEvent);
     }
 }
