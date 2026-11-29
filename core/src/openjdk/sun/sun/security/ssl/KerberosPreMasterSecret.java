@@ -137,7 +137,10 @@ final class KerberosPreMasterSecret {
             }
 
             // Reset data stream after decryption, remove redundant bytes
-            preMaster =  data.reset(temp, false);
+            preMaster = data.reset(temp);
+            /*jnode: 7's sun.security.krb5.EncryptedData.reset takes only the
+                      buffer (the 6-era overload took a second boolean); the
+                      6-era call site is updated, which is also 7's own form. */
 
             protocolVersion = ProtocolVersion.valueOf(preMaster[0],
                  preMaster[1]);

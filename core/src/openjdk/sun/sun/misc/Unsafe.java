@@ -505,6 +505,19 @@ public final class Unsafe {
      * Sets all bytes in a given block of memory to a copy of another
      * block.
      */
+
+    /**
+     * Sets all bytes in a given block of memory to a copy of another
+     * block.
+     *
+     * jnode: OpenJDK 7 addition; sun.nio.fs.NativeBuffers.copyCStringToNativeBuffer
+     * calls it with a byte[] source. The JNode port only had the address-based
+     * form, so this native is declared here for API compatibility - it needs its
+     * JNode counterpart in the sibling overlay before it actually copies.
+     */
+    public native void copyMemory(Object srcBase, long srcOffset,
+                                  Object destBase, long destOffset,
+                                  long bytes);
     public native void copyMemory(long srcAddress, long destAddress,
 				  long bytes);
 

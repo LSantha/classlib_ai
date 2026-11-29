@@ -94,7 +94,7 @@ class EventDispatchThread extends Thread {
                 });
             } finally {
                 EventQueue eq = getEventQueue();
-                if (eq.detachDispatchThread(this) || threadDeathCaught) {
+                if (eq.detachDispatchThread() || threadDeathCaught) {
                     break;
                 }
             }
