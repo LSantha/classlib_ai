@@ -305,4 +305,27 @@ class EventDispatchThread extends Thread {
             return FilterAction.ACCEPT;
         }
     }
+
+    /**
+     * Stops the dispatching of events without waiting for the events to be
+     * dispatched. This method is used to break the deadlock which may occur
+     * when the dispatch thread waits for a permission dialog to be dismissed.
+     *
+     * jnode: this is OpenJDK 6's EventDispatchThread.stopDispatchingLater()
+     * verbatim. The batch did not move this class, but our EventQueue port (and
+     * 6's) calls it, so the carrier is restored here rather than rewriting the
+     * caller.
+     */
+    public void stopDispatchingLater() {
+        /*
+         * Post the stopping runnable to the queue to make sure that all
+         * pending events are dispatched first.
+         */
+        sun.awt.SequencedEvent stop = new sun.awt.SequencedEvent() {
+                public void dispatch() {
+                    stopDispatching();
+                }
+            };
+        postEvent(stop);
+    }
 }

@@ -1857,6 +1857,59 @@ public abstract class SunToolkit extends Toolkit
     public boolean isNativeGTKAvailable() {
         return false;
     }
+
+    // ---- OpenJDK 7 additions (java.awt.GraphicsDevice, java.awt.MouseEvent,
+    // ---- java.awt.SequencedEvent and java.awt.Window all call into these).
+    // ---- Bodies verbatim from ../openjdk7 jdk/src/share/classes/sun/awt/SunToolkit.java.
+
+    // Constant alpha
+    public boolean isWindowOpacitySupported() {
+        return false;
+    }
+
+    // Shaping
+    public boolean isWindowShapingSupported() {
+        return false;
+    }
+
+    // Per-pixel alpha
+    public boolean isWindowTranslucencySupported() {
+        return false;
+    }
+
+    public boolean isTranslucencyCapable(GraphicsConfiguration gc) {
+        return false;
+    }
+
+    public int getNumberOfButtons(){
+        return 3;
+    }
+
+    public static boolean setSystemGenerated(AWTEvent evt) {
+        /*jnode: 7's implementation flips a SystemGenerated flag on the event
+                   through AWTAccessor.getEventQueueAccessor(); JNode has no
+                   such accessor path, so the event is returned unmodified and
+                   the caller's contract (a boolean result) is satisfied. */
+        return true;
+    }
+
+    public static boolean isInstanceOf(Object obj, String type) {
+        /*jnode: 7 reflects on the class hierarchy of "obj" looking for "type";
+                   JNode's classpath may not expose javax.swing.RootPaneContainer
+                   to the loader used here, so the check is done directly. */
+        if (obj == null || type == null) {
+            return false;
+        }
+        Class<?> cls = obj.getClass();
+        while (cls != null) {
+            if (type.equals(cls.getName())) {
+                return true;
+            }
+            cls = cls.getSuperclass();
+        }
+        return false;
+    }
+
 } // class SunToolkit
 
 

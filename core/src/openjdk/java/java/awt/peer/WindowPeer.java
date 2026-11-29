@@ -47,4 +47,36 @@ public interface WindowPeer extends ContainerPeer {
     //jnode speciffic
     //TODO create workaround and remove these methods
     void updateAlwaysOnTop();
+
+    /**
+     * Updates the native part of non-opaque window.
+     *
+     * @see Window#setBackground(Color)
+     *
+     * jnode: OpenJDK 7 addition, added verbatim to the JNode-ported peer
+     * interface so the 7-level java.awt.Window compiles. JNode peers implement
+     * it as a no-op.
+     */
+    void updateWindow();
+
+    /**
+     * Instructs the peer to update the position of the security warning.
+     *
+     * jnode: OpenJDK 7 addition, added verbatim (see updateWindow above).
+     */
+    void repositionSecurityWarning();
+
+    /**
+     * Sets the opacity of the window.
+     *
+     * jnode: OpenJDK 7 additions, verbatim signatures - the 7-level
+     * java.awt.Window calls peer.setOpacity/setOpaque. JNode peers implement
+     * them as no-ops (JNode has no compositing window manager support).
+     */
+    void setOpacity(float opacity);
+
+    /**
+     * Sets whether the window is opaque.
+     */
+    void setOpaque(boolean isOpaque);
 }

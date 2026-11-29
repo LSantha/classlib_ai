@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2008, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,14 +26,15 @@
 package sun.awt;
 
 import java.awt.*;
+import java.awt.event.InputEvent;
+import java.awt.geom.Point2D;
+import java.awt.image.BufferedImage;
 
 import sun.misc.Unsafe;
+import java.awt.peer.ComponentPeer;
 
+import java.security.AccessController;
 import java.security.AccessControlContext;
-
-import java.util.Vector;
-
-import java.awt.event.KeyEvent;
 
 /**
  * The AWTAccessor utility class.
@@ -54,21 +55,60 @@ public final class AWTAccessor {
     private AWTAccessor() {
     }
 
-    /**
-     * An interface of an accessor for java.awt.Window class.
-     */
-    public interface WindowAccessor {
-        /**
-         * Sets the synchronous status of focus requests on lightweight
-         * components in the specified window to the specified value.
-         */
-        void setLWRequestStatus(Window changed, boolean status);
-    }
-
     /*
      * An interface of accessor for the java.awt.Component class.
      */
     public interface ComponentAccessor {
+        /*
+         * Sets whether the native background erase for a component
+         * has been disabled via SunToolkit.disableBackgroundErase().
+         */
+        void setBackgroundEraseDisabled(Component comp, boolean disabled);
+        /*
+         * Indicates whether the native background erase for a
+         * component has been disabled via
+         * SunToolkit.disableBackgroundErase().
+         */
+        boolean getBackgroundEraseDisabled(Component comp);
+        /*
+         *
+         * Gets the bounds of this component in the form of a
+         * <code>Rectangle</code> object. The bounds specify this
+         * component's width, height, and location relative to
+         * its parent.
+         */
+        Rectangle getBounds(Component comp);
+        /*
+         * Sets the shape of a lw component to cut out from hw components.
+         *
+         * See 6797587, 6776743, 6768307, and 6768332 for details
+         */
+        void setMixingCutoutShape(Component comp, Shape shape);
+
+        /**
+         * Sets GraphicsConfiguration value for the component.
+         */
+        void setGraphicsConfiguration(Component comp, GraphicsConfiguration gc);
+        /*
+         * Requests focus to the component.
+         */
+        boolean requestFocus(Component comp, CausedFocusEvent.Cause cause);
+        /*
+         * Determines if the component can gain focus.
+         */
+        boolean canBeFocusOwner(Component comp);
+
+        /**
+         * Returns whether the component is visible without invoking
+         * any client code.
+         */
+        boolean isVisible(Component comp);
+
+        /**
+         * Sets the RequestFocusController.
+         */
+        void setRequestFocusController(RequestFocusController requestController);
+
         /**
          * Returns the appContext of the component.
          */
@@ -79,39 +119,199 @@ public final class AWTAccessor {
          */
         void setAppContext(Component comp, AppContext appContext);
 
+        /**
+         * Returns the parent of the component.
+         */
+        Container getParent(Component comp);
+
+        /**
+         * Sets the parent of the component to the specified parent.
+         */
+        void setParent(Component comp, Container parent);
+
+        /**
+         * Resizes the component to the specified width and height.
+         */
+        void setSize(Component comp, int width, int height);
+
+        /**
+         * Returns the location of the component.
+         */
+        Point getLocation(Component comp);
+
+        /**
+         * Moves the component to the new location.
+         */
+        void setLocation(Component comp, int x, int y);
+
+        /**
+         * Determines whether this component is enabled.
+         */
+        boolean isEnabled(Component comp);
+
+        /**
+         * Determines whether this component is displayable.
+         */
+        boolean isDisplayable(Component comp);
+
+        /**
+         * Gets the cursor set in the component.
+         */
+        Cursor getCursor(Component comp);
+
+        /**
+         * Returns the peer of the component.
+         */
+        ComponentPeer getPeer(Component comp);
+
+        /**
+         * Sets the peer of the component to the specified peer.
+         */
+        void setPeer(Component comp, ComponentPeer peer);
+
+        /**
+         * Determines whether this component is lightweight.
+         */
+        boolean isLightweight(Component comp);
+
+        /**
+         * Returns whether or not paint messages received from
+         * the operating system should be ignored.
+         */
+        boolean getIgnoreRepaint(Component comp);
+
+        /**
+         * Returns the width of the component.
+         */
+        int getWidth(Component comp);
+
+        /**
+         * Returns the height of the component.
+         */
+        int getHeight(Component comp);
+
+        /**
+         * Returns the x coordinate of the component.
+         */
+        int getX(Component comp);
+
+        /**
+         * Returns the y coordinate of the component.
+         */
+        int getY(Component comp);
+
+        /**
+         * Gets the foreground color of this component.
+         */
+        Color getForeground(Component comp);
+
+        /**
+         * Gets the background color of this component.
+         */
+        Color getBackground(Component comp);
+
+        /**
+         * Sets the background of this component to the specified color.
+         */
+        void setBackground(Component comp, Color background);
+
+        /**
+         * Gets the font of the component.
+         */
+        Font getFont(Component comp);
+
+        /**
+         * Processes events occurring on this component.
+         */
+        void processEvent(Component comp, AWTEvent e);
+
+
         /*
          * Returns the acc this component was constructed with.
          */
         AccessControlContext getAccessControlContext(Component comp);
 
-        /**
-         * Requests that this Component get the input focus, if this
-         * Component's top-level ancestor is already the focused Window
-         */
-        boolean requestFocusInWindow(Component comp, CausedFocusEvent.Cause cause);
-
-        /**
-         * Requests that this Component get the input focus, providing the cause
-         */
-        void requestFocus(Component comp, CausedFocusEvent.Cause cause);
     }
 
-    /**
-     * An interface of accessor for the KeyboardFocusManager class.
+    /*
+     * An interface of accessor for the java.awt.Container class.
      */
-    public interface KeyboardFocusManagerAccessor {
+    public interface ContainerAccessor {
         /**
-         * Indicates whether the native implementation should
-         * proceed with a pending focus request for the heavyweight.
+         * Validates the container unconditionally.
          */
-        int shouldNativelyFocusHeavyweight(Component heavyweight,
-                                           Component descendant,
-                                           boolean temporary,
-                                           boolean focusedWindowChangeAllowed,
-                                           long time,
-                                           CausedFocusEvent.Cause cause);
+        void validateUnconditionally(Container cont);
+    }
 
-        void removeLastFocusRequest(Component heavyweight);
+    /*
+     * An interface of accessor for java.awt.Window class.
+     */
+    public interface WindowAccessor {
+        /*
+         * Get opacity level of the given window.
+         */
+        float getOpacity(Window window);
+        /*
+         * Set opacity level to the given window.
+         */
+        void setOpacity(Window window, float opacity);
+        /*
+         * Get a shape assigned to the given window.
+         */
+        Shape getShape(Window window);
+        /*
+         * Set a shape to the given window.
+         */
+        void setShape(Window window, Shape shape);
+        /*
+         * Set the opaque preoperty to the given window.
+         */
+        void setOpaque(Window window, boolean isOpaque);
+        /*
+         * Update the image of a non-opaque (translucent) window.
+         */
+        void updateWindow(Window window);
+
+        /** Get the size of the security warning.
+         */
+        Dimension getSecurityWarningSize(Window w);
+
+        /**
+         * Set the size of the security warning.
+         */
+        void setSecurityWarningSize(Window w, int width, int height);
+
+        /** Set the position of the security warning.
+         */
+        void setSecurityWarningPosition(Window w, Point2D point,
+                float alignmentX, float alignmentY);
+
+        /** Request to recalculate the new position of the security warning for
+         * the given window size/location as reported by the native system.
+         */
+        Point2D calculateSecurityWarningPosition(Window window,
+                double x, double y, double w, double h);
+
+        /** Sets the synchronous status of focus requests on lightweight
+         * components in the specified window to the specified value.
+         */
+        void setLWRequestStatus(Window changed, boolean status);
+
+        /**
+         * Indicates whether this window should receive focus on subsequently
+         * being shown, or being moved to the front.
+         */
+        boolean isAutoRequestFocus(Window w);
+
+        /**
+         * Indicates whether the specified window is an utility window for TrayIcon.
+         */
+        boolean isTrayIconWindow(Window w);
+
+        /**
+         * Marks the specified window as an utility window for TrayIcon.
+         */
+        void setTrayIconWindow(Window w, boolean isTrayIconWindow);
     }
 
     /*
@@ -134,23 +334,74 @@ public final class AWTAccessor {
          */
         boolean isSystemGenerated(AWTEvent ev);
 
+
         /*
          * Returns the acc this event was constructed with.
          */
         AccessControlContext getAccessControlContext(AWTEvent ev);
 
-        /**
-         * Returns binary data associated with this event;
-         */
-        byte[] getBData(AWTEvent ev);
+    }
 
-       /**
-         * Associates binary data with this event;
+    public interface InputEventAccessor {
+        /*
+         * Accessor for InputEvent.getButtonDownMasks()
          */
-        void setBData(AWTEvent ev, byte[] bdata);
-}
+        int[] getButtonDownMasks();
+    }
 
-    /**
+    /*
+     * An accessor for the java.awt.Frame class.
+     */
+    public interface FrameAccessor {
+        /*
+         * Sets the state of this frame.
+         */
+        void setExtendedState(Frame frame, int state);
+        /*
+         * Gets the state of this frame.
+         */
+       int getExtendedState(Frame frame);
+        /*
+         * Gets the maximized bounds of this frame.
+         */
+       Rectangle getMaximizedBounds(Frame frame);
+    }
+
+    /*
+     * An interface of accessor for the java.awt.KeyboardFocusManager class.
+     */
+    public interface KeyboardFocusManagerAccessor {
+        /*
+         * Indicates whether the native implementation should
+         * proceed with a pending focus request for the heavyweight.
+         */
+        int shouldNativelyFocusHeavyweight(Component heavyweight,
+                                           Component descendant,
+                                           boolean temporary,
+                                           boolean focusedWindowChangeAllowed,
+                                           long time,
+                                           CausedFocusEvent.Cause cause);
+        /*
+         * Delivers focus for the lightweight descendant of the heavyweight
+         * synchronously.
+         */
+        boolean processSynchronousLightweightTransfer(Component heavyweight,
+                                                      Component descendant,
+                                                      boolean temporary,
+                                                      boolean focusedWindowChangeAllowed,
+                                                      long time);
+        /*
+         * Removes the last focus request for the heavyweight from the queue.
+         */
+        void removeLastFocusRequest(Component heavyweight);
+
+        /*
+         * Sets the most recent focus owner in the window.
+         */
+        void setMostRecentFocusOwner(Window window, Component component);
+    }
+
+    /*
      * An accessor for the MenuComponent class.
      */
     public interface MenuComponentAccessor {
@@ -165,203 +416,75 @@ public final class AWTAccessor {
         void setAppContext(MenuComponent menuComp, AppContext appContext);
 
         /**
-         * Returns the parent container for this menu component.
+         * Returns the menu container of the menu component
          */
         MenuContainer getParent(MenuComponent menuComp);
-
-        /**
-         * Gets the font used for this menu component.
-         */
-        Font getFont_NoClientCode(MenuComponent menuComp);
     }
 
-    /** An accessor for the EventQueue class
+    /*
+     * An accessor for the EventQueue class
      */
     public interface EventQueueAccessor {
-        /**
-         * Returns whether an event is pending on any of the separate Queues.
-         */
-        boolean noEvents(EventQueue eventQueue);
-
-        /**
-         * Returns dispatch thread for the given EventQueue which has private access
+        /*
+         * Gets the event dispatch thread.
          */
         Thread getDispatchThread(EventQueue eventQueue);
-
-        /**
-         * Returns next queue for the given EventQueue which has private access
+        /*
+         * Checks if the current thread is EDT for the given EQ.
          */
-        EventQueue getNextQueue(EventQueue eventQueue);
-
-        /**
-         * Removes any pending events for the specified source object.
-         */
-        void removeSourceEvents(EventQueue eventQueue, Object source,
-                                boolean removeAllEvents);
+        public boolean isDispatchThreadImpl(EventQueue eventQueue);
     }
 
-    /**
+    /*
      * An accessor for the PopupMenu class
      */
     public interface PopupMenuAccessor {
-        /**
+        /*
          * Returns whether the popup menu is attached to a tray
          */
         boolean isTrayIconPopup(PopupMenu popupMenu);
     }
 
-    /**
-     * An accessor for the ScrollPaneAdjustable class.
+    /*
+     * An accessor for the FileDialog class
      */
-    public interface ScrollPaneAdjustableAccessor {
-        /**
-         * Sets the value of this scrollbar to the specified value.
+    public interface FileDialogAccessor {
+        /*
+         * Sets the files the user selects
          */
-        void setTypedValue(final ScrollPaneAdjustable adj, final int v,
-                           final int type);
-    }
+        void setFiles(FileDialog fileDialog, String directory, String files[]);
 
-    /**
-     * An accessor for the CheckboxMenuItem class
-     */
-    public interface CheckboxMenuItemAccessor {
-        /**
-         * Returns whether menu item is checked
+        /*
+         * Sets the file the user selects
          */
-        boolean getState(CheckboxMenuItem cmi);
-    }
+        void setFile(FileDialog fileDialog, String file);
 
-    /**
-     * An accessor for the Cursor class
-     */
-    public interface CursorAccessor {
-        /**
-         * Returns pData of the Cursor class
+        /*
+         * Sets the directory the user selects
          */
-        long getPData(Cursor cursor);
+        void setDirectory(FileDialog fileDialog, String directory);
 
-        /**
-         * Sets pData to the Cursor class
+        /*
+         * Returns whether the file dialog allows the multiple file selection.
          */
-        void setPData(Cursor cursor, long pData);
-
-        /**
-         * Return type of the Cursor class
-         */
-        int getType(Cursor cursor);
-    }
-
-    /**
-     * An accessor for the MenuBar class
-     */
-    public interface MenuBarAccessor {
-        /**
-         * Returns help menu
-         */
-        Menu getHelpMenu(MenuBar menuBar);
-
-        /**
-         * Returns menus
-         */
-        Vector getMenus(MenuBar menuBar);
-    }
-
-    /**
-     * An accessor for the MenuItem class
-     */
-    public interface MenuItemAccessor {
-        /**
-         * Returns whether menu item is enabled
-         */
-        boolean isEnabled(MenuItem item);
-
-        /**
-         * Gets the command name of the action event that is fired
-         * by this menu item.
-         */
-        String getActionCommandImpl(MenuItem item);
-
-        /**
-         * Returns true if the item and all its ancestors are
-         * enabled, false otherwise
-         */
-        boolean isItemEnabled(MenuItem item);
-
-        /**
-         * Returns label
-         */
-        String getLabel(MenuItem item);
-
-        /**
-         * Returns shortcut
-         */
-        MenuShortcut getShortcut(MenuItem item);
-    }
-
-    /**
-     * An accessor for the Menu class
-     */
-    public interface MenuAccessor {
-        /**
-         * Returns vector of the items that are part of the Menu
-         */
-        Vector getItems(Menu menu);
-    }
-
-    /**
-     * An accessor for the ClientPropertyKey class
-     */
-    public interface ClientPropertyKeyAccessor {
-        /**
-         * Retrieves JComponent_TRANSFER_HANDLER enum object
-         */
-        Object getJComponent_TRANSFER_HANDLER();
-    }
-
-    /**
-     * An accessor for the DefaultKeyboardFocusManager class
-     */
-    public interface DefaultKeyboardFocusManagerAccessor {
-        void consumeNextKeyTyped(DefaultKeyboardFocusManager dkfm, KeyEvent e);
+        boolean isMultipleMode(FileDialog fileDialog);
     }
 
     /*
      * Accessor instances are initialized in the static initializers of
      * corresponding AWT classes by using setters defined below.
      */
-    private static WindowAccessor windowAccessor;
     private static ComponentAccessor componentAccessor;
-    private static KeyboardFocusManagerAccessor kfmAccessor;
+    private static ContainerAccessor containerAccessor;
+    private static WindowAccessor windowAccessor;
     private static AWTEventAccessor awtEventAccessor;
+    private static InputEventAccessor inputEventAccessor;
+    private static FrameAccessor frameAccessor;
+    private static KeyboardFocusManagerAccessor kfmAccessor;
     private static MenuComponentAccessor menuComponentAccessor;
     private static EventQueueAccessor eventQueueAccessor;
     private static PopupMenuAccessor popupMenuAccessor;
-    private static ScrollPaneAdjustableAccessor scrollPaneAdjustableAccessor;
-    private static CheckboxMenuItemAccessor checkboxMenuItemAccessor;
-    private static CursorAccessor cursorAccessor;
-    private static MenuBarAccessor menuBarAccessor;
-    private static MenuItemAccessor menuItemAccessor;
-    private static MenuAccessor menuAccessor;
-    private static ClientPropertyKeyAccessor clientPropertyKeyAccessor;
-    private static DefaultKeyboardFocusManagerAccessor defaultKeyboardFocusManagerAccessor;
-
-    /**
-     * Set an accessor object for the java.awt.Window class.
-     */
-    public static void setWindowAccessor(WindowAccessor wa) {
-        windowAccessor = wa;
-    }
-
-    /**
-     * Retrieve the accessor object for the java.awt.Window class.
-     */
-    public static WindowAccessor getWindowAccessor() {
-        if (windowAccessor == null) {
-            unsafe.ensureClassInitialized(Window.class);
-        }
-
-        return windowAccessor;
-    }
+    private static FileDialogAccessor fileDialogAccessor;
 
     /*
      * Set an accessor object for the java.awt.Component class.
@@ -381,21 +504,39 @@ public final class AWTAccessor {
         return componentAccessor;
     }
 
-    /**
-     * Set an accessor object for the java.awt.KeyboardFocusManager class.
+    /*
+     * Set an accessor object for the java.awt.Container class.
      */
-    public static void setKeyboardFocusManagerAccessor(KeyboardFocusManagerAccessor kfma) {
-        kfmAccessor = kfma;
+    public static void setContainerAccessor(ContainerAccessor ca) {
+        containerAccessor = ca;
     }
 
-    /**
-     * Retrieve the accessor object for the java.awt.KeyboardFocusManager class.
+    /*
+     * Retrieve the accessor object for the java.awt.Container class.
      */
-    public static KeyboardFocusManagerAccessor getKeyboardFocusManagerAccessor() {
-        if (kfmAccessor == null) {
-            unsafe.ensureClassInitialized(KeyboardFocusManager.class);
+    public static ContainerAccessor getContainerAccessor() {
+        if (containerAccessor == null) {
+            unsafe.ensureClassInitialized(Container.class);
         }
-        return kfmAccessor;
+
+        return containerAccessor;
+    }
+
+    /*
+     * Set an accessor object for the java.awt.Window class.
+     */
+    public static void setWindowAccessor(WindowAccessor wa) {
+        windowAccessor = wa;
+    }
+
+    /*
+     * Retrieve the accessor object for the java.awt.Window class.
+     */
+    public static WindowAccessor getWindowAccessor() {
+        if (windowAccessor == null) {
+            unsafe.ensureClassInitialized(Window.class);
+        }
+        return windowAccessor;
     }
 
     /*
@@ -415,32 +556,82 @@ public final class AWTAccessor {
         return awtEventAccessor;
     }
 
-    /**
+    /*
+     * Set an accessor object for the java.awt.event.InputEvent class.
+     */
+    public static void setInputEventAccessor(InputEventAccessor iea) {
+        inputEventAccessor = iea;
+    }
+
+    /*
+     * Retrieve the accessor object for the java.awt.event.InputEvent class.
+     */
+    public static InputEventAccessor getInputEventAccessor() {
+        if (inputEventAccessor == null) {
+            unsafe.ensureClassInitialized(InputEvent.class);
+        }
+        return inputEventAccessor;
+    }
+
+    /*
+     * Set an accessor object for the java.awt.Frame class.
+     */
+    public static void setFrameAccessor(FrameAccessor fa) {
+        frameAccessor = fa;
+    }
+
+    /*
+     * Retrieve the accessor object for the java.awt.Frame class.
+     */
+    public static FrameAccessor getFrameAccessor() {
+        if (frameAccessor == null) {
+            unsafe.ensureClassInitialized(Frame.class);
+        }
+        return frameAccessor;
+    }
+
+    /*
+     * Set an accessor object for the java.awt.KeyboardFocusManager class.
+     */
+    public static void setKeyboardFocusManagerAccessor(KeyboardFocusManagerAccessor kfma) {
+        kfmAccessor = kfma;
+    }
+
+    /*
+     * Retrieve the accessor object for the java.awt.KeyboardFocusManager class.
+     */
+    public static KeyboardFocusManagerAccessor getKeyboardFocusManagerAccessor() {
+        if (kfmAccessor == null) {
+            unsafe.ensureClassInitialized(KeyboardFocusManager.class);
+        }
+        return kfmAccessor;
+    }
+
+    /*
      * Set an accessor object for the java.awt.MenuComponent class.
      */
     public static void setMenuComponentAccessor(MenuComponentAccessor mca) {
         menuComponentAccessor = mca;
     }
 
-    /**
+    /*
      * Retrieve the accessor object for the java.awt.MenuComponent class.
      */
     public static MenuComponentAccessor getMenuComponentAccessor() {
         if (menuComponentAccessor == null) {
             unsafe.ensureClassInitialized(MenuComponent.class);
         }
-
         return menuComponentAccessor;
     }
 
-    /**
+    /*
      * Set an accessor object for the java.awt.EventQueue class.
      */
     public static void setEventQueueAccessor(EventQueueAccessor eqa) {
         eventQueueAccessor = eqa;
     }
 
-    /**
+    /*
      * Retrieve the accessor object for the java.awt.EventQueue class.
      */
     public static EventQueueAccessor getEventQueueAccessor() {
@@ -450,14 +641,14 @@ public final class AWTAccessor {
         return eventQueueAccessor;
     }
 
-    /**
+    /*
      * Set an accessor object for the java.awt.PopupMenu class.
      */
     public static void setPopupMenuAccessor(PopupMenuAccessor pma) {
         popupMenuAccessor = pma;
     }
 
-    /**
+    /*
      * Retrieve the accessor object for the java.awt.PopupMenu class.
      */
     public static PopupMenuAccessor getPopupMenuAccessor() {
@@ -467,141 +658,21 @@ public final class AWTAccessor {
         return popupMenuAccessor;
     }
 
-    /**
-     * Set an accessor object for the java.awt.ScrollPaneAdjustable class.
+    /*
+     * Set an accessor object for the java.awt.FileDialog class.
      */
-    public static void setScrollPaneAdjustableAccessor(ScrollPaneAdjustableAccessor adj) {
-        scrollPaneAdjustableAccessor = adj;
+    public static void setFileDialogAccessor(FileDialogAccessor fda) {
+        fileDialogAccessor = fda;
     }
 
-    /**
-     * Retrieve the accessor object for the java.awt.ScrollPaneAdjustable
-     * class.
+    /*
+     * Retrieve the accessor object for the java.awt.FileDialog class.
      */
-    public static ScrollPaneAdjustableAccessor getScrollPaneAdjustableAccessor() {
-        if (scrollPaneAdjustableAccessor == null) {
-            unsafe.ensureClassInitialized(ScrollPaneAdjustable.class);
+    public static FileDialogAccessor getFileDialogAccessor() {
+        if (fileDialogAccessor == null) {
+            unsafe.ensureClassInitialized(FileDialog.class);
         }
-        return scrollPaneAdjustableAccessor;
+        return fileDialogAccessor;
     }
 
-    /**
-     * Set an accessor object for the java.awt.CheckboxMenuItem class.
-     */
-    public static void setCheckboxMenuItemAccessor(CheckboxMenuItemAccessor cmia) {
-        checkboxMenuItemAccessor = cmia;
-    }
-
-    /**
-     * Retrieve the accessor object for the java.awt.CheckboxMenuItem class.
-     */
-    public static CheckboxMenuItemAccessor getCheckboxMenuItemAccessor() {
-        if (checkboxMenuItemAccessor == null) {
-            unsafe.ensureClassInitialized(CheckboxMenuItemAccessor.class);
-        }
-        return checkboxMenuItemAccessor;
-    }
-
-    /**
-     * Set an accessor object for the java.awt.Cursor class.
-     */
-    public static void setCursorAccessor(CursorAccessor ca) {
-        cursorAccessor = ca;
-    }
-
-    /**
-     * Retrieve the accessor object for the java.awt.Cursor class.
-     */
-    public static CursorAccessor getCursorAccessor() {
-        if (cursorAccessor == null) {
-            unsafe.ensureClassInitialized(CursorAccessor.class);
-        }
-        return cursorAccessor;
-    }
-
-    /**
-     * Set an accessor object for the java.awt.MenuBar class.
-     */
-    public static void setMenuBarAccessor(MenuBarAccessor mba) {
-        menuBarAccessor = mba;
-    }
-
-    /**
-     * Retrieve the accessor object for the java.awt.MenuBar class.
-     */
-    public static MenuBarAccessor getMenuBarAccessor() {
-        if (menuBarAccessor == null) {
-            unsafe.ensureClassInitialized(MenuBarAccessor.class);
-        }
-        return menuBarAccessor;
-    }
-
-    /**
-     * Set an accessor object for the java.awt.MenuItem class.
-     */
-    public static void setMenuItemAccessor(MenuItemAccessor mia) {
-        menuItemAccessor = mia;
-    }
-
-    /**
-     * Retrieve the accessor object for the java.awt.MenuItem class.
-     */
-    public static MenuItemAccessor getMenuItemAccessor() {
-        if (menuItemAccessor == null) {
-            unsafe.ensureClassInitialized(MenuItemAccessor.class);
-        }
-        return menuItemAccessor;
-    }
-
-    /**
-     * Set an accessor object for the java.awt.Menu class.
-     */
-    public static void setMenuAccessor(MenuAccessor ma) {
-        menuAccessor = ma;
-    }
-
-    /**
-     * Retrieve the accessor object for the java.awt.Menu class.
-     */
-    public static MenuAccessor getMenuAccessor() {
-        if (menuAccessor == null) {
-            unsafe.ensureClassInitialized(MenuAccessor.class);
-        }
-        return menuAccessor;
-    }
-
-    /**
-     * Set an accessor object for the javax.swing.ClientPropertyKey class.
-     */
-    public static void setClientPropertyKeyAccessor(ClientPropertyKeyAccessor cpka) {
-        clientPropertyKeyAccessor = cpka;
-    }
-
-    /**
-     * Retrieve the accessor object for the javax.swing.ClientPropertyKey class.
-     */
-    public static ClientPropertyKeyAccessor getClientPropertyKeyAccessor() {
-        if (clientPropertyKeyAccessor == null) {
-            unsafe.ensureClassInitialized(ClientPropertyKeyAccessor.class);
-        }
-        return clientPropertyKeyAccessor;
-    }
-
-    /**
-     * Set an accessor object for the java.awt.DefaultKeyboardFocusManager class.
-     */
-    public static void setDefaultKeyboardFocusManagerAccessor(
-                            DefaultKeyboardFocusManagerAccessor dkfma) {
-        defaultKeyboardFocusManagerAccessor = dkfma;
-    }
-
-    /**
-     * Retrieve the accessor object for the java.awt.DefaultKeyboardFocusManager class.
-     */
-    public static DefaultKeyboardFocusManagerAccessor getDefaultKeyboardFocusManagerAccessor() {
-        if (defaultKeyboardFocusManagerAccessor == null) {
-            unsafe.ensureClassInitialized(DefaultKeyboardFocusManagerAccessor.class);
-        }
-        return defaultKeyboardFocusManagerAccessor;
-    }
 }
