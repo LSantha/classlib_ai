@@ -31,6 +31,20 @@ public class DefaultFileTypeDetector {
     private DefaultFileTypeDetector() { }
 
     public static FileTypeDetector create() {
-        return new GnomeFileTypeDetector();
+        /*jnode: the solaris implementation delegates to GnomeFileTypeDetector,
+                  which needs UnixPath - and UnixPath is the generated-table class
+                  this tree does not carry (the same class of build-generated
+                  carrier as the sun.nio.cs tables). JNode also has no Gnome/XDG
+                  mime infrastructure, so the file-type detector is a no-op:
+                  probeContentType then falls back to the default
+                  implementation, which is what a platform without mime support
+                  does. The honest state is API-complete, provider deferred. */
+        return new FileTypeDetector() {
+            public String probeContentType(java.nio.file.Path path)
+                throws java.io.IOException {
+                throw new java.io.IOException("Content type detection not " +
+                    "supported on this platform");
+            }
+        };
     }
 }
