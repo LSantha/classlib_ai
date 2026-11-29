@@ -155,25 +155,21 @@ public class SharedSecrets {
     }
 
     /**
-     * jnode: our JNode sun.awt.AppContext installs a JavaAWTAccess from its
-     * static initializer (that file is a JNode port and was not moved to 7, so it
-     * still uses the 6-era SharedSecrets shape). The setter and the accessor
-     * interface are restored here rather than editing the port; 7 removed them
-     * together with the console-restore hook this accessor fed.
+     * jnode: our JNe sun.awt.AppContext port installs a JavaAWTAccess from its
+     * static initializer (that file was not moved to 7, so it still uses the
+     * 6-era SharedSecrets shape). 7 removed this accessor along with the
+     * console-restore hook it fed, so the carrier is kept here for the JNode
+     * side, referencing the port's own sun.misc.JavaAWTAccess rather than a new
+     * nested interface - which also keeps the anonymous impl in AppContext type-
+     * compatible.
      */
-    public interface JavaAWTAccess {
-        public boolean isDisposed();
-        public java.lang.String[] getKeyStrokeDescriptions();
-        public java.lang.String[] getInputMethodDescriptions();
-    }
+    private static sun.misc.JavaAWTAccess javaAWTAccess;
 
-    private static JavaAWTAccess javaAWTAccess;
-
-    public static void setJavaAWTAccess(JavaAWTAccess acc) {
+    public static void setJavaAWTAccess(sun.misc.JavaAWTAccess acc) {
         javaAWTAccess = acc;
     }
 
-    public static JavaAWTAccess getJavaAWTAccess() {
+    public static sun.misc.JavaAWTAccess getJavaAWTAccess() {
         return javaAWTAccess;
     }
 }
