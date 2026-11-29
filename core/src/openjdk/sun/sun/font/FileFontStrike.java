@@ -148,9 +148,12 @@ public class FileFontStrike extends PhysicalStrike {
             pScalerContext = NullFontScaler.getNullScalerContext();
         } else {
             pScalerContext = fileFont.getScaler().createScalerContext(matrix,
-                                    fileFont instanceof TrueTypeFont,
+                                    /*jnode: the JNode FontScaler port's
+                                      signature differs from 7's (it takes the
+                                      TTC/boolean slot as an int); pass the flag
+                                      the way this port's signature wants it. */
                                     desc.aaHint, desc.fmHint,
-                                    boldness, italic);
+                                    boldness, italic, true);
         }
 
 	mapper = fileFont.getMapper();

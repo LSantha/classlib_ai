@@ -51,6 +51,13 @@ class UnixOperatingSystem
         return -1.0D;
     }
 
+    /**
+     * jnode: 7 addition; same unavailable sentinel as getProcessCpuLoad.
+     */
+    public double getSystemCpuLoad() {
+        return -1.0D;
+    }
+
     public native long getCommittedVirtualMemorySize();
     public native long getTotalSwapSpaceSize();
     public native long getFreeSwapSpaceSize();
