@@ -162,21 +162,26 @@ public class EventQueue {
     static {
         AWTAccessor.setEventQueueAccessor(
             new AWTAccessor.EventQueueAccessor() {
-                public boolean noEvents(EventQueue eventQueue) {
-                    return eventQueue.noEvents();
-                }
+                /*jnode: ported to OpenJDK 7's EventQueueAccessor shape
+                          (getDispatchThread + isDispatchThreadImpl). The two
+                          queue-scanning helpers this port used to route through
+                          the accessor - noEvents() and getNextQueue() - are now
+                          plain public methods on EventQueue, called directly by
+                          sun.awt.SunToolkit. */
                 public Thread getDispatchThread(EventQueue eventQueue) {
                     return eventQueue.dispatchThread;
                 }
-                public EventQueue getNextQueue(EventQueue eventQueue) {
-                    return eventQueue.nextQueue;
-                }
-                public void removeSourceEvents(EventQueue eventQueue,
-                                               Object source,
-                                               boolean removeAllEvents) {
-                    eventQueue.removeSourceEvents(source, removeAllEvents);
+                public boolean isDispatchThreadImpl(EventQueue eventQueue) {
+                    return eventQueue.isDispatchThreadImpl();
                 }
             });
+    }
+    /**
+     * jnode: see noEvents(). Returns the next queue in the chain of queues
+     * associated with the same dispatch thread.
+     */
+    public EventQueue getNextQueue() {
+        return nextQueue;
     }
 
     public EventQueue() {
@@ -468,7 +473,14 @@ public class EventQueue {
      * Queues.
      * @return whether an event is pending on any of the separate Queues
      */
-    private boolean noEvents() {
+    /**
+     * Returns true if the event queue has no pending events.
+     *
+     * jnode: widened from private to public so sun.awt.SunToolkit can call it
+     * directly - 7's AWTAccessor.EventQueueAccessor no longer carries the
+     * JNode-specific noEvents(EventQueue) accessor.
+     */
+    public boolean noEvents() {
         for (int i = 0; i < NUM_PRIORITIES; i++) {
 	    if (queues[i].head != null) {
 	        return false;

@@ -31,6 +31,27 @@ import sun.awt.image.BufImgVolatileSurfaceManager;
  * (Windows, Unix, etc.) has its own specialized SurfaceManagerFactory.
  */
 public class SurfaceManagerFactory {
+
+    /**
+     * jnode: OpenJDK 7 accessors (setInstance + getInstance), added because
+     * sun/awt/image/SunVolatileImage at the 7 level resolves the factory
+     * through getInstance(). SunVolatileImage previously used the JNode-specific
+     * factory selection; with 7's file in place the accessor pair is the
+     * supported entry point, and getInstance mirrors 7 by throwing when no
+     * factory has been installed rather than inventing a default.
+     */
+    private static SurfaceManagerFactory instance;
+
+    public static void setInstance(SurfaceManagerFactory smf) {
+        instance = smf;
+    }
+
+    public synchronized static SurfaceManagerFactory getInstance() {
+        if (instance == null) {
+            throw new IllegalStateException("No SurfaceManagerFactory set.");
+        }
+        return instance;
+    }
     /**
      * Creates a new instance of a VolatileSurfaceManager given any
      * arbitrary SunVolatileImage.  An optional context Object can be supplied

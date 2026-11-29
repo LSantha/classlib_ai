@@ -691,7 +691,7 @@ public abstract class SunToolkit extends Toolkit
         AppContext appContext = targetToAppContext(target);
         EventQueue eq = (EventQueue)appContext.get(AppContext.EVENT_QUEUE_KEY);
 
-        EventQueue next = AWTAccessor.getEventQueueAccessor().getNextQueue(eq);
+        EventQueue next = eq.getNextQueue();
         while (next != null) {
             eq = next;
             next = AWTAccessor.getEventQueueAccessor().getNextQueue(eq);
@@ -1579,7 +1579,7 @@ public abstract class SunToolkit extends Toolkit
 
     private boolean isEQEmpty() {
         EventQueue queue = getSystemEventQueueImpl();
-        return AWTAccessor.getEventQueueAccessor().noEvents(queue);
+        return queue.noEvents();
     }
 
     /**
