@@ -25,7 +25,12 @@
            encoding="${java.encoding}"
            excludes="**/*-template.java">
 	  <bootclasspath path="${jnode-core.jar}"/>
-      <compilerarg value="${compilerarg}"/>
+      <!-- 'line' not 'value': the value form passes the whole string as one
+           argv element, so multi-token flags (e.g. -Dcompilerarg="-Xmaxerrs
+           10000") are rejected as "invalid flag". Single-token use (the
+           default '-nowarn') is unaffected. Migration work needs this: javac
+           caps its error list at 100, which hides most of the 6->7 closure. -->
+      <compilerarg line="${compilerarg}"/>
     </javac>
   </presetdef>
 
