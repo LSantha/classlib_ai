@@ -172,4 +172,26 @@ class ServerConfig {
     static long getTimerMillis () {
         return timerMillis;
     }
+
+    /**
+     * jnode: the selector-cache idle timeout in seconds. Our JNode
+     * sun.net.httpserver.SelectorCache reads it to schedule the cache cleaner;
+     * 7 removed this method and reads the property inline, so the accessor is
+     * kept on the JNode side with the same fallback (property value, defaulting
+     * to 30 s).
+     */
+    public static long getSelCacheTimeout() {
+        String s = getProperty("sun.net.httpserver.selCacheTimeout");
+        if (s != null) {
+            try {
+                long l = Long.parseLong(s);
+                if (l >= 0) {
+                    return l;
+                }
+            } catch (NumberFormatException e) {
+                // fall through to the default
+            }
+        }
+        return 30;
+    }
 }

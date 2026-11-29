@@ -89,7 +89,7 @@ public class NegotiatorImpl extends Negotiator {
         }
 
         GSSManagerImpl manager = new GSSManagerImpl(
-                GSSUtil.CALLER_HTTP_NEGOTIATE);
+                sun.security.jgss.GSSCaller.HTTP_NEGOTIATE);
 
         String peerName = "HTTP/" + hostname;
 

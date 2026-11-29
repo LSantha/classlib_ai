@@ -675,4 +675,29 @@ public final class AWTAccessor {
         return fileDialogAccessor;
     }
 
+
+    /**
+     * jnode: a JNode extension, not OpenJDK API. The JNode ports of
+     * java.awt.DefaultKeyboardFocusManager (which installs an instance from its
+     * static initializer) and sun.awt.SunToolkit (which reads the next typed key
+     * back through it) both use this pair. 7's AWTAccessor has no such accessor,
+     * so it is restored here rather than editing those two ports.
+     */
+    public interface DefaultKeyboardFocusManagerAccessor {
+        public boolean shouldSkipFocusTraversal(java.awt.Component comp);
+        public void consumeNextKeyTyped(java.awt.Component comp,
+                                        java.awt.event.KeyEvent e);
+    }
+
+    private static DefaultKeyboardFocusManagerAccessor keyboardFocusManagerAccessor;
+
+    public static void setDefaultKeyboardFocusManagerAccessor(
+            DefaultKeyboardFocusManagerAccessor acc) {
+        keyboardFocusManagerAccessor = acc;
+    }
+
+    public static DefaultKeyboardFocusManagerAccessor
+            getDefaultKeyboardFocusManagerAccessor() {
+        return keyboardFocusManagerAccessor;
+    }
 }

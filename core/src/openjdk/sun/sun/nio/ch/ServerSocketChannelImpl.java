@@ -33,6 +33,8 @@ import java.nio.channels.*;
 import java.nio.channels.spi.*;
 import java.security.AccessController;
 import java.security.PrivilegedAction;
+import java.util.Collections;
+import java.util.Set;
 import java.util.HashSet;
 import java.util.Iterator;
 
@@ -378,5 +380,34 @@ class ServerSocketChannelImpl
                 throw new ClosedChannelException();
             return (T)Net.getSocketOption(fd, Net.UNSPEC, name);
         }
+    }
+
+    /**
+     * jnode: OpenJDK 7 addition, verbatim (the DefaultOptionsHolder idiom is
+     * 7's lazy-initialisation holder). The set lists exactly the options this
+     * port's Net bridge can actually drive, which is the same list upstream
+     * publishes for a socket channel.
+     */
+    private static class DefaultOptionsHolder {
+        static final Set<SocketOption<?>> defaultOptions = defaultOptions();
+
+        private static Set<SocketOption<?>> defaultOptions() {
+            HashSet<SocketOption<?>> set = new HashSet<SocketOption<?>>(8);
+            set.add(StandardSocketOptions.SO_SNDBUF);
+            set.add(StandardSocketOptions.SO_RCVBUF);
+            set.add(StandardSocketOptions.SO_KEEPALIVE);
+            set.add(StandardSocketOptions.SO_REUSEADDR);
+            set.add(StandardSocketOptions.SO_LINGER);
+            set.add(StandardSocketOptions.TCP_NODELAY);
+            // additional options required by socket adaptor
+            set.add(StandardSocketOptions.IP_TOS);
+            set.add(ExtendedSocketOption.SO_OOBINLINE);
+            return Collections.unmodifiableSet(set);
+        }
+    }
+
+    @Override
+    public final Set<SocketOption<?>> supportedOptions() {
+        return DefaultOptionsHolder.defaultOptions;
     }
 }
