@@ -57,6 +57,14 @@ public final class AccessControlContext {
     private final DomainCombiner combiner;
 
     /**
+     * jnode: the ProtectionDomain array this context was built from, kept only
+     * so 7-level java.security.ProtectionDomain can call getContext() when it
+     * builds the intersection context. The GNU port otherwise represents the
+     * context purely by the native vmContext.
+     */
+    private final ProtectionDomain[] context;
+
+    /**
      * Construct a new AccessControlContext with the specified
      * ProtectionDomains. <code>context</code> must not be null and
      * duplicates will be removed.
@@ -67,6 +75,7 @@ public final class AccessControlContext {
     public AccessControlContext(ProtectionDomain[] context) {
         this.vmContext = createContext2(context);
         this.combiner = null;
+        this.context = context;
     }
 
     private static native Object createContext2(ProtectionDomain[] context);
