@@ -363,4 +363,12 @@ public class SwingContainerPeer
       return focusOwner;
   }
   
+
+    /**
+     * jnode: implements the 7 ContainerPeer.validateUnconditionally(Container)
+     * addition from the java.awt batch. Lightweight/GNU peers have no native
+     * z-order, so this is a no-op.
+     */
+    public void validateUnconditionally(java.awt.Container cont) {
+    }
 }

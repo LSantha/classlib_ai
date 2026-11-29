@@ -1107,6 +1107,17 @@ public class RepaintManager
      * Returns true if the current thread is the thread painting.  This
      * will return false if no threads are painting.
      */
+    /**
+     * Returns true if a component is currently being painted.
+     *
+     * jnode: OpenJDK 7 addition, verbatim. javax.swing.JComponent (which this
+     * port also carries) calls repaintManager.isPainting() in its double-buffering
+     * decision.
+     */
+    boolean isPainting() {
+        return painting;
+    }
+
     private synchronized boolean isPaintingThread() {
         return (Thread.currentThread() == paintThread);
     }

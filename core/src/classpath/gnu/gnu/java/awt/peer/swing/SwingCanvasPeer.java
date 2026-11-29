@@ -61,4 +61,14 @@ public class SwingCanvasPeer
   {
     init(canvas, null);
   }
+
+    /**
+     * jnode: implements the java/awt/peer/CanvasPeer addition the JNode AWT
+     * batch brought in (7 API). Returns the given configuration unchanged,
+     * which is what the headless CanvasPeer does upstream.
+     */
+    public java.awt.GraphicsConfiguration getAppropriateGraphicsConfiguration(
+            java.awt.GraphicsConfiguration gc) {
+        return gc;
+    }
 }

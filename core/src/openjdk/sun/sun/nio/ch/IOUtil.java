@@ -340,4 +340,23 @@ class IOUtil {
         Util.load();
     }
 
+
+    /**
+     * Initializes a non-blocking/normal pipe into the given two-element array
+     * of opaque file descriptors.
+     *
+     * jnode: this method is JNode's own (OpenJDK's sun.nio.ch.IOUtil dropped it
+     * after 6, and the svm selectors sun.nio.ch.{PipeImpl,DevPollSelectorImpl,
+     * PollSelectorImpl} still call it). It is kept here as the JNode-side
+     * carrier, implemented over the 7 native that replaced it: 7's
+     * makePipe(boolean) returns a packed pair of descriptors as a long, which is
+     * unpacked here exactly like 6's initPipe did.
+     */
+    static void initPipe(int[] fda, boolean blocking) {
+        long pipe = makePipe(blocking);
+        long fd0 = (pipe >> 32) & 0xffffffffL;
+        long fd1 = pipe & 0xffffffffL;
+        fda[0] = (int) fd0;
+        fda[1] = (int) fd1;
+    }
 }
