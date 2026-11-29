@@ -3183,7 +3183,7 @@ public abstract class KeyboardFocusManager
      * SunToolkit.consumeNextKeyTyped and the
      * DefaultKeyboardFocusManagerAccessor expect.
      */
-    static Component getCurrentKeyboardFocusManagerService(
+    public static Component getCurrentKeyboardFocusManagerService(
             AppContext context) {
         KeyboardFocusManager fm = getCurrentKeyboardFocusManager(context);
         return (fm instanceof Component) ? (Component)fm : null;
