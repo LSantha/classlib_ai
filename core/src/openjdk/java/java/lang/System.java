@@ -1171,6 +1171,11 @@ public final class System {
             public void blockedOn(Thread t, Interruptible b) {
                 t.blockedOn(b);
             }
+            public int getStackTraceDepth(Throwable t) {
+                /*jnode: 7 addition to JavaLangAccess. */
+                return t.getStackTraceDepth();
+            }
+
             public StackTraceElement getStackTraceElement(Throwable t, int i) {
                 /*jnode: 7 addition to sun.misc.JavaLangAccess - Throwable reaches
                           the VM-provided element without reflection. */

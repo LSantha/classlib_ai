@@ -1837,7 +1837,7 @@ public abstract class SunToolkit extends Toolkit
     public static synchronized void consumeNextKeyTyped(KeyEvent keyEvent) {
         try {
             AWTAccessor.getDefaultKeyboardFocusManagerAccessor().consumeNextKeyTyped(
-                (DefaultKeyboardFocusManager)KeyboardFocusManager.
+                (Component)(DefaultKeyboardFocusManager)java.awt.KeyboardFocusManager.
                     getCurrentKeyboardFocusManager(),
                                              keyEvent);
         } catch (ClassCastException cce) {

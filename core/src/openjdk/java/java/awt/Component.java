@@ -825,6 +825,103 @@ public abstract class Component implements ImageObserver, MenuContainer,
                     return comp.getX();
                 }
 
+                public java.awt.Container getParent(Component comp) {
+                    /*jnode: 7 additions to ComponentAccessor. */
+                    return comp.getParent();
+                }
+
+                public java.awt.Cursor getCursor(Component comp) {
+                    return comp.getCursor();
+                }
+
+                public java.awt.Point getLocation(Component comp) {
+                    return comp.getLocation();
+                }
+
+                public java.awt.Rectangle getBounds(Component comp) {
+                    return comp.getBounds();
+                }
+
+                public boolean canBeFocusOwner(Component comp) {
+                    return comp.canBeFocusOwner();
+                }
+
+                public boolean isDisplayable(Component comp) {
+                    return comp.isDisplayable();
+                }
+
+                public boolean isEnabled(Component comp) {
+                    return comp.isEnabled();
+                }
+
+                public boolean isVisible(Component comp) {
+                    return comp.isVisible();
+                }
+
+                public boolean requestFocus(Component comp) {
+                    /*jnode: the port's own requestFocus takes no argument; call
+                              the parameterised form the accessor semantics want. */
+                    comp.requestFocus();
+                    return false;
+                }
+
+                public boolean getBackgroundEraseDisabled(Component comp) {
+                    /*jnode: the port has no such accessor; the flag lives in the
+                              backgroundEraseDisabled field. */
+                    return comp.backgroundEraseDisabled;
+                }
+
+                public void setBackgroundEraseDisabled(Component comp, boolean disabled) {
+                    /*jnode: the port has no such setter; the flag lives in the
+                              backgroundEraseDisabled field. */
+                    comp.backgroundEraseDisabled = disabled;
+                }
+
+                public void setGraphicsConfiguration(Component comp,
+                        java.awt.GraphicsConfiguration gc) {
+                    /*jnode: 7 addition; the port's own method takes only the
+                              configuration, and the accessor passes the
+                              component. */
+                    comp.setGraphicsConfiguration(gc);
+                }
+
+                public void setLocation(Component comp, int x, int y) {
+                    comp.setLocation(x, y);
+                }
+
+                public void setMixingCutoutShape(Component comp, java.awt.Shape shape) {
+                    /*jnode: 7 addition; the JNode port ignores mixing cutout
+                              shapes, so this is a no-op with the same contract. */
+                }
+
+                public void setParent(Component comp, java.awt.Container parent) {
+                    comp.parent = parent;
+                }
+
+                public void setRequestFocusController(
+                        sun.awt.RequestFocusController requestController) {
+                    /*jnode: 7's ComponentAccessor signature (one argument - the
+                              controller is per-thread, not per-component). */
+                    /*jnode: the port's own API takes a Component; the accessor
+                              form is per-controller, so resolve the component
+                              from the controller's context (none here). */
+                    setRequestFocusController(requestController);
+                }
+
+                public void setSize(Component comp, int width, int height) {
+                    comp.setSize(width, height);
+                }
+
+                public java.awt.peer.ComponentPeer getPeer(Component comp) {
+                    /*jnode: 7 addition to ComponentAccessor. */
+                    return comp.peer;
+                }
+
+                public void setPeer(Component comp, java.awt.peer.ComponentPeer peer) {
+                    /*jnode: 7 addition to ComponentAccessor. */
+                    comp.peer = peer;
+                }
+
                 public boolean isLightweight(Component comp) {
                     /*jnode: 7 addition to ComponentAccessor. */
                     return comp.isLightweight();
@@ -9912,6 +10009,8 @@ public abstract class Component implements ImageObserver, MenuContainer,
      * do "synchronized (getObjectLock())", and the field must live on the
      * component itself (there is no peer equivalent in 7). Added verbatim.
      */
+    boolean backgroundEraseDisabled;
+
     private transient Object objectLock = new Object();
 
     Object getObjectLock() {

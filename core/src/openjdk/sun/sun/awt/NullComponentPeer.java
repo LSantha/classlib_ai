@@ -332,6 +332,15 @@ public class NullComponentPeer implements LightweightPeer,
      * addition. JNode peers have no partial-flip capability, so the region flip
      * degrades to the whole-buffer flip they already do.
      */
+    /**
+     * jnode: 7 addition to ComponentPeer.JavaNe - returns the given
+     * configuration unchanged, as the headless CanvasPeer does upstream.
+     */
+    public java.awt.GraphicsConfiguration getAppropriateGraphicsConfiguration(
+            java.awt.GraphicsConfiguration gc) {
+        return gc;
+    }
+
     public void flip(int x1, int y1, int x2, int y2,
                      java.awt.BufferCapabilities.FlipContents flipAction) {
         flip(flipAction);

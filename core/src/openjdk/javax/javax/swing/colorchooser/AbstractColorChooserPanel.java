@@ -224,7 +224,7 @@ public abstract class AbstractColorChooserPanel extends JPanel {
      * getLocale(), which is overridable.
      */
     static int getInt(Object key, int defaultValue) {
-        Object value = UIManager.get(key, getLocale());
+        Object value = UIManager.get(key, java.util.Locale.getDefault());
 
         if (value instanceof Integer) {
             return ((Integer)value).intValue();

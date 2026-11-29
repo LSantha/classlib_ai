@@ -377,7 +377,10 @@ class FileOutputStream extends OutputStream
     public FileChannel getChannel() {
         synchronized (this) {
             if (channel == null) {
-                channel = FileChannelImpl.open(fd, false, true, this, append);
+                /*jnode: our sun.nio.ch.FileChannelImpl does not have 7's five-argument open
+                  (fd, append, forceDefaultSystemLoader?, this, append); the
+                  four-argument form is the JNode port's own. */
+                channel = FileChannelImpl.open(fd, false, true, this);
 
                 /*
                  * Increment fd's use count. Invoking the channel's close()
