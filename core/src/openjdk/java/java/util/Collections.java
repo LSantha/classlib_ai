@@ -2946,7 +2946,12 @@ public class Collections {
      * @since 1.7
      */
     @SuppressWarnings("unchecked")
-    static <T> Iterator<T> emptyIterator() {
+    /**
+     * jnode: widened from package-private to public - 7's sun.tools.java.MethodSet
+     * (which this tree calls from another package) needs it, and 7 made it public
+     * for exactly that reason.
+     */
+    public static <T> Iterator<T> emptyIterator() {
         return (Iterator<T>) EmptyIterator.EMPTY_ITERATOR;
     }
 
