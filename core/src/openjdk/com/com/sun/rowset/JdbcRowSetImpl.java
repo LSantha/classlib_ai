@@ -7034,4 +7034,18 @@ a
    }
 
 	static final long serialVersionUID = -3591946023893483003L;
+
+    //------------------------- JDBC 4.1 -----------------------------------
+
+    /**
+     * jnode: OpenJDK 7 additions to java.sql.ResultSet; JdbcRowSetImpl
+     * implements ResultSet and does not support them.
+     */
+    public <T> T getObject(int columnIndex, Class<T> type) throws java.sql.SQLException {
+        throw new java.sql.SQLFeatureNotSupportedException("Not supported yet.");
+    }
+
+    public <T> T getObject(String columnLabel, Class<T> type) throws java.sql.SQLException {
+        throw new java.sql.SQLFeatureNotSupportedException("Not supported yet.");
+    }
 }
