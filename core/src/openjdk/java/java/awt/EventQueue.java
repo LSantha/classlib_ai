@@ -1106,6 +1106,26 @@ public class EventQueue {
             }
         }
     }
+/**
+ * jnode: OpenJDK 7 addition - 7's AWTAccessor.EventQueueAccessor delegates
+ * here (and the port's own accessor impl in batch 28 calls it). Walks the
+ * chain of queues on this dispatch thread. Verbatim from ../openjdk7.
+ */
+final boolean isDispatchThreadImpl() {
+    EventQueue eq = this;
+    pushPopLock.lock();
+    try {
+        EventQueue next = eq.nextQueue;
+        while (next != null) {
+            eq = next;
+            next = eq.nextQueue;
+        }
+        return (Thread.currentThread() == eq.dispatchThread);
+    } finally {
+        pushPopLock.unlock();
+    }
+}
+
 }
 
 /**
@@ -1128,24 +1148,5 @@ class EventQueueItem {
         event = evt;
         id = evt.getID();
     }
-
-    /**
-     * jnode: OpenJDK 7 addition - 7's AWTAccessor.EventQueueAccessor delegates
-     * here (and the port's own accessor impl in batch 28 calls it). Walks the
-     * chain of queues on this dispatch thread. Verbatim from ../openjdk7.
-     */
-    final boolean isDispatchThreadImpl() {
-        EventQueue eq = this;
-        pushPopLock.lock();
-        try {
-            EventQueue next = eq.nextQueue;
-            while (next != null) {
-                eq = next;
-                next = eq.nextQueue;
-            }
-            return (Thread.currentThread() == eq.dispatchThread);
-        } finally {
-            pushPopLock.unlock();
-        }
-    }
 }
+
