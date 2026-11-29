@@ -140,6 +140,16 @@ public abstract class KeyboardFocusManager
                           port's own static helper takes only the component. */
                 KeyboardFocusManager.setMostRecentFocusOwner(component);
             }
+
+            public boolean processSynchronousLightweightTransfer(
+                    Component component, Component toFocus,
+                    boolean clearOnFailure, boolean focusOwnerChangeAllowed,
+                    long time) {
+                /*jnode: 7 addition to KeyboardFocusManagerAccessor. The JNode
+                          port's own method takes the same arguments. */
+                return processSynchronousLightweightTransfer(
+                        component, toFocus, clearOnFailure, time);
+            }
 }
         );
     }

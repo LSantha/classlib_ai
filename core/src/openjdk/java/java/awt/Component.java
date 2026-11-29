@@ -825,6 +825,11 @@ public abstract class Component implements ImageObserver, MenuContainer,
                     return comp.getX();
                 }
 
+                public boolean isLightweight(Component comp) {
+                    /*jnode: 7 addition to ComponentAccessor. */
+                    return comp.isLightweight();
+                }
+
                 public boolean getIgnoreRepaint(Component comp) {
                     /*jnode: 7 addition to ComponentAccessor. */
                     return comp.getIgnoreRepaint();

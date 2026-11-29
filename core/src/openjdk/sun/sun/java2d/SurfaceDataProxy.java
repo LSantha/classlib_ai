@@ -521,7 +521,7 @@ public abstract class SurfaceDataProxy
                                             CompositeType.SrcNoEa,
                                             dstType);
         blitbg.BlitBg(srcData, dstData,
-                      AlphaComposite.Src, null, bgColor.getRGB(),
+                      AlphaComposite.Src, null, bgColor,
                       0, 0, 0, 0, w, h);
         dstData.markDirty();
     }
