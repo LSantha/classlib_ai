@@ -1115,13 +1115,16 @@ public final class System {
         // Setup Java signal handlers for HUP, TERM, and INT (where available).
         Terminator.setup();
 
-        // The order in with the hooks are added here is important as it
-        // determines the order in which they are run.
-        // (1)Console restore hook needs to be called first.
-        // (2)Application hooks must be run before calling deleteOnExitHook.
-        Shutdown.add(sun.misc.SharedSecrets.getJavaIOAccess().consoleRestoreHook());
-        Shutdown.add(ApplicationShutdownHooks.hook());
-        Shutdown.add(sun.misc.SharedSecrets.getJavaIODeleteOnExitAccess());
+        /*jnode: 7 removed all three of these registrations together with the
+                 APIs they used - JavaIOAccess.consoleRestoreHook(),
+                 SharedSecrets.getJavaIODeleteOnExitAccess() and
+                 ApplicationShutdownHooks.hook() (the last of which does exist in
+                 6 but not in either 7 or our ApplicationShutdownHooks). 7's
+                 initializeSystemClass registers nothing here: the delete-on-exit
+                 hook is now created inside ApplicationShutdownHooks itself, and
+                 the console restore hook is gone with the old JNI console code.
+                 Application shutdown hooks still run through
+                 Runtime.addShutdownHook, which is unaffected. */
 
         // Initialize any miscellenous operating system settings that need to be
         // set for the class libraries. Currently this is no-op everywhere except
@@ -1176,4 +1179,11 @@ public final class System {
         // NOTE use of more generic Reflection.getCallerClass()
         return Reflection.getCallerClass(3);
     }
+
+            public StackTraceElement getStackTraceElement(Throwable t, int i) {
+                /*jnode: 7 addition to sun.misc.JavaLangAccess - Throwable
+                          reaches the VM-provided element without reflection.
+                          Our Throwable keeps 6's accessor names. */
+                return t.getStackTraceElement(i);
+            }
 }

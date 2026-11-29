@@ -30,7 +30,15 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
+
 public class VM {
+
+/*jnode: 7 added this stash; VM.saveAndRemoveProperties() fills it and
+          getSavedProperty() reads it back. Declared here because the JNode
+          port of VM had neither. */
+private static final Properties savedProps = new Properties();
+
+
 
     /* The following methods used to be native methods that instruct
      * the VM to selectively suspend certain threads in low-memory
@@ -350,4 +358,19 @@ public class VM {
         initialize();
     }
     private native static void initialize();
+
+    /**
+     * Returns a system property saved by the VM at boot.
+     *
+     * jnode: 7 addition; java.lang.Integer and sun.misc.Launcher read back
+     * properties that VM.saveAndRemoveProperties stashed. Added verbatim;
+     * savedProps must be populated by the VM for this to work, exactly as
+     * upstream.
+     */
+    public static String getSavedProperty(String key) {
+        if (savedProps.isEmpty())
+            throw new IllegalStateException("Should be non-empty if initialized");
+
+        return savedProps.getProperty(key);
+    }
 }
