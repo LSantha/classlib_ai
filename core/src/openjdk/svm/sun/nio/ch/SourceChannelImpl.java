@@ -208,7 +208,7 @@ class SourceChannelImpl
 
     static {
         Util.load();
-        nd = new FileDispatcher();
+        nd = new FileDispatcherImpl();
     }
 
 }

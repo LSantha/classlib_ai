@@ -51,7 +51,7 @@ public class SunFontManager extends FontManager {
 
     /* ---- 7's SunFontManager surface, delegating to the JNode FontManager port ---- */
 
-    public void addToPool(FileFont font) {
+    public static void addToPool(FileFont font) {
         FontManager.addToPool(font);
     }
 
@@ -59,23 +59,23 @@ public class SunFontManager extends FontManager {
         return eudcFont;
     }
 
-    public void deRegisterBadFont(Font2D font2D) {
+    public static void deRegisterBadFont(Font2D font2D) {
         FontManager.deRegisterBadFont(font2D);
     }
 
-    public PhysicalFont initialiseDeferredFont(String fileNameKey) {
+    public static PhysicalFont initialiseDeferredFont(String fileNameKey) {
         return FontManager.initialiseDeferredFont(fileNameKey);
     }
 
-    public PhysicalFont getDefaultPhysicalFont() {
+    public static PhysicalFont getDefaultPhysicalFont() {
         return FontManager.getDefaultPhysicalFont();
     }
 
-    public Font2D findFont2D(String name, int style, int fallback) {
+    public static Font2D findFont2D(String name, int style, int fallback) {
         return FontManager.findFont2D(name, style, fallback);
     }
 
-    public FontUIResource getFontConfigFUIR(String fcFamily, int style, int size) {
+    public static FontUIResource getFontConfigFUIR(String fcFamily, int style, int size) {
         return FontManager.getFontConfigFUIR(fcFamily, style, size);
     }
 

@@ -208,7 +208,7 @@ class SinkChannelImpl
 
     static {
         Util.load();
-        nd = new FileDispatcher();
+        nd = new FileDispatcherImpl();
     }
 
 }
