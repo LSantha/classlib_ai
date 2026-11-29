@@ -57,7 +57,7 @@ import java.awt.image.*;
 abstract class SyntheticImage implements ImageProducer {
     private SyntheticImageGenerator root;
     protected int width=10, height=100;
-    static final ColorModel cm = ColorModel.getRGBdefault();
+    static final java.awt.image.ColorModel cm = java.awt.image.ColorModel.getRGBdefault();
     public static final int pixMask = 0xFF;
     private Thread runner;
     protected SyntheticImage() {    }
@@ -126,7 +126,7 @@ class SyntheticImageGenerator extends Thread {
         ic.setHints(hints);
         ic.setDimensions(w, h);
         ic.setProperties(null);
-        ic.setColorModel(parent.cm);
+        ic.setColorModel((java.awt.image.ColorModel)parent.cm);
 
         if (useful) {
             int[] row=new int[w];

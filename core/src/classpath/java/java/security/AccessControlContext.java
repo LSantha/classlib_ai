@@ -155,4 +155,16 @@ public final class AccessControlContext {
     final Object getVmContext() {
         return this.vmContext;
     }
+
+    /**
+     * Returns the array of protection domains in this context.
+     *
+     * jnode: OpenJDK 7 addition (package-private), which 7's
+     * java.security.ProtectionDomain uses to build the intersection context in
+     * doPrivileged(action, stack, context). Our ProtectionDomain is at the 7
+     * level and calls stack.getContext(); this GNU port did not have it.
+     */
+    ProtectionDomain[] getContext() {
+        return context;
+    }
 }

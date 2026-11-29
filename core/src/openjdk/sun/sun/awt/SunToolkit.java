@@ -1921,6 +1921,18 @@ public abstract class SunToolkit extends Toolkit
         return (java.awt.Window)comp;
     }
 
+    /**
+     * Returns true if the window needs to be updated after a repaint.
+     *
+     * jnode: OpenJDK 7 addition; DefaultDesktopManager and RepaintManager cast
+     * the toolkit to SunToolkit and call it. Only SunToolkit's
+     * non-reparenting-aware subclass says yes upstream; JNode's headless
+     * toolkit answers no.
+     */
+    public boolean needUpdateWindow() {
+        return false;
+    }
+
 } // class SunToolkit
 
 
@@ -1998,15 +2010,7 @@ class EventQueueItem {
         event = evt;
     }
 
-    /**
-     * Returns true if the window needs to be updated after a repaint.
-     *
-     * jnode: OpenJDK 7 addition; DefaultDesktopManager and RepaintManager cast
-     * the toolkit to SunToolkit and call it. Only SunToolkit's
-     * non-reparenting-aware subclass says yes upstream; JNode's headless
-     * toolkit answers no.
-     */
-    public boolean needUpdateWindow() {
-        return false;
+    public void noop() {
     }
 } // class EventQueueItem
+

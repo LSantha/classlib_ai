@@ -253,7 +253,6 @@ class Net {                                             // package-private
         if (name == StandardSocketOptions.SO_KEEPALIVE)   return SocketOptions.SO_KEEPALIVE;
         if (name == StandardSocketOptions.SO_LINGER)      return SocketOptions.SO_LINGER;
         if (name == StandardSocketOptions.SO_BROADCAST)   return SocketOptions.SO_BROADCAST;
-        if (name == StandardSocketOptions.SO_OOBINLINE)   return java.net.SocketOptions.SO_OOBINLINE;
         if (name == StandardSocketOptions.TCP_NODELAY)    return SocketOptions.TCP_NODELAY;
         if (name == StandardSocketOptions.IP_TOS)         return SocketOptions.IP_TOS;
         throw new UnsupportedOperationException("'" + name + "' not supported");
