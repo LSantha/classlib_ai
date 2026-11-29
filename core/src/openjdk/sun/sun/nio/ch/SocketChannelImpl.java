@@ -877,4 +877,64 @@ class SocketChannelImpl
         nd = new SocketDispatcher();
     }
 
+
+    /* ---- OpenJDK 7 socket-option surface on the channel ports -------------
+       jnode: added so the 7-level SocketAdaptor/ServerSocketAdaptor/
+       DatagramSocketAdaptor and DatagramSocketAdaptor can drive the JNode
+       option layer through them. The bodies follow 7 (the same
+       supportedOptions() gate, the same isOpen()/null checks) and delegate to
+       the Net bridge above. */
+
+    @Override
+    public <T> SocketChannel setOption(SocketOption<T> name, T value)
+        throws IOException
+    {
+        if (name == null)
+            throw new NullPointerException();
+        if (!supportedOptions().contains(name))
+            throw new UnsupportedOperationException("'" + name + "' not supported");
+
+        synchronized (stateLock) {
+            if (!isOpen())
+                throw new ClosedChannelException();
+            Net.setSocketOption(fd, Net.UNSPEC, name, value);
+            return this;
+        }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T> T getOption(SocketOption<T> name) throws IOException {
+        if (name == null)
+            throw new NullPointerException();
+        if (!supportedOptions().contains(name))
+            throw new UnsupportedOperationException("'" + name + "' not supported");
+
+        synchronized (stateLock) {
+            if (!isOpen())
+                throw new ClosedChannelException();
+            return (T)Net.getSocketOption(fd, Net.UNSPEC, name);
+        }
+    }
+
+    /**
+     * jnode: OpenJDK 7 addition (package-private, called from the 7-level
+     * SocketAdaptor). Forwards to the 7 native; that native needs its JNode
+     * counterpart in the sibling overlay before urgent data actually works -
+     * same native-declaration rule as the FileDispatcher batch.
+     */
+    int sendOutOfBandData(byte b) throws IOException {
+        int n = 0;
+        boolean interruption = false;
+        try {
+            begin();
+            n = sendOutOfBandData(fd, b);
+        } finally {
+            end(interruption);
+        }
+        return n;
+    }
+
+    private static native int sendOutOfBandData(FileDescriptor fd, byte data)
+        throws IOException;
 }

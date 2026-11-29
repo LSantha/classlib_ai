@@ -155,6 +155,14 @@ class Net {                                             // package-private
         }
     }
 
+    /**
+     * jnode: OpenJDK 7's "unspecified protocol family" marker, added because the
+     * 7-level socket-option call sites pass it. Verbatim from ../openjdk7.
+     */
+    static final ProtocolFamily UNSPEC = new ProtocolFamily() {
+        public String name() { return "UNSPEC"; }
+    };
+
     private static native int getIntOption0(FileDescriptor fd, int opt)
         throws IOException;
 
@@ -182,4 +190,72 @@ class Net {                                             // package-private
         initIDs();
     }
 
+
+    /* ---- OpenJDK 7 socket-option API (sun.nio.ch.Net) -------------------
+       jnode: 7's Net.setSocketOption/getSocketOption route through the
+       SocketOptionRegistry/OptionKey pair and the parameterised int-option
+       natives getIntOption0(fd, mayNeedConversion, level, name, arg) /
+       setIntOption0(...), none of which this JNode port has. JNode already has
+       its own option layer - the 6-era getIntOption/setIntOption natives keyed
+       by a java.net.SocketOptions int constant, with the name-to-constant
+       mapping that SocketOptsImpl.IP.TCP and DatagramSocketAdaptor already
+       carry. So the 7 API is bridged onto the JNode layer: the standard option
+       names are mapped to their java.net.SocketOptions constants and forwarded
+       to the existing natives. Options outside that table are rejected, which
+       is consistent: JNode's supportedOptions() never offers them. */
+
+    static void setSocketOption(FileDescriptor fd, ProtocolFamily family,
+                                SocketOption<?> name, Object value)
+        throws IOException
+    {
+        if (value == null)
+            throw new IllegalArgumentException("Invalid option value");
+
+        // only simple values supported by this method
+        Class<?> type = name.type();
+        if (type != Integer.class && type != Boolean.class)
+            throw new UnsupportedOperationException("'" + name + "' not supported");
+
+        int opt = jnodeSocketOptionConstant(name);
+        int arg;
+        if (type == Integer.class) {
+            arg = ((Integer)value).intValue();
+        } else {
+            arg = ((Boolean)value).booleanValue() ? 1 : 0;
+        }
+        setIntOption(fd, opt, arg);
+    }
+
+    static Object getSocketOption(FileDescriptor fd, ProtocolFamily family,
+                                  SocketOption<?> name)
+        throws IOException
+    {
+        Class<?> type = name.type();
+        if (type != Integer.class && type != Boolean.class)
+            throw new UnsupportedOperationException("'" + name + "' not supported");
+
+        int value = getIntOption(fd, jnodeSocketOptionConstant(name));
+        if (type == Integer.class) {
+            return Integer.valueOf(value);
+        }
+        return Boolean.valueOf(value != 0);
+    }
+
+    /**
+     * jnode: the name-to-constant bridge, see the note on setSocketOption.
+     * The constants are java.net.SocketOptions, which is exactly what the
+     * JNode getIntOption/setIntOption natives are keyed by.
+     */
+    private static int jnodeSocketOptionConstant(SocketOption<?> name) {
+        if (name == StandardSocketOptions.SO_RCVBUF)      return SocketOptions.SO_RCVBUF;
+        if (name == StandardSocketOptions.SO_SNDBUF)      return SocketOptions.SO_SNDBUF;
+        if (name == StandardSocketOptions.SO_REUSEADDR)   return SocketOptions.SO_REUSEADDR;
+        if (name == StandardSocketOptions.SO_KEEPALIVE)   return SocketOptions.SO_KEEPALIVE;
+        if (name == StandardSocketOptions.SO_LINGER)      return SocketOptions.SO_LINGER;
+        if (name == StandardSocketOptions.SO_BROADCAST)   return SocketOptions.SO_BROADCAST;
+        if (name == StandardSocketOptions.SO_OOBINLINE)   return SocketOptions.SO_OOBINLINE;
+        if (name == StandardSocketOptions.TCP_NODELAY)    return SocketOptions.TCP_NODELAY;
+        if (name == StandardSocketOptions.IP_TOS)         return SocketOptions.IP_TOS;
+        throw new UnsupportedOperationException("'" + name + "' not supported");
+    }
 }

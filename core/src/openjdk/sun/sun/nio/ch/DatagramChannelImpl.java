@@ -110,6 +110,24 @@ class DatagramChannelImpl
         }
     }
 
+    /**
+     * jnode: OpenJDK 7 constructor (the 6-era one took a FileDescriptor); the
+     * JNode sun.nio.ch.SelectorProviderImpl was moved to the 7 level by batch 2
+     * and calls this form. The family argument selects the protocol family used
+     * for a subsequently bound socket; this port only supports INET, so other
+     * families are rejected exactly as upstream does for a protocol family the
+     * implementation does not support.
+     */
+    public DatagramChannelImpl(SelectorProvider sp, ProtocolFamily family)
+        throws IOException
+    {
+        this(sp);
+        if (family == null || !family.name().equals("INET"))
+            throw new UnsupportedOperationException("Protocol family " + family
+                                                    + " not supported");
+        localAddress = null;
+    }
+
     public DatagramChannelImpl(SelectorProvider sp, FileDescriptor fd)
         throws IOException
     {
@@ -712,4 +730,52 @@ class DatagramChannelImpl
         initIDs();
     }
 
+
+    /* ---- OpenJDK 7 socket-option surface on the channel ports -------------
+       jnode: added so the 7-level SocketAdaptor/ServerSocketAdaptor/
+       DatagramSocketAdaptor and DatagramSocketAdaptor can drive the JNode
+       option layer through them. The bodies follow 7 (the same
+       supportedOptions() gate, the same isOpen()/null checks) and delegate to
+       the Net bridge above. */
+
+    @Override
+    public <T> DatagramChannel setOption(SocketOption<T> name, T value)
+        throws IOException
+    {
+        if (name == null)
+            throw new NullPointerException();
+        /*jnode: this port has no supportedOptions() (JNode exposes its option set
+                  through the SocketOptsImpl layer instead), so the 7 gate is
+                  replaced by the bridge's own UnsupportedOperationException -
+                  Net.setSocketOption rejects anything outside the JNode option
+                  table. */
+        synchronized (stateLock) {
+            if (!isOpen())
+                throw new ClosedChannelException();
+            Net.setSocketOption(fd, Net.UNSPEC, name, value);
+            return this;
+        }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T> T getOption(SocketOption<T> name) throws IOException {
+        if (name == null)
+            throw new NullPointerException();
+        /*jnode: see setOption - no supportedOptions() on this port. */
+        synchronized (stateLock) {
+            if (!isOpen())
+                throw new ClosedChannelException();
+            return (T)Net.getSocketOption(fd, Net.UNSPEC, name);
+        }
+    }
+
+    /**
+     * jnode: OpenJDK 7 addition; the JNode port only had localAddress(), which
+     * returns the same socket address as an InetSocketAddress. Delegates to it
+     * so the 7-level DatagramSocketAdaptor compiles and behaves identically.
+     */
+    public SocketAddress getLocalAddress() throws IOException {
+        return localAddress();
+    }
 }

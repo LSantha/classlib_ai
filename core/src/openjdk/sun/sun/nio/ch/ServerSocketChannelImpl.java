@@ -340,4 +340,43 @@ class ServerSocketChannelImpl
         nd = new SocketDispatcher();
     }
 
+
+    /* ---- OpenJDK 7 socket-option surface on the channel ports -------------
+       jnode: added so the 7-level SocketAdaptor/ServerSocketAdaptor/
+       DatagramSocketAdaptor and DatagramSocketAdaptor can drive the JNode
+       option layer through them. The bodies follow 7 (the same
+       supportedOptions() gate, the same isOpen()/null checks) and delegate to
+       the Net bridge above. */
+
+    @Override
+    public <T> ServerSocketChannel setOption(SocketOption<T> name, T value)
+        throws IOException
+    {
+        if (name == null)
+            throw new NullPointerException();
+        if (!supportedOptions().contains(name))
+            throw new UnsupportedOperationException("'" + name + "' not supported");
+
+        synchronized (stateLock) {
+            if (!isOpen())
+                throw new ClosedChannelException();
+            Net.setSocketOption(fd, Net.UNSPEC, name, value);
+            return this;
+        }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T> T getOption(SocketOption<T> name) throws IOException {
+        if (name == null)
+            throw new NullPointerException();
+        if (!supportedOptions().contains(name))
+            throw new UnsupportedOperationException("'" + name + "' not supported");
+
+        synchronized (stateLock) {
+            if (!isOpen())
+                throw new ClosedChannelException();
+            return (T)Net.getSocketOption(fd, Net.UNSPEC, name);
+        }
+    }
 }

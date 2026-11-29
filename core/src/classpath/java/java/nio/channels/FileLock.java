@@ -89,6 +89,17 @@ public abstract class FileLock
   }
 
   /**
+   * Returns the channel upon whose file this lock was acquired.
+   *
+   * jnode: OpenJDK 7 addition; the JNode java.nio.channels.FileLock only had the
+   * deprecated channel() accessor, and 7's sun.nio.ch.FileLockImpl and
+   * FileLockTable call acquiredBy(). Added verbatim.
+   */
+  public Channel acquiredBy() {
+    return channel();
+  }
+
+  /**
    * Tells whether this lock is shared.
    */
   public final boolean isShared()

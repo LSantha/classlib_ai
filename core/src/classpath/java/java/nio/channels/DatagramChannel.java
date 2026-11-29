@@ -40,6 +40,7 @@ package java.nio.channels;
 import java.io.IOException;
 import java.net.DatagramSocket;
 import java.net.SocketAddress;
+import java.net.SocketOption;
 import java.nio.ByteBuffer;
 import java.nio.channels.spi.AbstractSelectableChannel;
 import java.nio.channels.spi.SelectorProvider;
@@ -177,6 +178,24 @@ public abstract class DatagramChannel extends AbstractSelectableChannel
   /**
    * Retrieves the channel's socket.
    */
+
+  /**
+   * Sets the value of a socket option.
+   *
+   * jnode: OpenJDK 7 addition to the abstract channel API, added here so the
+   * JNode sun.nio.ch.DatagramChannelImpl can carry the 7-level
+   * setOption/getOption that DatagramSocketAdaptor calls. (7's NetworkChannel
+   * is not part of this tree, so the declaration sits on the concrete abstract
+   * class, which is where JNode's implementation lives.)
+   */
+  public abstract <T> DatagramChannel setOption(SocketOption<T> name, T value)
+    throws IOException;
+
+  /**
+   * jnode: OpenJDK 7 addition, see setOption.
+   */
+  public abstract <T> T getOption(SocketOption<T> name) throws IOException;
+
   public abstract DatagramSocket socket();
   
   /**
