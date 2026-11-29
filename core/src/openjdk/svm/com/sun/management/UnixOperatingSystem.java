@@ -42,6 +42,15 @@ class UnixOperatingSystem
         super(vm);
     }
 
+    /**
+     * jnode: 7 addition to com.sun.management.OperatingSystemMXBean; JNode has
+     * no per-process CPU time source, so report the same unavailable sentinel
+     * the interface documents (-1).
+     */
+    public double getProcessCpuLoad() {
+        return -1.0D;
+    }
+
     public native long getCommittedVirtualMemorySize();
     public native long getTotalSwapSpaceSize();
     public native long getFreeSwapSpaceSize();

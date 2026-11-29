@@ -545,6 +545,20 @@ public abstract class EmbeddedFrame extends Frame
      */
     public void setOpaque(boolean isOpaque) {}
 
+    /**
+     * jnode: 7 addition to WindowPeer. Embedded frames have no native
+     * translucency, so opacity is ignored.
+     */
+    public void setOpacity(float opacity) {}
+
+    /**
+     * jnode: 7 additions to WindowPeer. Embedded frames have no native
+     * security warning, so both are no-ops.
+     */
+    public void updateWindow() {}
+
+    public void repositionSecurityWarning() {}
+
 
         //jnode todo remove these methods after java.awt.peer integration
         public void requestFocus() {
