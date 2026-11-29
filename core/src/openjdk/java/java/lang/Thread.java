@@ -914,7 +914,9 @@ class Thread implements Runnable {
             Interruptible b = blocker;
             if (b != null) {
                 interrupt0();           // Just to set the interrupt flag
-                b.interrupt();
+                /*jnode: 7's sun.nio.ch.Interruptible.interrupt takes the thread
+                          being interrupted (6's took none). */
+                b.interrupt(Thread.currentThread());
                 return;
             }
         }
