@@ -52,7 +52,10 @@ public final class DefaultSSLContextImpl extends SSLContextImpl {
     private static KeyManager[] defaultKeyManagers;
 
     public DefaultSSLContextImpl() throws Exception {
-        super(defaultImpl);
+        /*jnode: 7's SSLContextImpl no longer takes the default impl as a
+                  constructor argument (it is resolved via getDefaultImpl() as
+                  below), and it adds the abstract getSupportedSSLParams(). */
+        super();
         try {
             super.engineInit(getDefaultKeyManager(), getDefaultTrustManager(), null);
         } catch (Exception e) {
@@ -64,6 +67,28 @@ public final class DefaultSSLContextImpl extends SSLContextImpl {
         if (defaultImpl == null) {
             defaultImpl = this;
         }
+    }
+
+    /**
+     * jnode: satisfies 7's abstract SSLContextImpl.getSupportedSSLParams();
+     * returns the same parameters the default context reports.
+     */
+    /**
+     * jnode: satisfies 7's abstract SSLContextImpl.getDefaultClientSSLParams().
+     */
+    public SSLParameters getDefaultClientSSLParams() {
+        return getDefaultImpl().getDefaultClientSSLParams();
+    }
+
+    /**
+     * jnode: satisfies 7's abstract getDefaultServerSSLParams().
+     */
+    public SSLParameters getDefaultServerSSLParams() {
+        return getDefaultImpl().getDefaultServerSSLParams();
+    }
+
+    public SSLParameters getSupportedSSLParams() {
+        return getDefaultImpl().getSupportedSSLParams();
     }
 
     protected void engineInit(KeyManager[] km, TrustManager[] tm,
