@@ -78,6 +78,41 @@ public final class AccessControlContext {
         this.context = context;
     }
 
+
+    /**
+     * Construct a new AccessControlContext from the given ProtectionDomains
+     * combined with an existing AccessControlContext.
+     *
+     * jnode: OpenJDK 7 constructor, verbatim - java.security.ProtectionDomain
+     * (at the 7 level) builds it in doPrivilege(action, stack, context) via
+     * stack.getContext(), and this GNU port only had the one-argument form.
+     */
+    public AccessControlContext(ProtectionDomain[] context,
+                                AccessControlContext acc)
+    {
+        if (context == null) {
+            throw new NullPointerException(
+                "null ProtectionDomain array");
+        }
+        if (acc == null) {
+            this.vmContext = createContext2(context);
+            this.combiner = null;
+            this.context = context;
+            return;
+        }
+        ProtectionDomain[] accContext = acc.getContext();
+        ProtectionDomain[] newContext =
+            new ProtectionDomain[context.length + accContext.length];
+        for (int i = 0; i < context.length; i++) {
+            newContext[i] = context[i];
+        }
+        for (int i = 0; i < accContext.length; i++) {
+            newContext[context.length + i] = accContext[i];
+        }
+        this.vmContext = createContext2(newContext);
+        this.combiner = null;
+        this.context = newContext;
+    }
     private static native Object createContext2(ProtectionDomain[] context);
 
     /**
