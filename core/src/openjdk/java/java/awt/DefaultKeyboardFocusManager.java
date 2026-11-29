@@ -85,6 +85,10 @@ public class DefaultKeyboardFocusManager extends KeyboardFocusManager {
                     dkfm.consumeNextKeyTyped(e);
                 }
             
+            public boolean shouldSkipFocusTraversal(Component comp) {
+                /*jnode: 7 addition to DefaultKeyboardFocusManagerAccessor. */
+            }
+
             public void consumeNextKeyTyped(Component comp, java.awt.event.KeyEvent e) {
                 /*jnode: 7 addition to DefaultKeyboardFocusManagerAccessor; the
                           JNode port's helper does the work. */
