@@ -92,7 +92,9 @@ public class DefaultKeyboardFocusManager extends KeyboardFocusManager {
             public void consumeNextKeyTyped(Component comp, java.awt.event.KeyEvent e) {
                 /*jnode: 7 addition to DefaultKeyboardFocusManagerAccessor; the
                           JNode port's helper does the work. */
-                DefaultKeyboardFocusManager.consumeNextKeyTyped(comp, e);
+                /*jnode: the port's own helper takes the KeyEvent only; the accessor form
+                          takes the component as well, so drop it. */
+                DefaultKeyboardFocusManager.consumeNextKeyTyped(e);
             }
 });
     }

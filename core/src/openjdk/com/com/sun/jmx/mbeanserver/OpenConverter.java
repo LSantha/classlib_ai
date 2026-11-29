@@ -437,8 +437,11 @@ public abstract class OpenConverter {
             (c.getName().equals("com.sun.management.GcInfo") &&
                 c.getClassLoader() == null);
 
+	/*jnode: 7's eliminateCovariantMethods takes a List<Method>, not the raw
+		 array Class.getMethods() returns. */
 	final List<Method> methods =
-                MBeanAnalyzer.eliminateCovariantMethods(c.getMethods());
+                MBeanAnalyzer.eliminateCovariantMethods(
+                    java.util.Arrays.asList(c.getMethods()));
 	final SortedMap<String,Method> getterMap = newSortedMap();
 
 	/* Select public methods that look like "T getX()" or "boolean
