@@ -209,6 +209,18 @@ public final class AccessControlContext {
      * doPrivileged(action, stack, context). Our ProtectionDomain is at the 7
      * level and calls stack.getContext(); this GNU port did not have it.
      */
+    /**
+     * Optimizes this context by removing redundant ProtectionDomains.
+     *
+     * jnode: OpenJDK 7 addition; java.security.ProtectionDomain (at the 7 level)
+     * calls it when building the intersection context.
+     */
+    AccessControlContext optimize() {
+        // The GNU port builds its native vmContext eagerly; there is no
+        // per-domain cache to prune here beyond what createContext2 already does.
+        return this;
+    }
+
     ProtectionDomain[] getContext() {
         return context;
     }

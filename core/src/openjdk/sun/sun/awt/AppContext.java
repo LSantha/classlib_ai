@@ -771,20 +771,12 @@ jnode*/
     // Set up JavaAWTAccess in SharedSecrets
     static {
         sun.misc.SharedSecrets.setJavaAWTAccess(new sun.misc.JavaAWTAccess() {
-            public Object get(Object key) {
-                return getAppContext().get(key);
-            }
-            public void put(Object key, Object value) {
-                getAppContext().put(key, value);
-            }
-            public void remove(Object key) {
-                getAppContext().remove(key);
-            }
+            /*jnode: 7's JavaAWTAccess declares isDisposed() (and the
+                      key-stroke/input-method description accessors the JNode
+                      port does not need); the anonymous impl matches the
+                      interface it is installed into. */
             public boolean isDisposed() {
                 return getAppContext().isDisposed();
-            }
-            public boolean isMainAppContext() {
-                return (numAppContexts == 1);
             }
         });
     }

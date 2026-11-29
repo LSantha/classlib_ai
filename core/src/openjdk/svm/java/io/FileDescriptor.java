@@ -47,6 +47,12 @@ public final class FileDescriptor {
     private int fd;
 
     /**
+     * jnode: 7's FileDescriptor carries a native handle alongside the integer
+     * fd (the JavaIOFileDescriptorAccess accessors set/read it).
+     */
+    private long handle;
+
+    /**
      * A counter for tracking the FIS/FOS/RAF instances that
      * use this FileDescriptor. The FIS/FOS.finalize() will not release
      * the FileDescriptor if it is still under user by a stream.
@@ -147,6 +153,15 @@ public final class FileDescriptor {
             new sun.misc.JavaIOFileDescriptorAccess() {
                 public void set(FileDescriptor obj, int fd) {
                     obj.fd = fd;
+                }
+
+                public void setHandle(FileDescriptor obj, long handle) {
+                    /*jnode: 7 additions to JavaIOFileDescriptorAccess */
+                    obj.handle = handle;
+                }
+
+                public long getHandle(FileDescriptor obj) {
+                    return obj.handle;
                 }
 
                 public int get(FileDescriptor obj) {

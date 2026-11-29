@@ -45,7 +45,11 @@ import java.io.IOException;
  */
 public abstract class FileLock
 {
-  private final FileChannel channel;
+  /**
+   * jnode: 7's field is java.nio.channels.Channel (not FileChannel) because 7
+   * added the AsynchronousFileChannel constructor.
+   */
+  private final java.nio.channels.Channel channel;
   private final long position;
   private final long size;
   private final boolean shared;
@@ -108,7 +112,9 @@ public abstract class FileLock
    */
   public final FileChannel channel()
   {
-    return channel;
+    /*jnode: the field is a Channel since 7 added the AsynchronousFileChannel
+              constructor; the accessor narrows it back. */
+    return (FileChannel)channel;
   }
 
   /**
