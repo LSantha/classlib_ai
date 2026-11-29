@@ -67,7 +67,7 @@ import sun.java2d.Disposer;
  * Interface between Java Fonts (java.awt.Font) and the underlying
  * font files/native font resources and the Java and native font scalers.
  */
-public final class FontManager {
+public class FontManager {
 
     public static final int FONTFORMAT_NONE      = -1;   
     public static final int FONTFORMAT_TRUETYPE  = 0;   
