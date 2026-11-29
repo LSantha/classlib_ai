@@ -10069,6 +10069,15 @@ public abstract class Component implements ImageObserver, MenuContainer,
      * jnode: OpenJDK 7 addition - 7 made this package-private instead of
      * private because AWTAccessor's ComponentAccessor routes through it.
      */
+    /**
+     * Updates the z-order of this component with its peers.
+     *
+     * jnode: OpenJDK 7 addition (package-private); 7-level java.awt.Window
+     * overrides it, so the JNode port must declare it.
+     */
+    void updateZOrder() {
+    }
+
     void setGraphicsConfiguration(GraphicsConfiguration gc) {
         synchronized (getTreeLock()) {
             /* jnode: 7 delegates to ComponentPeer.updateGraphicsData(). This port
