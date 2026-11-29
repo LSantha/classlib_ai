@@ -32,7 +32,7 @@ import java.io.*;
  * for read and write operations.
  */
 
-class FileDispatcher extends NativeDispatcher
+abstract class FileDispatcher extends NativeDispatcher
 {
 
     static {
@@ -105,4 +105,49 @@ class FileDispatcher extends NativeDispatcher
 
     static native void init();
 
+
+    /**
+     * Force the updates to the storage device to be written out.
+     */
+    abstract int force(FileDescriptor fd, boolean metaData) throws IOException;
+
+    /**
+     * Truncate a file to the given size.
+     */
+    abstract int truncate(FileDescriptor fd, long size) throws IOException;
+
+    /**
+     * Return the current size of the given file.
+     */
+    abstract long size(FileDescriptor fd) throws IOException;
+
+    /**
+     * Lock a region of the file.
+     */
+    abstract int lock(FileDescriptor fd, boolean blocking, long pos, long size,
+                      boolean shared) throws IOException;
+
+    /**
+     * Release a lock on a region of the file.
+     */
+    abstract void release(FileDescriptor fd, long pos, long size)
+        throws IOException;
+
+    /**
+     * Duplicate a file descriptor for mapping purposes.
+     */
+    abstract FileDescriptor duplicateForMapping(FileDescriptor fd)
+        throws IOException;
+
+    /**
+     * Return values from lock().
+     *
+     * jnode: the three 7 lock() result constants; 7 keeps them on
+     * FileDispatcher (they are inherited from the pre-7 sun.nio.ch.FileDispatcher
+     * on which this port was based) and FileChannelImpl references them as
+     * FileDispatcher.*. Values verbatim from ../openjdk7.
+     */
+    public static final int NO_LOCK = -1;       // Failed to lock
+    public static final int RET_EX_LOCK = 1;    // Obtained exclusive lock
+    public static final int INTERRUPTED = 2;    // Request interrupted
 }
