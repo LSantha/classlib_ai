@@ -143,10 +143,16 @@ public class DesktopProperty implements UIDefaults.ActiveValue {
      * @param toolkit Toolkit used to fetch property from, can be null
      *        in which default will be used.
      */
-    public DesktopProperty(String key, Object fallback, Toolkit toolkit) {
+    /**
+     * jnode: 7 removed the Toolkit parameter from DesktopProperty (the JNode
+     * variant took one to reach the UI defaults); the 6-level Metal L&F calls
+     * the two-argument form, so this is now the primary constructor and the
+        toolkit is obtained on demand.
+     */
+    public DesktopProperty(String key, Object fallback) {
         this.key = key;
         this.fallback = fallback;
-        this.toolkit = toolkit;
+        this.toolkit = Toolkit.getDefaultToolkit();
         // The only sure fire way to clear our references is to create a
         // Thread and wait for a reference to be added to the queue.
         // Because it is so rare that you will actually change the look

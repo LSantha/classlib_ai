@@ -1121,4 +1121,16 @@ public class SwingComponentPeer
 
     public void applyShape(Region shape) {
     }
+
+  /**
+   * jnode: implements the 7 ComponentPeer.flip(int,int,int,int,FlipContents)
+   * addition (see the java.awt batch). This is the base of every Swing*Peer, so
+   * implementing it here covers the whole hierarchy; the region flip degrades to
+   * the whole-buffer flip they already do.
+   */
+  public void flip(int x1, int y1, int x2, int y2,
+                   BufferCapabilities.FlipContents flipAction)
+  {
+    flip(flipAction);
+  }
 }

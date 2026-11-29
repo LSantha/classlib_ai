@@ -3036,7 +3036,12 @@ public class Collections {
      * @since 1.7
      */
     @SuppressWarnings("unchecked")
-    static <T> Enumeration<T> emptyEnumeration() {
+    /**
+     * jnode: widened from package-private to public - 7's
+     * javax.swing.text.SimpleAttributeSet (at the 7 level) calls it, which is
+     * what 7 made it public for.
+     */
+    public static <T> Enumeration<T> emptyEnumeration() {
         return (Enumeration<T>) EmptyEnumeration.EMPTY_ENUMERATION;
     }
 

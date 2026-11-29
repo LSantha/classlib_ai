@@ -403,6 +403,16 @@ public class GLightweightPeer
   {
     // Nothing to do here for lightweights.
   }
+    /**
+     * jnode: implements the 7 ComponentPeer.flip(int,int,int,int,FlipContents)
+     * addition (see the java.awt batch). Swing/lightweight peers draw directly,
+     * so the region flip degrades to the whole-buffer flip they already do.
+     */
+    public void flip(int x1, int y1, int x2, int y2,
+                     java.awt.BufferCapabilities.FlipContents flipAction) {
+        flip(flipAction);
+    }
+
 
   public void destroyBuffers()
   {
