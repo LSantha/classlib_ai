@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -40,7 +40,7 @@ import java.security.PrivilegedAction;
 import sun.security.action.GetPropertyAction;
 
 /**
- * Implementation of VMManagement interface that accesses the management 
+ * Implementation of VMManagement interface that accesses the management
  * attributes and operations locally within the same Java virtual
  * machine.
  */
@@ -50,16 +50,19 @@ class VMManagementImpl implements VMManagement {
 
     private static boolean compTimeMonitoringSupport;
     private static boolean threadContentionMonitoringSupport;
-    private static boolean currentThreadCpuTimeSupport; 
+    private static boolean currentThreadCpuTimeSupport;
     private static boolean otherThreadCpuTimeSupport;
     private static boolean bootClassPathSupport;
     private static boolean objectMonitorUsageSupport;
     private static boolean synchronizerUsageSupport;
+    private static boolean threadAllocatedMemorySupport;
+    private static boolean gcNotificationSupport;
+
 
     static {
         version = getVersion0();
         if (version == null) {
-            throw new InternalError("Invalid Management Version");
+            throw new AssertionError("Invalid Management Version");
         }
         initOptionalSupportFields();
     }
@@ -80,7 +83,7 @@ class VMManagementImpl implements VMManagement {
     }
 
     public boolean isOtherThreadCpuTimeSupported() {
-        return otherThreadCpuTimeSupport; 
+        return otherThreadCpuTimeSupport;
     }
 
     public boolean isBootClassPathSupported() {
@@ -95,9 +98,17 @@ class VMManagementImpl implements VMManagement {
         return synchronizerUsageSupport;
     }
 
-    public native boolean isThreadContentionMonitoringEnabled(); 
-    public native boolean isThreadCpuTimeEnabled();
+    public boolean isThreadAllocatedMemorySupported() {
+        return threadAllocatedMemorySupport;
+    }
 
+    public boolean isGcNotificationSupported() {
+        return gcNotificationSupport;
+    }
+
+    public native boolean isThreadContentionMonitoringEnabled();
+    public native boolean isThreadCpuTimeEnabled();
+    public native boolean isThreadAllocatedMemoryEnabled();
 
     // Class Loading Subsystem
     public int    getLoadedClassCount() {
@@ -125,7 +136,7 @@ class VMManagementImpl implements VMManagement {
         } catch (UnknownHostException e) {
             // ignore
         }
- 
+
         return pid + "@" + hostname;
     }
     private native int getProcessId();
@@ -169,7 +180,7 @@ class VMManagementImpl implements VMManagement {
             String[] args = getVmArguments0();
             List<String> l = ((args != null && args.length != 0) ? Arrays.asList(args) :
                                         Collections.<String>emptyList());
-            vmArgs = Collections.unmodifiableList(l); 
+            vmArgs = Collections.unmodifiableList(l);
         }
         return vmArgs;
     }
@@ -225,12 +236,12 @@ class VMManagementImpl implements VMManagement {
     private PerfInstrumentation perfInstr = null;
     private boolean noPerfData = false;
 
-    private synchronized PerfInstrumentation getPerfInstrumentation() {  
+    private synchronized PerfInstrumentation getPerfInstrumentation() {
         if (noPerfData || perfInstr != null) {
              return perfInstr;
         }
 
-        // construct PerfInstrumentation object 
+        // construct PerfInstrumentation object
         Perf perf =  AccessController.doPrivileged(new Perf.GetPerfAction());
         try {
             ByteBuffer bb = perf.attach(0, "r");
@@ -240,11 +251,11 @@ class VMManagementImpl implements VMManagement {
             }
             perfInstr = new PerfInstrumentation(bb);
         } catch (IllegalArgumentException e) {
-            // If the shared memory doesn't exist e.g. if -XX:-UsePerfData 
+            // If the shared memory doesn't exist e.g. if -XX:-UsePerfData
             // was set
             noPerfData = true;
         } catch (IOException e) {
-            throw new InternalError(e.getMessage());
+            throw new AssertionError(e);
         }
         return perfInstr;
     }
