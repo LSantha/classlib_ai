@@ -321,7 +321,7 @@ class EventDispatchThread extends Thread {
          * Post the stopping runnable to the queue to make sure that all
          * pending events are dispatched first.
          */
-        sun.awt.SequencedEvent stop = new sun.awt.SequencedEvent() {
+        java.awt.SequencedEvent stop = new java.awt.SequencedEvent() {
                 public void dispatch() {
                     stopDispatching();
                 }
