@@ -820,6 +820,20 @@ public abstract class Component implements ImageObserver, MenuContainer,
                     return false;
                 }
 
+                public int getX(Component comp) {
+                    /*jnode: 7 additions to ComponentAccessor. */
+                    return comp.getX();
+                }
+
+                public int getY(Component comp) {
+                    return comp.getY();
+                }
+
+                public int getHeight(Component comp) {
+                    /*jnode: 7 additions to ComponentAccessor. */
+                    return comp.getHeight();
+                }
+
                 public java.awt.Color getForeground(Component comp) {
                     /*jnode: 7 addition to ComponentAccessor. */
                     return comp.getForeground();
@@ -6654,7 +6668,7 @@ public abstract class Component implements ImageObserver, MenuContainer,
                 /*jnode: 7 removed ContainerPeer.isRestackSupported()/restack()
                            and validates unconditionally here instead. */
                 if (parentContPeer != null) {
-                    ((ContainerPeer)parentContPeer).validateUnconditionally(this);
+                    ((ContainerPeer)parentContPeer).validateUnconditionally((Container)this);
                 }
             }
 
