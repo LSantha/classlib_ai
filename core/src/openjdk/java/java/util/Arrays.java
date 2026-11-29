@@ -4188,4 +4188,36 @@ public class Arrays {
         buf.append(']');
         dejaVu.remove(a);
     }
+    /**
+     * Deep equality of two arrays, used by java.util.Objects.deepEquals.
+     *
+     * jnode: OpenJDK 7 addition (verbatim) - 7's Objects.deepEquals delegates to
+     * it, and this JNode port of Arrays did not have it.
+     */
+    public static boolean deepEquals0(Object a1, Object a2) {
+        if (a1 == a2)
+            return true;
+        if (a1 == null || a2 == null)
+            return false;
+        if (a1 instanceof Object[] && a2 instanceof Object[])
+            return deepEquals((Object[]) a1, (Object[]) a2);
+        if (a1 instanceof boolean[] && a2 instanceof boolean[])
+            return equals((boolean[]) a1, (boolean[]) a2);
+        if (a1 instanceof byte[] && a2 instanceof byte[])
+            return equals((byte[]) a1, (byte[]) a2);
+        if (a1 instanceof char[] && a2 instanceof char[])
+            return equals((char[]) a1, (char[]) a2);
+        if (a1 instanceof short[] && a2 instanceof short[])
+            return equals((short[]) a1, (short[]) a2);
+        if (a1 instanceof int[] && a2 instanceof int[])
+            return equals((int[]) a1, (int[]) a2);
+        if (a1 instanceof long[] && a2 instanceof long[])
+            return equals((long[]) a1, (long[]) a2);
+        if (a1 instanceof float[] && a2 instanceof float[])
+            return equals((float[]) a1, (float[]) a2);
+        if (a1 instanceof double[] && a2 instanceof double[])
+            return equals((double[]) a1, (double[]) a2);
+        return false;
+    }
+
 }

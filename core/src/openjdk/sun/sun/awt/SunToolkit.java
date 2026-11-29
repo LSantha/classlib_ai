@@ -694,7 +694,7 @@ public abstract class SunToolkit extends Toolkit
         EventQueue next = eq.getNextQueue();
         while (next != null) {
             eq = next;
-            next = AWTAccessor.getEventQueueAccessor().getNextQueue(eq);
+            next = eq.getNextQueue();
         }
 
         return (Thread.currentThread() == AWTAccessor.getEventQueueAccessor()

@@ -37,6 +37,7 @@ import java.text.AttributedCharacterIterator;
 import java.text.AttributedString;
 
 import javax.swing.*;
+import javax.swing.table.TableColumnModel;
 import javax.swing.text.Highlighter;
 import javax.swing.text.JTextComponent;
 import javax.swing.text.DefaultHighlighter;
@@ -1859,4 +1860,40 @@ public class SwingUtilities2 {
      * GlyphView static-import it from this class. Value verbatim.
      */
     public static final String IMPLIED_CR = "CR";
+    /**
+     * Maps the index of the column in the {@code cm} at
+     * {@code viewColumnIndex} to the index of the column
+     * in the model.
+     *
+     * jnode: OpenJDK 7 addition, verbatim; the 7-level JTable and
+     * javax.swing.plaf.basic.BasicTableHeaderUI both call it (JTable's own
+     * instance method delegates here).
+     */
+    public static int convertColumnIndexToModel(TableColumnModel cm,
+                                                int viewColumnIndex) {
+        if (viewColumnIndex < 0) {
+            return viewColumnIndex;
+        }
+        return cm.getColumn(viewColumnIndex).getModelIndex();
+    }
+
+    /**
+     * Maps the index of the column in the {@code cm} at
+     * {@code modelColumnIndex} to the index of the column in the view.
+     *
+     * jnode: OpenJDK 7 addition, verbatim.
+     */
+    public static int convertColumnIndexToView(TableColumnModel cm,
+                                        int modelColumnIndex) {
+        if (modelColumnIndex < 0) {
+            return modelColumnIndex;
+        }
+        for (int column = 0; column < cm.getColumnCount(); column++) {
+            if (cm.getColumn(column).getModelIndex() == modelColumnIndex) {
+                return column;
+            }
+        }
+        return -1;
+    }
+
 }
