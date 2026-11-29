@@ -646,6 +646,16 @@ public final class Unsafe {
      * @see #getInt(Object, long)
      * @see #putInt(Object, long, int)
      */
+    /**
+     * The value of {@code arrayBaseOffset(byte[].class)}.
+     *
+     * jnode: OpenJDK 7 addition; sun.nio.fs.NativeBuffers uses it to address a
+     * byte array directly. The port had arrayBaseOffset but not the 7
+     * convenience constants.
+     */
+    public static final int ARRAY_BYTE_BASE_OFFSET
+            = theUnsafe.arrayBaseOffset(byte[].class);
+
     public native int arrayBaseOffset(Class arrayClass);
 
     /**
