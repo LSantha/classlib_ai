@@ -1836,9 +1836,12 @@ public abstract class SunToolkit extends Toolkit
      */
     public static synchronized void consumeNextKeyTyped(KeyEvent keyEvent) {
         try {
+            /*jnode: the port's KeyboardFocusManager has no
+                      getCurrentKeyboardFocusManagerService (7 removed it in
+                      favour of the accessor), so the current focus manager -
+                      already typed as Component - is passed through directly. */
             AWTAccessor.getDefaultKeyboardFocusManagerAccessor().consumeNextKeyTyped(
-                (Component)(java.awt.DefaultKeyboardFocusManager)java.awt.KeyboardFocusManager.
-                    getCurrentKeyboardFocusManager(),
+                    (Component)java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager(),
                                              keyEvent);
         } catch (ClassCastException cce) {
              cce.printStackTrace();
