@@ -1841,7 +1841,14 @@ public abstract class SunToolkit extends Toolkit
                       favour of the accessor), so the current focus manager -
                       already typed as Component - is passed through directly. */
             AWTAccessor.getDefaultKeyboardFocusManagerAccessor().consumeNextKeyTyped(
-                    (Component)java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager(),
+                    /*jnode: the port's helper returns a KeyboardFocusManager
+                              (not a Component), and the focus manager's own
+                              implementation is what 7's accessor expects - so
+                              narrow through the AppContext-scoped lookup. */
+                    (java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager() instanceof
+                        java.awt.Component)
+                        ? (Component)java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager()
+                        : null,
                                              keyEvent);
         } catch (ClassCastException cce) {
              cce.printStackTrace();
