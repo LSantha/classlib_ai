@@ -88,8 +88,14 @@ public class NegotiatorImpl extends Negotiator {
             }
         }
 
+        /*jnode: 7's spnego NegotiatorImpl passes a nested HttpCaller subclass;
+                   this port (which is not in the 7 share tree) used the 6-era
+                   GSSUtil.CALLER_HTTP_NEGOTIATE name, which neither tree has.
+                   GSSUtil.CALLER_HTTP_NEGOTIATE is treated exactly like
+                   CALLER_INITIATE by 7's LoginConfigImpl, so initiate is the
+                   right constant and one that exists. */
         GSSManagerImpl manager = new GSSManagerImpl(
-                sun.security.jgss.GSSCaller.HTTP_NEGOTIATE);
+                sun.security.jgss.GSSCaller.CALLER_INITIATE);
 
         String peerName = "HTTP/" + hostname;
 

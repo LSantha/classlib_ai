@@ -157,6 +157,16 @@ public class EventQueue {
 
     private final String name = "AWT-EventQueue-" + nextThreadNum();
 
+    /**
+     * jnode: the lock 7's EventQueue keeps in the AppContext under
+     * EVENT_QUEUE_LOCK_KEY, used to guard the push/pop of the queue chain.
+     * This port has no such AppContext key, so the lock is owned directly by
+     * the queue - the same guard for the one operation that uses it
+     * (isDispatchThreadImpl's walk of the chain).
+     */
+    private final java.util.concurrent.locks.Lock pushPopLock =
+        new java.util.concurrent.locks.ReentrantLock();
+
     private static final Logger eventLog = Logger.getLogger("java.awt.event.EventQueue");
 
     static {

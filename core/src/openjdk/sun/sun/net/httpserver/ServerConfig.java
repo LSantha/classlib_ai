@@ -181,7 +181,7 @@ class ServerConfig {
      * to 30 s).
      */
     public static long getSelCacheTimeout() {
-        String s = getProperty("sun.net.httpserver.selCacheTimeout");
+        String s = System.getProperty("sun.net.httpserver.selCacheTimeout");
         if (s != null) {
             try {
                 long l = Long.parseLong(s);
