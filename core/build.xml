@@ -90,16 +90,20 @@
 
   <!-- Compile all subproject java files -->
   <target name="compile" depends="pre-compile">
-    <parallel >
-      <jnode.compile>
-        <src refid="classpath-sources-jaxws" />
-        <classpath refid="my-cp"/>
-      </jnode.compile>
-      <jnode.compile>
-        <src refid="classpath-sources-langtools" />
-        <classpath refid="my-cp"/>
-      </jnode.compile>
-    </parallel>
+    <!-- jaxws and langtools cross-reference each other - jaxws resolves
+         com.sun.mirror, com.sun.tools.apt and com.sun.javadoc, which all live
+         in the langtools tree - so they have to be one javac invocation. The
+         parallel split that was here left jaxws compiling against its own tree
+         only, where every one of those packages is "not found"; it made this
+         target fail regardless of the sources (it has been red since 2740d302
+         dropped my-sources, well before the 7 migration). A single invocation
+         is also safe for the shared destdir, which parallel javac writes race
+         on. -->
+    <jnode.compile>
+      <src refid="classpath-sources-langtools" />
+      <src refid="classpath-sources-jaxws" />
+      <classpath refid="my-cp"/>
+    </jnode.compile>
 
     <!-- Copy all non java files to class dir -->
     <copy todir="${my-classes.dir}">
