@@ -55,44 +55,44 @@ import com.sun.tools.javac.util.Position;
  */
 
 public class PackageDocImpl extends DocImpl implements PackageDoc {
-    
+
     protected PackageSymbol sym;
     private JCCompilationUnit tree = null;    // for source position
 
     public FileObject docPath = null;
-    private boolean foundDoc;	// found a doc comment in either
-				// package.html or package-info.java
-    
+    private boolean foundDoc;   // found a doc comment in either
+                                // package.html or package-info.java
+
     boolean isIncluded = false;  // Set in RootDocImpl.
     public boolean setDocPath = false;  //Flag to avoid setting doc path multiple times.
-    
+
     /**
      * Constructor
      */
     public PackageDocImpl(DocEnv env, PackageSymbol sym) {
         this(env, sym, null, null);
     }
-    
+
     /**
      * Constructor
      */
     public PackageDocImpl(DocEnv env, PackageSymbol sym,
-			  String documentation, JCTree tree) {
+                          String documentation, JCTree tree) {
         super(env, documentation);
         this.sym = sym;
-	this.tree = (JCCompilationUnit) tree;
-	foundDoc = (documentation != null);
+        this.tree = (JCCompilationUnit) tree;
+        foundDoc = (documentation != null);
     }
 
     void setTree(JCTree tree) {
-	this.tree = (JCCompilationUnit) tree;
+        this.tree = (JCCompilationUnit) tree;
     }
 
     public void setRawCommentText(String rawDocumentation) {
-	super.setRawCommentText(rawDocumentation);
-	checkDoc();
+        super.setRawCommentText(rawDocumentation);
+        checkDoc();
     }
-    
+
     /**
      * Do lazy initialization of "documentation" string.
      */
@@ -114,7 +114,7 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
         }
         return documentation;
     }
-    
+
     /**
      * Cache of all classes contained in this package, including
      * member classes of those classes, and their member classes, etc.
@@ -122,13 +122,13 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
      * and weaker.
      */
     private List<ClassDocImpl> allClassesFiltered = null;
-    
+
     /**
      * Cache of all classes contained in this package, including
      * member classes of those classes, and their member classes, etc.
      */
     private List<ClassDocImpl> allClasses = null;
-    
+
     /**
      * Return a list of all classes contained in this package, including
      * member classes of those classes, and their member classes, etc.
@@ -154,7 +154,7 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
         else
             return allClasses = classes.toList();
     }
-    
+
     /**
      * Add all included classes (including Exceptions and Errors)
      * and interfaces.
@@ -162,7 +162,7 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
     public void addAllClassesTo(ListBuffer<ClassDocImpl> list) {
         list.appendList(getClasses(true));
     }
-    
+
     /**
      * Get all classes (including Exceptions and Errors)
      * and interfaces.
@@ -175,7 +175,7 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
         List<ClassDocImpl> classes = getClasses(filter);
         return classes.toArray(new ClassDocImpl[classes.length()]);
     }
-    
+
     /**
      * Get all included classes (including Exceptions and Errors)
      * and interfaces.  Same as allClasses(true).
@@ -185,7 +185,7 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
     public ClassDoc[] allClasses() {
         return allClasses(true);
     }
-    
+
     /**
      * Get ordinary classes (that is, exclude exceptions, errors,
      * enums, interfaces, and annotation types) in this package.
@@ -194,14 +194,14 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
      */
     public ClassDoc[] ordinaryClasses() {
         ListBuffer<ClassDocImpl> ret = new ListBuffer<ClassDocImpl>();
-	for (ClassDocImpl c : getClasses(true)) {
+        for (ClassDocImpl c : getClasses(true)) {
             if (c.isOrdinaryClass()) {
                 ret.append(c);
             }
         }
         return ret.toArray(new ClassDocImpl[ret.length()]);
     }
-    
+
     /**
      * Get Exception classes in this package.
      *
@@ -209,14 +209,14 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
      */
     public ClassDoc[] exceptions() {
         ListBuffer<ClassDocImpl> ret = new ListBuffer<ClassDocImpl>();
-	for (ClassDocImpl c : getClasses(true)) {
+        for (ClassDocImpl c : getClasses(true)) {
             if (c.isException()) {
                 ret.append(c);
             }
         }
         return ret.toArray(new ClassDocImpl[ret.length()]);
     }
-    
+
     /**
      * Get Error classes in this package.
      *
@@ -224,7 +224,7 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
      */
     public ClassDoc[] errors() {
         ListBuffer<ClassDocImpl> ret = new ListBuffer<ClassDocImpl>();
-	for (ClassDocImpl c : getClasses(true)) {
+        for (ClassDocImpl c : getClasses(true)) {
             if (c.isError()) {
                 ret.append(c);
             }
@@ -239,14 +239,14 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
      */
     public ClassDoc[] enums() {
         ListBuffer<ClassDocImpl> ret = new ListBuffer<ClassDocImpl>();
-	for (ClassDocImpl c : getClasses(true)) {
+        for (ClassDocImpl c : getClasses(true)) {
             if (c.isEnum()) {
                 ret.append(c);
             }
         }
         return ret.toArray(new ClassDocImpl[ret.length()]);
     }
-    
+
     /**
      * Get included interfaces in this package, omitting annotation types.
      *
@@ -254,7 +254,7 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
      */
     public ClassDoc[] interfaces() {
         ListBuffer<ClassDocImpl> ret = new ListBuffer<ClassDocImpl>();
-	for (ClassDocImpl c : getClasses(true)) {
+        for (ClassDocImpl c : getClasses(true)) {
             if (c.isInterface()) {
                 ret.append(c);
             }
@@ -269,8 +269,8 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
      */
     public AnnotationTypeDoc[] annotationTypes() {
         ListBuffer<AnnotationTypeDocImpl> ret =
-	    new ListBuffer<AnnotationTypeDocImpl>();
-	for (ClassDocImpl c : getClasses(true)) {
+            new ListBuffer<AnnotationTypeDocImpl>();
+        for (ClassDocImpl c : getClasses(true)) {
             if (c.isAnnotationType()) {
                 ret.append((AnnotationTypeDocImpl)c);
             }
@@ -283,15 +283,15 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
      * Return an empty array if there are none.
      */
     public AnnotationDesc[] annotations() {
-	AnnotationDesc res[] = new AnnotationDesc[sym.getAnnotationMirrors().length()];
-	int i = 0;
-	for (Attribute.Compound a : sym.getAnnotationMirrors()) {
-	    res[i++] = new AnnotationDescImpl(env, a);
-	}
-	return res;
+        AnnotationDesc res[] = new AnnotationDesc[sym.getAnnotationMirrors().length()];
+        int i = 0;
+        for (Attribute.Compound a : sym.getAnnotationMirrors()) {
+            res[i++] = new AnnotationDescImpl(env, a);
+        }
+        return res;
     }
-    
-    
+
+
     /**
      * Lookup for a class within this package.
      *
@@ -299,21 +299,21 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
      */
     public ClassDoc findClass(String className) {
         final boolean filtered = true;
-	for (ClassDocImpl c : getClasses(filtered)) {
+        for (ClassDocImpl c : getClasses(filtered)) {
             if (c.name().equals(className)) {
                 return c;
             }
         }
         return null;
     }
-    
+
     /**
      * Return true if this package is included in the active set.
      */
     public boolean isIncluded() {
         return isIncluded;
     }
-    
+
     /**
      * Get package name.
      *
@@ -324,28 +324,28 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
     public String name() {
         return qualifiedName();
     }
-    
+
     /**
      * Get package name.
      */
     public String qualifiedName() {
-	Name fullname = sym.getQualifiedName();
-	// Some bogus tests depend on the interned "" being returned.
-	// See 6457276.
-	return fullname.isEmpty() ? "" : fullname.toString();
+        Name fullname = sym.getQualifiedName();
+        // Some bogus tests depend on the interned "" being returned.
+        // See 6457276.
+        return fullname.isEmpty() ? "" : fullname.toString();
     }
-    
+
     /**
      * set doc path for an unzipped directory
      */
     public void setDocPath(FileObject path) {
-	setDocPath = true;
-	if (path == null)
-	    return;
+        setDocPath = true;
+        if (path == null)
+            return;
         if (!path.equals(docPath)) {
             docPath = path;
-	    checkDoc();
-	}
+            checkDoc();
+        }
     }
 
     // Has checkDoc() sounded off yet?
@@ -356,23 +356,23 @@ public class PackageDocImpl extends DocImpl implements PackageDoc {
      * Emits a diagnostic if this is the second one.
      */
     private void checkDoc() {
-	if (foundDoc) {
-	    if (!checkDocWarningEmitted) {
-		env.warning(null, "javadoc.Multiple_package_comments", name());
-		checkDocWarningEmitted = true;
-	    }
-	} else {
-	    foundDoc = true;
-	}
+        if (foundDoc) {
+            if (!checkDocWarningEmitted) {
+                env.warning(null, "javadoc.Multiple_package_comments", name());
+                checkDocWarningEmitted = true;
+            }
+        } else {
+            foundDoc = true;
+        }
     }
-    
+
     /**
      * Return the source position of the entity, or null if
      * no position is available.
      */
     public SourcePosition position() {
-	return (tree != null)
+        return (tree != null)
                 ? SourcePositionImpl.make(tree.sourcefile, tree.pos, tree.lineMap)
-		: SourcePositionImpl.make(docPath, Position.NOPOS, null);
+                : SourcePositionImpl.make(docPath, Position.NOPOS, null);
     }
 }
