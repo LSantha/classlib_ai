@@ -44,6 +44,7 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
+import java.net.SocketOption;
 import java.net.SocketTimeoutException;
 import java.nio.ByteBuffer;
 import java.nio.channels.ClosedChannelException;
@@ -294,5 +295,46 @@ public final class DatagramChannelImpl extends DatagramChannel
       }
 
     return len;
+  }
+
+  /**
+   * Sets the value of a socket option.
+   *
+   * jnode: OpenJDK 7 addition. GNU Classpath 0.99 predates
+   * java.net.SocketOption, so this is not in the upstream file; it is added to
+   * satisfy the abstract method java.nio.channels.DatagramChannel gained with
+   * the 7 closure. The 7 contract is honoured for the argument and state checks
+   * (null name, closed channel), and the option itself is reported unsupported
+   * - exactly what 7 does for an option outside supportedOptions(). Nothing can
+   * be delegated on this port: the gnu.java.net option layer is an unimplemented
+   * stub (both PlainDatagramSocketImpl.setOption and .getOption throw "Not
+   * implemented"), and the JNode java.net.DatagramSocket is the 6-level port with
+   * no SocketOption methods of its own. JNode's own provider
+   * (sun.nio.ch.DatagramChannelImpl) carries the working implementation.
+   */
+  public <T> DatagramChannel setOption(SocketOption<T> name, T value)
+    throws IOException
+  {
+    if (name == null)
+      throw new IllegalArgumentException("name is null");
+    if (!isOpen())
+      throw new ClosedChannelException();
+    throw new UnsupportedOperationException("'" + name.name()
+        + "' is not supported");
+  }
+
+  /**
+   * Retrieves the value of a socket option.
+   *
+   * jnode: OpenJDK 7 addition, see setOption.
+   */
+  public <T> T getOption(SocketOption<T> name) throws IOException
+  {
+    if (name == null)
+      throw new IllegalArgumentException("name is null");
+    if (!isOpen())
+      throw new ClosedChannelException();
+    throw new UnsupportedOperationException("'" + name.name()
+        + "' is not supported");
   }
 }
