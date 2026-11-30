@@ -126,6 +126,10 @@ public final class AccessControlContext {
     AccessControlContext(Object context) {
         this.vmContext = context;
         this.combiner = null;
+        /*jnode: the blank final field must be set on every path; this
+                  constructor is handed an opaque vmContext, so no domains are
+                  known - getContext() reports the empty set. */
+        this.context = new ProtectionDomain[0];
     }
 
     /**
@@ -140,6 +144,10 @@ public final class AccessControlContext {
     public AccessControlContext(AccessControlContext acc, DomainCombiner combiner) {
         this.vmContext = createContext(acc);
         this.combiner = combiner;
+        /*jnode: the blank final field on every path; the combined context
+                  carries acc's domains (the combiner is applied by the
+                  vmContext side, as in GNU's port). */
+        this.context = acc.getContext();
     }
 
     private static native Object createContext(AccessControlContext acc);
