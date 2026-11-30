@@ -677,16 +677,21 @@ public final class AWTAccessor {
 
 
     /**
-     * jnode: a JNode extension, not OpenJDK API. The JNode ports of
-     * java.awt.DefaultKeyboardFocusManager (which installs an instance from its
-     * static initializer) and sun.awt.SunToolkit (which reads the next typed key
-     * back through it) both use this pair. 7's AWTAccessor has no such accessor,
-     * so it is restored here rather than editing those two ports.
+     * jnode: a JNode extension, not OpenJDK API. 7's AWTAccessor has no such
+     * accessor; it is declared here so java.awt.DefaultKeyboardFocusManager (which
+     * installs an instance from its static initializer) and sun.awt.SunToolkit
+     * (which reads the next typed key back through it) can be compiled unmodified
+     * against the 7-level SunToolkit.
+     *
+     * The single method takes the key event alone: 7's accessor form
+     * (Component, KeyEvent) cannot be carried on this port because the port's
+     * KeyboardFocusManager does not extend Window and therefore is not a
+     * Component. The accessor implementation resolves the current manager
+     * itself. shouldSkipFocusTraversal was dropped - nothing in this tree calls
+     * it.
      */
     public interface DefaultKeyboardFocusManagerAccessor {
-        public boolean shouldSkipFocusTraversal(java.awt.Component comp);
-        public void consumeNextKeyTyped(java.awt.Component comp,
-                                        java.awt.event.KeyEvent e);
+        public void consumeNextKeyTyped(java.awt.event.KeyEvent e);
     }
 
     private static DefaultKeyboardFocusManagerAccessor keyboardFocusManagerAccessor;

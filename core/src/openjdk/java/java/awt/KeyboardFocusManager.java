@@ -3176,16 +3176,10 @@ public abstract class KeyboardFocusManager
          }
      }
 
-    /**
-     * jnode: OpenJDK 7 addition (7 removed it in favour of the accessor, and the
-     * port's static lookup returns the manager itself). Returns the
-     * focus-manager service as a Component, which is what
-     * SunToolkit.consumeNextKeyTyped and the
-     * DefaultKeyboardFocusManagerAccessor expect.
-     */
-    public static Component getCurrentKeyboardFocusManagerService(
-            AppContext context) {
-        KeyboardFocusManager fm = getCurrentKeyboardFocusManager(context);
-        return (fm instanceof Component) ? (Component)fm : null;
-    }
+    /*jnode: 7 removed getCurrentKeyboardFocusManagerService in favour of the
+              DefaultKeyboardFocusManagerAccessor, and this port cannot carry
+              it at all: KeyboardFocusManager does not extend Window here (the
+              JNode port is not a Component), so no cast to Component exists.
+              SunToolkit.consumeNextKeyTyped now routes through the accessor
+              directly. */
 }

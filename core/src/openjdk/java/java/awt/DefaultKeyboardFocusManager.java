@@ -80,24 +80,18 @@ public class DefaultKeyboardFocusManager extends KeyboardFocusManager {
     static {
         AWTAccessor.setDefaultKeyboardFocusManagerAccessor(
             new AWTAccessor.DefaultKeyboardFocusManagerAccessor() {
-                public void consumeNextKeyTyped(DefaultKeyboardFocusManager dkfm,
-                                                KeyEvent e) {
-                    dkfm.consumeNextKeyTyped(e);
+                public void consumeNextKeyTyped(java.awt.event.KeyEvent e) {
+                    /*jnode: the JNode extension (7's AWTAccessor has no such
+                              accessor). The port's own helper is private and
+                              instance-scoped, so the current manager is resolved
+                              here and downcast; 7 routed this through the
+                              accessor the same way, only its form carried the
+                              Component as well - which this port cannot supply,
+                              its KeyboardFocusManager not extending Window. */
+                    ((java.awt.DefaultKeyboardFocusManager)java.awt.KeyboardFocusManager
+                            .getCurrentKeyboardFocusManager()).consumeNextKeyTyped(e);
                 }
-            
-            public boolean shouldSkipFocusTraversal(Component comp) {
-                /*jnode: 7 addition to DefaultKeyboardFocusManagerAccessor. */
-            }
-
-            public void consumeNextKeyTyped(Component comp, java.awt.event.KeyEvent e) {
-                /*jnode: 7 addition to DefaultKeyboardFocusManagerAccessor; the
-                          JNode port's helper does the work. */
-                /*jnode: the port's own helper takes the KeyEvent only; the accessor form
-                          takes the component as well, so drop it. */
-                ((java.awt.DefaultKeyboardFocusManager)java.awt.KeyboardFocusManager
-                        .getCurrentKeyboardFocusManager()).consumeNextKeyTyped(e);
-            }
-});
+            });
     }
 
     private static class TypeAheadMarker {
