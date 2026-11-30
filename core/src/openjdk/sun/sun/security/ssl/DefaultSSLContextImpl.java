@@ -73,22 +73,35 @@ public final class DefaultSSLContextImpl extends SSLContextImpl {
      * jnode: satisfies 7's abstract SSLContextImpl.getSupportedSSLParams();
      * returns the same parameters the default context reports.
      */
+    /*jnode: getDefaultImpl() declares throws Exception because it may construct
+              the singleton, but 7's SSLContextImpl parameter accessors are not
+              allowed to throw. By the time any of them runs the default context
+              is already initialized, so a construction failure can only be an
+              unexpected internal error and is reported unchecked. */
+    private static SSLContextImpl defaultImpl() {
+        try {
+            return getDefaultImpl();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     /**
      * jnode: satisfies 7's abstract SSLContextImpl.getDefaultClientSSLParams().
      */
     public SSLParameters getDefaultClientSSLParams() {
-        return getDefaultImpl().getDefaultClientSSLParams();
+        return defaultImpl().getDefaultClientSSLParams();
     }
 
     /**
      * jnode: satisfies 7's abstract getDefaultServerSSLParams().
      */
     public SSLParameters getDefaultServerSSLParams() {
-        return getDefaultImpl().getDefaultServerSSLParams();
+        return defaultImpl().getDefaultServerSSLParams();
     }
 
     public SSLParameters getSupportedSSLParams() {
-        return getDefaultImpl().getSupportedSSLParams();
+        return defaultImpl().getSupportedSSLParams();
     }
 
     protected void engineInit(KeyManager[] km, TrustManager[] tm,
