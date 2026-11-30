@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2001, 2010, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2001, 2003, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,28 +25,15 @@
 
 package sun.io;
 
-import sun.nio.cs.ext.Big5_HKSCS;
-import sun.nio.cs.ext.HKSCS;
-import static sun.nio.cs.CharsetMapping.*;
-
-public class ByteToCharBig5_HKSCS extends ByteToCharDBCS_ASCII {
-
-    protected static HKSCS.Decoder dec =
-        (HKSCS.Decoder)new Big5_HKSCS().newDecoder();
-
+public class ByteToCharBig5_HKSCS extends ByteToCharHKSCS_2001 {
+    ByteToCharBig5 bcBig5 = new ByteToCharBig5();
 
     public String getCharacterEncoding() {
         return "Big5_HKSCS";
     }
 
-    public ByteToCharBig5_HKSCS() {
-        super(dec);
-    }
-
-    protected char decodeDouble(int byte1, int byte2) {
-        char c = dec.decodeDouble(byte1, byte2);
-        if (c == UNMAPPABLE_DECODING)
-            c = dec.decodeBig5(byte1, byte2);
-        return c;
+    protected char getUnicode(int byte1, int byte2) {
+        char c = super.getUnicode(byte1, byte2);
+        return (c != REPLACE_CHAR) ? c : bcBig5.getUnicode(byte1, byte2);
     }
 }

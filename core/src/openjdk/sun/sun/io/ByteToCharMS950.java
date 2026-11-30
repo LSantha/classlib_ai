@@ -26,18 +26,26 @@
 
 package sun.io;
 
-import sun.nio.cs.ext.*;
+import sun.nio.cs.ext.MS950;
 
-public class ByteToCharMS950 extends ByteToCharDBCS_ASCII {
+/**
+ * Tables and data to convert MS950 to Unicode
+ *
+ * @author  ConverterGenerator tool
+ */
 
-    private static DoubleByte.Decoder dec =
-        (DoubleByte.Decoder)new MS950().newDecoder();
+public class ByteToCharMS950 extends ByteToCharDoubleByte {
+
+    private final static MS950 nioCoder = new MS950();
 
     public String getCharacterEncoding() {
         return "MS950";
     }
 
     public ByteToCharMS950() {
-        super(dec);
+        super.index1 = nioCoder.getDecoderIndex1();
+        super.index2 = nioCoder.getDecoderIndex2();
+        start = 0x40;
+        end = 0xFE;
     }
 }
