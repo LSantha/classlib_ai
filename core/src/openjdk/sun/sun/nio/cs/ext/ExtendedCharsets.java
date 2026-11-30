@@ -55,10 +55,14 @@ public class ExtendedCharsets
                     "csBig5"
                 });
 
-        charset("x-MS950-HKSCS-XP", "MS950_HKSCS_XP",
-                new String[] {
-                    "MS950_HKSCS_XP"  // JDK historical;
-                });
+        /*jnode: 7's x-MS950-HKSCS-XP (MS950_HKSCS_XP) is deliberately not
+                  registered. MS950_HKSCS_XP is a new-in-7 class whose 7-level
+                  Decoder/Encoder extend HKSCS's and reach for the
+                  build-generated HKSCS_XPMapping holder, which the jdk7 drop for
+                  JNode does not carry - the whole HKSCS family (HKSCS,
+                  EUC_TW, MS950_HKSCS, Big5_HKSCS) is at the 6 level here. 6 had
+                  no x-MS950-HKSCS-XP registration either; the close
+                  x-MS950-HKSCS above covers the repertoire. */
 
         charset("x-MS950-HKSCS", "MS950_HKSCS",
                 new String[] {

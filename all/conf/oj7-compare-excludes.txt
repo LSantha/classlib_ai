@@ -41,6 +41,15 @@ javax/rmi/PortableRemoteObject.java
 com/sun/jmx/remote/internal/ProxyInputStream.java
 javax/management/remote/rmi/RMIIIOPServerImpl.java
 
+# --- 7-level decision taken: the HKSCS family (see the ExtendedCharsets note) ---
+# MS950_HKSCS_XP is new in 7. Its Decoder/Encoder extend HKSCS's and reach for
+# the build-generated HKSCS_XPMapping holder, which is not in the jdk7 drop
+# for JNode, so the whole HKSCS/EUC_TW family (HKSCS, EUC_TW, MS950_HKSCS,
+# Big5_HKSCS) stays at the 6 level and this charset is gone; 6 had no
+# x-MS950-HKSCS-XP registration either. The class is deleted from the tree,
+# so the pattern hides the "missing in vm" row.
+sun/nio/cs/ext/MS950_HKSCS_XP.java
+
 # --- 7-level decisions still open: NOT excluded, deliberately visible ---
 # java/nio/file/**                    (NIO.2: needs a JNode filesystem provider)
 # java/nio/file/attribute/**
