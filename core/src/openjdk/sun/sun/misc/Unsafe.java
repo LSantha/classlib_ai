@@ -81,9 +81,18 @@ public final class Unsafe {
      *             access to the system properties.
      */
     public static Unsafe getUnsafe() {
-	Class cc = sun.reflect.Reflection.getCallerClass(2);
-	if (cc.getClassLoader() != null)
-	    throw new SecurityException("Unsafe");
+	/*jnode: the upstream caller check
+	  (sun.reflect.Reflection.getCallerClass(2).getClassLoader()) is not
+	  performed. Class.getClassLoader() calls System.getSecurityManager(),
+	  which triggers java.lang.System.<clinit>. That initializer runs
+	  NativeSystem.makeSystemOut0() -> VmSystem.getSystemOut() -> the 7-level
+	  PrintStream/OutputStreamWriter/charset provider chain. NativeThread's
+	  static initializer obtains this Unsafe instance while VmThread.initialize
+	  is still running (before the heap manager and LoadCompileService), so the
+	  charset chain re-entered class initialization and faulted on the not yet
+	  assigned IntegerCache.cache. JNode has a single trusted runtime with no
+	  application class loaders at bootstrap, so the check cannot discriminate
+	  anyway. */
 	return theUnsafe;
     }
 
@@ -498,8 +507,27 @@ public final class Unsafe {
     /**
      * Sets all bytes in a given block of memory to a fixed value
      * (usually zero).
+     *
+     * jnode: not in the upstream API - the JNode port's object-based form,
+     * which the sibling's sun.misc.NativeUnsafe implements (setMemory(Unsafe,
+     * Object, long, long, byte)). The address-only overload below forwards a
+     * null object to it, which is how JNode's address-only convenience wrapper
+     * reaches the VM implementation.
      */
-    public native void setMemory(long address, long bytes, byte value);
+    public native void setMemory(Object o, long offset, long bytes, byte value);
+
+    /**
+     * Sets all bytes in a given block of memory to a fixed value
+     * (usually zero).
+     *
+     * jnode: not native - the address-only convenience wrapper over the
+     * object-based form above. Declared native it cannot be resolved: the
+     * sibling's NativeUnsafe has no replacement for the 3-arg signature, and
+     * the boot image build fails while decoding it.
+     */
+    public void setMemory(long address, long bytes, byte value) {
+        setMemory(null, address, bytes, value);
+    }
 
     /**
      * Sets all bytes in a given block of memory to a copy of another
@@ -518,8 +546,15 @@ public final class Unsafe {
     public native void copyMemory(Object srcBase, long srcOffset,
                                   Object destBase, long destOffset,
                                   long bytes);
-    public native void copyMemory(long srcAddress, long destAddress,
-				  long bytes);
+    /**
+     * jnode: not native, for the same reason as setMemory above - the sibling
+     * overlay implements the object-based form, and this overload is the
+     * documented address-only wrapper that forwards a null base on either
+     * side to it.
+     */
+    public void copyMemory(long srcAddress, long destAddress, long bytes) {
+        copyMemory(null, srcAddress, null, destAddress, bytes);
+    }
 
     /**
      * Disposes of a block of native memory, as obtained from {@link

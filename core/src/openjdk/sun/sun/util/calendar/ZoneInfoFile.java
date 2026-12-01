@@ -30,7 +30,6 @@ import  java.io.FileInputStream;
 import  java.io.FileNotFoundException;
 import  java.io.IOException;
 import  java.lang.ref.SoftReference;
-import  java.nio.file.FileSystems;
 import  java.security.AccessController;
 import  java.security.PrivilegedAction;
 import  java.security.PrivilegedActionException;
@@ -473,16 +472,20 @@ public class ZoneInfoFile {
 
     private static Map<String, ZoneInfo> zoneInfoObjects = null;
 
+    /*jnode: upstream canonicalizes this path with
+      java.nio.file.FileSystems.getDefault().getPath(zi).toRealPath(). JNode
+      ships the 7-level java.nio.file API, but sun.nio.fs.DefaultFileSystemProvider
+      only recognizes "SunOS" and "Linux" as os.name (JNode reports "JNode"),
+      and the AssertionError/NoClassDefFoundError it produces is an Error, not
+      an Exception, so the catch(Exception) below did not contain it. The first
+      use of a TimeZone (log4j's PatternLayout constructor) then failed its
+      class initializer. Only a path string is needed here, so java.io.File is
+      enough. */
     private static final String ziDir = AccessController.doPrivileged(
         new PrivilegedAction<String>() {
             public String run() {
-                String zi = System.getProperty("java.home") +
+                return System.getProperty("java.home") +
                     File.separator + "lib" + File.separator + "zi";
-                try {
-                    zi = FileSystems.getDefault().getPath(zi).toRealPath().toString();
-                } catch(Exception e) {
-                }
-                return zi;
             }
         });
 

@@ -47,6 +47,11 @@ public class ExtendedCharsets
 
         super("sun.nio.cs.ext");  // identify provider pkg name.
 
+        /*jnode: 7's x-IBM1364 (IBM1364) and x-IBM833 (IBM833) are deliberately
+                  not registered: neither class exists in the jdk7 drop for JNode
+                  (nor in the OpenJDK 6 tree), so there is nothing to load. Both
+                  registrations are removed here rather than left pointing at
+                  classes that cannot be resolved. */
         // Traditional Chinese
 
         charset("Big5", "Big5",
@@ -683,13 +688,6 @@ public class ExtendedCharsets
                     "1124"
                 });
 
-        charset("x-IBM1364", "IBM1364",
-                new String[] {
-                    "cp1364",
-                    "ibm1364",
-                    "ibm-1364",
-                    "1364"
-                });
 
         charset("IBM273", "IBM273",
                 new String[] {
@@ -790,12 +788,6 @@ public class ExtendedCharsets
                     "csIBM500"
                 });
 
-        charset("x-IBM833", "IBM833",
-                new String[] {
-                     "cp833",
-                     "ibm833",
-                     "ibm-833"
-                 });
 
         //EBCDIC DBCS-only Korean
         charset("x-IBM834", "IBM834",

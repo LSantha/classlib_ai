@@ -2042,17 +2042,25 @@ public class SwingUtilities implements SwingConstants
     }
 
     /**
-     * Returns the {@code JComponent} painting origin, i.e. the topmost
-     * {@code JComponent} descendant of the given component.
+     * Returns the {@code JComponent} painting origin, i.e. the closest
+     * ancestor for which {@link JComponent#isPaintingOrigin()} is true, or
+     * {@code null} if there is none.
      *
-     * jnode: OpenJDK 7 addition, verbatim. JComponent.paintImmediately calls it.
+     * jnode: OpenJDK 7 addition, corrected. The previous port returned the
+     * topmost JComponent ancestor unconditionally; when no ancestor was a
+     * JComponent it returned the argument itself, so
+     * JComponent.paintImmediately() re-invoked itself on the same component
+     * forever (stack overflow in every Swing repaint, visible as the desktop
+     * never being painted).
      */
     static JComponent getPaintingOrigin(JComponent c) {
-        java.awt.Container parent = c.getParent();
-        while (parent instanceof JComponent) {
-            c = (JComponent)parent;
-            parent = c.getParent();
+        java.awt.Container p = c;
+        while ((p = p.getParent()) instanceof JComponent) {
+            JComponent jp = (JComponent) p;
+            if (jp.isPaintingOrigin()) {
+                return jp;
+            }
         }
-        return c;
+        return null;
     }
 }

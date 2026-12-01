@@ -1533,31 +1533,73 @@ public class Container extends Component {
         return false;
     }
 
+    /**
+     * Indicates whether valid containers should also traverse their
+     * children and call the validateTree() method on them.
+     *
+     * Synchronization: TreeLock.
+     *
+     * The field is allowed to be static as long as the TreeLock itself is
+     * static.
+     *
+     * jnode: OpenJDK 7 addition. Container.validate()/validateTree() consult it,
+     * and Window.show()/Dialog.setVisible() reach it through
+     * validateUnconditionally(). The earlier port copied
+     * validateUnconditionally() onto Component with an inverted condition
+     * (returning immediately for an invalid window), so the first show() of the
+     * AWT desktop frame never laid out its root pane and the window stayed
+     * blank.
+     */
+    private static boolean descendUnconditionallyWhenValidating = false;
+
+    /**
+     * Unconditionally validate the component hierarchy.
+     *
+     * jnode: OpenJDK 7 addition (Container-level; Window.show() calls it).
+     */
+    final void validateUnconditionally() {
+        boolean updateCur = false;
+        synchronized (getTreeLock()) {
+            descendUnconditionallyWhenValidating = true;
+
+            validate();
+            if (peer instanceof ContainerPeer) {
+                updateCur = isVisible();
+            }
+
+            descendUnconditionallyWhenValidating = false;
+        }
+        if (updateCur) {
+            updateCursorImmediately();
+        }
+    }
+
     public void validate() {
-        /* Avoid grabbing lock unless really necessary. */
-	if (!valid) {
-	    boolean updateCur = false;
-	    synchronized (getTreeLock()) {
-		if (!valid && peer != null) {
-		    ContainerPeer p = null;
-		    if (peer instanceof ContainerPeer) {
-			p = (ContainerPeer) peer;
-		    }
-		    if (p != null) {
-			p.beginValidate();
-		    }
-		    validateTree();
-		    valid = true;
-		    if (p != null) {
-			p.endValidate();
-			updateCur = isVisible();
-		    }
-		}
-	    }
-	    if (updateCur) {
-                updateCursorImmediately();
-	    }
-	}
+        boolean updateCur = false;
+        synchronized (getTreeLock()) {
+            if ((!isValid() || descendUnconditionallyWhenValidating)
+                && peer != null) {
+                ContainerPeer p = null;
+                if (peer instanceof ContainerPeer) {
+                    p = (ContainerPeer) peer;
+                }
+                if (p != null) {
+                    p.beginValidate();
+                }
+                validateTree();
+                if (p != null) {
+                    p.endValidate();
+                    // Avoid updating cursor if this is an internal call.
+                    // See validateUnconditionally() for details.
+                    if (!descendUnconditionallyWhenValidating) {
+                        updateCur = isVisible();
+                    }
+                }
+            }
+        }
+        if (updateCur) {
+            updateCursorImmediately();
+        }
     }
 
     /**
@@ -1570,27 +1612,31 @@ public class Container extends Component {
      * @see #validate
      */
     protected void validateTree() {
-	if (!valid) {
-	    if (peer instanceof ContainerPeer) {
-		((ContainerPeer)peer).beginLayout();
-	    }
-	    doLayout();
+        checkTreeLock();
+        if (!isValid() || descendUnconditionallyWhenValidating) {
+            if (peer instanceof ContainerPeer) {
+                ((ContainerPeer)peer).beginLayout();
+            }
+            if (!isValid()) {
+                doLayout();
+            }
             Component component[] = this.component;
-	    for (int i = 0 ; i < ncomponents ; ++i) {
-		Component comp = component[i];
-		if (   (comp instanceof Container) 
-	            && !(comp instanceof Window)
-		    && !comp.valid) {
-		    ((Container)comp).validateTree();
-		} else {
-		    comp.validate();
-		}
-	    }
-	    if (peer instanceof ContainerPeer) {
-		((ContainerPeer)peer).endLayout();
-	    }
-	}
-	valid = true;
+            for (int i = 0 ; i < ncomponents ; ++i) {
+                Component comp = component[i];
+                if (   (comp instanceof Container)
+                       && !(comp instanceof Window)
+                       && (!comp.isValid() ||
+                           descendUnconditionallyWhenValidating)) {
+                    ((Container)comp).validateTree();
+                } else {
+                    comp.validate();
+                }
+            }
+            if (peer instanceof ContainerPeer) {
+                ((ContainerPeer)peer).endLayout();
+            }
+        }
+        super.validate();
     }
 
     /**

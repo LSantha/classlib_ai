@@ -291,73 +291,52 @@ private static final Properties savedProps = new Properties();
     }
 
 
+    /**
+     * Returns Thread.State for the given threadStatus
+     *
+     * jnode: 7 replaced the 6-era threadStateMap (which the native
+     * getThreadStateValues filled in and which this port never implemented,
+     * so the boot image build failed decoding it) with this pure switch on
+     * the JVMTI state bits. Verbatim from the 7 level, constants included.
+     */
     public static Thread.State toThreadState(int threadStatus) {
-        // Initialize the threadStateMap
-        initThreadStateMap();
-
-        Thread.State s = threadStateMap.get(threadStatus);
-        if (s == null) {
-            // default to RUNNABLE if the threadStatus value is unknown
-            s = Thread.State.RUNNABLE;
-        }
-        return s;
-    }
-
-    // a map of threadStatus values to the corresponding Thread.State
-    private static Map<Integer, Thread.State> threadStateMap = null;
-    private static Map<Integer, String> threadStateNames = null;
-
-    private synchronized static void initThreadStateMap() {
-        if (threadStateMap != null) {
-            return;
-        }
-
-        final Thread.State[] ts = Thread.State.values();
-
-        final int[][] vmThreadStateValues = new int[ts.length][];
-        final String[][] vmThreadStateNames = new String[ts.length][];
-        getThreadStateValues(vmThreadStateValues, vmThreadStateNames);
-
-        threadStateMap = new HashMap<Integer, Thread.State>();
-        threadStateNames = new HashMap<Integer, String>();
-        for (int i = 0; i < ts.length; i++) {
-            String state = ts[i].name();
-            int[] values = null;
-            String[] names = null;
-            for (int j = 0; j < ts.length; j++) {
-                if (vmThreadStateNames[j][0].startsWith(state)) {
-                    values = vmThreadStateValues[j];
-                    names = vmThreadStateNames[j];
-                }
-            }
-            if (values == null) {
-                throw new InternalError("No VM thread state mapped to " +
-                    state);
-            }
-            if (values.length != names.length) {
-                throw new InternalError("VM thread state values and names " +
-                    " mapped to " + state + ": length not matched" );
-            }
-            for (int k = 0; k < values.length; k++) {
-                threadStateMap.put(values[k], ts[i]);
-                threadStateNames.put(values[k], names[k]);
-            }
+        if ((threadStatus & JVMTI_THREAD_STATE_RUNNABLE) != 0) {
+            return Thread.State.RUNNABLE;
+        } else if ((threadStatus & JVMTI_THREAD_STATE_BLOCKED_ON_MONITOR_ENTER) != 0) {
+            return Thread.State.BLOCKED;
+        } else if ((threadStatus & JVMTI_THREAD_STATE_WAITING_INDEFINITELY) != 0) {
+            return Thread.State.WAITING;
+        } else if ((threadStatus & JVMTI_THREAD_STATE_WAITING_WITH_TIMEOUT) != 0) {
+            return Thread.State.TIMED_WAITING;
+        } else if ((threadStatus & JVMTI_THREAD_STATE_TERMINATED) != 0) {
+            return Thread.State.TERMINATED;
+        } else if ((threadStatus & JVMTI_THREAD_STATE_ALIVE) == 0) {
+            return Thread.State.NEW;
+        } else {
+            return Thread.State.RUNNABLE;
         }
     }
-    // Fill in vmThreadStateValues with int arrays, each of which contains
-    // the threadStatus values mapping to the Thread.State enum constant.
-    // Fill in vmThreadStateNames with String arrays, each of which contains
-    // the name of each threadStatus value of the format:
-    //    <Thread.State.name()>[.<Substate name>]
-    // e.g. WAITING.OBJECT_WAIT
-    //
-    private native static void getThreadStateValues(int[][] vmThreadStateValues,
-                                                    String[][] vmThreadStateNames);
+
+    /* The threadStatus field is set by the VM at state transition
+     * in the hotspot implementation. Its value is set according to
+     * the JVM TI specification GetThreadState function.
+     */
+    private final static int JVMTI_THREAD_STATE_ALIVE = 0x0001;
+    private final static int JVMTI_THREAD_STATE_TERMINATED = 0x0002;
+    private final static int JVMTI_THREAD_STATE_RUNNABLE = 0x0004;
+    private final static int JVMTI_THREAD_STATE_BLOCKED_ON_MONITOR_ENTER = 0x0400;
+    private final static int JVMTI_THREAD_STATE_WAITING_INDEFINITELY = 0x0010;
+    private final static int JVMTI_THREAD_STATE_WAITING_WITH_TIMEOUT = 0x0020;
+
+    // jnode: the 6-era native getThreadStateValues(int[][], String[][]) that
+    // used to be declared here is gone - JNode never implemented it (there is
+    // no sun.misc.NativeVM replacement for it), and the boot image build failed
+    // decoding it. toThreadState above no longer needs it.
+    private native static void initialize();
 
     static {
         initialize();
     }
-    private native static void initialize();
 
     /**
      * Returns a system property saved by the VM at boot.
@@ -368,8 +347,18 @@ private static final Properties savedProps = new Properties();
      * upstream.
      */
     public static String getSavedProperty(String key) {
+        /*jnode: upstream throws IllegalStateException when savedProps is
+          empty, because HotSpot fills it from the launcher before any Java
+          code runs. JNode has no such phase: java.lang.Integer$IntegerCache's
+          static initializer is the first caller during bootstrap, before the
+          VM has any system properties to stash. Throwing there starts an
+          exception/StringBuilder/System.<clinit>/ThreadLocal chain that calls
+          Integer.valueOf() re-entrantly while IntegerCache is still
+          initializing, which dereferences the not yet assigned cache array.
+          An empty stash simply means "no property was saved", so report the
+          property as absent. */
         if (savedProps.isEmpty())
-            throw new IllegalStateException("Should be non-empty if initialized");
+            return null;
 
         return savedProps.getProperty(key);
     }

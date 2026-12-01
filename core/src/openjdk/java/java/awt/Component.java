@@ -10026,44 +10026,6 @@ public abstract class Component implements ImageObserver, MenuContainer,
     }
 
     /**
-     * Recursively invalidates the component and all of its children, without
-     * regard to the current validity state.
-     *
-     * jnode: OpenJDK 7 addition; the JNode port called the 6-era
-     * ContainerPeer.isRestackSupported()/restack() pair at the places 7 replaced
-     * with this. Added verbatim.
-     */
-    final void validateUnconditionally() {
-        if (!isValid()) {
-            return;
-        }
-        if (peer instanceof LightweightPeer) {
-            synchronized (getTreeLock()) {
-                Component[] comps = (this instanceof Container)
-                    ? ((Container)this).getComponents() : null;
-                for (int i = 0; comps != null && i < comps.length; i++) {
-                    if (comps[i].isValid()) {
-                        comps[i].validateUnconditionally();
-                    }
-                }
-            }
-        } else {
-            ContainerPeer cpeer = (ContainerPeer)peer;
-            if (cpeer != null) {
-                synchronized (getTreeLock()) {
-                    Component[] comps = (this instanceof Container)
-                        ? ((Container)this).getComponents() : null;
-                    for (int i = 0; comps != null && i < comps.length; i++) {
-                        if (comps[i].isValid()) {
-                            comps[i].validate();
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /**
      * Sets the graphics configuration for this component.
      *
      * jnode: OpenJDK 7 addition - 7 made this package-private instead of
