@@ -6780,7 +6780,15 @@ public abstract class Component implements ImageObserver, MenuContainer,
                 /*jnode: 7 removed ContainerPeer.isRestackSupported()/restack()
                            and validates unconditionally here instead. */
                 if (parentContPeer != null) {
-                    ((ContainerPeer)parentContPeer).validateUnconditionally((Container)this);
+                    /*jnode: ContainerPeer.validateUnconditionally() takes a
+                       Container (upstream only ever calls it on the Window
+                       itself, from Window.pack()/Window.show()), so only
+                       Containers may be handed to it.  Adding a non-container
+                       such as a Button or a Label to a window that already
+                       has a peer used to throw a ClassCastException here. */
+                    if (this instanceof Container) {
+                        ((ContainerPeer)parentContPeer).validateUnconditionally((Container)this);
+                    }
                 }
             }
 
