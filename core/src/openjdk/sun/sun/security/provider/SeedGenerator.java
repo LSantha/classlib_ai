@@ -61,6 +61,16 @@ package sun.security.provider;
  *
  * @author Joshua Bloch
  * @author Gadi Guy
+ *
+ * @vm-specific JNode: {@link #getSystemEntropy()} lists the temporary
+ *   directory with {@code Files.newDirectoryStream(f.toPath())}, i.e. the
+ *   NIO.2 default filesystem. JNode does not ship a
+ *   {@code sun.nio.fs.<platform>FileSystemProvider}, so java.nio.file
+ *   cannot work; and because JNode compiles methods lazily the unresolved
+ *   {@code java.nio.file.Files} reference aborts compilation of that method
+ *   long before its own {@code catch (Exception)} can see it, which takes
+ *   SecureRandom - and therefore {@code File.createTempFile} - down outright.
+ *   {@code File.list()} is the same entropy source without the dependency.
  */
 
 import java.security.*;
@@ -68,9 +78,6 @@ import java.io.*;
 import java.util.Properties;
 import java.util.Enumeration;
 import java.net.*;
-import java.nio.file.DirectoryStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Random;
 import sun.security.util.Debug;
 
@@ -179,16 +186,21 @@ abstract class SeedGenerator {
                         // The temporary dir
                         File f = new File(p.getProperty("java.io.tmpdir"));
                         int count = 0;
-                        try (DirectoryStream<Path> stream = Files.newDirectoryStream(f.toPath())) {
+                        // @vm-specific JNode: Files.newDirectoryStream(f.toPath())
+                        // is the NIO.2 default filesystem, which JNode cannot
+                        // provide (see the class javadoc). File.list() is the
+                        // same entropy source without the dependency.
+                        String[] entries = f.list();
+                        if (entries != null) {
                             // We use a Random object to choose what file names
                             // should be used. Otherwise on a machine with too
                             // many files, the same first 1024 files always get
                             // used. Any, We make sure the first 512 files are
                             // always used.
                             Random r = new Random();
-                            for (Path entry: stream) {
+                            for (String entry: entries) {
                                 if (count < 512 || r.nextBoolean()) {
-                                    md.update(entry.getFileName().toString().getBytes());
+                                    md.update(entry.getBytes());
                                 }
                                 if (count++ > 1024) {
                                     break;
