@@ -35,9 +35,9 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -214,7 +214,10 @@ public class CompareTask extends Task {
         final Map<String, SourceFile> classpathFiles = classpathDirs.scanJavaFiles(getProject());
         final Map<String, SourceFile> vmSpecificFiles = vmSpecificDirs.scanJavaFiles(getProject());
         final TreeSet<String> allFiles = new TreeSet<String>();
-        final Map<String, String> packageDiffs = new TreeMap<String, String>();
+        // Written by every CompareCallable worker thread (runDiff), so it must be
+        // a concurrent map; TreeMap here used to corrupt itself under the
+        // 2*cores threads and blow up in TreeMap.rotateRight with an NPE.
+        final Map<String, String> packageDiffs = new ConcurrentSkipListMap<String, String>();
         allFiles.addAll(vmFiles.keySet());
         allFiles.addAll(classpathFiles.keySet());
 
@@ -470,13 +473,17 @@ public class CompareTask extends Task {
                 final String diffStr = new String(diff);
                 final String pkg = vmFile.getPackageName();
                 String pkgDiff;
-                if (packageDiffs.containsKey(pkg)) {
-                    pkgDiff = packageDiffs.get(pkg);
-                    pkgDiff = pkgDiff + "diff\n" + diffStr;
-                } else {
-                    pkgDiff = diffStr;
+                // Read-modify-write: two files of the same package can land in
+                // different workers, so this must be atomic to not lose a diff.
+                synchronized (packageDiffs) {
+                    if (packageDiffs.containsKey(pkg)) {
+                        pkgDiff = packageDiffs.get(pkg);
+                        pkgDiff = pkgDiff + "diff\n" + diffStr;
+                    } else {
+                        pkgDiff = diffStr;
+                    }
+                    packageDiffs.put(pkg, pkgDiff);
                 }
-                packageDiffs.put(pkg, pkgDiff);
 
                 Flags flags = getFlags(diffStr);
                 if (!vmFile.getTarget().equals(cpFile.getTarget())) {
