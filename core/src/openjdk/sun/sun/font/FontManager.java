@@ -3502,6 +3502,13 @@ public class FontManager {
             return new FontUIResource(mappedName, style, size);
         }
 
+        // @vm-specific jnode: our GraphicsEnvironment is not a
+        // SunGraphicsEnvironment, so the fontconfig path has no natives.
+        if (!(GraphicsEnvironment.getLocalGraphicsEnvironment()
+                instanceof SunGraphicsEnvironment)) {
+            return new FontUIResource(mappedName, style, size);
+        }
+
         CompositeFont font2D = getFontConfigFont(fcFamily, style);
         if (font2D == null) { // Not expected, just a precaution.
            return new FontUIResource(mappedName, style, size);
