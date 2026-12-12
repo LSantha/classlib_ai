@@ -7,7 +7,7 @@ runtime the JNode OS runs on. It is the library half of a two-repo split:
 
 | Repo | Role | Rule |
 |------|------|------|
-| `classlib_ai` (here) | Full upstream imports (OpenJDK 6, GNU Classpath, IcedTea) compiled as-is into one monolithic `classlib.jar`, plus tiny JNode-owned additions | Upstream trees stay pristine; every intentional divergence is tagged (see Sync Philosophy) |
+| `classlib_ai` (here) | Full upstream imports (OpenJDK 7, GNU Classpath, IcedTea) compiled as-is into one monolithic `classlib.jar`, plus tiny JNode-owned additions | Upstream trees stay pristine; every intentional divergence is tagged (see Sync Philosophy) |
 | `jnode_ai` (sibling OS checkout, `../jnode_ai`) | Kernel, drivers, plugins, and the **overlay trees** (`core/src/openjdk/vm`, `core/src/classpath/vm`) whose classes shadow `classlib.jar` at boot/plugin load | Houses plugin descriptors that re-export `classlib.jar` packages |
 
 Philosophy: the classlib never forks upstream files silently. Divergence is either
@@ -21,38 +21,45 @@ The build expects this sibling layout under one parent dir (all local-only):
 ```
 <parent>/classlib_ai   this repo
 <parent>/jnode_ai      OS checkout (a plain clone; wired via jnode.properties)
-<parent>/openjdk       upstream OpenJDK 6 sources (compare only, never built here)
+<parent>/openjdk7      upstream OpenJDK 7 sources (THE compare base, never built here)
+<parent>/openjdk       upstream OpenJDK 6 sources (legacy baseline, compare only)
 <parent>/classpath     upstream GNU Classpath sources (compare only)
 ```
 
 - `jnode.properties` is **gitignored, local-only**. It must set
   `main.jnode.dir=${root.dir}/../jnode_ai` (deploy target),
-  `main.openjdk.dir=${root.dir}/../openjdk` and
-  `main.classpath.dir=${root.dir}/../classpath` (compare targets).
+  `main.openjdk7.dir=${root.dir}/../openjdk7` (**the live compare target**),
+  `main.openjdk.dir=${root.dir}/../openjdk` (legacy 6 baseline) and
+  `main.classpath.dir=${root.dir}/../classpath` (compare target).
 - Upstream versions and provenance are recorded in
-  `<parent>/openjdk/JNODE_UPSTREAM.txt` (b27 bundle, 26 Oct 2012 — exact match
-  for the tree's last integration) and `<parent>/classpath/JNODE_UPSTREAM.txt`
-  (0.99, Mar 2012; authoritative markers are its own `NEWS`/`configure.ac`).
-  Live OpenJDK history (b00–b49) is at `github.com/openjdk/jdk6`; Classpath is
-  dormant since Mar 2016 (112 post-0.99 commits: warnings + API stubs, 3 real fixes).
+  `<parent>/openjdk7/JNODE_UPSTREAM.txt` (b147 = JDK 7 GA, 28 Jul 2011, from
+  `github.com/openjdk/jdk7` tag `jdk7-b147` — the base the tree was lifted to),
+  `<parent>/openjdk/JNODE_UPSTREAM.txt` (b27 bundle, 26 Oct 2012 — the base of
+  the *old* 6-era integration, kept only as that baseline) and
+  `<parent>/classpath/JNODE_UPSTREAM.txt` (0.99, Mar 2012; authoritative markers
+  are its own `NEWS`/`configure.ac`).
+  Live OpenJDK 7 history is at `github.com/openjdk/jdk7`; Classpath is dormant
+  since Mar 2016 (112 post-0.99 commits: warnings + API stubs, 3 real fixes).
 
 ## Key Directories
 
 | Path | Purpose |
 |------|---------|
-| `core/src/openjdk/` | Full OpenJDK 6 snapshot: `java`, `javax`, `com`, `sun`, `org`, `jaxws`, `langtools`, `svm` (11.7k files). No overlay dir exists here by design |
-| `core/src/classpath/{gnu,java,javax,tools}` | GNU Classpath subset (616 files) |
+| `core/src/openjdk/` | Full OpenJDK 7 snapshot: `java`, `javax`, `com`, `sun`, `org`, `jaxws`, `langtools`, `svm`, `tools` (13.2k files). No overlay dir exists here by design |
+| `core/src/classpath/{gnu,java,javax,tools}` | GNU Classpath subset (518 files) |
 | `core/src/icedtea/` | IcedTea gap-fillers (129 files) |
 | `core/src/classlib/` | JNode-owned only: `org.jnode.annotation.*`, `org.jnode.java.*`, `java/lang/ProcessImpl.java` (20 files) |
 | `builder/src/builder/.../taskdefs/classpath/` | Build tooling incl. `CompareTask.java` |
-| `all/conf/` | `openjdk-annotations.properties`, `oj-compare-excludes.txt`, plugin lists |
+| `all/conf/` | `openjdk-annotations.properties`, `oj7-compare-excludes.txt` (live) + `oj-compare-excludes.txt` (legacy 6 baseline), plugin lists |
 | `all/build.xml`, `core/build.xml` | Master + core build files |
 
 ## Build System
 
-- **Command**: `sh build.sh <target>` from root. **Java 1.6** required.
+- **Command**: `sh build.sh <target>` from root. **Java 1.7** (or 1.8) required —
+  the compile settings are `java.source`/`java.target` = 1.7 in `all/build.xml`.
 - **Main targets**: `classlib`, `classlib-src`, `copy`, `quick-deploy`
-  (= `classlib` + `classlib-src` + `copy`), `clean`, `oj-compare`, `cp-compare`.
+  (= `classlib` + `classlib-src` + `copy`), `clean`, `oj7-compare`, `oj-compare`
+  (legacy 6 baseline), `cp-compare`.
 - **Downstream flow**: `sh build.sh quick-deploy` copies both jars to
   `../jnode_ai/all/lib/`; the sibling must have `jnode.local.classlib=true`
   in its (also gitignored) `jnode.properties`, otherwise it downloads
@@ -62,26 +69,41 @@ The build expects this sibling layout under one parent dir (all local-only):
 
 Syncing is **manual, selective merge** — the compare targets are report-only
 worklists, never auto-merge (`CompareTask` only writes `all/build/*-compare/`).
-A past integration (`5a802ec3`, "Integrating OpenJDK 6 build 27") touched just
-28 files. Workflow for any re-sync:
+A 6-era integration (`5a802ec3`, "Integrating OpenJDK 6 build 27") touched just
+28 files; the **7-level lift** is one mechanical merge commit plus 89 closure
+batches (logged in `OPENJDK7-UPGRADE-REPORT.md`, kept in this repo root).
+Workflow for any re-sync:
 
-1. `sh build.sh oj-compare` (OpenJDK) / `cp-compare` (Classpath).
+1. `sh build.sh oj7-compare` (OpenJDK 7 — **the live target**) / `cp-compare`
+   (Classpath). Use `oj-compare` only to inspect the legacy 6 baseline; it now
+   reports ~3,076 rows of pure 6→7 drift, so **do not work it**.
 2. Work the `NEEDS_MERGE` rows; **skip green `vm-specific` rows**; treat yellow
-   `openjdk-only` rows as deletion candidates, not auto-imports.
+   `openjdk7-only` rows as deletion candidates, not auto-imports.
 3. Keep large removals + their tracking config in reviewable commits
    (precedent: mechanism commit, then modified-files commit, then deletions commit).
 
 Divergence tracking, in order of preference:
 - `@vm-specific` javadoc tag on intentionally diverged classes (compare files
-  them green; e.g. JRMP-only JMX after the CORBA removal).
+  them green; e.g. JRMP-only JMX after the CORBA removal, `sun.font.FontManager`
+  after the fontconfig fallback). The tag can also ride in an inline comment at
+  the diverging code when the class delta should stay in the worklist.
 - `@classpath-bugfix[-<bugzilla-id>]` for fixes also sent upstream.
-- `all/conf/oj-compare-excludes.txt`: Ant path patterns (`pkg/**` for packages,
+- `all/conf/oj7-compare-excludes.txt`: Ant path patterns (`pkg/**` for packages,
   exact paths for single classes) hiding **upstream-missing** rows of
   intentionally removed APIs. Files present in the tree are always still
-  compared, so a resurrected file surfaces immediately.
-- `oj-compare` covers upstream `jdk/`, `corba/` and `langtools/` repos
+  compared, so a resurrected file surfaces immediately. Its header records which
+  new-in-7 APIs are still open decisions (`java/nio/file/**`,
+  `java/lang/invoke/**`, `java/util/Objects.java`, the `java.util.concurrent`
+  additions, …) — those must stay visible as work rows until someone decides.
+- `oj7-compare` covers upstream `jdk/`, `corba/` and `langtools/` repos
   (the `corba/` fileset exists precisely so deletions stay visible).
   `jaxws`/`jaxp` remain out of scope (commented out), as before.
+
+**Known residual after the lift** (see `JAVA6-LEFTOVERS.md` in this repo root):
+64 classlib files are still byte-identical to OpenJDK 6 (22 deliberate, 42 silent
+skips), 350 new-in-7 files are absent, and `java.nio.file` ships but is dead —
+no `sun.nio.fs` provider and no descriptor exports it, which is why
+`sun/security/provider/SeedGenerator.java` carries a `@vm-specific` diversion.
 
 ## Downstream Integration Notes (learned removing CORBA, JEP-320 style)
 
@@ -107,20 +129,32 @@ Divergence tracking, in order of preference:
 
 ## Known Platform Limits (verified, do not re-investigate)
 
-- **No TLS 1.2 anywhere**: runtime JSSE is OpenJDK's (`MAX = TLS10`); b49 only
-  adds a `TLS12` constant (`MAX` becomes `TLS11`, default stays 1.0) — no working
-  1.2 exists in the OpenJDK 6 line. LLM HTTPS endpoints (TLS ≥ 1.2 mandatory)
-  are unreachable from this stack; realistic routes are a BouncyCastle `bctls`
-  plugin or an off-box TLS proxy, not a JSSE backport.
-- Upstream post-freeze movement (for context, not action): OpenJDK b27→b49
-  ≈ 1,900 files, dominated by 2013–16 CPU security backports; one hunk applies
-  to our tree (`ReflectUtil.checkPackageAccess` in `RMIConnector`'s
-  `ObjectInputStreamWithLoader` — intentionally left for a security pass).
+- **TLS 1.2: supported, not default — and untested on JNode** (this entry was
+  rewritten 2026-12-12; the old "no TLS 1.2 anywhere, `MAX = TLS10`" was a 6-era
+  fact that the 7 lift invalidated). The 7 `SSLContextImpl` has no `MAX` constant
+  at all: `supportedSSLParams` lists `SSLv2Hello, SSLv3, TLS10, TLS11, TLS12`,
+  and both `TLS10Context` and `TLS12Context` ship. The **default client**
+  protocols are still `SSLv3, TLS10`, so nothing changes silently — a caller must
+  ask for TLS12 via `setEnabledProtocols`. JSSE is pure Java, so the code should
+  run on JNode, but **no handshake has been tried**: whether a TLS12 client
+  connection completes against a real server is an open experiment, not a known
+  limit. If it works, LLM HTTPS endpoints (TLS ≥ 1.2 mandatory) become reachable
+  without BouncyCastle or a proxy — worth testing before assuming otherwise.
+- Upstream post-freeze movement (for context, not action): against the old
+  b27 base, OpenJDK 6 b27→b49 was ≈ 1,900 files (2013–16 CPU security backports),
+  of which one hunk applied to our tree (`ReflectUtil.checkPackageAccess` in
+  `RMIConnector`'s `ObjectInputStreamWithLoader` — intentionally left for a
+  security pass). Against the current **b147 (7 GA)** base, 7u-era movement is
+  out of scope; if a later 7u sync is ever wanted, expect the same shape.
 
 ## Constraints
 
 - Never commit unless explicitly requested. Never push force to main/master.
 - Don't commit secrets or credentials. `jnode.properties` stays untracked.
-- Verify by execution: `classlib` must build, `oj-compare` must stay green,
-  and any runtime-affecting change needs a sibling boot (`cd-x86-lite` + shell
-  responsive over serial) before calling it done.
+- Verify by execution: `classlib` must build, `oj7-compare` must stay green
+  (and `oj-compare` must not regress), and any runtime-affecting change needs a
+  sibling boot (`cd-x86-lite` + shell responsive over serial) before calling it done.
+- **In-source upstream comments are not ours to fix.** The tree carries ~15
+  `Mustang` / "JDK 6" / "J2SE 1.6.0" comments inside otherwise-pristine upstream
+  files. Upstream trees stay pristine, so they stay as upstream wrote them; only
+  JNode-authored divergences get marked, and only in JNode-owned words.
