@@ -24,8 +24,6 @@
  */
 package javax.swing.plaf.synth;
 
-//jnode import com.sun.java.swing.plaf.nimbus.NimbusLookAndFeel;
-
 import java.awt.*;
 import java.beans.*;
 import java.io.*;

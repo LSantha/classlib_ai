@@ -24,7 +24,7 @@
  */
 package javax.swing.plaf.nimbus;
 
-import com.sun.java.swing.Painter;
+import javax.swing.Painter;
 import java.awt.Graphics;
 import sun.font.FontManager;
 import sun.swing.plaf.synth.DefaultSynthStyle;

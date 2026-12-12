@@ -24,7 +24,6 @@
  */
 package javax.swing.plaf.nimbus;
 
-import com.sun.java.swing.Painter;
 
 import java.awt.*;
 import java.awt.geom.*;
