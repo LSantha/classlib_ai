@@ -360,7 +360,7 @@ public class UIManager implements Serializable
         ArrayList iLAFs = new ArrayList(4);
         iLAFs.add(new LookAndFeelInfo(
                       "Metal", "javax.swing.plaf.metal.MetalLookAndFeel"));
-iLAFs.add(new LookAndFeelInfo(
+        iLAFs.add(new LookAndFeelInfo(
                       "Nimbus", "javax.swing.plaf.nimbus.NimbusLookAndFeel"));
         iLAFs.add(new LookAndFeelInfo("CDE/Motif",
                   "com.sun.java.swing.plaf.motif.MotifLookAndFeel"));
