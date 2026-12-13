@@ -35,11 +35,37 @@ package java.lang;
  */
 abstract public
 class VirtualMachineError extends Error {
+    // @vm-specific JDK 8 API alignment: the (String, Throwable) and (Throwable)
+    // constructors are part of both the JDK 7 and JDK 8 spec (they exist since 1.4)
+    // but are absent from this b147 file; the openjdk8 tree needs them.
     /**
      * Constructs a <code>VirtualMachineError</code> with no detail message.
      */
     public VirtualMachineError() {
 	super();
+    }
+
+    /**
+     * Constructs a <code>VirtualMachineError</code> with the specified
+     * detail message and cause.
+     *
+     * @param s     the detail message
+     * @param cause the cause, or null if the cause is nonexistent or unknown
+     * @since 1.4
+     */
+    public VirtualMachineError(String s, Throwable cause) {
+	super(s, cause);
+    }
+
+    /**
+     * Constructs a <code>VirtualMachineError</code> with the specified
+     * cause and a detail message of <code>(cause==null ? null : cause.toString())</code>.
+     *
+     * @param cause the cause, or null if the cause is nonexistent or unknown
+     * @since 1.4
+     */
+    public VirtualMachineError(Throwable cause) {
+	super(cause);
     }
 
     /**

@@ -168,6 +168,19 @@ private static final Properties savedProps = new Properties();
 	return booted;
     }
 
+    // @vm-specific JDK 8 API: required by the openjdk8 (JDK 8)
+    // MethodHandles / Reflection caller-sensitivity checks. Not in this b147 file.
+    /**
+     * Tells whether the given class loader belongs to the "system domain",
+     * i.e. it is the bootstrap class loader or the system class loader.
+     * Used by the {@code java.lang.invoke} machinery to decide whether a
+     * class is visible to the system domain. JNode has no extension loader;
+     * the boot and system loaders both qualify.
+     */
+    public static boolean isSystemDomainLoader(ClassLoader loader) {
+	return loader == null || loader == ClassLoader.getSystemClassLoader();
+    }
+
     // A user-settable upper limit on the maximum amount of allocatable direct
     // buffer memory.  This value may be changed during VM initialization if
     // "java" is launched with "-XX:MaxDirectMemorySize=<size>".

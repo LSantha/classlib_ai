@@ -746,6 +746,25 @@ public final class Unsafe {
 
     public native Class defineClass(String name, byte[] b, int off, int len);
 
+    // @vm-specific JDK 8 API: shouldBeInitialized / defineAnonymousClass are required
+    // by the openjdk8 (JDK 8) java.lang.invoke implementation. Not in this b147 file.
+    /**
+     * Returns {@code true} if the given class has not yet been initialized.
+     * This is the inverse of {@link #ensureClassInitialized(Class)}; it is
+     * used by the {@code java.lang.invoke} machinery for clinit barrier checks.
+     */
+    public native boolean shouldBeInitialized(Class<?> c);
+
+    /**
+     * Define an anonymous class, as if by {@link ClassLoader#defineClass},
+     * from the given byte array, with the given constant pool patches,
+     * belonging to the same host class as the given host class.
+     * <p>
+     * JNode does not support anonymous classes yet; the native binding
+     * throws {@link UnsupportedOperationException}.
+     */
+    public native Class<?> defineAnonymousClass(Class<?> hostClass, byte[] data, Object[] cpPatches);
+
     /** Allocate an instance but do not run any constructor.
         Initializes the class if it has not yet been. */
     public native Object allocateInstance(Class cls)

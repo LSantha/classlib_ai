@@ -36,6 +36,9 @@ public
 class InternalError extends VirtualMachineError {
     private static final long serialVersionUID = -9062593416125562365L;
 
+    // @vm-specific JDK 8 API alignment: the (String, Throwable) and (Throwable)
+    // constructors are part of both the JDK 7 and JDK 8 spec (they exist since 1.4)
+    // but are absent from this b147 file; the openjdk8 tree needs them.
     /**
      * Constructs an <code>InternalError</code> with no detail message.
      */
@@ -51,5 +54,28 @@ class InternalError extends VirtualMachineError {
      */
     public InternalError(String s) {
         super(s);
+    }
+
+    /**
+     * Constructs an <code>InternalError</code> with the specified
+     * detail message and cause.
+     *
+     * @param   s       the detail message.
+     * @param   cause   the cause, or null if the cause is nonexistent or unknown.
+     * @since 1.4
+     */
+    public InternalError(String s, Throwable cause) {
+        super(s, cause);
+    }
+
+    /**
+     * Constructs an <code>InternalError</code> with the specified cause
+     * and a detail message of <code>(cause==null ? null : cause.toString())</code>.
+     *
+     * @param   cause   the cause, or null if the cause is nonexistent or unknown.
+     * @since 1.4
+     */
+    public InternalError(Throwable cause) {
+        super(cause);
     }
 }
