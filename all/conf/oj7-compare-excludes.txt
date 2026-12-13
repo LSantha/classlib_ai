@@ -66,3 +66,13 @@ sun/nio/cs/ext/MS950_HKSCS_XP.java
 # java/lang/ClassValue.java
 # java/lang/CharacterName.java
 # javax/swing/plaf/nimbus/**
+# --- replaced by OpenJDK 8 (jdk8-b132) sources in core/src/openjdk8 ------
+# java.lang.invoke and sun.invoke were replaced wholesale by the
+# OpenJDK 8 (b132) versions, kept under core/src/openjdk8 (see that
+# directory's AGENTS.md). The 7 copies were removed from
+# core/src/openjdk, so upstream's 7 copies would show up as rows here.
+java/lang/invoke/**
+sun/invoke/**
+# sun.reflect.Reflection / misc ReflectUtil were replaced by their 8 versions
+sun/reflect/Reflection.java
+sun/reflect/misc/ReflectUtil.java

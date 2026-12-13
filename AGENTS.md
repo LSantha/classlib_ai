@@ -22,6 +22,7 @@ The build expects this sibling layout under one parent dir (all local-only):
 <parent>/classlib_ai   this repo
 <parent>/jnode_ai      OS checkout (a plain clone; wired via jnode.properties)
 <parent>/openjdk7      upstream OpenJDK 7 sources (THE compare base, never built here)
+<parent>/openjdk8      upstream OpenJDK 8 peer (tag jdk8-b132; compare base for core/src/openjdk8)
 <parent>/openjdk       upstream OpenJDK 6 sources (legacy baseline, compare only)
 <parent>/classpath     upstream GNU Classpath sources (compare only)
 ```
@@ -29,13 +30,18 @@ The build expects this sibling layout under one parent dir (all local-only):
 - `jnode.properties` is **gitignored, local-only**. It must set
   `main.jnode.dir=${root.dir}/../jnode_ai` (deploy target),
   `main.openjdk7.dir=${root.dir}/../openjdk7` (**the live compare target**),
+  `main.openjdk8.dir=${root.dir}/../openjdk8` (the JDK 8 (jdk8-b132) compare target),
   `main.openjdk.dir=${root.dir}/../openjdk` (legacy 6 baseline) and
   `main.classpath.dir=${root.dir}/../classpath` (compare target).
 - Upstream versions and provenance are recorded in
   `<parent>/openjdk7/JNODE_UPSTREAM.txt` (b147 = JDK 7 GA, 28 Jul 2011, from
   `github.com/openjdk/jdk7` tag `jdk7-b147` — the base the tree was lifted to),
   `<parent>/openjdk/JNODE_UPSTREAM.txt` (b27 bundle, 26 Oct 2012 — the base of
-  the *old* 6-era integration, kept only as that baseline) and
+  the *old* 6-era integration, kept only as that baseline),
+  `<parent>/openjdk8/JNODE_UPSTREAM.txt` (jdk8-b132, JDK 8 GA — the base for
+  `core/src/openjdk8`, the OpenJDK 8 tree the classlib ships for
+  java.lang.invoke/ASM; 8u tip is intentionally not used: it raises the source
+  level past 1.7) and
   `<parent>/classpath/JNODE_UPSTREAM.txt` (0.99, Mar 2012; authoritative markers
   are its own `NEWS`/`configure.ac`).
   Live OpenJDK 7 history is at `github.com/openjdk/jdk7`; Classpath is dormant
@@ -46,6 +52,7 @@ The build expects this sibling layout under one parent dir (all local-only):
 | Path | Purpose |
 |------|---------|
 | `core/src/openjdk/` | Full OpenJDK 7 snapshot: `java`, `javax`, `com`, `sun`, `org`, `jaxws`, `langtools`, `svm`, `tools` (13.2k files). No overlay dir exists here by design |
+| `core/src/openjdk8/` | OpenJDK 8 (jdk8-b132) sources the classlib ships: `java/lang/invoke`, `sun/invoke`, `jdk.internal.org.objectweb.asm`, `sun.reflect` support. Upstream, byte-identical except four `@vm-specific`-marked files — see its `AGENTS.md` |
 | `core/src/classpath/{gnu,java,javax,tools}` | GNU Classpath subset (518 files) |
 | `core/src/icedtea/` | IcedTea gap-fillers (129 files) |
 | `core/src/classlib/` | JNode-owned only: `org.jnode.annotation.*`, `org.jnode.java.*`, `java/lang/ProcessImpl.java` (20 files) |
@@ -75,7 +82,9 @@ batches (logged in `OPENJDK7-UPGRADE-REPORT.md`, kept in this repo root).
 Workflow for any re-sync:
 
 1. `sh build.sh oj7-compare` (OpenJDK 7 — **the live target**) / `cp-compare`
-   (Classpath). Use `oj-compare` only to inspect the legacy 6 baseline; it now
+   (Classpath) / `sh build.sh oj8-compare` (OpenJDK 8 — the tree behind
+   `core/src/openjdk8`; reports drift only for the shipped file set).
+   Use `oj-compare` only to inspect the legacy 6 baseline; it now
    reports ~3,076 rows of pure 6→7 drift, so **do not work it**.
 2. Work the `NEEDS_MERGE` rows; **skip green `vm-specific` rows**; treat yellow
    `openjdk7-only` rows as deletion candidates, not auto-imports.
@@ -95,6 +104,15 @@ Divergence tracking, in order of preference:
   new-in-7 APIs are still open decisions (`java/nio/file/**`,
   `java/lang/invoke/**`, `java/util/Objects.java`, the `java.util.concurrent`
   additions, …) — those must stay visible as work rows until someone decides.
+- For `core/src/openjdk8` there is **no excludes file on purpose**: `oj8-compare`
+  is scoped to exactly the shipped files (`java/lang/invoke`, `sun/invoke`,
+  `sun/reflect` Reflection/ReflectUtil/CallerSensitive,
+  `jdk/internal/org/objectweb/asm`), so nothing can be silently dropped. Every
+  intentional divergence lives at the edit site as an inline `@vm-specific`
+  marker (see `MethodHandleInfo.java`, `InfoFromMemberName.java`,
+  `InnerClassLambdaMetafactory.java`, `ProxyClassesDumper.java`). Never add a
+  global exclude list for the 8 tree; widen or narrow the filesets in
+  `all/build.xml` (`oj8-compare`) instead.
 - `oj7-compare` covers upstream `jdk/`, `corba/` and `langtools/` repos
   (the `corba/` fileset exists precisely so deletions stay visible).
   `jaxws`/`jaxp` remain out of scope (commented out), as before.
