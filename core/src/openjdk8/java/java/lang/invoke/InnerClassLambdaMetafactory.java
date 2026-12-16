@@ -315,7 +315,11 @@ import static jdk.internal.org.objectweb.asm.Opcodes.*;
             }, null);  // JNode: no permission-scoped doPrivileged @vm-specific
         }
 
-        return UNSAFE.defineAnonymousClass(targetClass, classBytes, null);
+        // @vm-specific JNode: no anonymous classes on JNode; define a normal
+        // class. JNode does not enforce nest-mate access, so same-package
+        // generation into the caller's package works for the lambda proxy.
+        return UNSAFE.defineClass(lambdaClassName, classBytes, 0, classBytes.length,
+                                  targetClass.getClassLoader(), null);
     }
 
     /**

@@ -52,7 +52,7 @@ The build expects this sibling layout under one parent dir (all local-only):
 | Path | Purpose |
 |------|---------|
 | `core/src/openjdk/` | Full OpenJDK 7 snapshot: `java`, `javax`, `com`, `sun`, `org`, `jaxws`, `langtools`, `svm`, `tools` (13.2k files). No overlay dir exists here by design |
-| `core/src/openjdk8/` | OpenJDK 8 (jdk8-b132) sources the classlib ships: `java/lang/invoke`, `sun/invoke`, `jdk.internal.org.objectweb.asm`, `sun.reflect` support. Upstream, byte-identical except four `@vm-specific`-marked files — see its `AGENTS.md` |
+| `core/src/openjdk8/` | OpenJDK 8 (jdk8-b132) sources the classlib ships: `java/lang/invoke`, `sun/invoke`, `jdk.internal.org.objectweb.asm`, `sun.reflect` support. Upstream, byte-identical except the `@vm-specific`-marked divergences — see its `AGENTS.md` |
 | `core/src/classpath/{gnu,java,javax,tools}` | GNU Classpath subset (518 files) |
 | `core/src/icedtea/` | IcedTea gap-fillers (129 files) |
 | `core/src/classlib/` | JNode-owned only: `org.jnode.annotation.*`, `org.jnode.java.*`, `java/lang/ProcessImpl.java` (20 files) |
