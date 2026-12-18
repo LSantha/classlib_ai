@@ -1094,7 +1094,11 @@ public class FontManager {
     }
 
     public static CompositeFont getDefaultLogicalFont(int style) {
-	return (CompositeFont)findFont2D("dialog", style, NO_FALLBACK);
+	// @vm-specific: findFont2D may return a physical (memory)
+	// font for "dialog" via the fallback below; only cast when
+	// it really is a CompositeFont.
+	Font2D f = findFont2D("dialog", style, NO_FALLBACK);
+	return (f instanceof CompositeFont) ? (CompositeFont) f : null;
     }
 
     /*
@@ -1114,8 +1118,17 @@ public class FontManager {
 	}
     }
 
+    // @vm-specific: sgEnvInitDone distinguishes "not yet
+    // initialised" from "initialised, but the guest GE is not a
+    // SunGraphicsEnvironment (sgEnv stays null)". All sgEnv
+    // dereferences in this class are null-guarded accordingly;
+    // fonts are served from memory via findViaMemFonts instead
+    // of disk registration.
+    private static boolean sgEnvInitDone = false;
+
     static void initSGEnv() {
-	if (sgEnv == null) {
+	if (!sgEnvInitDone) {
+	    sgEnvInitDone = true;
 	    GraphicsEnvironment ge =
 		GraphicsEnvironment.getLocalGraphicsEnvironment();
 	    if (ge instanceof HeadlessGraphicsEnvironment) {
@@ -1123,7 +1136,7 @@ public class FontManager {
 		    (HeadlessGraphicsEnvironment)ge;
 		sgEnv = (SunGraphicsEnvironment)
 		    hgEnv.getSunGraphicsEnvironment();
-	    } else {
+	    } else if (ge instanceof SunGraphicsEnvironment) {
 		sgEnv = (SunGraphicsEnvironment)ge;
 	    }
 	}
@@ -1469,7 +1482,8 @@ public class FontManager {
 	if (fontToFileMap == null) {
 
             initSGEnv();
-	    pathDirs = sgEnv.getPlatformFontDirs();
+	    pathDirs = (sgEnv != null) ? sgEnv.getPlatformFontDirs()
+		: new String[0];
             
 	    fontToFileMap = new HashMap<String,String>(100);
 	    fontToFamilyNameMap = new HashMap<String,String>(100);
@@ -1722,6 +1736,60 @@ public class FontManager {
      * exist only in some other style. For non-native fonts the scaler
      * may be able to emulate the required style.
      */
+    // @vm-specific: the guest registers no fonts (there are no
+    // fontconfig directories in the image), so the logical /
+    // physical fallbacks below resolve to a NullFont with no
+    // glyphs. Serve the lookup from the TTFs shipped in
+    // jnode-fonts.jar via MemTrueTypeFont instead. The mapping
+    // mirrors FontManagerImpl on the OS side (which serves the
+    // SunGraphics2D native getFont2D path).
+    // @vm-specific cache of memory fonts by shipped file name.
+    // Deliberately NOT stored in fontNameCache: the dialog slot
+    // there is cast to CompositeFont by getDefaultLogicalFont.
+    private static final java.util.Map<String, Font2D> memFontCache =
+        new java.util.HashMap<String, Font2D>();
+
+    private static Font2D findViaMemFonts(String name, int style) {
+        try {
+            final String lower = name.toLowerCase(java.util.Locale.ENGLISH);
+            final boolean bold = (style & java.awt.Font.BOLD) != 0;
+            final String file;
+            if (lower.indexOf("mono") >= 0 || lower.indexOf("fixed") >= 0
+                    || lower.indexOf("courier") >= 0
+                    || lower.indexOf("dialoginput") >= 0) {
+                file = bold ? "DejaVuSansMono-Bold.ttf" : "DejaVuSansMono.ttf";
+            } else if (lower.indexOf("serif") >= 0 || lower.indexOf("times") >= 0
+                    || lower.indexOf("roman") >= 0) {
+                file = "times.ttf";
+            } else {
+                file = bold ? "DejaVuSans-Bold.ttf" : "DejaVuSans.ttf";
+            }
+            synchronized (memFontCache) {
+                Font2D f = memFontCache.get(file);
+                if (f == null) {
+                    f = MemTrueTypeFont.load(file);
+                    if (f != null) {
+                        memFontCache.put(file, f);
+                    }
+                }
+                return f;
+            }
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static boolean isUsableFont(Font2D f) {
+        if (f == null) {
+            return false;
+        }
+        try {
+            return f.getNumGlyphs() > 1;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     public static Font2D findFont2D(String name, int style, int fallback) {
 	String lowerCaseName = name.toLowerCase(Locale.ENGLISH);
         String mapName = lowerCaseName + dotStyleStr(style);
@@ -1861,7 +1929,7 @@ public class FontManager {
 	 * loaded the GraphicsEnvironment, so we haven't even loaded ANY of
 	 * the fonts from the environment. Do so now and recurse.
 	 */
-	if (sgEnv == null) {
+	if (!sgEnvInitDone) {
 	    initSGEnv();
 	    return findFont2D(name, style, fallback);
 	}
@@ -1993,7 +2061,7 @@ public class FontManager {
 	    if (logging) {
 		logger.info("Load fonts looking for:" + name);
 	    }
-	    sgEnv.loadFonts();
+	    if (sgEnv != null) sgEnv.loadFonts();
 	    loadedAllFonts = true;
 	    return findFont2D(name, style, fallback);
 	}
@@ -2002,7 +2070,7 @@ public class FontManager {
 	    if (logging) {
 		logger.info("Load font files looking for:" + name);
 	    }
-	    sgEnv.loadFontFiles();
+	    if (sgEnv != null) sgEnv.loadFontFiles();
 	    loadedAllFontFiles = true;
 	    return findFont2D(name, style, fallback);
 	}
@@ -2064,8 +2132,28 @@ public class FontManager {
 	}
 
 	switch (fallback) {
-	case PHYSICAL_FALLBACK: return getDefaultPhysicalFont();
-	case LOGICAL_FALLBACK: return getDefaultLogicalFont(style);
+	case PHYSICAL_FALLBACK: {
+	    Font2D f = getDefaultPhysicalFont();
+	    if (isUsableFont(f)) {
+		return f;
+	    }
+	    Font2D fb = findViaMemFonts(name, style);
+	    if (fb != null) {
+		return fb;
+	    }
+	    return f;
+	}
+	case LOGICAL_FALLBACK: {
+	    Font2D f = getDefaultLogicalFont(style);
+	    if (isUsableFont(f)) {
+		return f;
+	    }
+	    Font2D fb = findViaMemFonts(name, style);
+	    if (fb != null) {
+		return fb;
+	    }
+	    return f;
+	}
 	default: return null;
 	}
     }
@@ -2342,8 +2430,31 @@ public class FontManager {
         final CreatedFontTracker _tracker = tracker;
 	try {
 	    switch (fontFormat) {
-	    case Font.TRUETYPE_FONT: 
-		font2D = new TrueTypeFont(fontFilePath, null, 0, true);
+	    case Font.TRUETYPE_FONT:
+		// @vm-specific: TrueTypeFont reads through a FileChannel,
+		// whose JIT compilation fails in this VM (observed
+		// in-guest); serve the same bytes from memory instead.
+		try {
+		    java.io.FileInputStream fis =
+			new java.io.FileInputStream(fontFilePath);
+		    try {
+			java.io.ByteArrayOutputStream bos =
+			    new java.io.ByteArrayOutputStream();
+			byte[] buf = new byte[8192];
+			int n;
+			while ((n = fis.read(buf)) >= 0) {
+			    if (n > 0) {
+				bos.write(buf, 0, n);
+			    }
+			}
+			font2D = new MemTrueTypeFont(fontFilePath,
+						     bos.toByteArray());
+		    } finally {
+			fis.close();
+		    }
+		} catch (java.io.IOException ioe) {
+		    throw new FontFormatException(ioe.toString());
+		}
 		break;
 	    case Font.TYPE1_FONT:
                 font2D = new Type1Font(fontFilePath, null, isCopy);
@@ -2713,6 +2824,13 @@ public class FontManager {
     private static final Object localeFontKey       = new Object();
     private static final Object proportionalFontKey = new Object();
     public static boolean usingPerAppContextComposites = false;
+
+    // @vm-specific: ODKJ7 java.awt.Font calls this as a method;
+    // the 6-level tree only has the static field (kept for the
+    // internal usages below).
+    public boolean usingPerAppContextComposites() {
+        return usingPerAppContextComposites;
+    }
     private static boolean usingAlternateComposites = false;
 
     /* These values are used only if we are running as a standalone
@@ -2800,7 +2918,7 @@ public class FontManager {
 		return;
 	    }
 	    gLocalePref = true;
-	    sgEnv.createCompositeFonts(fontNameCache, gLocalePref, gPropPref);
+	    if (sgEnv != null) sgEnv.createCompositeFonts(fontNameCache, gLocalePref, gPropPref);
 	    usingAlternateComposites = true;
 	} else {
 	    AppContext appContext = AppContext.getAppContext();
@@ -2815,7 +2933,7 @@ public class FontManager {
 	    /* If there is an existing hashtable, we can drop it. */
 	    appContext.put(CompositeFont.class, altNameCache);
 	    usingPerAppContextComposites = true;
-	    sgEnv.createCompositeFonts(altNameCache, true, acPropPref);
+	    if (sgEnv != null) sgEnv.createCompositeFonts(altNameCache, true, acPropPref);
 	}
     }
 
@@ -2835,7 +2953,7 @@ public class FontManager {
 		return;
 	    }
 	    gPropPref = true;
-	    sgEnv.createCompositeFonts(fontNameCache, gLocalePref, gPropPref);
+	    if (sgEnv != null) sgEnv.createCompositeFonts(fontNameCache, gLocalePref, gPropPref);
 	    usingAlternateComposites = true;
 	} else {
 	    AppContext appContext = AppContext.getAppContext();
@@ -2850,14 +2968,17 @@ public class FontManager {
 	    /* If there is an existing hashtable, we can drop it. */
 	    appContext.put(CompositeFont.class, altNameCache);
 	    usingPerAppContextComposites = true;
-	    sgEnv.createCompositeFonts(altNameCache, acLocalePref, true);
+	    if (sgEnv != null) sgEnv.createCompositeFonts(altNameCache, acLocalePref, true);
 	}
     }
 
     private static HashSet<String> installedNames = null;
     private static HashSet<String> getInstalledNames() {
+        if (installedNames == null && sgEnv == null) {
+            installedNames = new HashSet<String>();
+        }
         if (installedNames == null) {
-           Locale l = sgEnv.getSystemStartupLocale();
+           Locale l = SunGraphicsEnvironment.getSystemStartupLocale();
            String[] installedFamilies = sgEnv.getInstalledFontFamilyNames(l);
            Font[] installedFonts = sgEnv.getAllInstalledFonts();
            HashSet<String> names = new HashSet<String>();
@@ -2921,7 +3042,7 @@ public class FontManager {
          * except for themselves.
          */
         HashSet<String> names = getInstalledNames();
-        Locale l = sgEnv.getSystemStartupLocale();
+        Locale l = SunGraphicsEnvironment.getSystemStartupLocale();
         String familyName = font.getFamily(l).toLowerCase();
         String fullName = font.getFontName(l).toLowerCase();  
         if (names.contains(familyName) || names.contains(fullName)) {
@@ -3002,7 +3123,7 @@ public class FontManager {
             return null;
         }
 
-        Locale l = sgEnv.getSystemStartupLocale();
+        Locale l = SunGraphicsEnvironment.getSystemStartupLocale();
         synchronized (familyTable) {
             TreeMap<String, String> map = new TreeMap<String, String>();
             for (FontFamily f : familyTable.values()) {
@@ -3030,7 +3151,7 @@ public class FontManager {
             return null;
         }
 
-        Locale l = sgEnv.getSystemStartupLocale();
+        Locale l = SunGraphicsEnvironment.getSystemStartupLocale();
         synchronized (nameTable) {
             Font[] fonts = new Font[nameTable.size()];
             int i=0;

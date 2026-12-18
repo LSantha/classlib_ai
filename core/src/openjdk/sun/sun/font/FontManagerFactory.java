@@ -54,7 +54,7 @@ public final class FontManagerFactory {
         if (FontUtilities.isWindows)
             DEFAULT_CLASS = "sun.awt.Win32FontManager";
         else
-            DEFAULT_CLASS = "sun.awt.X11FontManager";
+            DEFAULT_CLASS = "sun.font.FontManager";
     }
 
     /**
@@ -76,7 +76,22 @@ public final class FontManagerFactory {
                             System.getProperty("sun.font.fontmanager",
                                                DEFAULT_CLASS);
                     ClassLoader cl = ClassLoader.getSystemClassLoader();
-                    Class fmClass = Class.forName(fmClassName, true, cl);
+                    Class fmClass;
+                    try {
+                        fmClass = Class.forName(fmClassName, true, cl);
+                    } catch (ClassNotFoundException cnfe) {
+                        // @vm-specific: there is no X11FontManager in
+                        // this classlib (and no way to know the
+                        // property before FontManager's own <clinit>
+                        // sets it); fall back to the concrete
+                        // sun.font.FontManager shipped here.
+                        try {
+                            fmClass = Class.forName(
+                                "sun.font.FontManager", true, cl);
+                        } catch (ClassNotFoundException cnfe2) {
+                            throw cnfe;
+                        }
+                    }
                     instance = (FontManager) fmClass.newInstance();
                 } catch (ClassNotFoundException ex) {
                     InternalError err = new InternalError();
