@@ -61,6 +61,14 @@ import sun.java2d.loops.SurfaceType;
 
 public class DrawImage implements DrawImagePipe
 {
+    // @vm-specific: the corner transforms below compute points
+    // as scalar locals from the matrix getters instead of using
+    // AffineTransform.transform(double[], int, double[], int, int)
+    // on a scratch coords array. On JNode the upstream
+    // alloc-array-then-transform pattern is miscompiled by the
+    // JIT in these drawing paths (correct from direct callers;
+    // corrupt bounds / spurious AIOOBE from DrawImage).
+
     public boolean copyImage(SunGraphics2D sg, Image img,
                              int x, int y,
                              Color bgColor)
@@ -178,15 +186,30 @@ public class DrawImage implements DrawImagePipe
             // Transform source bounds by extraAT,
             // then translate the bounds again by x, y
             // then transform the bounds again by sg.transform
-            double coords[] = new double[] {
-                0, 0, imgw, imgh,
-            };
-            extraAT.transform(coords, 0, coords, 0, 2);
-            coords[0] += x;
-            coords[1] += y;
-            coords[2] += x;
-            coords[3] += y;
-            sg.transform.transform(coords, 0, coords, 0, 2);
+            // @vm-specific: scalar corner computation (see note
+            // on the class): (0,0) and (imgw,imgh) through extraAT,
+            // then +x,+y, then through sg.transform.
+            double em00 = extraAT.getScaleX();
+            double em01 = extraAT.getShearX();
+            double em02 = extraAT.getTranslateX();
+            double em10 = extraAT.getShearY();
+            double em11 = extraAT.getScaleY();
+            double em12 = extraAT.getTranslateY();
+            double cx0 = em02 + x;
+            double cy0 = em12 + y;
+            double cx1 = em00 * imgw + em01 * imgh + em02 + x;
+            double cy1 = em10 * imgw + em11 * imgh + em12 + y;
+            double sm00 = sg.transform.getScaleX();
+            double sm01 = sg.transform.getShearX();
+            double sm02 = sg.transform.getTranslateX();
+            double sm10 = sg.transform.getShearY();
+            double sm11 = sg.transform.getScaleY();
+            double sm12 = sg.transform.getTranslateY();
+            double nx0 = sm00 * cx0 + sm01 * cy0 + sm02;
+            double ny0 = sm10 * cx0 + sm11 * cy0 + sm12;
+            double nx1 = sm00 * cx1 + sm01 * cy1 + sm02;
+            double ny1 = sm10 * cx1 + sm11 * cy1 + sm12;
+            double coords[] = new double[] { nx0, ny0, nx1, ny1 };
 
             if (tryCopyOrScale(sg, img, 0, 0, imgw, imgh,
                                null, interpType, coords))
@@ -245,12 +268,23 @@ public class DrawImage implements DrawImagePipe
         // Note that we use (0,0,w,h) instead of (sx1,sy1,sx2,sy2)
         // because the transform is already translated such that
         // the origin is where sx1, sy1 should go.
-        double coords[] = new double[6];
-        /* index:  0  1    2  3    4  5  */
-        /* coord: (0, 0), (w, h), (0, h) */
-        coords[2] = sx2 - sx1;
-        coords[3] = coords[5] = sy2 - sy1;
-        tx.transform(coords, 0, coords, 0, 3);
+        // @vm-specific: scalar corner computation (see note on
+        // the class): corners (0,0), (w,h), (0,h) through tx.
+        double tm00 = tx.getScaleX();
+        double tm01 = tx.getShearX();
+        double tm02 = tx.getTranslateX();
+        double tm10 = tx.getShearY();
+        double tm11 = tx.getScaleY();
+        double tm12 = tx.getTranslateY();
+        double tw = sx2 - sx1;
+        double th = sy2 - sy1;
+        double tx0 = tm02;
+        double ty0 = tm12;
+        double tx1 = tm00 * tw + tm01 * th + tm02;
+        double ty1 = tm10 * tw + tm11 * th + tm12;
+        double tx2 = tm01 * th + tm02;
+        double ty2 = tm11 * th + tm12;
+        double coords[] = new double[] { tx0, ty0, tx1, ty1, tx2, ty2 };
         // First test if the X coords of the transformed UL
         // and LL points match and that the Y coords of the
         // transformed LR and LL points also match.
@@ -423,28 +457,42 @@ public class DrawImage implements DrawImagePipe
          * for so we use the box (0, 0, sx2-sx1, sy2-sy1) as the
          * source coordinates.
          */
-        double coords[] = new double[8];
-        /* corner:  UL      UR      LL      LR   */
-        /* index:  0  1    2  3    4  5    6  7  */
-        /* coord: (0, 0), (w, 0), (0, h), (w, h) */
-        coords[2] = coords[6] = sx2 - sx1;
-        coords[5] = coords[7] = sy2 - sy1;
-        tx.transform(coords, 0, coords, 0, 4);
-        double ddx1, ddy1, ddx2, ddy2;
-        ddx1 = ddx2 = coords[0];
-        ddy1 = ddy2 = coords[1];
-        for (int i = 2; i < coords.length; i += 2) {
-            double d = coords[i];
-            if (ddx1 > d) ddx1 = d;
-            else if (ddx2 < d) ddx2 = d;
-            d = coords[i+1];
-            if (ddy1 > d) ddy1 = d;
-            else if (ddy2 < d) ddy2 = d;
-        }
+        // @vm-specific: scalar corner computation (see note on
+        // the class): corners UL(0,0), UR(w,0), LL(0,h), LR(w,h)
+        // through tx, then scalar min/max.
+        double xm00 = tx.getScaleX();
+        double xm01 = tx.getShearX();
+        double xm02 = tx.getTranslateX();
+        double xm10 = tx.getShearY();
+        double xm11 = tx.getScaleY();
+        double xm12 = tx.getTranslateY();
+        double xw = sx2 - sx1;
+        double xh = sy2 - sy1;
+        double ux = xm02;
+        double uy = xm12;
+        double vx = xm00 * xw + xm02;
+        double vy = xm10 * xw + xm12;
+        double wx = xm01 * xh + xm02;
+        double wy = xm11 * xh + xm12;
+        double zx = xm00 * xw + xm01 * xh + xm02;
+        double zy = xm10 * xw + xm11 * xh + xm12;
+        double ddx1 = Math.min(Math.min(ux, vx), Math.min(wx, zx));
+        double ddy1 = Math.min(Math.min(uy, vy), Math.min(wy, zy));
+        double ddx2 = Math.max(Math.max(ux, vx), Math.max(wx, zx));
+        double ddy2 = Math.max(Math.max(uy, vy), Math.max(wy, zy));
         int dx1 = (int) Math.floor(ddx1);
         int dy1 = (int) Math.floor(ddy1);
         int dx2 = (int) Math.ceil(ddx2);
         int dy2 = (int) Math.ceil(ddy2);
+
+        // @vm-specific: degenerate transformed bounds (zero or
+        // negative dest size) can reach here when the accelerated
+        // ScaledBlit loop is unavailable; upstream creates a
+        // zero/negative-sized temp image (or a zero-length edges
+        // array) and throws. Nothing visible to draw: bail out.
+        if ((dx2 - dx1) <= 0 || (dy2 - dy1) <= 0) {
+            return;
+        }
 
         SurfaceType dstType = dstData.getSurfaceType();
         MaskBlit maskblit;
