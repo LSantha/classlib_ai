@@ -37,6 +37,22 @@ import sun.security.action.GetPropertyAction;
 public class DefaultFileSystemProvider {
     private DefaultFileSystemProvider() { }
 
+    // @vm-specific: the default file system provider is implemented by the
+    // JNode file system service (org.jnode.fs.nio) and registered when the
+    // service starts. The class library cannot depend on a plugin, so the
+    // provider is injected through this setter (the same pattern as
+    // java.io.VMIOUtils).
+    private static volatile FileSystemProvider jnodeProvider;
+
+    /**
+     * Registers the provider used for the default file system.
+     *
+     * @param provider the provider, or null to unregister
+     */
+    public static void setJNodeProvider(FileSystemProvider provider) {
+        jnodeProvider = provider;
+    }
+
     @SuppressWarnings("unchecked")
     private static FileSystemProvider createProvider(final String cn) {
         return AccessController
@@ -62,6 +78,12 @@ public class DefaultFileSystemProvider {
      * Returns the default FileSystemProvider.
      */
     public static FileSystemProvider create() {
+        // @vm-specific: the JNode file system service provides the default
+        // provider instead of the platform providers below
+        final FileSystemProvider jnode = jnodeProvider;
+        if (jnode != null) {
+            return jnode;
+        }
         String osname = AccessController
             .doPrivileged(new GetPropertyAction("os.name"));
         if (osname.equals("SunOS"))
