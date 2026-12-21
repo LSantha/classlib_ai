@@ -25,10 +25,10 @@ import java.nio.channels.spi.SelectorProvider;
 /**
  * JNode variant of the platform selector provider factory.
  * <p>
- * The OpenJDK platform versions return the epoll/poll/devpoll providers, whose
- * natives are not implemented by the JNode VM. The working selector stack on
- * JNode is the GNU Classpath one (gnu.java.nio.SelectorImpl on top of the
- * JNode VMSelector), so this variant returns that provider instead.
+ * The OpenJDK platform versions return the epoll/poll/devpoll providers. The
+ * poll provider is the portable one and is selected here, so that the
+ * OpenJDK channel implementations (sun.nio.ch) are used. Its selector still
+ * needs the poll0 native, but blocking socket channels do not.
  */
 public class DefaultSelectorProvider {
 
@@ -41,9 +41,9 @@ public class DefaultSelectorProvider {
     /**
      * Returns the default SelectorProvider.
      *
-     * @return the GNU Classpath selector provider
+     * @return the poll selector provider
      */
     public static SelectorProvider create() {
-        return new gnu.java.nio.SelectorProviderImpl();
+        return new PollSelectorProvider();
     }
 }
