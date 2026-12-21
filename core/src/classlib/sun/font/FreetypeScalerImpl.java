@@ -679,9 +679,16 @@ final class FreetypeScalerImpl {
         final double m10 = ctx.sy10();
         final double m01 = ctx.sx01();
         final double m11 = ctx.sy();
+        // @vm-specific: StrikeMetrics uses top-left origin
+        // offsets from the baseline (ascentY < 0, descentY > 0
+        // for unrotated fonts; see StrikeMetrics javadoc), but
+        // hhea ascender/descender are +(ascender) / -(descender)
+        // in y-up font units, so both components must be negated.
+        // Passing them raw flipped both signs (negative ascent/
+        // descent via FontDesignMetrics -> wrong preferred sizes).
         return new StrikeMetrics(
-            (float) (m01 * f.ascender), (float) (m11 * f.ascender),
-            (float) (m01 * f.descender), (float) (m11 * f.descender),
+            (float) -(m01 * f.ascender), (float) -(m11 * f.ascender),
+            (float) -(m01 * f.descender), (float) -(m11 * f.descender),
             0.0f, 0.0f,
             (float) (m01 * f.lineGap), (float) (m11 * f.lineGap),
             (float) (m00 * f.advanceWidthMax), (float) (m10 * f.advanceWidthMax));
