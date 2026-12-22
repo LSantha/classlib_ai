@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -35,6 +35,8 @@ import java.io.*;
 class SocketDispatcher extends NativeDispatcher
 {
 
+    // jnode: the base FileDispatcher natives are the ones JNode's native
+    // replacements implement for the socket and datagram dispatchers.
     int read(FileDescriptor fd, long address, int len) throws IOException {
         return FileDispatcher.read0(fd, address, len);
     }

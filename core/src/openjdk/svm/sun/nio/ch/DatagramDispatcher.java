@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2001, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2001, 2009, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -55,6 +55,8 @@ class DatagramDispatcher extends NativeDispatcher
         return writev0(fd, address, len);
     }
 
+    // jnode: the base FileDispatcher natives are the ones JNode's native
+    // replacements implement for the socket and datagram dispatchers.
     void close(FileDescriptor fd) throws IOException {
         FileDispatcher.close0(fd);
     }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2001, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -39,6 +39,8 @@ class PipeImpl
     private final SinkChannel sink;
 
     PipeImpl(SelectorProvider sp) {
+        // jnode: initPipe(int[]) is JNode's IOUtil helper (7's makePipe
+        // returns the two descriptors packed into a long).
         int[] fdes = new int[2];
         IOUtil.initPipe(fdes, true);
         FileDescriptor sourcefd = new FileDescriptor();
