@@ -69,5 +69,17 @@ public class Handler
     return new HTTPURLConnection(url);
   }
 
+  /**
+   * Returns an HTTPURLConnection for the given URL.
+   *
+   * jnode: the GNU Classpath handler has no proxy support; the proxy is
+   * ignored instead of letting the base URLStreamHandler throw.
+   */
+  public URLConnection openConnection(URL url, java.net.Proxy proxy)
+    throws IOException
+  {
+    return openConnection(url);
+  }
+
 }
 

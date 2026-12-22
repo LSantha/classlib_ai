@@ -40,6 +40,8 @@ package gnu.java.nio;
 
 import java.io.IOException;
 import java.net.ServerSocket;
+import java.net.SocketAddress;
+import java.net.SocketOption;
 import java.net.SocketTimeoutException;
 import java.nio.channels.ClosedChannelException;
 import java.nio.channels.NotYetBoundException;
@@ -117,8 +119,37 @@ public final class ServerSocketChannelImpl extends ServerSocketChannel
       }
 	}
 
+  /*jnode: 7-era ServerSocketChannel API methods the classpath channel lacks. */
+  public ServerSocketChannel bind (SocketAddress local, int backlog)
+    throws IOException
+  {
+    serverSocket.bind (local, backlog);
+    return this;
+  }
+
   public ServerSocket socket ()
   {
     return serverSocket;
 	}
+
+  public <T> ServerSocketChannel setOption (SocketOption<T> name, T value)
+    throws IOException
+  {
+    throw new UnsupportedOperationException ("Option " + name + " not supported");
+  }
+
+  public <T> T getOption (SocketOption<T> name) throws IOException
+  {
+    throw new UnsupportedOperationException ("Option " + name + " not supported");
+  }
+
+  public java.util.Set<SocketOption<?>> supportedOptions ()
+  {
+    return java.util.Collections.emptySet ();
+  }
+
+  public SocketAddress getLocalAddress () throws IOException
+  {
+    return serverSocket.getLocalSocketAddress ();
+  }
 }

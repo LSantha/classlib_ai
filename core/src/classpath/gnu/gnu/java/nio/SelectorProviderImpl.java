@@ -38,6 +38,7 @@ exception statement from your version. */
 package gnu.java.nio;
 
 import java.io.IOException;
+import java.net.ProtocolFamily;
 import java.nio.channels.DatagramChannel;
 import java.nio.channels.Pipe;
 import java.nio.channels.ServerSocketChannel;
@@ -52,6 +53,13 @@ public class SelectorProviderImpl extends SelectorProvider
   }
 
   public DatagramChannel openDatagramChannel ()
+    throws IOException
+  {
+    return new DatagramChannelImpl (this);
+  }
+
+  /*jnode: 7-era SelectorProvider method the classpath provider lacks. */
+  public DatagramChannel openDatagramChannel (ProtocolFamily family)
     throws IOException
   {
     return new DatagramChannelImpl (this);

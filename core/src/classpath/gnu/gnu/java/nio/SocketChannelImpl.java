@@ -113,6 +113,49 @@ public final class SocketChannelImpl extends SocketChannel
     socket.setSoTimeout (blocking ? 0 : NIOConstants.DEFAULT_TIMEOUT);
 	    }
 
+  /*jnode: 7-era SocketChannel API methods the classpath channel lacks. */
+  public <T> SocketChannel setOption (java.net.SocketOption<T> name, T value)
+    throws IOException
+  {
+    throw new UnsupportedOperationException ("Option " + name + " not supported");
+  }
+
+  public <T> T getOption (java.net.SocketOption<T> name) throws IOException
+  {
+    throw new UnsupportedOperationException ("Option " + name + " not supported");
+  }
+
+  public java.util.Set<java.net.SocketOption<?>> supportedOptions ()
+  {
+    return java.util.Collections.emptySet ();
+  }
+
+  public SocketAddress getLocalAddress () throws IOException
+  {
+    return socket.getLocalSocketAddress ();
+  }
+
+  public SocketChannel bind (SocketAddress local) throws IOException
+  {
+    if (!isOpen())
+      throw new ClosedChannelException();
+
+    socket.bind (local);
+    return this;
+  }
+
+  public SocketChannel shutdownInput () throws IOException
+  {
+    socket.shutdownInput ();
+    return this;
+  }
+
+  public SocketChannel shutdownOutput () throws IOException
+  {
+    socket.shutdownOutput ();
+    return this;
+  }
+
   public boolean connect (SocketAddress remote) throws IOException
   {
     if (!isOpen())
@@ -347,5 +390,11 @@ public final class SocketChannelImpl extends SocketChannel
       writtenBytes += write (srcs [index]);
 
     return writtenBytes;
+  }
+
+  public SocketAddress getRemoteAddress ()
+    throws IOException
+  {
+    return socket.getRemoteSocketAddress ();
   }
 }

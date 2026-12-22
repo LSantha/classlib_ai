@@ -112,6 +112,55 @@ public final class DatagramChannelImpl extends DatagramChannel
     socket.setSoTimeout (blocking ? 0 : NIOConstants.DEFAULT_TIMEOUT);
   }
 
+  /*jnode: 7-era DatagramChannel API methods the classpath channel lacks. */
+  public java.util.Set<SocketOption<?>> supportedOptions ()
+  {
+    return java.util.Collections.emptySet ();
+  }
+
+  public SocketAddress getLocalAddress () throws IOException
+  {
+    return socket.getLocalSocketAddress ();
+  }
+
+  public java.nio.channels.MembershipKey join (java.net.InetAddress group,
+                                               java.net.NetworkInterface interf)
+    throws IOException
+  {
+    throw new UnsupportedOperationException ("Multicast join not supported");
+  }
+
+  public java.nio.channels.MembershipKey join (java.net.InetAddress group,
+                                               java.net.NetworkInterface interf,
+                                               java.net.InetAddress source)
+    throws IOException
+  {
+    throw new UnsupportedOperationException ("Multicast join not supported");
+  }
+
+  public void leave (java.net.InetAddress group, java.net.NetworkInterface interf)
+    throws IOException
+  {
+    throw new UnsupportedOperationException ("Multicast leave not supported");
+  }
+
+  public void leave (java.net.InetAddress group, java.net.NetworkInterface interf,
+                     java.net.InetAddress source)
+    throws IOException
+  {
+    throw new UnsupportedOperationException ("Multicast leave not supported");
+  }
+
+  public DatagramChannel bind (SocketAddress local)
+    throws IOException
+  {
+    if (!isOpen())
+      throw new ClosedChannelException();
+
+    socket.bind (local);
+    return this;
+  }
+
   public DatagramChannel connect (SocketAddress remote)
     throws IOException
   {
@@ -312,6 +361,12 @@ public final class DatagramChannelImpl extends DatagramChannel
    * no SocketOption methods of its own. JNode's own provider
    * (sun.nio.ch.DatagramChannelImpl) carries the working implementation.
    */
+  public SocketAddress getRemoteAddress ()
+    throws IOException
+  {
+    return socket.getRemoteSocketAddress ();
+  }
+
   public <T> DatagramChannel setOption(SocketOption<T> name, T value)
     throws IOException
   {
