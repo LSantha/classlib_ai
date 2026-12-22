@@ -94,8 +94,7 @@ public abstract class URLStreamHandler {
      * @since      1.5
      */
     protected URLConnection openConnection(URL u, Proxy p) throws IOException {
-        //jnode throw new UnsupportedOperationException("Method not implemented.");
-        return openConnection(u);
+        throw new UnsupportedOperationException("Method not implemented.");
     }
 
     /**
