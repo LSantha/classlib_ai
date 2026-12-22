@@ -76,3 +76,12 @@ sun/invoke/**
 # sun.reflect.Reflection / misc ReflectUtil were replaced by their 8 versions
 sun/reflect/Reflection.java
 sun/reflect/misc/ReflectUtil.java
+
+# --- jnode: platform classes removed from the tree ----------------------
+# The devpoll selector is Solaris-specific (/dev/poll) and makes no sense
+# on JNode (the default provider is the poll selector). The implementation
+# was deleted from core/src/openjdk/svm and the provider from
+# core/src/openjdk, so the patterns hide the "missing in vm" rows.
+sun/nio/ch/DevPollSelectorProvider.java
+sun/nio/ch/DevPollSelectorImpl.java
+sun/nio/ch/DevPollArrayWrapper.java
