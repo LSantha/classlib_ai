@@ -346,8 +346,8 @@ class IOUtil {
      * of opaque file descriptors.
      *
      * jnode: this method is JNode's own (OpenJDK's sun.nio.ch.IOUtil dropped it
-     * after 6, and the svm selectors sun.nio.ch.{PipeImpl,DevPollSelectorImpl,
-     * PollSelectorImpl} still call it). It is kept here as the JNode-side
+     * after 6, and the svm selectors sun.nio.ch.{PipeImpl,PollSelectorImpl}
+     * still call it). It is kept here as the JNode-side
      * carrier, implemented over the 7 native that replaced it: 7's
      * makePipe(boolean) returns a packed pair of descriptors as a long, which is
      * unpacked here exactly like 6's initPipe did.

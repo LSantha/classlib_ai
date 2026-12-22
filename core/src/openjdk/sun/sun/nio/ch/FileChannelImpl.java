@@ -404,9 +404,9 @@ public class FileChannelImpl
         }
         if (targetFD == null)
             return IOStatus.UNSUPPORTED;
-        int thisFDVal = IOUtil.fdVal(fd);
-        int targetFDVal = IOUtil.fdVal(targetFD);
-        if (thisFDVal == targetFDVal) // Not supported on some configurations
+        /*jnode: JNode file descriptors all have the same fd value (1), so
+          they are compared and passed as objects instead of ints. */
+        if (fd == targetFD) // Not supported on some configurations
             return IOStatus.UNSUPPORTED;
 
         long n = -1;
@@ -417,7 +417,7 @@ public class FileChannelImpl
             if (!isOpen())
                 return -1;
             do {
-                n = transferTo0(thisFDVal, position, icount, targetFDVal);
+                n = transferTo0(fd, position, icount, targetFD);
             } while ((n == IOStatus.INTERRUPTED) && isOpen());
             if (n == IOStatus.UNSUPPORTED_CASE) {
                 if (target instanceof SinkChannelImpl)
@@ -1118,7 +1118,9 @@ public class FileChannelImpl
     private static native int unmap0(long address, long length);
 
     // Transfers from src to dst, or returns -2 if kernel can't do that
-    private native long transferTo0(int src, long position, long count, int dst);
+    /*jnode: FileDescriptor arguments instead of fd ints, which are not
+      unique on JNode. */
+    private native long transferTo0(FileDescriptor src, long position, long count, FileDescriptor dst);
 
     // Sets or reports this file's position
     // If offset is -1, the current position is returned
