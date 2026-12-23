@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -41,24 +41,25 @@ package java.text;
 import java.io.IOException;
 import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
+import static java.text.DateFormatSymbols.*;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
-import java.util.Hashtable;
 import java.util.Locale;
 import java.util.Map;
-import java.util.MissingResourceException;
-import java.util.ResourceBundle;
 import java.util.SimpleTimeZone;
+import java.util.SortedMap;
 import java.util.TimeZone;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import sun.util.calendar.CalendarUtils;
 import sun.util.calendar.ZoneInfoFile;
-import sun.util.resources.LocaleData;
+import sun.util.locale.provider.LocaleProviderAdapter;
 
 /**
  * <code>SimpleDateFormat</code> is a concrete class for formatting and
  * parsing dates in a locale-sensitive manner. It allows for formatting
- * (date -> text), parsing (text -> date), and normalization.
+ * (date &rarr; text), parsing (text &rarr; date), and normalization.
  *
  * <p>
  * <code>SimpleDateFormat</code> allows you to start by choosing
@@ -72,7 +73,7 @@ import sun.util.resources.LocaleData;
  * For more information on using these methods, see
  * {@link DateFormat}.
  *
- * <h4>Date and Time Patterns</h4>
+ * <h3>Date and Time Patterns</h3>
  * <p>
  * Date and time formats are specified by <em>date and time pattern</em>
  * strings.
@@ -92,7 +93,7 @@ import sun.util.resources.LocaleData;
  * <code>'z'</code> are reserved):
  * <blockquote>
  * <table border=0 cellspacing=3 cellpadding=0 summary="Chart shows pattern letters, date/time component, presentation, and examples.">
- *     <tr bgcolor="#ccccff">
+ *     <tr style="background-color: rgb(204, 204, 255);">
  *         <th align=left>Letter
  *         <th align=left>Date or Time Component
  *         <th align=left>Presentation
@@ -102,17 +103,27 @@ import sun.util.resources.LocaleData;
  *         <td>Era designator
  *         <td><a href="#text">Text</a>
  *         <td><code>AD</code>
- *     <tr bgcolor="#eeeeff">
+ *     <tr style="background-color: rgb(238, 238, 255);">
  *         <td><code>y</code>
  *         <td>Year
  *         <td><a href="#year">Year</a>
  *         <td><code>1996</code>; <code>96</code>
  *     <tr>
+ *         <td><code>Y</code>
+ *         <td>Week year
+ *         <td><a href="#year">Year</a>
+ *         <td><code>2009</code>; <code>09</code>
+ *     <tr style="background-color: rgb(238, 238, 255);">
  *         <td><code>M</code>
- *         <td>Month in year
+ *         <td>Month in year (context sensitive)
  *         <td><a href="#month">Month</a>
  *         <td><code>July</code>; <code>Jul</code>; <code>07</code>
- *     <tr bgcolor="#eeeeff">
+ *     <tr>
+ *         <td><code>L</code>
+ *         <td>Month in year (standalone form)
+ *         <td><a href="#month">Month</a>
+ *         <td><code>July</code>; <code>Jul</code>; <code>07</code>
+ *     <tr style="background-color: rgb(238, 238, 255);">
  *         <td><code>w</code>
  *         <td>Week in year
  *         <td><a href="#number">Number</a>
@@ -122,7 +133,7 @@ import sun.util.resources.LocaleData;
  *         <td>Week in month
  *         <td><a href="#number">Number</a>
  *         <td><code>2</code>
- *     <tr bgcolor="#eeeeff">
+ *     <tr style="background-color: rgb(238, 238, 255);">
  *         <td><code>D</code>
  *         <td>Day in year
  *         <td><a href="#number">Number</a>
@@ -132,66 +143,76 @@ import sun.util.resources.LocaleData;
  *         <td>Day in month
  *         <td><a href="#number">Number</a>
  *         <td><code>10</code>
- *     <tr bgcolor="#eeeeff">
+ *     <tr style="background-color: rgb(238, 238, 255);">
  *         <td><code>F</code>
  *         <td>Day of week in month
  *         <td><a href="#number">Number</a>
  *         <td><code>2</code>
  *     <tr>
  *         <td><code>E</code>
- *         <td>Day in week
+ *         <td>Day name in week
  *         <td><a href="#text">Text</a>
  *         <td><code>Tuesday</code>; <code>Tue</code>
- *     <tr bgcolor="#eeeeff">
+ *     <tr style="background-color: rgb(238, 238, 255);">
+ *         <td><code>u</code>
+ *         <td>Day number of week (1 = Monday, ..., 7 = Sunday)
+ *         <td><a href="#number">Number</a>
+ *         <td><code>1</code>
+ *     <tr>
  *         <td><code>a</code>
  *         <td>Am/pm marker
  *         <td><a href="#text">Text</a>
  *         <td><code>PM</code>
- *     <tr>
+ *     <tr style="background-color: rgb(238, 238, 255);">
  *         <td><code>H</code>
  *         <td>Hour in day (0-23)
  *         <td><a href="#number">Number</a>
  *         <td><code>0</code>
- *     <tr bgcolor="#eeeeff">
+ *     <tr>
  *         <td><code>k</code>
  *         <td>Hour in day (1-24)
  *         <td><a href="#number">Number</a>
  *         <td><code>24</code>
- *     <tr>
+ *     <tr style="background-color: rgb(238, 238, 255);">
  *         <td><code>K</code>
  *         <td>Hour in am/pm (0-11)
  *         <td><a href="#number">Number</a>
  *         <td><code>0</code>
- *     <tr bgcolor="#eeeeff">
+ *     <tr>
  *         <td><code>h</code>
  *         <td>Hour in am/pm (1-12)
  *         <td><a href="#number">Number</a>
  *         <td><code>12</code>
- *     <tr>
+ *     <tr style="background-color: rgb(238, 238, 255);">
  *         <td><code>m</code>
  *         <td>Minute in hour
  *         <td><a href="#number">Number</a>
  *         <td><code>30</code>
- *     <tr bgcolor="#eeeeff">
+ *     <tr>
  *         <td><code>s</code>
  *         <td>Second in minute
  *         <td><a href="#number">Number</a>
  *         <td><code>55</code>
- *     <tr>
+ *     <tr style="background-color: rgb(238, 238, 255);">
  *         <td><code>S</code>
  *         <td>Millisecond
  *         <td><a href="#number">Number</a>
  *         <td><code>978</code>
- *     <tr bgcolor="#eeeeff">
+ *     <tr>
  *         <td><code>z</code>
  *         <td>Time zone
  *         <td><a href="#timezone">General time zone</a>
  *         <td><code>Pacific Standard Time</code>; <code>PST</code>; <code>GMT-08:00</code>
- *     <tr>
+ *     <tr style="background-color: rgb(238, 238, 255);">
  *         <td><code>Z</code>
  *         <td>Time zone
  *         <td><a href="#rfc822timezone">RFC 822 time zone</a>
  *         <td><code>-0800</code>
+ *     <tr>
+ *         <td><code>X</code>
+ *         <td>Time zone
+ *         <td><a href="#iso8601timezone">ISO 8601 time zone</a>
+ *         <td><code>-08</code>; <code>-0800</code>;  <code>-08:00</code>
  * </table>
  * </blockquote>
  * Pattern letters are usually repeated, as their number determines the
@@ -202,12 +223,12 @@ import sun.util.resources.LocaleData;
  *     the full form is used; otherwise a short or abbreviated form
  *     is used if available.
  *     For parsing, both forms are accepted, independent of the number
- *     of pattern letters.
+ *     of pattern letters.<br><br></li>
  * <li><strong><a name="number">Number:</a></strong>
  *     For formatting, the number of pattern letters is the minimum
  *     number of digits, and shorter numbers are zero-padded to this amount.
  *     For parsing, the number of pattern letters is ignored unless
- *     it's needed to separate two adjacent fields.
+ *     it's needed to separate two adjacent fields.<br><br></li>
  * <li><strong><a name="year">Year:</a></strong>
  *     If the formatter's {@link #getCalendar() Calendar} is the Gregorian
  *     calendar, the following rules are applied.<br>
@@ -239,11 +260,30 @@ import sun.util.resources.LocaleData;
  *     letters is 4 or more, a calendar specific {@linkplain
  *     Calendar#LONG long form} is used. Otherwise, a calendar
  *     specific {@linkplain Calendar#SHORT short or abbreviated form}
- *     is used.
+ *     is used.<br>
+ *     <br>
+ *     If week year {@code 'Y'} is specified and the {@linkplain
+ *     #getCalendar() calendar} doesn't support any <a
+ *     href="../util/GregorianCalendar.html#week_year"> week
+ *     years</a>, the calendar year ({@code 'y'}) is used instead. The
+ *     support of week years can be tested with a call to {@link
+ *     DateFormat#getCalendar() getCalendar()}.{@link
+ *     java.util.Calendar#isWeekDateSupported()
+ *     isWeekDateSupported()}.<br><br></li>
  * <li><strong><a name="month">Month:</a></strong>
  *     If the number of pattern letters is 3 or more, the month is
  *     interpreted as <a href="#text">text</a>; otherwise,
- *     it is interpreted as a <a href="#number">number</a>.
+ *     it is interpreted as a <a href="#number">number</a>.<br>
+ *     <ul>
+ *     <li>Letter <em>M</em> produces context-sensitive month names, such as the
+ *         embedded form of names. If a {@code DateFormatSymbols} has been set
+ *         explicitly with constructor {@link #SimpleDateFormat(String,
+ *         DateFormatSymbols)} or method {@link
+ *         #setDateFormatSymbols(DateFormatSymbols)}, the month names given by
+ *         the {@code DateFormatSymbols} are used.</li>
+ *     <li>Letter <em>L</em> produces the standalone form of month names.</li>
+ *     </ul>
+ *     <br></li>
  * <li><strong><a name="timezone">General time zone:</a></strong>
  *     Time zones are interpreted as <a href="#text">text</a> if they have
  *     names. For time zones representing a GMT offset value, the
@@ -264,9 +304,10 @@ import sun.util.resources.LocaleData;
  *     00 and 59. The format is locale independent and digits must be taken
  *     from the Basic Latin block of the Unicode standard.
  *     <p>For parsing, <a href="#rfc822timezone">RFC 822 time zones</a> are also
- *     accepted.
+ *     accepted.<br><br></li>
  * <li><strong><a name="rfc822timezone">RFC 822 time zone:</a></strong>
  *     For formatting, the RFC 822 4-digit time zone format is used:
+ *
  *     <pre>
  *     <i>RFC822TimeZone:</i>
  *             <i>Sign</i> <i>TwoDigitHours</i> <i>Minutes</i>
@@ -274,15 +315,47 @@ import sun.util.resources.LocaleData;
  *             <i>Digit Digit</i></pre>
  *     <i>TwoDigitHours</i> must be between 00 and 23. Other definitions
  *     are as for <a href="#timezone">general time zones</a>.
+ *
  *     <p>For parsing, <a href="#timezone">general time zones</a> are also
  *     accepted.
+ * <li><strong><a name="iso8601timezone">ISO 8601 Time zone:</a></strong>
+ *     The number of pattern letters designates the format for both formatting
+ *     and parsing as follows:
+ *     <pre>
+ *     <i>ISO8601TimeZone:</i>
+ *             <i>OneLetterISO8601TimeZone</i>
+ *             <i>TwoLetterISO8601TimeZone</i>
+ *             <i>ThreeLetterISO8601TimeZone</i>
+ *     <i>OneLetterISO8601TimeZone:</i>
+ *             <i>Sign</i> <i>TwoDigitHours</i>
+ *             {@code Z}
+ *     <i>TwoLetterISO8601TimeZone:</i>
+ *             <i>Sign</i> <i>TwoDigitHours</i> <i>Minutes</i>
+ *             {@code Z}
+ *     <i>ThreeLetterISO8601TimeZone:</i>
+ *             <i>Sign</i> <i>TwoDigitHours</i> {@code :} <i>Minutes</i>
+ *             {@code Z}</pre>
+ *     Other definitions are as for <a href="#timezone">general time zones</a> or
+ *     <a href="#rfc822timezone">RFC 822 time zones</a>.
+ *
+ *     <p>For formatting, if the offset value from GMT is 0, {@code "Z"} is
+ *     produced. If the number of pattern letters is 1, any fraction of an hour
+ *     is ignored. For example, if the pattern is {@code "X"} and the time zone is
+ *     {@code "GMT+05:30"}, {@code "+05"} is produced.
+ *
+ *     <p>For parsing, {@code "Z"} is parsed as the UTC time zone designator.
+ *     <a href="#timezone">General time zones</a> are <em>not</em> accepted.
+ *
+ *     <p>If the number of pattern letters is 4 or more, {@link
+ *     IllegalArgumentException} is thrown when constructing a {@code
+ *     SimpleDateFormat} or {@linkplain #applyPattern(String) applying a
+ *     pattern}.
  * </ul>
  * <code>SimpleDateFormat</code> also supports <em>localized date and time
  * pattern</em> strings. In these strings, the pattern letters described above
  * may be replaced with other, locale dependent, pattern letters.
  * <code>SimpleDateFormat</code> does not deal with the localization of text
  * other than the pattern letters; that's up to the client of the class.
- * <p>
  *
  * <h4>Examples</h4>
  *
@@ -291,36 +364,42 @@ import sun.util.resources.LocaleData;
  * in the U.S. Pacific Time time zone.
  * <blockquote>
  * <table border=0 cellspacing=3 cellpadding=0 summary="Examples of date and time patterns interpreted in the U.S. locale">
- *     <tr bgcolor="#ccccff">
+ *     <tr style="background-color: rgb(204, 204, 255);">
  *         <th align=left>Date and Time Pattern
  *         <th align=left>Result
  *     <tr>
  *         <td><code>"yyyy.MM.dd G 'at' HH:mm:ss z"</code>
  *         <td><code>2001.07.04 AD at 12:08:56 PDT</code>
- *     <tr bgcolor="#eeeeff">
+ *     <tr style="background-color: rgb(238, 238, 255);">
  *         <td><code>"EEE, MMM d, ''yy"</code>
  *         <td><code>Wed, Jul 4, '01</code>
  *     <tr>
  *         <td><code>"h:mm a"</code>
  *         <td><code>12:08 PM</code>
- *     <tr bgcolor="#eeeeff">
+ *     <tr style="background-color: rgb(238, 238, 255);">
  *         <td><code>"hh 'o''clock' a, zzzz"</code>
  *         <td><code>12 o'clock PM, Pacific Daylight Time</code>
  *     <tr>
  *         <td><code>"K:mm a, z"</code>
  *         <td><code>0:08 PM, PDT</code>
- *     <tr bgcolor="#eeeeff">
+ *     <tr style="background-color: rgb(238, 238, 255);">
  *         <td><code>"yyyyy.MMMMM.dd GGG hh:mm aaa"</code>
  *         <td><code>02001.July.04 AD 12:08 PM</code>
  *     <tr>
  *         <td><code>"EEE, d MMM yyyy HH:mm:ss Z"</code>
  *         <td><code>Wed, 4 Jul 2001 12:08:56 -0700</code>
- *     <tr bgcolor="#eeeeff">
+ *     <tr style="background-color: rgb(238, 238, 255);">
  *         <td><code>"yyMMddHHmmssZ"</code>
  *         <td><code>010704120856-0700</code>
  *     <tr>
  *         <td><code>"yyyy-MM-dd'T'HH:mm:ss.SSSZ"</code>
  *         <td><code>2001-07-04T12:08:56.235-0700</code>
+ *     <tr style="background-color: rgb(238, 238, 255);">
+ *         <td><code>"yyyy-MM-dd'T'HH:mm:ss.SSSXXX"</code>
+ *         <td><code>2001-07-04T12:08:56.235-07:00</code>
+ *     <tr>
+ *         <td><code>"YYYY-'W'ww-u"</code>
+ *         <td><code>2001-W27-3</code>
  * </table>
  * </blockquote>
  *
@@ -332,7 +411,7 @@ import sun.util.resources.LocaleData;
  * If multiple threads access a format concurrently, it must be synchronized
  * externally.
  *
- * @see          <a href="http://java.sun.com/docs/books/tutorial/i18n/format/simpleDateFormat.html">Java Tutorial</a>
+ * @see          <a href="http://docs.oracle.com/javase/tutorial/i18n/format/simpleDateFormat.html">Java Tutorial</a>
  * @see          java.util.Calendar
  * @see          java.util.TimeZone
  * @see          DateFormat
@@ -374,6 +453,29 @@ public class SimpleDateFormat extends DateFormat {
     private String pattern;
 
     /**
+     * Saved numberFormat and pattern.
+     * @see SimpleDateFormat#checkNegativeNumberExpression
+     */
+    transient private NumberFormat originalNumberFormat;
+    transient private String originalNumberPattern;
+
+    /**
+     * The minus sign to be used with format and parse.
+     */
+    transient private char minusSign = '-';
+
+    /**
+     * True when a negative sign follows a number.
+     * (True as default in Arabic.)
+     */
+    transient private boolean hasFollowingMinusSign = false;
+
+    /**
+     * True if standalone form needs to be used.
+     */
+    transient private boolean forceStandaloneForm = false;
+
+    /**
      * The compiled pattern.
      */
     transient private char[] compiledPattern;
@@ -381,8 +483,8 @@ public class SimpleDateFormat extends DateFormat {
     /**
      * Tags for the compiled pattern.
      */
-    private final static int TAG_QUOTE_ASCII_CHAR	= 100;
-    private final static int TAG_QUOTE_CHARS		= 101;
+    private final static int TAG_QUOTE_ASCII_CHAR       = 100;
+    private final static int TAG_QUOTE_CHARS            = 101;
 
     /**
      * Locale dependent digit zero.
@@ -410,24 +512,17 @@ public class SimpleDateFormat extends DateFormat {
 
     transient private int defaultCenturyStartYear;
 
-    private static final int millisPerHour = 60 * 60 * 1000;
-    private static final int millisPerMinute = 60 * 1000;
+    private static final int MILLIS_PER_MINUTE = 60 * 1000;
 
     // For time zones that have no names, use strings GMT+minutes and
     // GMT-minutes. For instance, in France the time zone is GMT+60.
     private static final String GMT = "GMT";
 
     /**
-     * Cache to hold the DateTimePatterns of a Locale.
-     */
-    private static Hashtable<String,String[]> cachedLocaleData
-	= new Hashtable<String,String[]>(3);
-
-    /**
      * Cache NumberFormat instances with Locale key.
      */
-    private static Hashtable<Locale,NumberFormat> cachedNumberFormatData
-	= new Hashtable<Locale,NumberFormat>(3);
+    private static final ConcurrentMap<Locale, NumberFormat> cachedNumberFormatData
+        = new ConcurrentHashMap<>(3);
 
     /**
      * The Locale used to instantiate this
@@ -451,29 +546,38 @@ public class SimpleDateFormat extends DateFormat {
 
     /**
      * Constructs a <code>SimpleDateFormat</code> using the default pattern and
-     * date format symbols for the default locale.
+     * date format symbols for the default
+     * {@link java.util.Locale.Category#FORMAT FORMAT} locale.
      * <b>Note:</b> This constructor may not support all locales.
      * For full coverage, use the factory methods in the {@link DateFormat}
      * class.
      */
     public SimpleDateFormat() {
-        this(SHORT, SHORT, Locale.getDefault());
+        this("", Locale.getDefault(Locale.Category.FORMAT));
+        applyPatternImpl(LocaleProviderAdapter.getResourceBundleBased().getLocaleResources(locale)
+                         .getDateTimePattern(SHORT, SHORT, calendar));
     }
 
     /**
      * Constructs a <code>SimpleDateFormat</code> using the given pattern and
-     * the default date format symbols for the default locale.
+     * the default date format symbols for the default
+     * {@link java.util.Locale.Category#FORMAT FORMAT} locale.
      * <b>Note:</b> This constructor may not support all locales.
      * For full coverage, use the factory methods in the {@link DateFormat}
      * class.
+     * <p>This is equivalent to calling
+     * {@link #SimpleDateFormat(String, Locale)
+     *     SimpleDateFormat(pattern, Locale.getDefault(Locale.Category.FORMAT))}.
      *
+     * @see java.util.Locale#getDefault(java.util.Locale.Category)
+     * @see java.util.Locale.Category#FORMAT
      * @param pattern the pattern describing the date and time format
      * @exception NullPointerException if the given pattern is null
      * @exception IllegalArgumentException if the given pattern is invalid
      */
     public SimpleDateFormat(String pattern)
     {
-        this(pattern, Locale.getDefault());
+        this(pattern, Locale.getDefault(Locale.Category.FORMAT));
     }
 
     /**
@@ -490,14 +594,14 @@ public class SimpleDateFormat extends DateFormat {
      */
     public SimpleDateFormat(String pattern, Locale locale)
     {
-	if (pattern == null || locale == null) {
-	    throw new NullPointerException();
-	}
+        if (pattern == null || locale == null) {
+            throw new NullPointerException();
+        }
 
-	initializeCalendar(locale);
+        initializeCalendar(locale);
         this.pattern = pattern;
-        this.formatData = DateFormatSymbols.getInstance(locale);
-	this.locale = locale;
+        this.formatData = DateFormatSymbols.getInstanceRef(locale);
+        this.locale = locale;
         initialize(locale);
     }
 
@@ -512,68 +616,22 @@ public class SimpleDateFormat extends DateFormat {
      */
     public SimpleDateFormat(String pattern, DateFormatSymbols formatSymbols)
     {
-	if (pattern == null || formatSymbols == null) {
-	    throw new NullPointerException();
-	}
+        if (pattern == null || formatSymbols == null) {
+            throw new NullPointerException();
+        }
 
         this.pattern = pattern;
         this.formatData = (DateFormatSymbols) formatSymbols.clone();
-	this.locale = Locale.getDefault();
-	initializeCalendar(this.locale);
+        this.locale = Locale.getDefault(Locale.Category.FORMAT);
+        initializeCalendar(this.locale);
         initialize(this.locale);
-	useDateFormatSymbols = true;
-    }
-
-    /* Package-private, called by DateFormat factory methods */
-    SimpleDateFormat(int timeStyle, int dateStyle, Locale loc) {
-	if (loc == null) {
-	    throw new NullPointerException();
-	}
-
-	this.locale = loc;
-	// initialize calendar and related fields
-	initializeCalendar(loc);
-
-        /* try the cache first */
-	String key = getKey();
-        String[] dateTimePatterns = cachedLocaleData.get(key);
-        if (dateTimePatterns == null) { /* cache miss */
-            ResourceBundle r = LocaleData.getDateFormatData(loc);
-	    if (!isGregorianCalendar()) {
-		try {
-		    dateTimePatterns = r.getStringArray(getCalendarName() + ".DateTimePatterns");
-		} catch (MissingResourceException e) {
-		}
-	    }
-	    if (dateTimePatterns == null) {
-		dateTimePatterns = r.getStringArray("DateTimePatterns");
-	    }
-            /* update cache */
-            cachedLocaleData.put(key, dateTimePatterns);
-        }
-	formatData = DateFormatSymbols.getInstance(loc);
-	if ((timeStyle >= 0) && (dateStyle >= 0)) {
-	    Object[] dateTimeArgs = {dateTimePatterns[timeStyle],
-				     dateTimePatterns[dateStyle + 4]};
-	    pattern = MessageFormat.format(dateTimePatterns[8], dateTimeArgs);
-	}
-	else if (timeStyle >= 0) {
-	    pattern = dateTimePatterns[timeStyle];
-	}
-	else if (dateStyle >= 0) {
-            pattern = dateTimePatterns[dateStyle + 4];
-	}
-	else {
-	    throw new IllegalArgumentException("No date or time style specified");
-	}
-
-	initialize(loc);
+        useDateFormatSymbols = true;
     }
 
     /* Initialize compiledPattern and numberFormat fields */
     private void initialize(Locale loc) {
-	// Verify and compile the given pattern.
-	compiledPattern = compile(pattern);
+        // Verify and compile the given pattern.
+        compiledPattern = compile(pattern);
 
         /* try the cache first */
         numberFormat = cachedNumberFormatData.get(loc);
@@ -582,7 +640,7 @@ public class SimpleDateFormat extends DateFormat {
             numberFormat.setGroupingUsed(false);
 
             /* update cache */
-            cachedNumberFormatData.put(loc, numberFormat);
+            cachedNumberFormatData.putIfAbsent(loc, numberFormat);
         }
         numberFormat = (NumberFormat) numberFormat.clone();
 
@@ -590,21 +648,14 @@ public class SimpleDateFormat extends DateFormat {
     }
 
     private void initializeCalendar(Locale loc) {
-	if (calendar == null) {
-	    assert loc != null;
-	    // The format object must be constructed using the symbols for this zone.
-	    // However, the calendar should use the current default TimeZone.
-	    // If this is not contained in the locale zone strings, then the zone
-	    // will be formatted using generic GMT+/-H:MM nomenclature.
-	    calendar = Calendar.getInstance(TimeZone.getDefault(), loc);
-	}
-    }
-
-    private String getKey() {
-	StringBuilder sb = new StringBuilder();
-	sb.append(getCalendarName()).append('.');
-	sb.append(locale.getLanguage()).append('_').append(locale.getCountry()).append('_').append(locale.getVariant());
-	return sb.toString();
+        if (calendar == null) {
+            assert loc != null;
+            // The format object must be constructed using the symbols for this zone.
+            // However, the calendar should use the current default TimeZone.
+            // If this is not contained in the locale zone strings, then the zone
+            // will be formatted using generic GMT+/-H:MM nomenclature.
+            calendar = Calendar.getInstance(TimeZone.getDefault(), loc);
+        }
     }
 
     /**
@@ -630,9 +681,9 @@ public class SimpleDateFormat extends DateFormat {
      *     long_length
      * TaggedData:
      *     TAG_QUOTE_ASCII_CHAR ascii_char
-     * 
+     *
      * </blockquote>
-     * 
+     *
      * where `short_length' is an 8-bit unsigned integer between 0 and
      * 254.  `long_length' is a sequence of an 8-bit integer 255 and a
      * 32-bit signed integer value which is split into upper and lower
@@ -645,7 +696,7 @@ public class SimpleDateFormat extends DateFormat {
      * <blockquote>
      *     char[0] = (Tag << 8) | short_length;
      * </blockquote>
-     * 
+     *
      * If Length is long_length, Tag and 255 are packed in the first
      * char and a 32-bit integer, as illustrated below.
      * <blockquote>
@@ -672,146 +723,161 @@ public class SimpleDateFormat extends DateFormat {
      * @exception IllegalArgumentException if the given pattern is invalid
      */
     private char[] compile(String pattern) {
-	int length = pattern.length();
-	boolean inQuote = false;
-	StringBuilder compiledPattern = new StringBuilder(length * 2);
-	StringBuilder tmpBuffer = null;
-	int count = 0;
-	int lastTag = -1;
+        int length = pattern.length();
+        boolean inQuote = false;
+        StringBuilder compiledCode = new StringBuilder(length * 2);
+        StringBuilder tmpBuffer = null;
+        int count = 0, tagcount = 0;
+        int lastTag = -1, prevTag = -1;
 
-	for (int i = 0; i < length; i++) {
-	    char c = pattern.charAt(i);
+        for (int i = 0; i < length; i++) {
+            char c = pattern.charAt(i);
 
-	    if (c == '\'') {
-		// '' is treated as a single quote regardless of being
-		// in a quoted section.
-		if ((i + 1) < length) {
-		    c = pattern.charAt(i + 1);
-		    if (c == '\'') {
-			i++;
-			if (count != 0) {
-			    encode(lastTag, count, compiledPattern);
-			    lastTag = -1;
-			    count = 0;
-			}
-			if (inQuote) {
-			    tmpBuffer.append(c);
-			} else {
-			    compiledPattern.append((char)(TAG_QUOTE_ASCII_CHAR << 8 | c));
-			}
-			continue;
-		    }
-		}
-		if (!inQuote) {
-		    if (count != 0) {
-			encode(lastTag, count, compiledPattern);
-			lastTag = -1;
-			count = 0;
-		    }
-		    if (tmpBuffer == null) {
-			tmpBuffer = new StringBuilder(length);
-		    } else {
-			tmpBuffer.setLength(0);
-		    }
-		    inQuote = true;
-		} else {
-		    int len = tmpBuffer.length();
-		    if (len == 1) {
-			char ch = tmpBuffer.charAt(0);
-			if (ch < 128) {
-			    compiledPattern.append((char)(TAG_QUOTE_ASCII_CHAR << 8 | ch));
-			} else {
-			    compiledPattern.append((char)(TAG_QUOTE_CHARS << 8 | 1));
-			    compiledPattern.append(ch);
-			}
-		    } else {
-			encode(TAG_QUOTE_CHARS, len, compiledPattern);
-			compiledPattern.append(tmpBuffer);
-		    }
-		    inQuote = false;
-		}
-		continue;
-	    }
-	    if (inQuote) {
-		tmpBuffer.append(c);
-		continue;
-	    }
-	    if (!(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z')) {
-		if (count != 0) {
-		    encode(lastTag, count, compiledPattern);
-		    lastTag = -1;
-		    count = 0;
-		}
-		if (c < 128) {
-		    // In most cases, c would be a delimiter, such as ':'.
-		    compiledPattern.append((char)(TAG_QUOTE_ASCII_CHAR << 8 | c));
-		} else {
-		    // Take any contiguous non-ASCII alphabet characters and
-		    // put them in a single TAG_QUOTE_CHARS.
-		    int j;
-		    for (j = i + 1; j < length; j++) {
-			char d = pattern.charAt(j);
-			if (d == '\'' || (d >= 'a' && d <= 'z' || d >= 'A' && d <= 'Z')) {
-			    break;
-			}
-		    }
-		    compiledPattern.append((char)(TAG_QUOTE_CHARS << 8 | (j - i)));
-		    for (; i < j; i++) {
-			compiledPattern.append(pattern.charAt(i));
-		    }
-		    i--; 
-		}
-		continue;
-	    }
+            if (c == '\'') {
+                // '' is treated as a single quote regardless of being
+                // in a quoted section.
+                if ((i + 1) < length) {
+                    c = pattern.charAt(i + 1);
+                    if (c == '\'') {
+                        i++;
+                        if (count != 0) {
+                            encode(lastTag, count, compiledCode);
+                            tagcount++;
+                            prevTag = lastTag;
+                            lastTag = -1;
+                            count = 0;
+                        }
+                        if (inQuote) {
+                            tmpBuffer.append(c);
+                        } else {
+                            compiledCode.append((char)(TAG_QUOTE_ASCII_CHAR << 8 | c));
+                        }
+                        continue;
+                    }
+                }
+                if (!inQuote) {
+                    if (count != 0) {
+                        encode(lastTag, count, compiledCode);
+                        tagcount++;
+                        prevTag = lastTag;
+                        lastTag = -1;
+                        count = 0;
+                    }
+                    if (tmpBuffer == null) {
+                        tmpBuffer = new StringBuilder(length);
+                    } else {
+                        tmpBuffer.setLength(0);
+                    }
+                    inQuote = true;
+                } else {
+                    int len = tmpBuffer.length();
+                    if (len == 1) {
+                        char ch = tmpBuffer.charAt(0);
+                        if (ch < 128) {
+                            compiledCode.append((char)(TAG_QUOTE_ASCII_CHAR << 8 | ch));
+                        } else {
+                            compiledCode.append((char)(TAG_QUOTE_CHARS << 8 | 1));
+                            compiledCode.append(ch);
+                        }
+                    } else {
+                        encode(TAG_QUOTE_CHARS, len, compiledCode);
+                        compiledCode.append(tmpBuffer);
+                    }
+                    inQuote = false;
+                }
+                continue;
+            }
+            if (inQuote) {
+                tmpBuffer.append(c);
+                continue;
+            }
+            if (!(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z')) {
+                if (count != 0) {
+                    encode(lastTag, count, compiledCode);
+                    tagcount++;
+                    prevTag = lastTag;
+                    lastTag = -1;
+                    count = 0;
+                }
+                if (c < 128) {
+                    // In most cases, c would be a delimiter, such as ':'.
+                    compiledCode.append((char)(TAG_QUOTE_ASCII_CHAR << 8 | c));
+                } else {
+                    // Take any contiguous non-ASCII alphabet characters and
+                    // put them in a single TAG_QUOTE_CHARS.
+                    int j;
+                    for (j = i + 1; j < length; j++) {
+                        char d = pattern.charAt(j);
+                        if (d == '\'' || (d >= 'a' && d <= 'z' || d >= 'A' && d <= 'Z')) {
+                            break;
+                        }
+                    }
+                    compiledCode.append((char)(TAG_QUOTE_CHARS << 8 | (j - i)));
+                    for (; i < j; i++) {
+                        compiledCode.append(pattern.charAt(i));
+                    }
+                    i--;
+                }
+                continue;
+            }
 
-	    int tag;
-	    if ((tag = DateFormatSymbols.patternChars.indexOf(c)) == -1) {
-		throw new IllegalArgumentException("Illegal pattern character " +
-						   "'" + c + "'");
-	    }
-	    if (lastTag == -1 || lastTag == tag) {
-		lastTag = tag;
-		count++;
-		continue;
-	    }
-	    encode(lastTag, count, compiledPattern);
-	    lastTag = tag;
-	    count = 1;
-	}
+            int tag;
+            if ((tag = DateFormatSymbols.patternChars.indexOf(c)) == -1) {
+                throw new IllegalArgumentException("Illegal pattern character " +
+                                                   "'" + c + "'");
+            }
+            if (lastTag == -1 || lastTag == tag) {
+                lastTag = tag;
+                count++;
+                continue;
+            }
+            encode(lastTag, count, compiledCode);
+            tagcount++;
+            prevTag = lastTag;
+            lastTag = tag;
+            count = 1;
+        }
 
-	if (inQuote) {
-	    throw new IllegalArgumentException("Unterminated quote");
-	}
+        if (inQuote) {
+            throw new IllegalArgumentException("Unterminated quote");
+        }
 
-	if (count != 0) {
-	    encode(lastTag, count, compiledPattern);
-	}
+        if (count != 0) {
+            encode(lastTag, count, compiledCode);
+            tagcount++;
+            prevTag = lastTag;
+        }
 
-	// Copy the compiled pattern to a char array
-	int len = compiledPattern.length();
-	char[] r = new char[len];
-	compiledPattern.getChars(0, len, r, 0);
-	return r;
+        forceStandaloneForm = (tagcount == 1 && prevTag == PATTERN_MONTH);
+
+        // Copy the compiled pattern to a char array
+        int len = compiledCode.length();
+        char[] r = new char[len];
+        compiledCode.getChars(0, len, r, 0);
+        return r;
     }
 
     /**
      * Encodes the given tag and length and puts encoded char(s) into buffer.
      */
-    private static final void encode(int tag, int length, StringBuilder buffer) {
-	if (length < 255) {
-	    buffer.append((char)(tag << 8 | length));
-	} else {
-	    buffer.append((char)((tag << 8) | 0xff));
-	    buffer.append((char)(length >>> 16));
-	    buffer.append((char)(length & 0xffff));
-	}
+    private static void encode(int tag, int length, StringBuilder buffer) {
+        if (tag == PATTERN_ISO_ZONE && length >= 4) {
+            throw new IllegalArgumentException("invalid ISO 8601 format: length=" + length);
+        }
+        if (length < 255) {
+            buffer.append((char)(tag << 8 | length));
+        } else {
+            buffer.append((char)((tag << 8) | 0xff));
+            buffer.append((char)(length >>> 16));
+            buffer.append((char)(length & 0xffff));
+        }
     }
 
     /* Initialize the fields we use to disambiguate ambiguous years. Separate
      * so we can call it from readObject().
      */
     private void initializeDefaultCentury() {
-        calendar.setTime( new Date() );
+        calendar.setTimeInMillis(System.currentTimeMillis());
         calendar.add( Calendar.YEAR, -80 );
         parseAmbiguousDatesAsAfter(calendar.getTime());
     }
@@ -835,7 +901,7 @@ public class SimpleDateFormat extends DateFormat {
      * @since 1.2
      */
     public void set2DigitYearStart(Date startDate) {
-        parseAmbiguousDatesAsAfter(startDate);
+        parseAmbiguousDatesAsAfter(new Date(startDate.getTime()));
     }
 
     /**
@@ -848,7 +914,7 @@ public class SimpleDateFormat extends DateFormat {
      * @since 1.2
      */
     public Date get2DigitYearStart() {
-        return defaultCenturyStart;
+        return (Date) defaultCenturyStart.clone();
     }
 
     /**
@@ -860,8 +926,9 @@ public class SimpleDateFormat extends DateFormat {
      * @param pos the formatting position. On input: an alignment field,
      * if desired. On output: the offsets of the alignment field.
      * @return the formatted date-time string.
-     * @exception NullPointerException if the given date is null
+     * @exception NullPointerException if the given {@code date} is {@code null}.
      */
+    @Override
     public StringBuffer format(Date date, StringBuffer toAppendTo,
                                FieldPosition pos)
     {
@@ -875,31 +942,31 @@ public class SimpleDateFormat extends DateFormat {
         // Convert input date to time field list
         calendar.setTime(date);
 
-	boolean useDateFormatSymbols = useDateFormatSymbols();
+        boolean useDateFormatSymbols = useDateFormatSymbols();
 
         for (int i = 0; i < compiledPattern.length; ) {
             int tag = compiledPattern[i] >>> 8;
-	    int count = compiledPattern[i++] & 0xff;
-	    if (count == 255) {
-		count = compiledPattern[i++] << 16;
-		count |= compiledPattern[i++];
-	    }
+            int count = compiledPattern[i++] & 0xff;
+            if (count == 255) {
+                count = compiledPattern[i++] << 16;
+                count |= compiledPattern[i++];
+            }
 
-	    switch (tag) {
-	    case TAG_QUOTE_ASCII_CHAR:
-		toAppendTo.append((char)count);
-		break;
+            switch (tag) {
+            case TAG_QUOTE_ASCII_CHAR:
+                toAppendTo.append((char)count);
+                break;
 
-	    case TAG_QUOTE_CHARS:
-		toAppendTo.append(compiledPattern, i, count);
-		i += count;
-		break;
+            case TAG_QUOTE_CHARS:
+                toAppendTo.append(compiledPattern, i, count);
+                i += count;
+                break;
 
-	    default:
+            default:
                 subFormat(tag, count, delegate, toAppendTo, useDateFormatSymbols);
-		break;
-	    }
-	}
+                break;
+            }
+        }
         return toAppendTo;
     }
 
@@ -920,6 +987,7 @@ public class SimpleDateFormat extends DateFormat {
      * @return AttributedCharacterIterator describing the formatted value.
      * @since 1.4
      */
+    @Override
     public AttributedCharacterIterator formatToCharacterIterator(Object obj) {
         StringBuffer sb = new StringBuffer();
         CharacterIteratorFieldDelegate delegate = new
@@ -943,210 +1011,332 @@ public class SimpleDateFormat extends DateFormat {
     }
 
     // Map index into pattern character string to Calendar field number
-    private static final int[] PATTERN_INDEX_TO_CALENDAR_FIELD =
-    {
-        Calendar.ERA, Calendar.YEAR, Calendar.MONTH, Calendar.DATE,
-        Calendar.HOUR_OF_DAY, Calendar.HOUR_OF_DAY, Calendar.MINUTE,
-        Calendar.SECOND, Calendar.MILLISECOND, Calendar.DAY_OF_WEEK,
-        Calendar.DAY_OF_YEAR, Calendar.DAY_OF_WEEK_IN_MONTH,
-        Calendar.WEEK_OF_YEAR, Calendar.WEEK_OF_MONTH,
-        Calendar.AM_PM, Calendar.HOUR, Calendar.HOUR, Calendar.ZONE_OFFSET,
-        Calendar.ZONE_OFFSET
+    private static final int[] PATTERN_INDEX_TO_CALENDAR_FIELD = {
+        Calendar.ERA,
+        Calendar.YEAR,
+        Calendar.MONTH,
+        Calendar.DATE,
+        Calendar.HOUR_OF_DAY,
+        Calendar.HOUR_OF_DAY,
+        Calendar.MINUTE,
+        Calendar.SECOND,
+        Calendar.MILLISECOND,
+        Calendar.DAY_OF_WEEK,
+        Calendar.DAY_OF_YEAR,
+        Calendar.DAY_OF_WEEK_IN_MONTH,
+        Calendar.WEEK_OF_YEAR,
+        Calendar.WEEK_OF_MONTH,
+        Calendar.AM_PM,
+        Calendar.HOUR,
+        Calendar.HOUR,
+        Calendar.ZONE_OFFSET,
+        Calendar.ZONE_OFFSET,
+        CalendarBuilder.WEEK_YEAR,         // Pseudo Calendar field
+        CalendarBuilder.ISO_DAY_OF_WEEK,   // Pseudo Calendar field
+        Calendar.ZONE_OFFSET,
+        Calendar.MONTH
     };
 
     // Map index into pattern character string to DateFormat field number
     private static final int[] PATTERN_INDEX_TO_DATE_FORMAT_FIELD = {
-        DateFormat.ERA_FIELD, DateFormat.YEAR_FIELD, DateFormat.MONTH_FIELD,
-        DateFormat.DATE_FIELD, DateFormat.HOUR_OF_DAY1_FIELD,
-        DateFormat.HOUR_OF_DAY0_FIELD, DateFormat.MINUTE_FIELD,
-        DateFormat.SECOND_FIELD, DateFormat.MILLISECOND_FIELD,
-        DateFormat.DAY_OF_WEEK_FIELD, DateFormat.DAY_OF_YEAR_FIELD,
-        DateFormat.DAY_OF_WEEK_IN_MONTH_FIELD, DateFormat.WEEK_OF_YEAR_FIELD,
-        DateFormat.WEEK_OF_MONTH_FIELD, DateFormat.AM_PM_FIELD,
-        DateFormat.HOUR1_FIELD, DateFormat.HOUR0_FIELD,
-        DateFormat.TIMEZONE_FIELD, DateFormat.TIMEZONE_FIELD,
+        DateFormat.ERA_FIELD,
+        DateFormat.YEAR_FIELD,
+        DateFormat.MONTH_FIELD,
+        DateFormat.DATE_FIELD,
+        DateFormat.HOUR_OF_DAY1_FIELD,
+        DateFormat.HOUR_OF_DAY0_FIELD,
+        DateFormat.MINUTE_FIELD,
+        DateFormat.SECOND_FIELD,
+        DateFormat.MILLISECOND_FIELD,
+        DateFormat.DAY_OF_WEEK_FIELD,
+        DateFormat.DAY_OF_YEAR_FIELD,
+        DateFormat.DAY_OF_WEEK_IN_MONTH_FIELD,
+        DateFormat.WEEK_OF_YEAR_FIELD,
+        DateFormat.WEEK_OF_MONTH_FIELD,
+        DateFormat.AM_PM_FIELD,
+        DateFormat.HOUR1_FIELD,
+        DateFormat.HOUR0_FIELD,
+        DateFormat.TIMEZONE_FIELD,
+        DateFormat.TIMEZONE_FIELD,
+        DateFormat.YEAR_FIELD,
+        DateFormat.DAY_OF_WEEK_FIELD,
+        DateFormat.TIMEZONE_FIELD,
+        DateFormat.MONTH_FIELD
     };
 
     // Maps from DecimalFormatSymbols index to Field constant
     private static final Field[] PATTERN_INDEX_TO_DATE_FORMAT_FIELD_ID = {
-        Field.ERA, Field.YEAR, Field.MONTH, Field.DAY_OF_MONTH,
-        Field.HOUR_OF_DAY1, Field.HOUR_OF_DAY0, Field.MINUTE,
-        Field.SECOND, Field.MILLISECOND, Field.DAY_OF_WEEK,
-        Field.DAY_OF_YEAR, Field.DAY_OF_WEEK_IN_MONTH,
-        Field.WEEK_OF_YEAR, Field.WEEK_OF_MONTH,
-        Field.AM_PM, Field.HOUR1, Field.HOUR0, Field.TIME_ZONE,
+        Field.ERA,
+        Field.YEAR,
+        Field.MONTH,
+        Field.DAY_OF_MONTH,
+        Field.HOUR_OF_DAY1,
+        Field.HOUR_OF_DAY0,
+        Field.MINUTE,
+        Field.SECOND,
+        Field.MILLISECOND,
+        Field.DAY_OF_WEEK,
+        Field.DAY_OF_YEAR,
+        Field.DAY_OF_WEEK_IN_MONTH,
+        Field.WEEK_OF_YEAR,
+        Field.WEEK_OF_MONTH,
+        Field.AM_PM,
+        Field.HOUR1,
+        Field.HOUR0,
         Field.TIME_ZONE,
+        Field.TIME_ZONE,
+        Field.YEAR,
+        Field.DAY_OF_WEEK,
+        Field.TIME_ZONE,
+        Field.MONTH
     };
 
     /**
      * Private member function that does the real date/time formatting.
      */
     private void subFormat(int patternCharIndex, int count,
-			   FieldDelegate delegate, StringBuffer buffer,
-			   boolean useDateFormatSymbols)
+                           FieldDelegate delegate, StringBuffer buffer,
+                           boolean useDateFormatSymbols)
     {
         int     maxIntCount = Integer.MAX_VALUE;
         String  current = null;
         int     beginOffset = buffer.length();
 
         int field = PATTERN_INDEX_TO_CALENDAR_FIELD[patternCharIndex];
-        int value = calendar.get(field);
-	int style = (count >= 4) ? Calendar.LONG : Calendar.SHORT;
-	if (!useDateFormatSymbols) {
-	    current = calendar.getDisplayName(field, style, locale);
-	}
+        int value;
+        if (field == CalendarBuilder.WEEK_YEAR) {
+            if (calendar.isWeekDateSupported()) {
+                value = calendar.getWeekYear();
+            } else {
+                // use calendar year 'y' instead
+                patternCharIndex = PATTERN_YEAR;
+                field = PATTERN_INDEX_TO_CALENDAR_FIELD[patternCharIndex];
+                value = calendar.get(field);
+            }
+        } else if (field == CalendarBuilder.ISO_DAY_OF_WEEK) {
+            value = CalendarBuilder.toISODayOfWeek(calendar.get(Calendar.DAY_OF_WEEK));
+        } else {
+            value = calendar.get(field);
+        }
 
-	// Note: zeroPaddingNumber() assumes that maxDigits is either
-	// 2 or maxIntCount. If we make any changes to this,
-	// zeroPaddingNumber() must be fixed.
+        int style = (count >= 4) ? Calendar.LONG : Calendar.SHORT;
+        if (!useDateFormatSymbols && field < Calendar.ZONE_OFFSET
+            && patternCharIndex != PATTERN_MONTH_STANDALONE) {
+            current = calendar.getDisplayName(field, style, locale);
+        }
+
+        // Note: zeroPaddingNumber() assumes that maxDigits is either
+        // 2 or maxIntCount. If we make any changes to this,
+        // zeroPaddingNumber() must be fixed.
 
         switch (patternCharIndex) {
-        case 0: // 'G' - ERA
-	    if (useDateFormatSymbols) {
-		String[] eras = formatData.getEras();
-		if (value < eras.length)
-		    current = eras[value];
-	    }
-	    if (current == null)
-		current = "";
+        case PATTERN_ERA: // 'G'
+            if (useDateFormatSymbols) {
+                String[] eras = formatData.getEras();
+                if (value < eras.length) {
+                    current = eras[value];
+                }
+            }
+            if (current == null) {
+                current = "";
+            }
             break;
 
-        case 1: // 'y' - YEAR
-	    if (calendar instanceof GregorianCalendar) {
-		if (count >= 4)
-		    zeroPaddingNumber(value, count, maxIntCount, buffer);
-		else // count < 4
-		    zeroPaddingNumber(value, 2, 2, buffer); // clip 1996 to 96
-	    } else {
-		if (current == null) {
-		    zeroPaddingNumber(value, style == Calendar.LONG ? 1 : count,
-				      maxIntCount, buffer);
-		}
-	    }
+        case PATTERN_WEEK_YEAR: // 'Y'
+        case PATTERN_YEAR:      // 'y'
+            if (calendar instanceof GregorianCalendar) {
+                if (count != 2) {
+                    zeroPaddingNumber(value, count, maxIntCount, buffer);
+                } else {
+                    zeroPaddingNumber(value, 2, 2, buffer);
+                } // clip 1996 to 96
+            } else {
+                if (current == null) {
+                    zeroPaddingNumber(value, style == Calendar.LONG ? 1 : count,
+                                      maxIntCount, buffer);
+                }
+            }
             break;
 
-        case 2: // 'M' - MONTH
-	    if (useDateFormatSymbols) {
-		String[] months;
-		if (count >= 4) {
-		    months = formatData.getMonths();
-		    current = months[value];
-		} else if (count == 3) {
-		    months = formatData.getShortMonths();
-		    current = months[value];
-		}
-	    } else {
-		if (count < 3) {
-		    current = null;
-		}
-	    }
-	    if (current == null) {
-		zeroPaddingNumber(value+1, count, maxIntCount, buffer);
-	    }
+        case PATTERN_MONTH:            // 'M' (context seinsive)
+            if (useDateFormatSymbols) {
+                String[] months;
+                if (count >= 4) {
+                    months = formatData.getMonths();
+                    current = months[value];
+                } else if (count == 3) {
+                    months = formatData.getShortMonths();
+                    current = months[value];
+                }
+            } else {
+                if (count < 3) {
+                    current = null;
+                } else if (forceStandaloneForm) {
+                    current = calendar.getDisplayName(field, style | 0x8000, locale);
+                    if (current == null) {
+                        current = calendar.getDisplayName(field, style, locale);
+                    }
+                }
+            }
+            if (current == null) {
+                zeroPaddingNumber(value+1, count, maxIntCount, buffer);
+            }
             break;
 
-        case 4: // 'k' - HOUR_OF_DAY: 1-based.  eg, 23:59 + 1 hour =>> 24:59
-	    if (current == null) {
-		if (value == 0)
-		    zeroPaddingNumber(calendar.getMaximum(Calendar.HOUR_OF_DAY)+1,
-				      count, maxIntCount, buffer);
-		else
-		    zeroPaddingNumber(value, count, maxIntCount, buffer);
-	    }
+        case PATTERN_MONTH_STANDALONE: // 'L'
+            assert current == null;
+            if (locale == null) {
+                String[] months;
+                if (count >= 4) {
+                    months = formatData.getMonths();
+                    current = months[value];
+                } else if (count == 3) {
+                    months = formatData.getShortMonths();
+                    current = months[value];
+                }
+            } else {
+                if (count >= 3) {
+                    current = calendar.getDisplayName(field, style | 0x8000, locale);
+                }
+            }
+            if (current == null) {
+                zeroPaddingNumber(value+1, count, maxIntCount, buffer);
+            }
             break;
 
-        case 9: // 'E' - DAY_OF_WEEK
-	    if (useDateFormatSymbols) {
-		String[] weekdays;
-		if (count >= 4) {
-		    weekdays = formatData.getWeekdays();
-		    current = weekdays[value];
-		} else { // count < 4, use abbreviated form if exists
-		    weekdays = formatData.getShortWeekdays();
-		    current = weekdays[value];
-		}
-	    }
+        case PATTERN_HOUR_OF_DAY1: // 'k' 1-based.  eg, 23:59 + 1 hour =>> 24:59
+            if (current == null) {
+                if (value == 0) {
+                    zeroPaddingNumber(calendar.getMaximum(Calendar.HOUR_OF_DAY) + 1,
+                                      count, maxIntCount, buffer);
+                } else {
+                    zeroPaddingNumber(value, count, maxIntCount, buffer);
+                }
+            }
             break;
 
-        case 14:    // 'a' - AM_PM
-	    if (useDateFormatSymbols) {
-		String[] ampm = formatData.getAmPmStrings();
-		current = ampm[value];
-	    }
+        case PATTERN_DAY_OF_WEEK: // 'E'
+            if (useDateFormatSymbols) {
+                String[] weekdays;
+                if (count >= 4) {
+                    weekdays = formatData.getWeekdays();
+                    current = weekdays[value];
+                } else { // count < 4, use abbreviated form if exists
+                    weekdays = formatData.getShortWeekdays();
+                    current = weekdays[value];
+                }
+            }
             break;
 
-        case 15: // 'h' - HOUR:1-based.  eg, 11PM + 1 hour =>> 12 AM
-	    if (current == null) {
-		if (value == 0)
-		    zeroPaddingNumber(calendar.getLeastMaximum(Calendar.HOUR)+1,
-				      count, maxIntCount, buffer);
-		else
-		    zeroPaddingNumber(value, count, maxIntCount, buffer);
-	    }
+        case PATTERN_AM_PM:    // 'a'
+            if (useDateFormatSymbols) {
+                String[] ampm = formatData.getAmPmStrings();
+                current = ampm[value];
+            }
             break;
 
-        case 17: // 'z' - ZONE_OFFSET
-	    if (current == null) {
-		if (formatData.locale == null || formatData.isZoneStringsSet) {
-		    int zoneIndex =
-			formatData.getZoneIndex(calendar.getTimeZone().getID());
-		    if (zoneIndex == -1) {
-			value = calendar.get(Calendar.ZONE_OFFSET) +
-			    calendar.get(Calendar.DST_OFFSET);
-			buffer.append(ZoneInfoFile.toCustomID(value));
-		    } else {
-			int index = (calendar.get(Calendar.DST_OFFSET) == 0) ? 1: 3;
-			if (count < 4) {
-			    // Use the short name
-			    index++;
-			}
-			String[][] zoneStrings = formatData.getZoneStringsWrapper();
-			buffer.append(zoneStrings[zoneIndex][index]);
-		    }
-		} else {
-		    TimeZone tz = calendar.getTimeZone();
-		    boolean daylight = (calendar.get(Calendar.DST_OFFSET) != 0);
-		    int tzstyle = (count < 4 ? TimeZone.SHORT : TimeZone.LONG);
-		    buffer.append(tz.getDisplayName(daylight, tzstyle, formatData.locale));
-		}
-	    }
+        case PATTERN_HOUR1:    // 'h' 1-based.  eg, 11PM + 1 hour =>> 12 AM
+            if (current == null) {
+                if (value == 0) {
+                    zeroPaddingNumber(calendar.getLeastMaximum(Calendar.HOUR) + 1,
+                                      count, maxIntCount, buffer);
+                } else {
+                    zeroPaddingNumber(value, count, maxIntCount, buffer);
+                }
+            }
             break;
 
-        case 18: // 'Z' - ZONE_OFFSET ("-/+hhmm" form)
+        case PATTERN_ZONE_NAME: // 'z'
+            if (current == null) {
+                if (formatData.locale == null || formatData.isZoneStringsSet) {
+                    int zoneIndex =
+                        formatData.getZoneIndex(calendar.getTimeZone().getID());
+                    if (zoneIndex == -1) {
+                        value = calendar.get(Calendar.ZONE_OFFSET) +
+                            calendar.get(Calendar.DST_OFFSET);
+                        buffer.append(ZoneInfoFile.toCustomID(value));
+                    } else {
+                        int index = (calendar.get(Calendar.DST_OFFSET) == 0) ? 1: 3;
+                        if (count < 4) {
+                            // Use the short name
+                            index++;
+                        }
+                        String[][] zoneStrings = formatData.getZoneStringsWrapper();
+                        buffer.append(zoneStrings[zoneIndex][index]);
+                    }
+                } else {
+                    TimeZone tz = calendar.getTimeZone();
+                    boolean daylight = (calendar.get(Calendar.DST_OFFSET) != 0);
+                    int tzstyle = (count < 4 ? TimeZone.SHORT : TimeZone.LONG);
+                    buffer.append(tz.getDisplayName(daylight, tzstyle, formatData.locale));
+                }
+            }
+            break;
+
+        case PATTERN_ZONE_VALUE: // 'Z' ("-/+hhmm" form)
             value = (calendar.get(Calendar.ZONE_OFFSET) +
-		     calendar.get(Calendar.DST_OFFSET)) / 60000;
+                     calendar.get(Calendar.DST_OFFSET)) / 60000;
 
-	    int width = 4;
+            int width = 4;
             if (value >= 0) {
-		buffer.append('+');
-	    } else {
+                buffer.append('+');
+            } else {
                 width++;
             }
 
             int num = (value / 60) * 100 + (value % 60);
-	    CalendarUtils.sprintf0d(buffer, num, width);
+            CalendarUtils.sprintf0d(buffer, num, width);
+            break;
+
+        case PATTERN_ISO_ZONE:   // 'X'
+            value = calendar.get(Calendar.ZONE_OFFSET)
+                    + calendar.get(Calendar.DST_OFFSET);
+
+            if (value == 0) {
+                buffer.append('Z');
+                break;
+            }
+
+            value /=  60000;
+            if (value >= 0) {
+                buffer.append('+');
+            } else {
+                buffer.append('-');
+                value = -value;
+            }
+
+            CalendarUtils.sprintf0d(buffer, value / 60, 2);
+            if (count == 1) {
+                break;
+            }
+
+            if (count == 3) {
+                buffer.append(':');
+            }
+            CalendarUtils.sprintf0d(buffer, value % 60, 2);
             break;
 
         default:
-            // case 3: // 'd' - DATE
-            // case 5: // 'H' - HOUR_OF_DAY:0-based.  eg, 23:59 + 1 hour =>> 00:59
-            // case 6: // 'm' - MINUTE
-            // case 7: // 's' - SECOND
-            // case 8: // 'S' - MILLISECOND
-            // case 10: // 'D' - DAY_OF_YEAR
-            // case 11: // 'F' - DAY_OF_WEEK_IN_MONTH
-            // case 12: // 'w' - WEEK_OF_YEAR
-            // case 13: // 'W' - WEEK_OF_MONTH
-            // case 16: // 'K' - HOUR: 0-based.  eg, 11PM + 1 hour =>> 0 AM
-	    if (current == null) {
-		zeroPaddingNumber(value, count, maxIntCount, buffer);
-	    }
+     // case PATTERN_DAY_OF_MONTH:         // 'd'
+     // case PATTERN_HOUR_OF_DAY0:         // 'H' 0-based.  eg, 23:59 + 1 hour =>> 00:59
+     // case PATTERN_MINUTE:               // 'm'
+     // case PATTERN_SECOND:               // 's'
+     // case PATTERN_MILLISECOND:          // 'S'
+     // case PATTERN_DAY_OF_YEAR:          // 'D'
+     // case PATTERN_DAY_OF_WEEK_IN_MONTH: // 'F'
+     // case PATTERN_WEEK_OF_YEAR:         // 'w'
+     // case PATTERN_WEEK_OF_MONTH:        // 'W'
+     // case PATTERN_HOUR0:                // 'K' eg, 11PM + 1 hour =>> 0 AM
+     // case PATTERN_ISO_DAY_OF_WEEK:      // 'u' pseudo field, Monday = 1, ..., Sunday = 7
+            if (current == null) {
+                zeroPaddingNumber(value, count, maxIntCount, buffer);
+            }
             break;
         } // switch (patternCharIndex)
 
-	if (current != null) {
-	    buffer.append(current);
-	}
+        if (current != null) {
+            buffer.append(current);
+        }
 
         int fieldID = PATTERN_INDEX_TO_DATE_FORMAT_FIELD[patternCharIndex];
         Field f = PATTERN_INDEX_TO_DATE_FORMAT_FIELD_ID[patternCharIndex];
@@ -1157,50 +1347,50 @@ public class SimpleDateFormat extends DateFormat {
     /**
      * Formats a number with the specified minimum and maximum number of digits.
      */
-    private final void zeroPaddingNumber(int value, int minDigits, int maxDigits, StringBuffer buffer)
+    private void zeroPaddingNumber(int value, int minDigits, int maxDigits, StringBuffer buffer)
     {
-	// Optimization for 1, 2 and 4 digit numbers. This should
-	// cover most cases of formatting date/time related items.
-	// Note: This optimization code assumes that maxDigits is
-	// either 2 or Integer.MAX_VALUE (maxIntCount in format()).
-	try {
-	    if (zeroDigit == 0) {
-		zeroDigit = ((DecimalFormat)numberFormat).getDecimalFormatSymbols().getZeroDigit();
-	    }
-	    if (value >= 0) {
-		if (value < 100 && minDigits >= 1 && minDigits <= 2) {
-		    if (value < 10) {
-			if (minDigits == 2) {
-			    buffer.append(zeroDigit);
-			}
-			buffer.append((char)(zeroDigit + value));
-		    } else {
-			buffer.append((char)(zeroDigit + value / 10));
-			buffer.append((char)(zeroDigit + value % 10));
-		    }
-		    return;
-		} else if (value >= 1000 && value < 10000) {
-		    if (minDigits == 4) {
-			buffer.append((char)(zeroDigit + value / 1000));
-			value %= 1000;
-			buffer.append((char)(zeroDigit + value / 100));
-			value %= 100;
-			buffer.append((char)(zeroDigit + value / 10));
-			buffer.append((char)(zeroDigit + value % 10));
-			return;
-		    }
-		    if (minDigits == 2 && maxDigits == 2) {
-			zeroPaddingNumber(value % 100, 2, 2, buffer);
-			return;
-		    }
-		}
-	    }
-	} catch (Exception e) {
-	}
+        // Optimization for 1, 2 and 4 digit numbers. This should
+        // cover most cases of formatting date/time related items.
+        // Note: This optimization code assumes that maxDigits is
+        // either 2 or Integer.MAX_VALUE (maxIntCount in format()).
+        try {
+            if (zeroDigit == 0) {
+                zeroDigit = ((DecimalFormat)numberFormat).getDecimalFormatSymbols().getZeroDigit();
+            }
+            if (value >= 0) {
+                if (value < 100 && minDigits >= 1 && minDigits <= 2) {
+                    if (value < 10) {
+                        if (minDigits == 2) {
+                            buffer.append(zeroDigit);
+                        }
+                        buffer.append((char)(zeroDigit + value));
+                    } else {
+                        buffer.append((char)(zeroDigit + value / 10));
+                        buffer.append((char)(zeroDigit + value % 10));
+                    }
+                    return;
+                } else if (value >= 1000 && value < 10000) {
+                    if (minDigits == 4) {
+                        buffer.append((char)(zeroDigit + value / 1000));
+                        value %= 1000;
+                        buffer.append((char)(zeroDigit + value / 100));
+                        value %= 100;
+                        buffer.append((char)(zeroDigit + value / 10));
+                        buffer.append((char)(zeroDigit + value % 10));
+                        return;
+                    }
+                    if (minDigits == 2 && maxDigits == 2) {
+                        zeroPaddingNumber(value % 100, 2, 2, buffer);
+                        return;
+                    }
+                }
+            }
+        } catch (Exception e) {
+        }
 
         numberFormat.setMinimumIntegerDigits(minDigits);
         numberFormat.setMaximumIntegerDigits(maxDigits);
-	numberFormat.format((long)value, buffer, DontCareFieldPosition.INSTANCE);
+        numberFormat.format((long)value, buffer, DontCareFieldPosition.INSTANCE);
     }
 
 
@@ -1218,6 +1408,20 @@ public class SimpleDateFormat extends DateFormat {
      * changed, the error index of <code>pos</code> is set to the index of
      * the character where the error occurred, and null is returned.
      *
+     * <p>This parsing operation uses the {@link DateFormat#calendar
+     * calendar} to produce a {@code Date}. All of the {@code
+     * calendar}'s date-time fields are {@linkplain Calendar#clear()
+     * cleared} before parsing, and the {@code calendar}'s default
+     * values of the date-time fields are used for any missing
+     * date-time information. For example, the year value of the
+     * parsed {@code Date} is 1970 with {@link GregorianCalendar} if
+     * no year value is given from the parsing operation.  The {@code
+     * TimeZone} value may be overwritten, depending on the given
+     * pattern and the time zone value in {@code text}. Any {@code
+     * TimeZone} value that has previously been set by a call to
+     * {@link #setTimeZone(java.util.TimeZone) setTimeZone} may need
+     * to be restored for further operations.
+     *
      * @param text  A <code>String</code>, part of which should be parsed.
      * @param pos   A <code>ParsePosition</code> object with index and error
      *              index information as described above.
@@ -1225,67 +1429,97 @@ public class SimpleDateFormat extends DateFormat {
      *         error, returns null.
      * @exception NullPointerException if <code>text</code> or <code>pos</code> is null.
      */
+    @Override
     public Date parse(String text, ParsePosition pos)
     {
+        checkNegativeNumberExpression();
+
         int start = pos.index;
         int oldStart = start;
-	int textLength = text.length();
-
-        calendar.clear(); // Clears all the time fields
+        int textLength = text.length();
 
         boolean[] ambiguousYear = {false};
 
+        CalendarBuilder calb = new CalendarBuilder();
 
         for (int i = 0; i < compiledPattern.length; ) {
             int tag = compiledPattern[i] >>> 8;
-	    int count = compiledPattern[i++] & 0xff;
-	    if (count == 255) {
-		count = compiledPattern[i++] << 16;
-		count |= compiledPattern[i++];
-	    }
+            int count = compiledPattern[i++] & 0xff;
+            if (count == 255) {
+                count = compiledPattern[i++] << 16;
+                count |= compiledPattern[i++];
+            }
 
-	    switch (tag) {
-	    case TAG_QUOTE_ASCII_CHAR:
-		if (start >= textLength || text.charAt(start) != (char)count) {
-		    pos.index = oldStart;
-		    pos.errorIndex = start;
-		    return null;
-		}
-		start++;
-		break;
+            switch (tag) {
+            case TAG_QUOTE_ASCII_CHAR:
+                if (start >= textLength || text.charAt(start) != (char)count) {
+                    pos.index = oldStart;
+                    pos.errorIndex = start;
+                    return null;
+                }
+                start++;
+                break;
 
-	    case TAG_QUOTE_CHARS:
-		while (count-- > 0) {
-		    if (start >= textLength || text.charAt(start) != compiledPattern[i++]) {
-			pos.index = oldStart;
-			pos.errorIndex = start;
-			return null;
-		    }
-		    start++;
-		}
-		break;
+            case TAG_QUOTE_CHARS:
+                while (count-- > 0) {
+                    if (start >= textLength || text.charAt(start) != compiledPattern[i++]) {
+                        pos.index = oldStart;
+                        pos.errorIndex = start;
+                        return null;
+                    }
+                    start++;
+                }
+                break;
 
-	    default:
-		// Peek the next pattern to determine if we need to
-		// obey the number of pattern letters for
-		// parsing. It's required when parsing contiguous
-		// digit text (e.g., "20010704") with a pattern which
-		// has no delimiters between fields, like "yyyyMMdd".
-		boolean obeyCount = false;
-		if (i < compiledPattern.length) {
-		    int nextTag = compiledPattern[i] >>> 8;
-		    if (!(nextTag == TAG_QUOTE_ASCII_CHAR || nextTag == TAG_QUOTE_CHARS)) {
-			obeyCount = true;
-		    }
-		}
-		start = subParse(text, start, tag, count, obeyCount,
-				 ambiguousYear, pos);
-		if (start < 0) {
-		    pos.index = oldStart;
-		    return null;
-		}
-	    }
-	}
+            default:
+                // Peek the next pattern to determine if we need to
+                // obey the number of pattern letters for
+                // parsing. It's required when parsing contiguous
+                // digit text (e.g., "20010704") with a pattern which
+                // has no delimiters between fields, like "yyyyMMdd".
+                boolean obeyCount = false;
+
+                // In Arabic, a minus sign for a negative number is put after
+                // the number. Even in another locale, a minus sign can be
+                // put after a number using DateFormat.setNumberFormat().
+                // If both the minus sign and the field-delimiter are '-',
+                // subParse() needs to determine whether a '-' after a number
+                // in the given text is a delimiter or is a minus sign for the
+                // preceding number. We give subParse() a clue based on the
+                // information in compiledPattern.
+                boolean useFollowingMinusSignAsDelimiter = false;
+
+                if (i < compiledPattern.length) {
+                    int nextTag = compiledPattern[i] >>> 8;
+                    if (!(nextTag == TAG_QUOTE_ASCII_CHAR ||
+                          nextTag == TAG_QUOTE_CHARS)) {
+                        obeyCount = true;
+                    }
+
+                    if (hasFollowingMinusSign &&
+                        (nextTag == TAG_QUOTE_ASCII_CHAR ||
+                         nextTag == TAG_QUOTE_CHARS)) {
+                        int c;
+                        if (nextTag == TAG_QUOTE_ASCII_CHAR) {
+                            c = compiledPattern[i] & 0xff;
+                        } else {
+                            c = compiledPattern[i+1];
+                        }
+
+                        if (c == minusSign) {
+                            useFollowingMinusSignAsDelimiter = true;
+                        }
+                    }
+                }
+                start = subParse(text, start, tag, count, obeyCount,
+                                 ambiguousYear, pos,
+                                 useFollowingMinusSignAsDelimiter, calb);
+                if (start < 0) {
+                    pos.index = oldStart;
+                    return null;
+                }
+            }
+        }
 
         // At this point the fields of Calendar have been set.  Calendar
         // will fill in default values for missing fields when the time
@@ -1293,46 +1527,16 @@ public class SimpleDateFormat extends DateFormat {
 
         pos.index = start;
 
-        // This part is a problem:  When we call parsedDate.after, we compute the time.
-        // Take the date April 3 2004 at 2:30 am.  When this is first set up, the year
-        // will be wrong if we're parsing a 2-digit year pattern.  It will be 1904.
-        // April 3 1904 is a Sunday (unlike 2004) so it is the DST onset day.  2:30 am
-        // is therefore an "impossible" time, since the time goes from 1:59 to 3:00 am
-        // on that day.  It is therefore parsed out to fields as 3:30 am.  Then we
-        // add 100 years, and get April 3 2004 at 3:30 am.  Note that April 3 2004 is
-        // a Saturday, so it can have a 2:30 am -- and it should. [LIU]
-        /*
-        Date parsedDate = calendar.getTime();
-        if( ambiguousYear[0] && !parsedDate.after(defaultCenturyStart) ) {
-            calendar.add(Calendar.YEAR, 100);
-            parsedDate = calendar.getTime();
-        }
-        */
-        // Because of the above condition, save off the fields in case we need to readjust.
-        // The procedure we use here is not particularly efficient, but there is no other
-        // way to do this given the API restrictions present in Calendar.  We minimize
-        // inefficiency by only performing this computation when it might apply, that is,
-        // when the two-digit year is equal to the start year, and thus might fall at the
-        // front or the back of the default century.  This only works because we adjust
-        // the year correctly to start with in other cases -- see subParse().
         Date parsedDate;
         try {
-            if (ambiguousYear[0]) // If this is true then the two-digit year == the default start year
-            {
-                // We need a copy of the fields, and we need to avoid triggering a call to
-                // complete(), which will recalculate the fields.  Since we can't access
-                // the fields[] array in Calendar, we clone the entire object.  This will
-                // stop working if Calendar.clone() is ever rewritten to call complete().
-                Calendar savedCalendar = (Calendar)calendar.clone();
-                parsedDate = calendar.getTime();
-                if (parsedDate.before(defaultCenturyStart))
-                {
-                    // We can't use add here because that does a complete() first.
-                    savedCalendar.set(Calendar.YEAR, defaultCenturyStartYear + 100);
-                    parsedDate = savedCalendar.getTime();
+            parsedDate = calb.establish(calendar).getTime();
+            // If the year value is ambiguous,
+            // then the two-digit year == the default start year
+            if (ambiguousYear[0]) {
+                if (parsedDate.before(defaultCenturyStart)) {
+                    parsedDate = calb.addYear(100).establish(calendar).getTime();
                 }
             }
-            else parsedDate = calendar.getTime();
         }
         // An IllegalArgumentException will be thrown by Calendar.getTime()
         // if any fields are out of range, e.g., MONTH == 17.
@@ -1354,12 +1558,14 @@ public class SimpleDateFormat extends DateFormat {
      * @return the new start position if matching succeeded; a negative number
      * indicating matching failure, otherwise.
      */
-    private int matchString(String text, int start, int field, String[] data)
+    private int matchString(String text, int start, int field, String[] data, CalendarBuilder calb)
     {
         int i = 0;
         int count = data.length;
 
-        if (field == Calendar.DAY_OF_WEEK) i = 1;
+        if (field == Calendar.DAY_OF_WEEK) {
+            i = 1;
+        }
 
         // There may be multiple strings in the data[] array which begin with
         // the same prefix (e.g., Cerven and Cervenec (June and July) in Czech).
@@ -1380,7 +1586,7 @@ public class SimpleDateFormat extends DateFormat {
         }
         if (bestMatch >= 0)
         {
-            calendar.set(field, bestMatch);
+            calb.set(field, bestMatch);
             return start + bestMatchLength;
         }
         return -start;
@@ -1391,113 +1597,207 @@ public class SimpleDateFormat extends DateFormat {
      * String[]). This method takes a Map<String, Integer> instead of
      * String[].
      */
-    private int matchString(String text, int start, int field, Map<String,Integer> data) {
-	if (data != null) {
-	    String bestMatch = null;
+    private int matchString(String text, int start, int field,
+                            Map<String,Integer> data, CalendarBuilder calb) {
+        if (data != null) {
+            // TODO: make this default when it's in the spec.
+            if (data instanceof SortedMap) {
+                for (String name : data.keySet()) {
+                    if (text.regionMatches(true, start, name, 0, name.length())) {
+                        calb.set(field, data.get(name));
+                        return start + name.length();
+                    }
+                }
+                return -start;
+            }
 
-	    for (String name : data.keySet()) {
-		int length = name.length();
-		if (bestMatch == null || length > bestMatch.length()) {
-		    if (text.regionMatches(true, start, name, 0, length)) {
-			bestMatch = name;
-		    }
-		}
-	    }
+            String bestMatch = null;
 
-	    if (bestMatch != null) {
-		calendar.set(field, data.get(bestMatch));
-		return start + bestMatch.length();
-	    }
-	}
-	return -start;
+            for (String name : data.keySet()) {
+                int length = name.length();
+                if (bestMatch == null || length > bestMatch.length()) {
+                    if (text.regionMatches(true, start, name, 0, length)) {
+                        bestMatch = name;
+                    }
+                }
+            }
+
+            if (bestMatch != null) {
+                calb.set(field, data.get(bestMatch));
+                return start + bestMatch.length();
+            }
+        }
+        return -start;
     }
 
-    private int matchZoneString(String text, int start, int zoneIndex) {
-	for (int j = 1; j <= 4; ++j) {
-	    // Checking long and short zones [1 & 2],
-	    // and long and short daylight [3 & 4].
-            String[][] zoneStrings = formatData.getZoneStringsWrapper();
-	    String zoneName = zoneStrings[zoneIndex][j];
-	    if (text.regionMatches(true, start,
-				   zoneName, 0, zoneName.length())) {
-		return j;
-	    }
-	}
-	return -1;
+    private int matchZoneString(String text, int start, String[] zoneNames) {
+        for (int i = 1; i <= 4; ++i) {
+            // Checking long and short zones [1 & 2],
+            // and long and short daylight [3 & 4].
+            String zoneName = zoneNames[i];
+            if (text.regionMatches(true, start,
+                                   zoneName, 0, zoneName.length())) {
+                return i;
+            }
+        }
+        return -1;
     }
 
-    private boolean matchDSTString(String text, int start, int zoneIndex, int standardIndex) {
-	int index = standardIndex + 2;
-        String[][] zoneStrings = formatData.getZoneStringsWrapper();
-	String zoneName  = zoneStrings[zoneIndex][index];
-	if (text.regionMatches(true, start,
-			       zoneName, 0, zoneName.length())) {
-	    return true;
-	}
-	return false;
+    private boolean matchDSTString(String text, int start, int zoneIndex, int standardIndex,
+                                   String[][] zoneStrings) {
+        int index = standardIndex + 2;
+        String zoneName  = zoneStrings[zoneIndex][index];
+        if (text.regionMatches(true, start,
+                               zoneName, 0, zoneName.length())) {
+            return true;
+        }
+        return false;
     }
 
     /**
      * find time zone 'text' matched zoneStrings and set to internal
      * calendar.
      */
-    private int subParseZoneString(String text, int start) {
-	boolean useSameName = false; // true if standard and daylight time use the same abbreviation.
-	TimeZone currentTimeZone = getTimeZone();
+    private int subParseZoneString(String text, int start, CalendarBuilder calb) {
+        boolean useSameName = false; // true if standard and daylight time use the same abbreviation.
+        TimeZone currentTimeZone = getTimeZone();
 
-	// At this point, check for named time zones by looking through
-	// the locale data from the TimeZoneNames strings.
-	// Want to be able to parse both short and long forms.
-	int zoneIndex = 
-	    formatData.getZoneIndex (currentTimeZone.getID());
-	TimeZone tz = null;
+        // At this point, check for named time zones by looking through
+        // the locale data from the TimeZoneNames strings.
+        // Want to be able to parse both short and long forms.
+        int zoneIndex = formatData.getZoneIndex(currentTimeZone.getID());
+        TimeZone tz = null;
         String[][] zoneStrings = formatData.getZoneStringsWrapper();
-	int j = 0, i = 0;
-	if ((zoneIndex != -1) && ((j = matchZoneString(text, start, zoneIndex)) > 0)) {
-	    if (j <= 2) {
-		useSameName = matchDSTString(text, start, zoneIndex, j);
-	    }
-	    tz = TimeZone.getTimeZone(zoneStrings[zoneIndex][0]);
-	    i = zoneIndex;
-	}
-	if (tz == null) {
-	    zoneIndex = 
-		formatData.getZoneIndex (TimeZone.getDefault().getID());
-	    if ((zoneIndex != -1) && ((j = matchZoneString(text, start, zoneIndex)) > 0)) {
-		if (j <= 2) {
-		    useSameName = matchDSTString(text, start, zoneIndex, j);
-		}
-		tz = TimeZone.getTimeZone(zoneStrings[zoneIndex][0]);
-		i = zoneIndex;
-	    }
-	}	    
+        String[] zoneNames = null;
+        int nameIndex = 0;
+        if (zoneIndex != -1) {
+            zoneNames = zoneStrings[zoneIndex];
+            if ((nameIndex = matchZoneString(text, start, zoneNames)) > 0) {
+                if (nameIndex <= 2) {
+                    // Check if the standard name (abbr) and the daylight name are the same.
+                    useSameName = zoneNames[nameIndex].equalsIgnoreCase(zoneNames[nameIndex + 2]);
+                }
+                tz = TimeZone.getTimeZone(zoneNames[0]);
+            }
+        }
+        if (tz == null) {
+            zoneIndex = formatData.getZoneIndex(TimeZone.getDefault().getID());
+            if (zoneIndex != -1) {
+                zoneNames = zoneStrings[zoneIndex];
+                if ((nameIndex = matchZoneString(text, start, zoneNames)) > 0) {
+                    if (nameIndex <= 2) {
+                        useSameName = zoneNames[nameIndex].equalsIgnoreCase(zoneNames[nameIndex + 2]);
+                    }
+                    tz = TimeZone.getTimeZone(zoneNames[0]);
+                }
+            }
+        }
 
-	if (tz == null) {
-	    for (i = 0; i < zoneStrings.length; i++) {
-		if ((j = matchZoneString(text, start, i)) > 0) {
-		    if (j <= 2) {
-			useSameName = matchDSTString(text, start, i, j);
-		    }
-		    tz = TimeZone.getTimeZone(zoneStrings[i][0]);
-		    break;
-		}
-	    }
-	}
-	if (tz != null) { // Matched any ?
-	    if (!tz.equals(currentTimeZone)) {
-		setTimeZone(tz);
-	    }
-	    // If the time zone matched uses the same name
-	    // (abbreviation) for both standard and daylight time,
-	    // let the time zone in the Calendar decide which one.
-	    if (!useSameName) {
-		calendar.set(Calendar.ZONE_OFFSET, tz.getRawOffset());
-		calendar.set(Calendar.DST_OFFSET, 
-			     j >= 3 ? tz.getDSTSavings() : 0);
-	    }
-	    return (start + zoneStrings[i][j].length());
-	}
-	return 0;
+        if (tz == null) {
+            int len = zoneStrings.length;
+            for (int i = 0; i < len; i++) {
+                zoneNames = zoneStrings[i];
+                if ((nameIndex = matchZoneString(text, start, zoneNames)) > 0) {
+                    if (nameIndex <= 2) {
+                        useSameName = zoneNames[nameIndex].equalsIgnoreCase(zoneNames[nameIndex + 2]);
+                    }
+                    tz = TimeZone.getTimeZone(zoneNames[0]);
+                    break;
+                }
+            }
+        }
+        if (tz != null) { // Matched any ?
+            if (!tz.equals(currentTimeZone)) {
+                setTimeZone(tz);
+            }
+            // If the time zone matched uses the same name
+            // (abbreviation) for both standard and daylight time,
+            // let the time zone in the Calendar decide which one.
+            //
+            // Also if tz.getDSTSaving() returns 0 for DST, use tz to
+            // determine the local time. (6645292)
+            int dstAmount = (nameIndex >= 3) ? tz.getDSTSavings() : 0;
+            if (!(useSameName || (nameIndex >= 3 && dstAmount == 0))) {
+                calb.clear(Calendar.ZONE_OFFSET).set(Calendar.DST_OFFSET, dstAmount);
+            }
+            return (start + zoneNames[nameIndex].length());
+        }
+        return 0;
+    }
+
+    /**
+     * Parses numeric forms of time zone offset, such as "hh:mm", and
+     * sets calb to the parsed value.
+     *
+     * @param text  the text to be parsed
+     * @param start the character position to start parsing
+     * @param sign  1: positive; -1: negative
+     * @param count 0: 'Z' or "GMT+hh:mm" parsing; 1 - 3: the number of 'X's
+     * @param colon true - colon required between hh and mm; false - no colon required
+     * @param calb  a CalendarBuilder in which the parsed value is stored
+     * @return updated parsed position, or its negative value to indicate a parsing error
+     */
+    private int subParseNumericZone(String text, int start, int sign, int count,
+                                    boolean colon, CalendarBuilder calb) {
+        int index = start;
+
+      parse:
+        try {
+            char c = text.charAt(index++);
+            // Parse hh
+            int hours;
+            if (!isDigit(c)) {
+                break parse;
+            }
+            hours = c - '0';
+            c = text.charAt(index++);
+            if (isDigit(c)) {
+                hours = hours * 10 + (c - '0');
+            } else {
+                // If no colon in RFC 822 or 'X' (ISO), two digits are
+                // required.
+                if (count > 0 || !colon) {
+                    break parse;
+                }
+                --index;
+            }
+            if (hours > 23) {
+                break parse;
+            }
+            int minutes = 0;
+            if (count != 1) {
+                // Proceed with parsing mm
+                c = text.charAt(index++);
+                if (colon) {
+                    if (c != ':') {
+                        break parse;
+                    }
+                    c = text.charAt(index++);
+                }
+                if (!isDigit(c)) {
+                    break parse;
+                }
+                minutes = c - '0';
+                c = text.charAt(index++);
+                if (!isDigit(c)) {
+                    break parse;
+                }
+                minutes = minutes * 10 + (c - '0');
+                if (minutes > 59) {
+                    break parse;
+                }
+            }
+            minutes += hours * 60;
+            calb.set(Calendar.ZONE_OFFSET, minutes * MILLIS_PER_MINUTE * sign)
+                .set(Calendar.DST_OFFSET, 0);
+            return index;
+        } catch (IndexOutOfBoundsException e) {
+        }
+        return  1 - index; // -(index - 1)
+    }
+
+    private boolean isDigit(char c) {
+        return c >= '0' && c <= '9';
     }
 
     /**
@@ -1505,7 +1805,7 @@ public class SimpleDateFormat extends DateFormat {
      * timeFields. Returns -start (for ParsePosition) if failed.
      * @param text the time text to be parsed.
      * @param start where to start parsing.
-     * @param ch the pattern character for the date field text to be parsed.
+     * @param patternCharIndex the index of the pattern character.
      * @param count the count of a pattern character.
      * @param obeyCount if true, then the next field directly abuts this one,
      * and we should use the count to know when to stop parsing.
@@ -1519,12 +1819,16 @@ public class SimpleDateFormat extends DateFormat {
      */
     private int subParse(String text, int start, int patternCharIndex, int count,
                          boolean obeyCount, boolean[] ambiguousYear,
-                         ParsePosition origPos)
-    {
-        Number number = null;
+                         ParsePosition origPos,
+                         boolean useFollowingMinusSignAsDelimiter, CalendarBuilder calb) {
+        Number number;
         int value = 0;
         ParsePosition pos = new ParsePosition(0);
         pos.index = start;
+        if (patternCharIndex == PATTERN_WEEK_YEAR && !calendar.isWeekDateSupported()) {
+            // use calendar year 'y' instead
+            patternCharIndex = PATTERN_YEAR;
+        }
         int field = PATTERN_INDEX_TO_CALENDAR_FIELD[patternCharIndex];
 
         // If there are any spaces here, skip over them.  If we hit the end
@@ -1535,426 +1839,358 @@ public class SimpleDateFormat extends DateFormat {
                 return -1;
             }
             char c = text.charAt(pos.index);
-            if (c != ' ' && c != '\t') break;
+            if (c != ' ' && c != '\t') {
+                break;
+            }
             ++pos.index;
         }
+        // Remember the actual start index
+        int actualStart = pos.index;
 
-        // We handle a few special cases here where we need to parse
-        // a number value.  We handle further, more generic cases below.  We need
-        // to handle some of them here because some fields require extra processing on
-        // the parsed value.
-        if (patternCharIndex == 4 /*HOUR_OF_DAY1_FIELD*/ ||
-            patternCharIndex == 15 /*HOUR1_FIELD*/ ||
-            (patternCharIndex == 2 /*MONTH_FIELD*/ && count <= 2) ||
-            patternCharIndex == 1)
+      parsing:
         {
-            // It would be good to unify this with the obeyCount logic below,
-            // but that's going to be difficult.
-            if (obeyCount)
-            {
-                if ((start+count) > text.length()) {
-                    origPos.errorIndex = start;
-                    return -1;
+            // We handle a few special cases here where we need to parse
+            // a number value.  We handle further, more generic cases below.  We need
+            // to handle some of them here because some fields require extra processing on
+            // the parsed value.
+            if (patternCharIndex == PATTERN_HOUR_OF_DAY1 ||
+                patternCharIndex == PATTERN_HOUR1 ||
+                (patternCharIndex == PATTERN_MONTH && count <= 2) ||
+                patternCharIndex == PATTERN_YEAR ||
+                patternCharIndex == PATTERN_WEEK_YEAR) {
+                // It would be good to unify this with the obeyCount logic below,
+                // but that's going to be difficult.
+                if (obeyCount) {
+                    if ((start+count) > text.length()) {
+                        break parsing;
+                    }
+                    number = numberFormat.parse(text.substring(0, start+count), pos);
+                } else {
+                    number = numberFormat.parse(text, pos);
                 }
-                number = numberFormat.parse(text.substring(0, start+count), pos);
+                if (number == null) {
+                    if (patternCharIndex != PATTERN_YEAR || calendar instanceof GregorianCalendar) {
+                        break parsing;
+                    }
+                } else {
+                    value = number.intValue();
+
+                    if (useFollowingMinusSignAsDelimiter && (value < 0) &&
+                        (((pos.index < text.length()) &&
+                         (text.charAt(pos.index) != minusSign)) ||
+                         ((pos.index == text.length()) &&
+                          (text.charAt(pos.index-1) == minusSign)))) {
+                        value = -value;
+                        pos.index--;
+                    }
+                }
             }
-            else number = numberFormat.parse(text, pos);
-            if (number == null) {
-		if (patternCharIndex != 1 || calendar instanceof GregorianCalendar) {
-		    origPos.errorIndex = pos.index;
-		    return -1;
-		}
-            } else {
-		value = number.intValue();
-	    }
-        }
 
-	boolean useDateFormatSymbols = useDateFormatSymbols();
+            boolean useDateFormatSymbols = useDateFormatSymbols();
 
-        int index;
-        switch (patternCharIndex)
-        {
-        case 0: // 'G' - ERA
-	    if (useDateFormatSymbols) {
-		if ((index = matchString(text, start, Calendar.ERA, formatData.getEras())) > 0) {
-		    return index;
-		}
-	    } else {
-		Map<String, Integer> map = calendar.getDisplayNames(field,
-								    Calendar.ALL_STYLES,
-								    locale);
-		if ((index = matchString(text, start, field, map)) > 0) {
-		    return index;
-		}
-	    }
-	    origPos.errorIndex = pos.index;
-	    return -1;
+            int index;
+            switch (patternCharIndex) {
+            case PATTERN_ERA: // 'G'
+                if (useDateFormatSymbols) {
+                    if ((index = matchString(text, start, Calendar.ERA, formatData.getEras(), calb)) > 0) {
+                        return index;
+                    }
+                } else {
+                    Map<String, Integer> map = getDisplayNamesMap(field, locale);
+                    if ((index = matchString(text, start, field, map, calb)) > 0) {
+                        return index;
+                    }
+                }
+                break parsing;
 
-        case 1: // 'y' - YEAR
-	    if (!(calendar instanceof GregorianCalendar)) {
-		// calendar might have text representations for year values,
-		// such as "\u5143" in JapaneseImperialCalendar.
-		int style = (count >= 4) ? Calendar.LONG : Calendar.SHORT;
-		Map<String, Integer> map = calendar.getDisplayNames(field, style, locale);
-		if (map != null) {
-		    if ((index = matchString(text, start, field, map)) > 0) {
-			return index;
-		    }
-		}
-		calendar.set(field, value);
-		return pos.index;
-	    }
+            case PATTERN_WEEK_YEAR: // 'Y'
+            case PATTERN_YEAR:      // 'y'
+                if (!(calendar instanceof GregorianCalendar)) {
+                    // calendar might have text representations for year values,
+                    // such as "\u5143" in JapaneseImperialCalendar.
+                    int style = (count >= 4) ? Calendar.LONG : Calendar.SHORT;
+                    Map<String, Integer> map = calendar.getDisplayNames(field, style, locale);
+                    if (map != null) {
+                        if ((index = matchString(text, start, field, map, calb)) > 0) {
+                            return index;
+                        }
+                    }
+                    calb.set(field, value);
+                    return pos.index;
+                }
 
-            // If there are 3 or more YEAR pattern characters, this indicates
-            // that the year value is to be treated literally, without any
-            // two-digit year adjustments (e.g., from "01" to 2001).  Otherwise
-            // we made adjustments to place the 2-digit year in the proper
-            // century, for parsed strings from "00" to "99".  Any other string
-            // is treated literally:  "2250", "-1", "1", "002".
-            if (count <= 2 && (pos.index - start) == 2
-                && Character.isDigit(text.charAt(start))
-                && Character.isDigit(text.charAt(start+1)))
-            {
-                // Assume for example that the defaultCenturyStart is 6/18/1903.
-                // This means that two-digit years will be forced into the range
-                // 6/18/1903 to 6/17/2003.  As a result, years 00, 01, and 02
-                // correspond to 2000, 2001, and 2002.  Years 04, 05, etc. correspond
-                // to 1904, 1905, etc.  If the year is 03, then it is 2003 if the
-                // other fields specify a date before 6/18, or 1903 if they specify a
-                // date afterwards.  As a result, 03 is an ambiguous year.  All other
-                // two-digit years are unambiguous.
-                int ambiguousTwoDigitYear = defaultCenturyStartYear % 100;
-                ambiguousYear[0] = value == ambiguousTwoDigitYear;
-                value += (defaultCenturyStartYear/100)*100 +
-                    (value < ambiguousTwoDigitYear ? 100 : 0);
-            }
-            calendar.set(Calendar.YEAR, value);
-            return pos.index;
-
-        case 2: // 'M' - MONTH
-            if (count <= 2) // i.e., M or MM.
-            {
-                // Don't want to parse the month if it is a string
-                // while pattern uses numeric style: M or MM.
-                // [We computed 'value' above.]
-                calendar.set(Calendar.MONTH, value - 1);
+                // If there are 3 or more YEAR pattern characters, this indicates
+                // that the year value is to be treated literally, without any
+                // two-digit year adjustments (e.g., from "01" to 2001).  Otherwise
+                // we made adjustments to place the 2-digit year in the proper
+                // century, for parsed strings from "00" to "99".  Any other string
+                // is treated literally:  "2250", "-1", "1", "002".
+                if (count <= 2 && (pos.index - actualStart) == 2
+                    && Character.isDigit(text.charAt(actualStart))
+                    && Character.isDigit(text.charAt(actualStart + 1))) {
+                    // Assume for example that the defaultCenturyStart is 6/18/1903.
+                    // This means that two-digit years will be forced into the range
+                    // 6/18/1903 to 6/17/2003.  As a result, years 00, 01, and 02
+                    // correspond to 2000, 2001, and 2002.  Years 04, 05, etc. correspond
+                    // to 1904, 1905, etc.  If the year is 03, then it is 2003 if the
+                    // other fields specify a date before 6/18, or 1903 if they specify a
+                    // date afterwards.  As a result, 03 is an ambiguous year.  All other
+                    // two-digit years are unambiguous.
+                    int ambiguousTwoDigitYear = defaultCenturyStartYear % 100;
+                    ambiguousYear[0] = value == ambiguousTwoDigitYear;
+                    value += (defaultCenturyStartYear/100)*100 +
+                        (value < ambiguousTwoDigitYear ? 100 : 0);
+                }
+                calb.set(field, value);
                 return pos.index;
-            }
-            else
-            {
-		if (useDateFormatSymbols) {
-		    // count >= 3 // i.e., MMM or MMMM
-		    // Want to be able to parse both short and long forms.
-		    // Try count == 4 first:
-		    int newStart = 0;
-		    if ((newStart=matchString(text, start, Calendar.MONTH,
-					      formatData.getMonths())) > 0)
-			return newStart;
-		    else // count == 4 failed, now try count == 3
-			if ((index = matchString(text, start, Calendar.MONTH,
-						 formatData.getShortMonths())) > 0) {
-			    return index;
-			}
-		} else {
-		    Map<String, Integer> map = calendar.getDisplayNames(field,
-									Calendar.ALL_STYLES,
-									locale);
-		    if ((index = matchString(text, start, field, map)) > 0) {
-			return index;
-		    }
-		}
-	    }
-	    origPos.errorIndex = pos.index;
-	    return -1;
 
-        case 4: // 'k' - HOUR_OF_DAY: 1-based.  eg, 23:59 + 1 hour =>> 24:59
-            // [We computed 'value' above.]
-            if (value == calendar.getMaximum(Calendar.HOUR_OF_DAY)+1) value = 0;
-            calendar.set(Calendar.HOUR_OF_DAY, value);
-            return pos.index;
-
-        case 9:
-	    { // 'E' - DAY_OF_WEEK
-		if (useDateFormatSymbols) {
-		    // Want to be able to parse both short and long forms.
-		    // Try count == 4 (DDDD) first:
-		    int newStart = 0;
-		    if ((newStart=matchString(text, start, Calendar.DAY_OF_WEEK,
-					      formatData.getWeekdays())) > 0)
-			return newStart;
-		    else // DDDD failed, now try DDD
-			if ((index = matchString(text, start, Calendar.DAY_OF_WEEK,
-						 formatData.getShortWeekdays())) > 0) {
-			    return index;
-			}
-		} else {
-		    int[] styles = { Calendar.LONG, Calendar.SHORT };
-		    for (int style : styles) {
-			Map<String,Integer> map = calendar.getDisplayNames(field, style, locale);
-			if ((index = matchString(text, start, field, map)) > 0) {
-			    return index;
-			}
-		    }
-		}
-		origPos.errorIndex = pos.index;
-		return -1;
-	    }
-
-        case 14:    // 'a' - AM_PM
-	    if (useDateFormatSymbols) {
-		if ((index = matchString(text, start, Calendar.AM_PM, formatData.getAmPmStrings())) > 0) {
-		    return index;
-		}
-	    } else {
-		Map<String,Integer> map = calendar.getDisplayNames(field, Calendar.ALL_STYLES, locale);
-		if ((index = matchString(text, start, field, map)) > 0) {
-		    return index;
-		}
-	    }
-	    origPos.errorIndex = pos.index;
-	    return -1;
-
-        case 15: // 'h' - HOUR:1-based.  eg, 11PM + 1 hour =>> 12 AM
-            // [We computed 'value' above.]
-            if (value == calendar.getLeastMaximum(Calendar.HOUR)+1) value = 0;
-            calendar.set(Calendar.HOUR, value);
-            return pos.index;
-
-        case 17: // 'z' - ZONE_OFFSET
-        case 18: // 'Z' - ZONE_OFFSET
-            // First try to parse generic forms such as GMT-07:00. Do this first
-            // in case localized TimeZoneNames contains the string "GMT"
-            // for a zone; in that case, we don't want to match the first three
-            // characters of GMT+/-hh:mm etc.
-            {
-                int sign = 0;
-                int offset;
-
-                // For time zones that have no known names, look for strings
-                // of the form:
-                //    GMT[+-]hours:minutes or
-                //    GMT.
-                if ((text.length() - start) >= GMT.length() &&
-                    text.regionMatches(true, start, GMT, 0, GMT.length())) {
-                    int num;
-                    calendar.set(Calendar.DST_OFFSET, 0);
-                    pos.index = start + GMT.length();
-
-                    try { // try-catch for "GMT" only time zone string
-                        if( text.charAt(pos.index) == '+' ) {
-                            sign = 1;
-                        } else if( text.charAt(pos.index) == '-' ) {
-                            sign = -1;
-                        } 
-                    }
-                    catch(StringIndexOutOfBoundsException e) {}
-
-                    if (sign == 0) {	/* "GMT" without offset */
-                        calendar.set(Calendar.ZONE_OFFSET, 0 );
-                        return pos.index;
-                    }
-
-                    // Look for hours.
-                    try {
-                        char c = text.charAt(++pos.index);
-                        if (c < '0' || c > '9') { /* must be from '0' to '9'. */
-                            origPos.errorIndex = pos.index;
-                            return -1;   // Wasn't actually a number.
-                        } else {
-                            num = c - '0';
-                        }
-                        if (text.charAt(++pos.index) != ':') {
-                            c = text.charAt(pos.index);
-                            if (c < '0' || c > '9') { /* must be from '0' to '9'. */
-                                origPos.errorIndex = pos.index;
-                                return -1;   // Wasn't actually a number.
-                            } else {
-                                num *= 10;
-                                num += c - '0';
-                                pos.index++;
-                            }
-                        }
-                        if (num > 23) {
-                            origPos.errorIndex = pos.index - 1;
-                            return -1;   // Wasn't actually a number.
-                        }
-                        if  (text.charAt(pos.index) != ':') {
-                            origPos.errorIndex = pos.index;
-                            return -1;   // Wasn't actually a number.
-                        }
-                    }
-                    catch(StringIndexOutOfBoundsException e) {
-                        origPos.errorIndex = pos.index;
-                        return -1;   // Wasn't actually a number.
-                    }
-
-                    // Look for minutes.
-                    offset = num * 60;
-                    try {
-                        char c = text.charAt(++pos.index);
-                        if (c < '0' || c > '9') { /* must be from '0' to '9'. */
-                            origPos.errorIndex = pos.index;
-                            return -1;   // Wasn't actually a number.
-                        } else {
-                            num = c - '0';
-                            c = text.charAt(++pos.index);
-                            if (c < '0' || c > '9') { /* must be from '0' to '9'. */
-                                origPos.errorIndex = pos.index;
-                                return -1;   // Wasn't actually a number.
-                            } else {
-                                num *= 10;
-                                num += c - '0';
-                            }
-                        }
-
-                        if (num > 59) {
-                            origPos.errorIndex = pos.index;
-                            return -1;   // Wasn't actually a number.
-                        }
-                    }
-                    catch(StringIndexOutOfBoundsException e) {
-                        origPos.errorIndex = pos.index;
-                        return -1;   // Wasn't actually a number.
-                    }
-                    offset += num;
-
-                    // Fall through for final processing below of 'offset' and 'sign'.
+            case PATTERN_MONTH: // 'M'
+                if (count <= 2) // i.e., M or MM.
+                {
+                    // Don't want to parse the month if it is a string
+                    // while pattern uses numeric style: M or MM.
+                    // [We computed 'value' above.]
+                    calb.set(Calendar.MONTH, value - 1);
+                    return pos.index;
                 }
-                else {
-                    // At this point, check for named time zones by looking through
-                    // the locale data from the TimeZoneNames strings.
+
+                if (useDateFormatSymbols) {
+                    // count >= 3 // i.e., MMM or MMMM
                     // Want to be able to parse both short and long forms.
-                    int i = subParseZoneString(text, pos.index);
-                    if (i != 0) {
+                    // Try count == 4 first:
+                    int newStart;
+                    if ((newStart = matchString(text, start, Calendar.MONTH,
+                                                formatData.getMonths(), calb)) > 0) {
+                        return newStart;
+                    }
+                    // count == 4 failed, now try count == 3
+                    if ((index = matchString(text, start, Calendar.MONTH,
+                                             formatData.getShortMonths(), calb)) > 0) {
+                        return index;
+                    }
+                } else {
+                    Map<String, Integer> map = getDisplayNamesMap(field, locale);
+                    if ((index = matchString(text, start, field, map, calb)) > 0) {
+                        return index;
+                    }
+                }
+                break parsing;
+
+            case PATTERN_HOUR_OF_DAY1: // 'k' 1-based.  eg, 23:59 + 1 hour =>> 24:59
+                if (!isLenient()) {
+                    // Validate the hour value in non-lenient
+                    if (value < 1 || value > 24) {
+                        break parsing;
+                    }
+                }
+                // [We computed 'value' above.]
+                if (value == calendar.getMaximum(Calendar.HOUR_OF_DAY) + 1) {
+                    value = 0;
+                }
+                calb.set(Calendar.HOUR_OF_DAY, value);
+                return pos.index;
+
+            case PATTERN_DAY_OF_WEEK:  // 'E'
+                {
+                    if (useDateFormatSymbols) {
+                        // Want to be able to parse both short and long forms.
+                        // Try count == 4 (DDDD) first:
+                        int newStart;
+                        if ((newStart=matchString(text, start, Calendar.DAY_OF_WEEK,
+                                                  formatData.getWeekdays(), calb)) > 0) {
+                            return newStart;
+                        }
+                        // DDDD failed, now try DDD
+                        if ((index = matchString(text, start, Calendar.DAY_OF_WEEK,
+                                                 formatData.getShortWeekdays(), calb)) > 0) {
+                            return index;
+                        }
+                    } else {
+                        int[] styles = { Calendar.LONG, Calendar.SHORT };
+                        for (int style : styles) {
+                            Map<String,Integer> map = calendar.getDisplayNames(field, style, locale);
+                            if ((index = matchString(text, start, field, map, calb)) > 0) {
+                                return index;
+                            }
+                        }
+                    }
+                }
+                break parsing;
+
+            case PATTERN_AM_PM:    // 'a'
+                if (useDateFormatSymbols) {
+                    if ((index = matchString(text, start, Calendar.AM_PM,
+                                             formatData.getAmPmStrings(), calb)) > 0) {
+                        return index;
+                    }
+                } else {
+                    Map<String,Integer> map = getDisplayNamesMap(field, locale);
+                    if ((index = matchString(text, start, field, map, calb)) > 0) {
+                        return index;
+                    }
+                }
+                break parsing;
+
+            case PATTERN_HOUR1: // 'h' 1-based.  eg, 11PM + 1 hour =>> 12 AM
+                if (!isLenient()) {
+                    // Validate the hour value in non-lenient
+                    if (value < 1 || value > 12) {
+                        break parsing;
+                    }
+                }
+                // [We computed 'value' above.]
+                if (value == calendar.getLeastMaximum(Calendar.HOUR) + 1) {
+                    value = 0;
+                }
+                calb.set(Calendar.HOUR, value);
+                return pos.index;
+
+            case PATTERN_ZONE_NAME:  // 'z'
+            case PATTERN_ZONE_VALUE: // 'Z'
+                {
+                    int sign = 0;
+                    try {
+                        char c = text.charAt(pos.index);
+                        if (c == '+') {
+                            sign = 1;
+                        } else if (c == '-') {
+                            sign = -1;
+                        }
+                        if (sign == 0) {
+                            // Try parsing a custom time zone "GMT+hh:mm" or "GMT".
+                            if ((c == 'G' || c == 'g')
+                                && (text.length() - start) >= GMT.length()
+                                && text.regionMatches(true, start, GMT, 0, GMT.length())) {
+                                pos.index = start + GMT.length();
+
+                                if ((text.length() - pos.index) > 0) {
+                                    c = text.charAt(pos.index);
+                                    if (c == '+') {
+                                        sign = 1;
+                                    } else if (c == '-') {
+                                        sign = -1;
+                                    }
+                                }
+
+                                if (sign == 0) {    /* "GMT" without offset */
+                                    calb.set(Calendar.ZONE_OFFSET, 0)
+                                        .set(Calendar.DST_OFFSET, 0);
+                                    return pos.index;
+                                }
+
+                                // Parse the rest as "hh:mm"
+                                int i = subParseNumericZone(text, ++pos.index,
+                                                            sign, 0, true, calb);
+                                if (i > 0) {
+                                    return i;
+                                }
+                                pos.index = -i;
+                            } else {
+                                // Try parsing the text as a time zone
+                                // name or abbreviation.
+                                int i = subParseZoneString(text, pos.index, calb);
+                                if (i > 0) {
+                                    return i;
+                                }
+                                pos.index = -i;
+                            }
+                        } else {
+                            // Parse the rest as "hhmm" (RFC 822)
+                            int i = subParseNumericZone(text, ++pos.index,
+                                                        sign, 0, false, calb);
+                            if (i > 0) {
+                                return i;
+                            }
+                            pos.index = -i;
+                        }
+                    } catch (IndexOutOfBoundsException e) {
+                    }
+                }
+                break parsing;
+
+            case PATTERN_ISO_ZONE:   // 'X'
+                {
+                    if ((text.length() - pos.index) <= 0) {
+                        break parsing;
+                    }
+
+                    int sign;
+                    char c = text.charAt(pos.index);
+                    if (c == 'Z') {
+                        calb.set(Calendar.ZONE_OFFSET, 0).set(Calendar.DST_OFFSET, 0);
+                        return ++pos.index;
+                    }
+
+                    // parse text as "+/-hh[[:]mm]" based on count
+                    if (c == '+') {
+                        sign = 1;
+                    } else if (c == '-') {
+                        sign = -1;
+                    } else {
+                        ++pos.index;
+                        break parsing;
+                    }
+                    int i = subParseNumericZone(text, ++pos.index, sign, count,
+                                                count == 3, calb);
+                    if (i > 0) {
                         return i;
                     }
+                    pos.index = -i;
+                }
+                break parsing;
 
-                    // As a last resort, look for numeric timezones of the form
-                    // [+-]hhmm as specified by RFC 822.  This code is actually
-                    // a little more permissive than RFC 822.  It will try to do
-                    // its best with numbers that aren't strictly 4 digits long.
-                    try {
-                        if( text.charAt(pos.index) == '+' ) {
-                            sign = 1;
-                        } else if( text.charAt(pos.index) == '-' ) {
-                            sign = -1;
-                        } 
-                        if (sign == 0) {
-                            origPos.errorIndex = pos.index;
-                            return -1;
-                        }
+            default:
+         // case PATTERN_DAY_OF_MONTH:         // 'd'
+         // case PATTERN_HOUR_OF_DAY0:         // 'H' 0-based.  eg, 23:59 + 1 hour =>> 00:59
+         // case PATTERN_MINUTE:               // 'm'
+         // case PATTERN_SECOND:               // 's'
+         // case PATTERN_MILLISECOND:          // 'S'
+         // case PATTERN_DAY_OF_YEAR:          // 'D'
+         // case PATTERN_DAY_OF_WEEK_IN_MONTH: // 'F'
+         // case PATTERN_WEEK_OF_YEAR:         // 'w'
+         // case PATTERN_WEEK_OF_MONTH:        // 'W'
+         // case PATTERN_HOUR0:                // 'K' 0-based.  eg, 11PM + 1 hour =>> 0 AM
+         // case PATTERN_ISO_DAY_OF_WEEK:      // 'u' (pseudo field);
 
-                        // Look for hh.
-                        int hours = 0;
-                        char c = text.charAt(++pos.index);
-                        if (c < '0' || c > '9') { /* must be from '0' to '9'. */
-                            origPos.errorIndex = pos.index;
-                            return -1;   // Wasn't actually a number.
-                        } else {
-                            hours = c - '0';
-                            c = text.charAt(++pos.index);
-                            if (c < '0' || c > '9') { /* must be from '0' to '9'. */
-                                origPos.errorIndex = pos.index;
-                                return -1;   // Wasn't actually a number.
-                            } else {
-                                hours *= 10;
-                                hours += c - '0';
-                            }
-                        }
-                        if (hours > 23) {
-                            origPos.errorIndex = pos.index;
-                            return -1;   // Wasn't actually a number.
-                        }
-
-                        // Look for mm.
-                        int minutes = 0;
-                        c = text.charAt(++pos.index);
-                        if (c < '0' || c > '9') { /* must be from '0' to '9'. */
-                            origPos.errorIndex = pos.index;
-                            return -1;   // Wasn't actually a number.
-                        } else {
-                            minutes = c - '0';
-                            c = text.charAt(++pos.index);
-                            if (c < '0' || c > '9') { /* must be from '0' to '9'. */
-                                origPos.errorIndex = pos.index;
-                                return -1;   // Wasn't actually a number.
-                            } else {
-                                minutes *= 10;
-                                minutes += c - '0';
-                            }
-                        }
-
-                        if (minutes > 59) {
-                            origPos.errorIndex = pos.index;
-                            return -1;   // Wasn't actually a number.
-                        }
-
-                        offset = hours * 60 + minutes;
-                    } catch(StringIndexOutOfBoundsException e) {
-                        origPos.errorIndex = pos.index;
-                        return -1;   // Wasn't actually a number.
+                // Handle "generic" fields
+                if (obeyCount) {
+                    if ((start+count) > text.length()) {
+                        break parsing;
                     }
+                    number = numberFormat.parse(text.substring(0, start+count), pos);
+                } else {
+                    number = numberFormat.parse(text, pos);
                 }
+                if (number != null) {
+                    value = number.intValue();
 
-                // Do the final processing for both of the above cases.  We only
-                // arrive here if the form GMT+/-... or an RFC 822 form was seen.
-                if (sign != 0)
-                {
-                    offset *= millisPerMinute * sign;
-                    calendar.set(Calendar.ZONE_OFFSET, offset);
-                    calendar.set(Calendar.DST_OFFSET, 0);
-                    return ++pos.index;
+                    if (useFollowingMinusSignAsDelimiter && (value < 0) &&
+                        (((pos.index < text.length()) &&
+                         (text.charAt(pos.index) != minusSign)) ||
+                         ((pos.index == text.length()) &&
+                          (text.charAt(pos.index-1) == minusSign)))) {
+                        value = -value;
+                        pos.index--;
+                    }
+
+                    calb.set(field, value);
+                    return pos.index;
                 }
+                break parsing;
             }
-
-            // All efforts to parse a zone failed.
-            origPos.errorIndex = pos.index;
-            return -1;
-
-        default:
-            // case 3: // 'd' - DATE
-            // case 5: // 'H' - HOUR_OF_DAY:0-based.  eg, 23:59 + 1 hour =>> 00:59
-            // case 6: // 'm' - MINUTE
-            // case 7: // 's' - SECOND
-            // case 8: // 'S' - MILLISECOND
-            // case 10: // 'D' - DAY_OF_YEAR
-            // case 11: // 'F' - DAY_OF_WEEK_IN_MONTH
-            // case 12: // 'w' - WEEK_OF_YEAR
-            // case 13: // 'W' - WEEK_OF_MONTH
-            // case 16: // 'K' - HOUR: 0-based.  eg, 11PM + 1 hour =>> 0 AM
-
-            // Handle "generic" fields
-            if (obeyCount)
-            {
-                if ((start+count) > text.length()) {
-                    origPos.errorIndex = pos.index;
-                    return -1;
-                }
-                number = numberFormat.parse(text.substring(0, start+count), pos);
-            }
-            else number = numberFormat.parse(text, pos);
-            if (number != null) {
-                calendar.set(field, number.intValue());
-                return pos.index;
-            }
-            origPos.errorIndex = pos.index;
-            return -1;
         }
+
+        // Parsing failed.
+        origPos.errorIndex = pos.index;
+        return -1;
     }
 
-    private final String getCalendarName() {
-	return calendar.getClass().getName();
-    }
-
+    /**
+     * Returns true if the DateFormatSymbols has been set explicitly or locale
+     * is null.
+     */
     private boolean useDateFormatSymbols() {
-	if (useDateFormatSymbols) {
-	    return true;
-	}
-	return isGregorianCalendar() || locale == null;
-    }
-
-    private boolean isGregorianCalendar() {
-	return "java.util.GregorianCalendar".equals(getCalendarName());
+        return useDateFormatSymbols || locale == null;
     }
 
     /**
@@ -1969,25 +2205,34 @@ public class SimpleDateFormat extends DateFormat {
         for (int i = 0; i < pattern.length(); ++i) {
             char c = pattern.charAt(i);
             if (inQuote) {
-                if (c == '\'')
+                if (c == '\'') {
                     inQuote = false;
+                }
             }
             else {
-                if (c == '\'')
+                if (c == '\'') {
                     inQuote = true;
-                else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+                } else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
                     int ci = from.indexOf(c);
-                    if (ci == -1)
+                    if (ci >= 0) {
+                        // patternChars is longer than localPatternChars due
+                        // to serialization compatibility. The pattern letters
+                        // unsupported by localPatternChars pass through.
+                        if (ci < to.length()) {
+                            c = to.charAt(ci);
+                        }
+                    } else {
                         throw new IllegalArgumentException("Illegal pattern " +
                                                            " character '" +
                                                            c + "'");
-                    c = to.charAt(ci);
+                    }
                 }
             }
             result.append(c);
         }
-        if (inQuote)
+        if (inQuote) {
             throw new IllegalArgumentException("Unfinished quote in pattern");
+        }
         return result.toString();
     }
 
@@ -2018,9 +2263,13 @@ public class SimpleDateFormat extends DateFormat {
      * @exception NullPointerException if the given pattern is null
      * @exception IllegalArgumentException if the given pattern is invalid
      */
-    public void applyPattern (String pattern)
+    public void applyPattern(String pattern)
     {
-	compiledPattern = compile(pattern);
+        applyPatternImpl(pattern);
+    }
+
+    private void applyPatternImpl(String pattern) {
+        compiledPattern = compile(pattern);
         this.pattern = pattern;
     }
 
@@ -2034,10 +2283,10 @@ public class SimpleDateFormat extends DateFormat {
      */
     public void applyLocalizedPattern(String pattern) {
          String p = translatePattern(pattern,
-				     formatData.getLocalPatternChars(),
-				     DateFormatSymbols.patternChars);
-	 compiledPattern = compile(p);
-	 this.pattern = p;
+                                     formatData.getLocalPatternChars(),
+                                     DateFormatSymbols.patternChars);
+         compiledPattern = compile(p);
+         this.pattern = p;
     }
 
     /**
@@ -2061,7 +2310,7 @@ public class SimpleDateFormat extends DateFormat {
     public void setDateFormatSymbols(DateFormatSymbols newFormatSymbols)
     {
         this.formatData = (DateFormatSymbols)newFormatSymbols.clone();
-	useDateFormatSymbols = true;
+        useDateFormatSymbols = true;
     }
 
     /**
@@ -2070,6 +2319,7 @@ public class SimpleDateFormat extends DateFormat {
      *
      * @return a clone of this <code>SimpleDateFormat</code>
      */
+    @Override
     public Object clone() {
         SimpleDateFormat other = (SimpleDateFormat) super.clone();
         other.formatData = (DateFormatSymbols) formatData.clone();
@@ -2081,6 +2331,7 @@ public class SimpleDateFormat extends DateFormat {
      *
      * @return the hash code value for this <code>SimpleDateFormat</code> object.
      */
+    @Override
     public int hashCode()
     {
         return pattern.hashCode();
@@ -2094,12 +2345,30 @@ public class SimpleDateFormat extends DateFormat {
      * @return true if the given object is equal to this
      * <code>SimpleDateFormat</code>
      */
+    @Override
     public boolean equals(Object obj)
     {
-        if (!super.equals(obj)) return false; // super does class check
+        if (!super.equals(obj)) {
+            return false; // super does class check
+        }
         SimpleDateFormat that = (SimpleDateFormat) obj;
         return (pattern.equals(that.pattern)
                 && formatData.equals(that.formatData));
+    }
+
+    private static final int[] REST_OF_STYLES = {
+        Calendar.SHORT_STANDALONE, Calendar.LONG_FORMAT, Calendar.LONG_STANDALONE,
+    };
+    private Map<String, Integer> getDisplayNamesMap(int field, Locale locale) {
+        Map<String, Integer> map = calendar.getDisplayNames(field, Calendar.SHORT_FORMAT, locale);
+        // Get all SHORT and LONG styles (avoid NARROW styles).
+        for (int style : REST_OF_STYLES) {
+            Map<String, Integer> m = calendar.getDisplayNames(field, style, locale);
+            if (m != null) {
+                map.putAll(m);
+            }
+        }
+        return map;
     }
 
     /**
@@ -2109,36 +2378,65 @@ public class SimpleDateFormat extends DateFormat {
      * @exception InvalidObjectException if the pattern is invalid
      */
     private void readObject(ObjectInputStream stream)
-		         throws IOException, ClassNotFoundException {
-	stream.defaultReadObject();
+                         throws IOException, ClassNotFoundException {
+        stream.defaultReadObject();
 
-	try {
-	    compiledPattern = compile(pattern);
-	} catch (Exception e) {
-	    throw new InvalidObjectException("invalid pattern");
-	}
+        try {
+            compiledPattern = compile(pattern);
+        } catch (Exception e) {
+            throw new InvalidObjectException("invalid pattern");
+        }
 
-	if (serialVersionOnStream < 1) {
-	    // didn't have defaultCenturyStart field
-	    initializeDefaultCentury();
-	}
-	else {
-	    // fill in dependent transient field
-	    parseAmbiguousDatesAsAfter(defaultCenturyStart);
-	}
-	serialVersionOnStream = currentSerialVersion;
+        if (serialVersionOnStream < 1) {
+            // didn't have defaultCenturyStart field
+            initializeDefaultCentury();
+        }
+        else {
+            // fill in dependent transient field
+            parseAmbiguousDatesAsAfter(defaultCenturyStart);
+        }
+        serialVersionOnStream = currentSerialVersion;
 
-	// If the deserialized object has a SimpleTimeZone, try
-	// to replace it with a ZoneInfo equivalent in order to
-	// be compatible with the SimpleTimeZone-based
-	// implementation as much as possible.
-	TimeZone tz = getTimeZone();
-	if (tz instanceof SimpleTimeZone) {
-	    String id = tz.getID();
-	    TimeZone zi = TimeZone.getTimeZone(id);
-	    if (zi != null && zi.hasSameRules(tz) && zi.getID().equals(id)) {
-		setTimeZone(zi);
-	    }
-	}
+        // If the deserialized object has a SimpleTimeZone, try
+        // to replace it with a ZoneInfo equivalent in order to
+        // be compatible with the SimpleTimeZone-based
+        // implementation as much as possible.
+        TimeZone tz = getTimeZone();
+        if (tz instanceof SimpleTimeZone) {
+            String id = tz.getID();
+            TimeZone zi = TimeZone.getTimeZone(id);
+            if (zi != null && zi.hasSameRules(tz) && zi.getID().equals(id)) {
+                setTimeZone(zi);
+            }
+        }
     }
+
+    /**
+     * Analyze the negative subpattern of DecimalFormat and set/update values
+     * as necessary.
+     */
+    private void checkNegativeNumberExpression() {
+        if ((numberFormat instanceof DecimalFormat) &&
+            !numberFormat.equals(originalNumberFormat)) {
+            String numberPattern = ((DecimalFormat)numberFormat).toPattern();
+            if (!numberPattern.equals(originalNumberPattern)) {
+                hasFollowingMinusSign = false;
+
+                int separatorIndex = numberPattern.indexOf(';');
+                // If the negative subpattern is not absent, we have to analayze
+                // it in order to check if it has a following minus sign.
+                if (separatorIndex > -1) {
+                    int minusIndex = numberPattern.indexOf('-', separatorIndex);
+                    if ((minusIndex > numberPattern.lastIndexOf('0')) &&
+                        (minusIndex > numberPattern.lastIndexOf('#'))) {
+                        hasFollowingMinusSign = true;
+                        minusSign = ((DecimalFormat)numberFormat).getDecimalFormatSymbols().getMinusSign();
+                    }
+                }
+                originalNumberPattern = numberPattern;
+            }
+            originalNumberFormat = numberFormat;
+        }
+    }
+
 }
