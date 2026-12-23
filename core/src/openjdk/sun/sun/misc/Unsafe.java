@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -28,6 +28,9 @@ package sun.misc;
 import java.security.*;
 import java.lang.reflect.*;
 
+import sun.reflect.CallerSensitive;
+import sun.reflect.Reflection;
+
 
 /**
  * A collection of methods for performing low-level, unsafe operations.
@@ -43,7 +46,7 @@ public final class Unsafe {
     private static native void registerNatives();
     static {
         registerNatives();
-	sun.reflect.Reflection.registerMethodsToFilter(Unsafe.class, "getUnsafe");
+        sun.reflect.Reflection.registerMethodsToFilter(Unsafe.class, "getUnsafe");
     }
 
     private Unsafe() {}
@@ -53,17 +56,17 @@ public final class Unsafe {
     /**
      * Provides the caller with the capability of performing unsafe
      * operations.
-     * 
+     *
      * <p> The returned <code>Unsafe</code> object should be carefully guarded
      * by the caller, since it can be used to read and write data at arbitrary
      * memory addresses.  It must never be passed to untrusted code.
-     * 
+     *
      * <p> Most methods in this class are very low-level, and correspond to a
      * small number of hardware instructions (on typical machines).  Compilers
      * are encouraged to optimize these methods accordingly.
-     * 
+     *
      * <p> Here is a suggested idiom for using unsafe operations:
-     * 
+     *
      * <blockquote><pre>
      * class MyTrustedClass {
      *   private static final Unsafe unsafe = Unsafe.getUnsafe();
@@ -76,24 +79,28 @@ public final class Unsafe {
      * (It may assist compilers to make the local variable be
      * <code>final</code>.)
      *
-     * @exception  SecurityException  if a security manager exists and its  
+     * @exception  SecurityException  if a security manager exists and its
      *             <code>checkPropertiesAccess</code> method doesn't allow
      *             access to the system properties.
      */
+    /* jnode: @CallerSensitive intentionally dropped. JNode has no
+       caller-sensitive dispatch, and the annotation lookup itself can
+       re-enter SharedSecrets.<clinit> while it is running (AnnotationType
+       -> SharedSecrets.getJavaLangAccess), faulting the boot. */
     public static Unsafe getUnsafe() {
-	/*jnode: the upstream caller check
-	  (sun.reflect.Reflection.getCallerClass(2).getClassLoader()) is not
-	  performed. Class.getClassLoader() calls System.getSecurityManager(),
-	  which triggers java.lang.System.<clinit>. That initializer runs
-	  NativeSystem.makeSystemOut0() -> VmSystem.getSystemOut() -> the 7-level
-	  PrintStream/OutputStreamWriter/charset provider chain. NativeThread's
-	  static initializer obtains this Unsafe instance while VmThread.initialize
-	  is still running (before the heap manager and LoadCompileService), so the
-	  charset chain re-entered class initialization and faulted on the not yet
-	  assigned IntegerCache.cache. JNode has a single trusted runtime with no
-	  application class loaders at bootstrap, so the check cannot discriminate
-	  anyway. */
-	return theUnsafe;
+        /*jnode: the upstream caller check
+          (sun.reflect.Reflection.getCallerClass(2).getClassLoader()) is not
+          performed. Class.getClassLoader() calls System.getSecurityManager(),
+          which triggers java.lang.System.<clinit>. That initializer runs
+          NativeSystem.makeSystemOut0() -> VmSystem.getSystemOut() -> the 7-level
+          PrintStream/OutputStreamWriter/charset provider chain. NativeThread's
+          static initializer obtains this Unsafe instance while VmThread.initialize
+          is still running (before the heap manager and LoadCompileService), so the
+          charset chain re-entered class initialization and faulted on the not yet
+          assigned IntegerCache.cache. JNode has a single trusted runtime with no
+          application class loaders at bootstrap, so the check cannot discriminate
+          anyway. */
+        return theUnsafe;
     }
 
     /// peek and poke operations
@@ -237,7 +244,7 @@ public final class Unsafe {
      */
     @Deprecated
     public int getInt(Object o, int offset) {
-	return getInt(o, (long)offset);
+        return getInt(o, (long)offset);
     }
 
     /**
@@ -246,7 +253,7 @@ public final class Unsafe {
      */
     @Deprecated
     public void putInt(Object o, int offset, int x) {
-	putInt(o, (long)offset, x);
+        putInt(o, (long)offset, x);
     }
 
     /**
@@ -255,7 +262,7 @@ public final class Unsafe {
      */
     @Deprecated
     public Object getObject(Object o, int offset) {
-	return getObject(o, (long)offset);
+        return getObject(o, (long)offset);
     }
 
     /**
@@ -264,7 +271,7 @@ public final class Unsafe {
      */
     @Deprecated
     public void putObject(Object o, int offset, Object x) {
-	putObject(o, (long)offset, x);
+        putObject(o, (long)offset, x);
     }
 
     /**
@@ -273,7 +280,7 @@ public final class Unsafe {
      */
     @Deprecated
     public boolean getBoolean(Object o, int offset) {
-	return getBoolean(o, (long)offset);
+        return getBoolean(o, (long)offset);
     }
 
     /**
@@ -282,7 +289,7 @@ public final class Unsafe {
      */
     @Deprecated
     public void putBoolean(Object o, int offset, boolean x) {
-	putBoolean(o, (long)offset, x);
+        putBoolean(o, (long)offset, x);
     }
 
     /**
@@ -291,7 +298,7 @@ public final class Unsafe {
      */
     @Deprecated
     public byte getByte(Object o, int offset) {
-	return getByte(o, (long)offset);
+        return getByte(o, (long)offset);
     }
 
     /**
@@ -300,7 +307,7 @@ public final class Unsafe {
      */
     @Deprecated
     public void putByte(Object o, int offset, byte x) {
-	putByte(o, (long)offset, x);
+        putByte(o, (long)offset, x);
     }
 
     /**
@@ -309,7 +316,7 @@ public final class Unsafe {
      */
     @Deprecated
     public short getShort(Object o, int offset) {
-	return getShort(o, (long)offset);
+        return getShort(o, (long)offset);
     }
 
     /**
@@ -318,7 +325,7 @@ public final class Unsafe {
      */
     @Deprecated
     public void putShort(Object o, int offset, short x) {
-	putShort(o, (long)offset, x);
+        putShort(o, (long)offset, x);
     }
 
     /**
@@ -327,7 +334,7 @@ public final class Unsafe {
      */
     @Deprecated
     public char getChar(Object o, int offset) {
-	return getChar(o, (long)offset);
+        return getChar(o, (long)offset);
     }
 
     /**
@@ -336,7 +343,7 @@ public final class Unsafe {
      */
     @Deprecated
     public void putChar(Object o, int offset, char x) {
-	putChar(o, (long)offset, x);
+        putChar(o, (long)offset, x);
     }
 
     /**
@@ -345,7 +352,7 @@ public final class Unsafe {
      */
     @Deprecated
     public long getLong(Object o, int offset) {
-	return getLong(o, (long)offset);
+        return getLong(o, (long)offset);
     }
 
     /**
@@ -354,7 +361,7 @@ public final class Unsafe {
      */
     @Deprecated
     public void putLong(Object o, int offset, long x) {
-	putLong(o, (long)offset, x);
+        putLong(o, (long)offset, x);
     }
 
     /**
@@ -363,7 +370,7 @@ public final class Unsafe {
      */
     @Deprecated
     public float getFloat(Object o, int offset) {
-	return getFloat(o, (long)offset);
+        return getFloat(o, (long)offset);
     }
 
     /**
@@ -372,7 +379,7 @@ public final class Unsafe {
      */
     @Deprecated
     public void putFloat(Object o, int offset, float x) {
-	putFloat(o, (long)offset, x);
+        putFloat(o, (long)offset, x);
     }
 
     /**
@@ -381,7 +388,7 @@ public final class Unsafe {
      */
     @Deprecated
     public double getDouble(Object o, int offset) {
-	return getDouble(o, (long)offset);
+        return getDouble(o, (long)offset);
     }
 
     /**
@@ -390,7 +397,7 @@ public final class Unsafe {
      */
     @Deprecated
     public void putDouble(Object o, int offset, double x) {
-	putDouble(o, (long)offset, x);
+        putDouble(o, (long)offset, x);
     }
 
     // These work on values in the C heap.
@@ -399,7 +406,7 @@ public final class Unsafe {
      * Fetches a value from a given memory address.  If the address is zero, or
      * does not point into a block obtained from {@link #allocateMemory}, the
      * results are undefined.
-     * 
+     *
      * @see #allocateMemory
      */
     public native byte    getByte(long address);
@@ -408,7 +415,7 @@ public final class Unsafe {
      * Stores a value into a given memory address.  If the address is zero, or
      * does not point into a block obtained from {@link #allocateMemory}, the
      * results are undefined.
-     * 
+     *
      * @see #getByte(long)
      */
     public native void    putByte(long address, byte x);
@@ -461,7 +468,7 @@ public final class Unsafe {
      *
      * <p> The number of bytes actually written at the target address maybe
      * determined by consulting {@link #addressSize}.
-     * 
+     *
      * @see #getAddress(long)
      */
     public native void putAddress(long address, long x);
@@ -474,12 +481,12 @@ public final class Unsafe {
      * garbage.  The resulting native pointer will never be zero, and will be
      * aligned for all value types.  Dispose of this memory by calling {@link
      * #freeMemory}, or resize it with {@link #reallocateMemory}.
-     * 
+     *
      * @throws IllegalArgumentException if the size is negative or too large
      *         for the native size_t type
-     * 
+     *
      * @throws OutOfMemoryError if the allocation is refused by the system
-     * 
+     *
      * @see #getByte(long)
      * @see #putByte(long, byte)
      */
@@ -497,9 +504,9 @@ public final class Unsafe {
      *
      * @throws IllegalArgumentException if the size is negative or too large
      *         for the native size_t type
-     * 
+     *
      * @throws OutOfMemoryError if the allocation is refused by the system
-     * 
+     *
      * @see #allocateMemory
      */
     public native long reallocateMemory(long address, long bytes);
@@ -508,22 +515,27 @@ public final class Unsafe {
      * Sets all bytes in a given block of memory to a fixed value
      * (usually zero).
      *
-     * jnode: not in the upstream API - the JNode port's object-based form,
-     * which the sibling's sun.misc.NativeUnsafe implements (setMemory(Unsafe,
-     * Object, long, long, byte)). The address-only overload below forwards a
-     * null object to it, which is how JNode's address-only convenience wrapper
-     * reaches the VM implementation.
+     * <p>This method determines a block's base address by means of two parameters,
+     * and so it provides (in effect) a <em>double-register</em> addressing mode,
+     * as discussed in {@link #getInt(Object,long)}.  When the object reference is null,
+     * the offset supplies an absolute base address.
+     *
+     * <p>The stores are in coherent (atomic) units of a size determined
+     * by the address and length parameters.  If the effective address and
+     * length are all even modulo 8, the stores take place in 'long' units.
+     * If the effective address and length are (resp.) even modulo 4 or 2,
+     * the stores take place in units of 'int' or 'short'.
+     *
+     * @since 1.7
      */
     public native void setMemory(Object o, long offset, long bytes, byte value);
 
     /**
      * Sets all bytes in a given block of memory to a fixed value
-     * (usually zero).
+     * (usually zero).  This provides a <em>single-register</em> addressing mode,
+     * as discussed in {@link #getInt(Object,long)}.
      *
-     * jnode: not native - the address-only convenience wrapper over the
-     * object-based form above. Declared native it cannot be resolved: the
-     * sibling's NativeUnsafe has no replacement for the 3-arg signature, and
-     * the boot image build fails while decoding it.
+     * <p>Equivalent to <code>setMemory(null, address, bytes, value)</code>.
      */
     public void setMemory(long address, long bytes, byte value) {
         setMemory(null, address, bytes, value);
@@ -532,25 +544,29 @@ public final class Unsafe {
     /**
      * Sets all bytes in a given block of memory to a copy of another
      * block.
-     */
-
-    /**
-     * Sets all bytes in a given block of memory to a copy of another
-     * block.
      *
-     * jnode: OpenJDK 7 addition; sun.nio.fs.NativeBuffers.copyCStringToNativeBuffer
-     * calls it with a byte[] source. The JNode port only had the address-based
-     * form, so this native is declared here for API compatibility - it needs its
-     * JNode counterpart in the sibling overlay before it actually copies.
+     * <p>This method determines each block's base address by means of two parameters,
+     * and so it provides (in effect) a <em>double-register</em> addressing mode,
+     * as discussed in {@link #getInt(Object,long)}.  When the object reference is null,
+     * the offset supplies an absolute base address.
+     *
+     * <p>The transfers are in coherent (atomic) units of a size determined
+     * by the address and length parameters.  If the effective addresses and
+     * length are all even modulo 8, the transfer takes place in 'long' units.
+     * If the effective addresses and length are (resp.) even modulo 4 or 2,
+     * the transfer takes place in units of 'int' or 'short'.
+     *
+     * @since 1.7
      */
     public native void copyMemory(Object srcBase, long srcOffset,
                                   Object destBase, long destOffset,
                                   long bytes);
     /**
-     * jnode: not native, for the same reason as setMemory above - the sibling
-     * overlay implements the object-based form, and this overload is the
-     * documented address-only wrapper that forwards a null base on either
-     * side to it.
+     * Sets all bytes in a given block of memory to a copy of another
+     * block.  This provides a <em>single-register</em> addressing mode,
+     * as discussed in {@link #getInt(Object,long)}.
+     *
+     * Equivalent to <code>copyMemory(null, srcAddress, null, destAddress, bytes)</code>.
      */
     public void copyMemory(long srcAddress, long destAddress, long bytes) {
         copyMemory(null, srcAddress, null, destAddress, bytes);
@@ -591,9 +607,9 @@ public final class Unsafe {
     @Deprecated
     public int fieldOffset(Field f) {
         if (Modifier.isStatic(f.getModifiers()))
-	    return (int) staticFieldOffset(f);
-	else
-	    return (int) objectFieldOffset(f);
+            return (int) staticFieldOffset(f);
+        else
+            return (int) objectFieldOffset(f);
     }
 
     /**
@@ -616,14 +632,14 @@ public final class Unsafe {
      * for a given class in one place.
      */
     @Deprecated
-    public Object staticFieldBase(Class c) {
-	Field[] fields = c.getDeclaredFields();
-	for (int i = 0; i < fields.length; i++) {
-	    if (Modifier.isStatic(fields[i].getModifiers())) {
-		return staticFieldBase(fields[i]);
-	    }
-	}
-	return null;
+    public Object staticFieldBase(Class<?> c) {
+        Field[] fields = c.getDeclaredFields();
+        for (int i = 0; i < fields.length; i++) {
+            if (Modifier.isStatic(fields[i].getModifiers())) {
+                return staticFieldBase(fields[i]);
+            }
+        }
+        return null;
     }
 
     /**
@@ -678,11 +694,19 @@ public final class Unsafe {
     public native Object staticFieldBase(Field f);
 
     /**
+     * Detect if the given class may need to be initialized. This is often
+     * needed in conjunction with obtaining the static field base of a
+     * class.
+     * @return false only if a call to {@code ensureClassInitialized} would have no effect
+     */
+    public native boolean shouldBeInitialized(Class<?> c);
+
+    /**
      * Ensure the given class has been initialized. This is often
      * needed in conjunction with obtaining the static field base of a
      * class.
      */
-    public native void ensureClassInitialized(Class c);
+    public native void ensureClassInitialized(Class<?> c);
 
     /**
      * Report the offset of the first element in the storage allocation of a
@@ -694,17 +718,43 @@ public final class Unsafe {
      * @see #getInt(Object, long)
      * @see #putInt(Object, long, int)
      */
-    /**
-     * The value of {@code arrayBaseOffset(byte[].class)}.
-     *
-     * jnode: OpenJDK 7 addition; sun.nio.fs.NativeBuffers uses it to address a
-     * byte array directly. The port had arrayBaseOffset but not the 7
-     * convenience constants.
-     */
+    public native int arrayBaseOffset(Class<?> arrayClass);
+
+    /** The value of {@code arrayBaseOffset(boolean[].class)} */
+    public static final int ARRAY_BOOLEAN_BASE_OFFSET
+            = theUnsafe.arrayBaseOffset(boolean[].class);
+
+    /** The value of {@code arrayBaseOffset(byte[].class)} */
     public static final int ARRAY_BYTE_BASE_OFFSET
             = theUnsafe.arrayBaseOffset(byte[].class);
 
-    public native int arrayBaseOffset(Class arrayClass);
+    /** The value of {@code arrayBaseOffset(short[].class)} */
+    public static final int ARRAY_SHORT_BASE_OFFSET
+            = theUnsafe.arrayBaseOffset(short[].class);
+
+    /** The value of {@code arrayBaseOffset(char[].class)} */
+    public static final int ARRAY_CHAR_BASE_OFFSET
+            = theUnsafe.arrayBaseOffset(char[].class);
+
+    /** The value of {@code arrayBaseOffset(int[].class)} */
+    public static final int ARRAY_INT_BASE_OFFSET
+            = theUnsafe.arrayBaseOffset(int[].class);
+
+    /** The value of {@code arrayBaseOffset(long[].class)} */
+    public static final int ARRAY_LONG_BASE_OFFSET
+            = theUnsafe.arrayBaseOffset(long[].class);
+
+    /** The value of {@code arrayBaseOffset(float[].class)} */
+    public static final int ARRAY_FLOAT_BASE_OFFSET
+            = theUnsafe.arrayBaseOffset(float[].class);
+
+    /** The value of {@code arrayBaseOffset(double[].class)} */
+    public static final int ARRAY_DOUBLE_BASE_OFFSET
+            = theUnsafe.arrayBaseOffset(double[].class);
+
+    /** The value of {@code arrayBaseOffset(Object[].class)} */
+    public static final int ARRAY_OBJECT_BASE_OFFSET
+            = theUnsafe.arrayBaseOffset(Object[].class);
 
     /**
      * Report the scale factor for addressing elements in the storage
@@ -712,12 +762,48 @@ public final class Unsafe {
      * will generally not work properly with accessors like {@link
      * #getByte(Object, int)}, so the scale factor for such classes is reported
      * as zero.
-     * 
+     *
      * @see #arrayBaseOffset
      * @see #getInt(Object, long)
      * @see #putInt(Object, long, int)
      */
-    public native int arrayIndexScale(Class arrayClass);
+    public native int arrayIndexScale(Class<?> arrayClass);
+
+    /** The value of {@code arrayIndexScale(boolean[].class)} */
+    public static final int ARRAY_BOOLEAN_INDEX_SCALE
+            = theUnsafe.arrayIndexScale(boolean[].class);
+
+    /** The value of {@code arrayIndexScale(byte[].class)} */
+    public static final int ARRAY_BYTE_INDEX_SCALE
+            = theUnsafe.arrayIndexScale(byte[].class);
+
+    /** The value of {@code arrayIndexScale(short[].class)} */
+    public static final int ARRAY_SHORT_INDEX_SCALE
+            = theUnsafe.arrayIndexScale(short[].class);
+
+    /** The value of {@code arrayIndexScale(char[].class)} */
+    public static final int ARRAY_CHAR_INDEX_SCALE
+            = theUnsafe.arrayIndexScale(char[].class);
+
+    /** The value of {@code arrayIndexScale(int[].class)} */
+    public static final int ARRAY_INT_INDEX_SCALE
+            = theUnsafe.arrayIndexScale(int[].class);
+
+    /** The value of {@code arrayIndexScale(long[].class)} */
+    public static final int ARRAY_LONG_INDEX_SCALE
+            = theUnsafe.arrayIndexScale(long[].class);
+
+    /** The value of {@code arrayIndexScale(float[].class)} */
+    public static final int ARRAY_FLOAT_INDEX_SCALE
+            = theUnsafe.arrayIndexScale(float[].class);
+
+    /** The value of {@code arrayIndexScale(double[].class)} */
+    public static final int ARRAY_DOUBLE_INDEX_SCALE
+            = theUnsafe.arrayIndexScale(double[].class);
+
+    /** The value of {@code arrayIndexScale(Object[].class)} */
+    public static final int ARRAY_OBJECT_INDEX_SCALE
+            = theUnsafe.arrayIndexScale(Object[].class);
 
     /**
      * Report the size in bytes of a native pointer, as stored via {@link
@@ -726,6 +812,9 @@ public final class Unsafe {
      * fully by their information content.
      */
     public native int addressSize();
+
+    /** The value of {@code addressSize()} */
+    public static final int ADDRESS_SIZE = theUnsafe.addressSize();
 
     /**
      * Report the size in bytes of a native memory page (whatever that is).
@@ -740,35 +829,33 @@ public final class Unsafe {
      * Tell the VM to define a class, without security checks.  By default, the
      * class loader and protection domain come from the caller's class.
      */
-    public native Class defineClass(String name, byte[] b, int off, int len,
-				    ClassLoader loader,
-				    ProtectionDomain protectionDomain);
-
-    public native Class defineClass(String name, byte[] b, int off, int len);
-
-    // @vm-specific JDK 8 API: shouldBeInitialized / defineAnonymousClass are required
-    // by the openjdk8 (JDK 8) java.lang.invoke implementation. Not in this b147 file.
-    /**
-     * Returns {@code true} if the given class has not yet been initialized.
-     * This is the inverse of {@link #ensureClassInitialized(Class)}; it is
-     * used by the {@code java.lang.invoke} machinery for clinit barrier checks.
-     */
-    public native boolean shouldBeInitialized(Class<?> c);
+    public native Class<?> defineClass(String name, byte[] b, int off, int len,
+                                       ClassLoader loader,
+                                       ProtectionDomain protectionDomain);
 
     /**
-     * Define an anonymous class, as if by {@link ClassLoader#defineClass},
-     * from the given byte array, with the given constant pool patches,
-     * belonging to the same host class as the given host class.
+     * Define a class but do not make it known to the class loader or system dictionary.
      * <p>
-     * JNode does not support anonymous classes yet; the native binding
-     * throws {@link UnsupportedOperationException}.
+     * For each CP entry, the corresponding CP patch must either be null or have
+     * the a format that matches its tag:
+     * <ul>
+     * <li>Integer, Long, Float, Double: the corresponding wrapper object type from java.lang
+     * <li>Utf8: a string (must have suitable syntax if used as signature or name)
+     * <li>Class: any java.lang.Class object
+     * <li>String: any object (not just a java.lang.String)
+     * <li>InterfaceMethodRef: (NYI) a method handle to invoke on that call site's arguments
+     * </ul>
+     * @params hostClass context for linkage, access control, protection domain, and class loader
+     * @params data      bytes of a class file
+     * @params cpPatches where non-null entries exist, they replace corresponding CP entries in data
      */
     public native Class<?> defineAnonymousClass(Class<?> hostClass, byte[] data, Object[] cpPatches);
 
+
     /** Allocate an instance but do not run any constructor.
         Initializes the class if it has not yet been. */
-    public native Object allocateInstance(Class cls)
-	throws InstantiationException;
+    public native Object allocateInstance(Class<?> cls)
+        throws InstantiationException;
 
     /** Lock the object.  It must get unlocked via {@link #monitorExit}. */
     public native void monitorEnter(Object o);
@@ -798,7 +885,7 @@ public final class Unsafe {
     public final native boolean compareAndSwapObject(Object o, long offset,
                                                      Object expected,
                                                      Object x);
-  
+
     /**
      * Atomically update Java variable to <tt>x</tt> if it is currently
      * holding <tt>expected</tt>.
@@ -818,13 +905,13 @@ public final class Unsafe {
                                                    long x);
 
     /**
-     * Fetches a reference value from a given Java variable, with volatile 
+     * Fetches a reference value from a given Java variable, with volatile
      * load semantics. Otherwise identical to {@link #getObject(Object, long)}
      */
     public native Object getObjectVolatile(Object o, long offset);
 
     /**
-     * Stores a reference value into a given Java variable, with 
+     * Stores a reference value into a given Java variable, with
      * volatile store semantics. Otherwise identical to {@link #putObject(Object, long, Object)}
      */
     public native void    putObjectVolatile(Object o, long offset, Object x);
@@ -877,7 +964,7 @@ public final class Unsafe {
     /** Volatile version of {@link #putDouble(Object, long, double)}  */
     public native void    putDoubleVolatile(Object o, long offset, double x);
 
-    /** 
+    /**
      * Version of {@link #putObjectVolatile(Object, long, Object)}
      * that does not guarantee immediate visibility of the store to
      * other threads. This method is generally only useful if the
@@ -902,7 +989,7 @@ public final class Unsafe {
      * reference to the thread) but this is not nearly-automatically
      * so when calling from native code.
      * @param thread the thread to unpark.
-     * 
+     *
      */
     public native void unpark(Object thread);
 
@@ -924,9 +1011,9 @@ public final class Unsafe {
      * to the available processors averaged over various periods of time.
      * This method retrieves the given <tt>nelem</tt> samples and
      * assigns to the elements of the given <tt>loadavg</tt> array.
-     * The system imposes a maximum of 3 samples, representing 
+     * The system imposes a maximum of 3 samples, representing
      * averages over the last 1,  5,  and  15 minutes, respectively.
-     * 
+     *
      * @params loadavg an array of double of size nelems
      * @params nelems the number of samples to be retrieved and
      *         must be 1 to 3.
@@ -935,4 +1022,133 @@ public final class Unsafe {
      *         if the load average is unobtainable.
      */
     public native int getLoadAverage(double[] loadavg, int nelems);
+
+    // The following contain CAS-based Java implementations used on
+    // platforms not supporting native instructions
+
+    /**
+     * Atomically adds the given value to the current value of a field
+     * or array element within the given object <code>o</code>
+     * at the given <code>offset</code>.
+     *
+     * @param o object/array to update the field/element in
+     * @param offset field/element offset
+     * @param delta the value to add
+     * @return the previous value
+     * @since 1.8
+     */
+    public final int getAndAddInt(Object o, long offset, int delta) {
+        int v;
+        do {
+            v = getIntVolatile(o, offset);
+        } while (!compareAndSwapInt(o, offset, v, v + delta));
+        return v;
+    }
+
+    /**
+     * Atomically adds the given value to the current value of a field
+     * or array element within the given object <code>o</code>
+     * at the given <code>offset</code>.
+     *
+     * @param o object/array to update the field/element in
+     * @param offset field/element offset
+     * @param delta the value to add
+     * @return the previous value
+     * @since 1.8
+     */
+    public final long getAndAddLong(Object o, long offset, long delta) {
+        long v;
+        do {
+            v = getLongVolatile(o, offset);
+        } while (!compareAndSwapLong(o, offset, v, v + delta));
+        return v;
+    }
+
+    /**
+     * Atomically exchanges the given value with the current value of
+     * a field or array element within the given object <code>o</code>
+     * at the given <code>offset</code>.
+     *
+     * @param o object/array to update the field/element in
+     * @param offset field/element offset
+     * @param newValue new value
+     * @return the previous value
+     * @since 1.8
+     */
+    public final int getAndSetInt(Object o, long offset, int newValue) {
+        int v;
+        do {
+            v = getIntVolatile(o, offset);
+        } while (!compareAndSwapInt(o, offset, v, newValue));
+        return v;
+    }
+
+    /**
+     * Atomically exchanges the given value with the current value of
+     * a field or array element within the given object <code>o</code>
+     * at the given <code>offset</code>.
+     *
+     * @param o object/array to update the field/element in
+     * @param offset field/element offset
+     * @param newValue new value
+     * @return the previous value
+     * @since 1.8
+     */
+    public final long getAndSetLong(Object o, long offset, long newValue) {
+        long v;
+        do {
+            v = getLongVolatile(o, offset);
+        } while (!compareAndSwapLong(o, offset, v, newValue));
+        return v;
+    }
+
+    /**
+     * Atomically exchanges the given reference value with the current
+     * reference value of a field or array element within the given
+     * object <code>o</code> at the given <code>offset</code>.
+     *
+     * @param o object/array to update the field/element in
+     * @param offset field/element offset
+     * @param newValue new value
+     * @return the previous value
+     * @since 1.8
+     */
+    public final Object getAndSetObject(Object o, long offset, Object newValue) {
+        Object v;
+        do {
+            v = getObjectVolatile(o, offset);
+        } while (!compareAndSwapObject(o, offset, v, newValue));
+        return v;
+    }
+
+
+    /**
+     * Ensures lack of reordering of loads before the fence
+     * with loads or stores after the fence.
+     * @since 1.8
+     */
+    public native void loadFence();
+
+    /**
+     * Ensures lack of reordering of stores before the fence
+     * with loads or stores after the fence.
+     * @since 1.8
+     */
+    public native void storeFence();
+
+    /**
+     * Ensures lack of reordering of loads or stores before the fence
+     * with loads or stores after the fence.
+     * @since 1.8
+     */
+    public native void fullFence();
+
+    /**
+     * Throws IllegalAccessError; for use by the VM.
+     * @since 1.8
+     */
+    private static void throwIllegalAccessError() {
+       throw new IllegalAccessError();
+    }
+
 }
