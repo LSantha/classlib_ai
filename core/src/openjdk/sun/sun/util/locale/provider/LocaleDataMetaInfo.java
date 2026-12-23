@@ -12,7 +12,7 @@
 package sun.util.locale.provider;
 
 /**
- * JNode replacement for the OpenJDK build-generated
+ * @vm-specific JNode replacement for the OpenJDK build-generated
  * {@code LocaleDataMetaInfo}. The upstream class is produced by the JDK
  * build from the available resource bundles; in this classlib the locale
  * resources are fixed, so the list is generated here from the shipped

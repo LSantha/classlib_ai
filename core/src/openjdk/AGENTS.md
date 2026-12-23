@@ -1,11 +1,22 @@
-# AGENTS.md — core/src/openjdk (JDK 8 subset)
+# AGENTS.md — core/src/openjdk (OpenJDK 7 snapshot, Java 8 migration)
 
-The JDK 8 files in this tree are a **selective, pristine import of OpenJDK 8
-GA (b132)** — they are not hand-maintained JNode code. They live at the same
-paths as the OpenJDK 7 snapshot because the classlib builds `java.lang.invoke`
-(and its runtime ASM dependency) from OpenJDK 8 while the rest of the classlib
-stays at the OpenJDK 7 level. `oj8-compare` scopes the JDK 8 peer comparison
-to exactly these files.
+The tree is the OpenJDK 7 snapshot with **selective, pristine imports of
+OpenJDK 8 GA (b132)** merged in at their canonical paths, area by area, as
+the Java 8 migration proceeds. They are not hand-maintained JNode code.
+`oj8-compare` scopes the JDK 8 peer comparison to the shipped files.
+
+Imported so far:
+- `java.lang.invoke`, `sun.invoke`, `jdk.internal.org.objectweb.asm`
+- `java.util.function`, `Optional`, `Base64`
+- the streams core (`java.util.stream`, `Spliterator(s)`, `StringJoiner`,
+  summary statistics, Java 8 `Arrays`/sort helpers, ForkJoin,
+  `ThreadLocalRandom`, `Unsafe` 8, `FloatingDecimal` 8, collection defaults,
+  `String`/boxing/`AbstractStringBuilder` 8, `ComparableTimSort` ...)
+- `java.time` and the locale stack (`sun.util.calendar`, `sun.util.locale`
+  with `provider`, `sun.util.spi`, `sun.util.cldr`, the reorganized
+  `sun.util.resources`/`sun.text.resources`, locale/calendar/currency/
+  formatter callers, `Math`/`StrictMath` exact ops)
+- `langtools` (OpenJDK 8 javac 1.8.0; see the langtools section below)
 
 ## Provenance
 
@@ -86,6 +97,39 @@ Anything else needed for 1.7 lives in the Java 7 tree, not here:
 - `sun.misc.Unsafe` gained `shouldBeInitialized` and `defineAnonymousClass`;
 - `sun.misc.VM` gained `isSystemDomainLoader`.
 
+## Divergences of the other JDK 8 imports (all marked `@vm-specific`)
+
+7. `java/time/zone/TzdbZoneRulesProvider.java` and
+   `sun/util/calendar/ZoneInfoFile.java` — `java.home/lib/tzdb.dat` does not
+   exist on JNode, and the first consumer (log4j's date formatting) runs
+   before RAMFS is mounted, so both loaders fall back to the `tzdb.dat`
+   resource shipped next to `ZoneInfoFile` (`sun/util/calendar/tzdb.dat`).
+8. `sun/util/locale/provider/LocaleDataMetaInfo.java` — JNode-written
+   replacement for the class the OpenJDK build generates from the shipped
+   locale bundles. It returns a superset of the shipped locales for every
+   base name (candidate filtering is a no-op; the JRE provider still gets a
+   non-empty tag set).
+9. `sun/util/locale/provider/LocaleProviderAdapter.java` — the HOST locale
+   provider branch throws `UnsupportedOperationException` (the platform
+   `HostLocaleProviderAdapterImpl` is Windows/macOS-only); the
+   `HostLocaleProviderAdapter` class is not compiled.
+10. `java/util/Currency.java` — classpath fallback to the `currency.data`
+    resource shipped in `java/util/` (generated from OpenJDK's
+    `CurrencyData.properties`, format v1), and the JDK 7 `PlatformLogger`
+    constant (`PlatformLogger.INFO`) because `sun.util.logging` stays at the
+    JDK 7 level (`sun.util.logging.PlatformLogger` in 8 made its level
+    constants private, which AWT/Swing still use).
+11. `java/lang/Math.java`, `java/lang/StrictMath.java` — pristine 8 copies
+    (required by `java.time`); no local edits.
+12. JDK 7 leftovers removed when their JDK 8 replacements moved:
+    `java/text/{BreakDictionary,DictionaryBasedBreakIterator,
+    RuleBasedBreakIterator,CollationRules}.java`,
+    `sun/util/{TimeZoneNameUtility,LocaleServiceProviderPool}.java`.
+    `sun/util/logging` stays at the JDK 7 level on purpose.
+
+`oj8-compare` therefore reports these files as VM-specific differences;
+every edit carries an in-source `@vm-specific` comment.
+
 ## Verifying
 
 `sh build.sh oj8-compare` compares this tree against `../openjdk8`, scoped to
@@ -136,6 +180,17 @@ Exact-type equality is not enforced at the site (consistent with the rest of
 JNode's erased dispatch); verified with a `javap`-confirmed poly-site probe
 (Int/Long/Double/String/boolean/void descriptors and multi-arg sites).
 
+Both the L2 IR compiler and the L1A/L1B compilers lower `invokedynamic` and
+signature-polymorphic sites (L2 does it in `IRGenerator` and generates
+stateless poly trampolines where L1 uses the per-site trampoline). Per-site
+trampoline classes are also generated during the bootimage build
+(`InvokeDynamicSupport.canGenerateSites()` is true while writing the image),
+so AOT-compiled classes with lambda sites work; at runtime the class names
+are derived from caller + constant-pool index + descriptor (the old global
+counter restarted at 0 and collided with the AOT-baked classes).
+Interface default methods are dispatched through the IMT in all three
+compilers.
+
 Not done / known gaps:
 - Lambda bodies are interpreted (LambdaForm interpreter), never compiled to
   bytecode; performance is interpreter-grade.
@@ -146,6 +201,5 @@ Not done / known gaps:
   yet validated.
 - The VM has no `CONSTANT_Dynamic` support and no generic condy bootstrap
   path beyond the invokedynamic one.
-- `java.util.function` (JDK 8) is deliberately NOT imported; the classlib
-  stays at the Java 7 API level during the migration. Lambdas need a
-  SAM interface from somewhere — either your own or a future Java 8 import.
+- `java.util.function` (JDK 8) is imported (streams core); lambdas and
+  method references work end-to-end (`Java8Probe`, `StreamProbe`).

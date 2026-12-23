@@ -107,7 +107,7 @@ final class TzdbZoneRulesProvider extends ZoneRulesProvider {
      */
     public TzdbZoneRulesProvider() {
         try {
-            // jnode: fall back to the classpath copy of the tzdb data, see
+            // @vm-specific JNode: fall back to the classpath copy of the tzdb data, see
             // sun.util.calendar.ZoneInfoFile.
             String libDir = System.getProperty("java.home") + File.separator + "lib";
             final java.io.File file = new java.io.File(libDir, "tzdb.dat");

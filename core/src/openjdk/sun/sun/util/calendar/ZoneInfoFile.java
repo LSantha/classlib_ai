@@ -251,7 +251,7 @@ public final class ZoneInfoFile {
         AccessController.doPrivileged(new PrivilegedAction<Object>() {
             public Object run() {
                 try {
-                    // jnode: java.home/lib/tzdb.dat is not guaranteed to
+                    // @vm-specific JNode: java.home/lib/tzdb.dat is not guaranteed to
                     // exist yet when the first consumer (log4j) initializes
                     // this class, so fall back to the classpath copy that
                     // the classlib ships (see the tzdb.dat resource).

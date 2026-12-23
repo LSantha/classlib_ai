@@ -216,7 +216,7 @@ public final class Currency implements Serializable {
                 try {
                     String dataFile = homeDir + File.separator +
                             "lib" + File.separator + "currency.data";
-                    // jnode: java.home/lib/currency.data does not exist; fall
+                    // @vm-specific JNode: java.home/lib/currency.data does not exist; fall
                     // back to the classpath copy the classlib ships next to
                     // this class.
                     final File data = new File(dataFile);
@@ -769,7 +769,7 @@ public final class Currency implements Serializable {
 
     private static void info(String message, Throwable t) {
         PlatformLogger logger = PlatformLogger.getLogger("java.util.Currency");
-        if (logger.isLoggable(PlatformLogger.INFO)) {
+        if (logger.isLoggable(PlatformLogger.INFO)) { // @vm-specific JNode: JDK 7 PlatformLogger constants
             if (t != null) {
                 logger.info(message, t);
             } else {

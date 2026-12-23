@@ -21,7 +21,7 @@ package com.sun.tools.apt;
 import com.sun.mirror.apt.AnnotationProcessorFactory;
 
 /**
- * JNode shim for the {@code com.sun.tools.apt.Main} entry point.
+ * @vm-specific JNode shim for the {@code com.sun.tools.apt.Main} entry point.
  * <p>
  * The standalone APT tool was removed from OpenJDK 8 (annotation processing
  * lives in javac), but the JAX-WS {@code wsgen} tool still has an APT entry

@@ -151,7 +151,7 @@ public abstract class LocaleProviderAdapter {
                             }
                             break;
                         case HOST:
-                            // JNode has no platform locale providers; the
+                            // @vm-specific JNode: no platform locale providers; the
                             // surrounding catch records the request and
                             // continues with the remaining adapters.
                             throw new UnsupportedOperationException(
