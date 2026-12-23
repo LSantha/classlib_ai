@@ -216,9 +216,14 @@ public final class Currency implements Serializable {
                 try {
                     String dataFile = homeDir + File.separator +
                             "lib" + File.separator + "currency.data";
+                    // jnode: java.home/lib/currency.data does not exist; fall
+                    // back to the classpath copy the classlib ships next to
+                    // this class.
+                    final File data = new File(dataFile);
                     try (DataInputStream dis = new DataInputStream(
-                             new BufferedInputStream(
-                             new FileInputStream(dataFile)))) {
+                             new BufferedInputStream(data.isFile()
+                                 ? new FileInputStream(data)
+                                 : Currency.class.getResourceAsStream("currency.data")))) {
                         if (dis.readInt() != MAGIC_NUMBER) {
                             throw new InternalError("Currency data is possibly corrupted");
                         }
