@@ -672,6 +672,15 @@ public final class System {
      * @see        java.lang.SecurityManager#checkPropertyAccess(java.lang.String)
      * @see        java.lang.System#getProperties()
      */
+    /**
+     * Returns the system-dependent line separator string (Java 7 API).
+     * JNode has no plaftorm-dependent text mode: the property is the only
+     * source, and it defaults to "\n" like the rest of the system.
+     */
+    public static String lineSeparator() {
+        return getProperty("line.separator", "\n");
+    }
+
     public static String getProperty(String key) {
         checkKey(key);
         SecurityManager sm = getSecurityManager();
