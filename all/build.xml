@@ -651,56 +651,93 @@ clean             Remove all intermediate build results.
             </cp7-compare>
         </target>
 
-    <!-- Compare the openjdk8 tree (the JDK 8 (jdk8-b132) sources the classlib
-         ships: java.lang.invoke, sun.invoke, jdk.internal.org.objectweb.asm,
-         and the 8 sun.reflect support files) against the OpenJDK 8 peer repo
-         in ../openjdk8 (tag jdk8-b132; see that tree's JNODE_UPSTREAM.txt).
+    <!-- Compare the whole openjdk tree against the OpenJDK 8 peer repo in
+         ../openjdk8 (tag jdk8-b132; see that tree's JNODE_UPSTREAM.txt).
+         The tree is a mixed 7/8 snapshot: the packages already brought to the
+         JDK 8 level (invoke, asm, function, Optional, ...) compare green, and
+         everything still at 7 shows up as a merge row - that report IS the
+         update worklist.
 
-         Scope is deliberately limited to the packages the classlib ships:
-         the rest of JDK 8 is out of scope until it is imported. Upstream
-         files we do not carry are ignored entirely; files we carry are
-         compared one-to-one. Local divergences live at the edit sites as
-         @vm-specific tags, not in a central excludes list, so an upstream
-         change to one of our files shows up as a diff row instead of being
-         swallowed by a common list. There is intentionally no
-         oj8-compare-excludes.txt. -->
-    <target name="oj8-compare" depends="assemble" description="compare the classlibrary's openjdk8 sources with OpenJDK 8">
+         Mirrors oj7-compare: same include pattern and the same upstream-side
+         exclusion list, so the two HTML reports are directly comparable
+         (a row that is clean in oj7-compare and NEEDS_MERGE here is an 8
+         change). There is intentionally no oj8-compare-excludes.txt while
+         the update is in progress: an upstream-only row is an import
+         candidate, not noise to hide. -->
+    <target name="oj8-compare" depends="assemble" description="compare the classlibrary with OpenJDK 8">
         <fail message="main.openjdk8.dir not set in jnode.properties">
             <condition><not><isset property="main.openjdk8.dir"/></not></condition>
         </fail>
 
         <taskdef name="cp8-compare" classname="org.jnode.ant.taskdefs.classpath.CompareTask" classpathref="cp-jnode"/>
 
-        <!-- Shipped-scope pattern: the only upstream files the classlib
-             carries. One patternset per fileset; nesting two patternsets in
-             one fileset would union them, not intersect them. -->
-        <patternset id="oj8-shipped-pattern">
-            <include name="java/lang/invoke/**"/>
-            <include name="sun/invoke/**"/>
-            <include name="sun/reflect/CallerSensitive.java"/>
-            <include name="sun/reflect/Reflection.java"/>
-            <include name="sun/reflect/misc/ReflectUtil.java"/>
-            <include name="jdk/internal/org/objectweb/asm/**"/>
+        <patternset id="oj8-includes-pattern">
+            <include name="**/*.java"/>
+            <include name="**/*.properties"/>
+            <include name="**/package.html"/>
+        </patternset>
+
+        <!-- Upstream-side filesets that are out of scope for the compare
+             (demo code, native tooling, ...). Starts as the oj7 list; entries
+             that no longer exist upstream in 8 are inert, new 8-era noise
+             gets added here. -->
+        <patternset id="oj8-sources-pattern">
+                <exclude name="com/sun/demo/**/*"/>
+                <exclude name="com/sun/imageio/plugins/jpeg/**/*"/>
+                <exclude name="com/sun/java/swing/plaf/gtk/**/*"/>
+                <exclude name="com/sun/java/swing/plaf/windows/**/*"/>
+                <exclude name="com/sun/jmx/snmp/**/*"/>
+                <exclude name="com/sun/script/javascript/**/*"/>
+                <exclude name="com/sun/tools/hat/**/*"/>
+                <exclude name="com/sun/tools/example/**/*"/>
+                <exclude name="com/sun/tools/javah/**/*"/>
+                <exclude name="com/sun/tools/internal/txw2/**/*"/>
+                <exclude name="sun/java2d/opengl/**/*"/>
+                <exclude name="sun/management/snmp/**/*"/>
+                <exclude name="sun/tools/attach/**/*"/>
+                <exclude name="sun/tools/jinfo/**/*"/>
+                <exclude name="sun/tools/jps/**/*"/>
+                <exclude name="sun/tools/jmap/**/*"/>
+                <exclude name="sun/tools/jstack/**/*"/>
+                <exclude name="sun/tools/jstat/**/*"/>
+                <exclude name="sun/tools/jstatd/**/*"/>
         </patternset>
 
         <delete dir="${build.dir}/openjdk8-compare"/>
         <cp8-compare destdir="${build.dir}/openjdk8-compare" type="openjdk8">
             <vmsources>
-                <fileset dir="${root.dir}/core/src/openjdk8/java">
-                    <patternset refid="oj8-shipped-pattern"/>
+                <fileset dir="${root.dir}/core/src/openjdk/com">
+                    <patternset refid="oj8-includes-pattern"/>
                 </fileset>
-                <fileset dir="${root.dir}/core/src/openjdk8/sun">
-                    <patternset refid="oj8-shipped-pattern"/>
+                <fileset dir="${root.dir}/core/src/openjdk/java">
+                    <patternset refid="oj8-includes-pattern"/>
                 </fileset>
-                <fileset dir="${root.dir}/core/src/openjdk8/jdk">
-                    <patternset refid="oj8-shipped-pattern"/>
+                <fileset dir="${root.dir}/core/src/openjdk/javax">
+                    <patternset refid="oj8-includes-pattern"/>
+                </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk/org">
+                    <patternset refid="oj8-includes-pattern"/>
+                </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk/sun">
+                    <patternset refid="oj8-includes-pattern"/>
+                </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk/jaxws">
+                    <patternset refid="oj8-includes-pattern"/>
+                </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk/langtools">
+                    <patternset refid="oj8-includes-pattern"/>
                 </fileset>
             </vmsources>
             <vmspecificsources>
             </vmspecificsources>
             <classpathsources>
-                <fileset dir="${main.openjdk8.dir}/jdk/src/share/classes">
-                    <patternset refid="oj8-shipped-pattern"/>
+                <fileset dir="${main.openjdk8.dir}/jdk/src/share/classes/">
+                    <patternset refid="oj8-includes-pattern"/>
+                    <patternset refid="oj8-sources-pattern"/>
+                </fileset>
+                <fileset dir="${main.openjdk8.dir}/langtools/src/share/classes/">
+                    <patternset refid="oj8-includes-pattern"/>
+                    <patternset refid="oj8-sources-pattern"/>
                 </fileset>
             </classpathsources>
         </cp8-compare>
