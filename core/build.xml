@@ -25,6 +25,9 @@
 	<pathelement location="${my-src.dir}/openjdk/com"/>
 	<pathelement location="${my-src.dir}/openjdk/sun"/>
 	<pathelement location="${my-src.dir}/openjdk/svm"/>
+	<!-- JDK 8 subset (jdk.internal.org.objectweb.asm, sun.invoke, ...),
+	     moved here from core/src/openjdk8 by the JDK 8 merge. -->
+	<pathelement location="${my-src.dir}/openjdk/jdk"/>
     <pathelement location="${my-src.dir}/icedtea"/>
     <pathelement location="${my-src.dir}/classlib"/>
   </path>
@@ -117,6 +120,7 @@
 	    <fileset dir="${my-src.dir}/openjdk/com" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/openjdk/sun" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/openjdk/svm" excludes="${my-non-resources}"/>
+	    <fileset dir="${my-src.dir}/openjdk/jdk" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/openjdk/jaxws" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/openjdk/langtools" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/icedtea" excludes="${my-non-resources}"/>
