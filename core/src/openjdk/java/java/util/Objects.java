@@ -226,4 +226,20 @@ public final class Objects {
             throw new NullPointerException(message);
         return obj;
     }
+
+    // Java 8 additions (needed by the openjdk8 function/Optional sources).
+    public static boolean isNull(Object obj) {
+        return obj == null;
+    }
+
+    public static boolean nonNull(Object obj) {
+        return obj != null;
+    }
+
+    public static <T> T requireNonNull(T obj,
+            java.util.function.Supplier<String> messageSupplier) {
+        if (obj == null)
+            throw new NullPointerException(messageSupplier.get());
+        return obj;
+    }
 }

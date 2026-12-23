@@ -727,6 +727,12 @@ public final class Double extends Number implements Comparable<Double> {
         return (int)(bits ^ (bits >>> 32));
     }
 
+    // Java 8 addition (needed by the openjdk8 Optional sources).
+    public static int hashCode(double value) {
+        long bits = doubleToLongBits(value);
+        return (int)(bits ^ (bits >>> 32));
+    }
+
     /**
      * Compares this object against the specified object.  The result
      * is {@code true} if and only if the argument is not

@@ -750,6 +750,11 @@ public final class Integer extends Number implements Comparable<Integer> {
         return value;
     }
 
+    // Java 8 addition (needed by the openjdk8 Optional sources).
+    public static int hashCode(int value) {
+        return value;
+    }
+
     /**
      * Compares this object to the specified object.  The result is
      * {@code true} if and only if the argument is not

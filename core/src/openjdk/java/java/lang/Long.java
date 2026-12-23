@@ -780,6 +780,11 @@ public final class Long extends Number implements Comparable<Long> {
         return (int)(value ^ (value >>> 32));
     }
 
+    // Java 8 addition (needed by the openjdk8 Optional sources).
+    public static int hashCode(long value) {
+        return (int)(value ^ (value >>> 32));
+    }
+
     /**
      * Compares this object to the specified object.  The result is
      * {@code true} if and only if the argument is not
