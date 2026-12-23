@@ -25,9 +25,6 @@
 	<pathelement location="${my-src.dir}/openjdk/com"/>
 	<pathelement location="${my-src.dir}/openjdk/sun"/>
 	<pathelement location="${my-src.dir}/openjdk/svm"/>
-    <pathelement location="${my-src.dir}/openjdk8/java"/>
-    <pathelement location="${my-src.dir}/openjdk8/sun"/>
-    <pathelement location="${my-src.dir}/openjdk8/jdk"/>
     <pathelement location="${my-src.dir}/icedtea"/>
     <pathelement location="${my-src.dir}/classlib"/>
   </path>
@@ -120,9 +117,6 @@
 	    <fileset dir="${my-src.dir}/openjdk/com" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/openjdk/sun" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/openjdk/svm" excludes="${my-non-resources}"/>
-	    <fileset dir="${my-src.dir}/openjdk8/java" excludes="${my-non-resources}"/>
-	    <fileset dir="${my-src.dir}/openjdk8/sun" excludes="${my-non-resources}"/>
-	    <fileset dir="${my-src.dir}/openjdk8/jdk" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/openjdk/jaxws" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/openjdk/langtools" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/icedtea" excludes="${my-non-resources}"/>

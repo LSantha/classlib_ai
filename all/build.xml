@@ -11,7 +11,7 @@
     <typedef file="${basedir}/lib/jnode.xml"/>
 
     <!-- Java target and source version (1.8: sources are still at the OpenJDK 7
-         level plus the openjdk8 invoke subset and util.function/Optional/Base64;
+         level plus the OpenJDK 8 invoke subset and util.function/Optional/Base64;
          the JNode VM loader accepts class file version 52). The build JDK's
          javac is what actually compiles these sources (currently javac 8). -->
     <property name="java.target" value="1.8"/>
@@ -141,9 +141,6 @@
             <fileset dir="${root.dir}/core/src/openjdk/org" includes="**/*.java"/>
             <fileset dir="${root.dir}/core/src/openjdk/sun" includes="**/*.java"/>
             <fileset dir="${root.dir}/core/src/openjdk/svm" includes="**/*.java"/>
-            <fileset dir="${root.dir}/core/src/openjdk8/java" includes="**/*.java"/>
-            <fileset dir="${root.dir}/core/src/openjdk8/sun" includes="**/*.java"/>
-            <fileset dir="${root.dir}/core/src/openjdk8/jdk" includes="**/*.java"/>
             <!-- Generated java.nio buffer classes (from X-Buffer.java templates) -->
             <fileset dir="${root.dir}/core/build/gen-src" includes="**/*.java"/>
             <!-- The templates + SPP preprocessor that generate them -->

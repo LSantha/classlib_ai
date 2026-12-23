@@ -1,9 +1,11 @@
-# AGENTS.md — core/src/openjdk8
+# AGENTS.md — core/src/openjdk (JDK 8 subset)
 
-This directory is a **selective, pristine import of OpenJDK 8 GA (b132)** —
-it is not hand-maintained JNode code. It exists because the classlib builds
-`java.lang.invoke` (and its runtime ASM dependency) from OpenJDK 8 while the
-rest of the classlib stays at the OpenJDK 7 level.
+The JDK 8 files in this tree are a **selective, pristine import of OpenJDK 8
+GA (b132)** — they are not hand-maintained JNode code. They live at the same
+paths as the OpenJDK 7 snapshot because the classlib builds `java.lang.invoke`
+(and its runtime ASM dependency) from OpenJDK 8 while the rest of the classlib
+stays at the OpenJDK 7 level. `oj8-compare` scopes the JDK 8 peer comparison
+to exactly these files.
 
 ## Provenance
 
@@ -17,7 +19,7 @@ rest of the classlib stays at the OpenJDK 7 level.
 - Do not "sync" or "upgrade" this tree to a newer 8u. That is a deliberate
   port project, not a merge.
 
-Layout mirrors `core/src/openjdk` (`<root>/<package path>`):
+Layout is `<root>/<package path>` inside this tree:
 
 | path | upstream path | files |
 |---|---|---|
@@ -43,8 +45,7 @@ Layout mirrors `core/src/openjdk` (`<root>/<package path>`):
    `doPrivileged(action, ctx, Permission...)` call sites collapsed to the
    2-arg form because JNode's AccessController has no permission-narrowed
    overload. Debug/lambda-dump paths only; no authority change on JNode.
-3. `sun/reflect/*` — the 7 copies were removed from `core/src/openjdk`; these
-   8 files are supersets (Reflection adds no-arg `getCallerClass()` used by
+3. `sun/reflect/*` — the 7 copies were removed; these 8 files are supersets (Reflection adds no-arg `getCallerClass()` used by
    `MethodHandles.lookup()`).
 4. `LambdaForm.java` — `prepare()` and `compileToBytecode()` are no-ops.
    JNode has no runtime bytecode-generation path for LambdaForms yet; the
