@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,13 +25,13 @@
 
 package sun.util.calendar;
 
-import java.lang.reflect.Field;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
-import java.util.MissingResourceException;
-import java.util.ResourceBundle;
-import java.util.Set;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.security.AccessController;
+import java.security.PrivilegedActionException;
+import java.security.PrivilegedExceptionAction;
+import java.util.Properties;
 import java.util.TimeZone;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -60,11 +60,11 @@ import java.util.concurrent.ConcurrentMap;
  * runtime in this release supports the following calendar systems.
  *
  * <pre>
- *  Name          Calendar System          
+ *  Name          Calendar System
  *  ---------------------------------------
- *  gregorian     Gregorian Calendar       
- *  julian        Julian Calendar    
- *  japanese      Japanese Imperial Calendar      
+ *  gregorian     Gregorian Calendar
+ *  julian        Julian Calendar
+ *  japanese      Japanese Imperial Calendar
  * </pre>
  *
  * @see CalendarDate
@@ -87,35 +87,35 @@ public abstract class CalendarSystem {
     private static final String PACKAGE_NAME = "sun.util.calendar.";
 
     private static final String[] namePairs = {
-	"gregorian", "Gregorian",
-	"japanese", "LocalGregorianCalendar",
-	"julian", "JulianCalendar",
-	/*
-	"hebrew", "HebrewCalendar",
-	"iso8601", "ISOCalendar",
-	"taiwanese", "LocalGregorianCalendar",
-	"thaibuddhist", "LocalGregorianCalendar",
-	*/
+        "gregorian", "Gregorian",
+        "japanese", "LocalGregorianCalendar",
+        "julian", "JulianCalendar",
+        /*
+        "hebrew", "HebrewCalendar",
+        "iso8601", "ISOCalendar",
+        "taiwanese", "LocalGregorianCalendar",
+        "thaibuddhist", "LocalGregorianCalendar",
+        */
     };
 
     private static void initNames() {
-	ConcurrentMap<String,String> nameMap = new ConcurrentHashMap<String,String>();
+        ConcurrentMap<String,String> nameMap = new ConcurrentHashMap<>();
 
-	// Associate a calendar name with its class name and the
-	// calendar class name with its date class name.
-	StringBuilder clName = new StringBuilder();
-	for (int i = 0; i < namePairs.length; i += 2) {
-	    clName.setLength(0);
-	    String cl = clName.append(PACKAGE_NAME).append(namePairs[i+1]).toString();
-	    nameMap.put(namePairs[i], cl);
-	}
-	synchronized (CalendarSystem.class) {
-	    if (!initialized) {
-		names = nameMap;
-		calendars = new ConcurrentHashMap<String,CalendarSystem>();
-		initialized = true;
-	    }
-	}
+        // Associate a calendar name with its class name and the
+        // calendar class name with its date class name.
+        StringBuilder clName = new StringBuilder();
+        for (int i = 0; i < namePairs.length; i += 2) {
+            clName.setLength(0);
+            String cl = clName.append(PACKAGE_NAME).append(namePairs[i+1]).toString();
+            nameMap.put(namePairs[i], cl);
+        }
+        synchronized (CalendarSystem.class) {
+            if (!initialized) {
+                names = nameMap;
+                calendars = new ConcurrentHashMap<>();
+                initialized = true;
+            }
+        }
     }
 
     private final static Gregorian GREGORIAN_INSTANCE = new Gregorian();
@@ -127,7 +127,7 @@ public abstract class CalendarSystem {
      * @return the <code>Gregorian</code> instance
      */
     public static Gregorian getGregorianCalendar() {
-	return GREGORIAN_INSTANCE;
+        return GREGORIAN_INSTANCE;
     }
 
     /**
@@ -141,40 +141,78 @@ public abstract class CalendarSystem {
      * <code>CalendarSystem</code> associated with the given calendar name.
      */
     public static CalendarSystem forName(String calendarName) {
-	if ("gregorian".equals(calendarName)) {
-	    return GREGORIAN_INSTANCE;
-	}
+        if ("gregorian".equals(calendarName)) {
+            return GREGORIAN_INSTANCE;
+        }
 
-	if (!initialized) {
-	    initNames();
-	}
+        if (!initialized) {
+            initNames();
+        }
 
-	CalendarSystem cal = calendars.get(calendarName);
-	if (cal != null) {
-	    return cal;
-	}
+        CalendarSystem cal = calendars.get(calendarName);
+        if (cal != null) {
+            return cal;
+        }
 
-	String className = names.get(calendarName);
-	if (className == null) {
-	    return null; // Unknown calendar name
-	}
+        String className = names.get(calendarName);
+        if (className == null) {
+            return null; // Unknown calendar name
+        }
 
-	if (className.endsWith("LocalGregorianCalendar")) {
-	    // Create the specific kind of local Gregorian calendar system
-	    cal = LocalGregorianCalendar.getLocalGregorianCalendar(calendarName);
-	} else {
-	    try {
-		Class cl = Class.forName(className);
-		cal = (CalendarSystem) cl.newInstance();
-	    } catch (Exception e) {
-		throw new RuntimeException("internal error", e);
-	    }
-	}
-	if (cal == null) {
-	    return null;
-	}
-	CalendarSystem cs =  calendars.putIfAbsent(calendarName, cal);
-	return (cs == null) ? cal : cs;
+        if (className.endsWith("LocalGregorianCalendar")) {
+            // Create the specific kind of local Gregorian calendar system
+            cal = LocalGregorianCalendar.getLocalGregorianCalendar(calendarName);
+        } else {
+            try {
+                Class<?> cl = Class.forName(className);
+                cal = (CalendarSystem) cl.newInstance();
+            } catch (Exception e) {
+                throw new InternalError(e);
+            }
+        }
+        if (cal == null) {
+            return null;
+        }
+        CalendarSystem cs =  calendars.putIfAbsent(calendarName, cal);
+        return (cs == null) ? cal : cs;
+    }
+
+    /**
+     * Returns a {@link Properties} loaded from lib/calendars.properties.
+     *
+     * @return a {@link Properties} loaded from lib/calendars.properties
+     * @throws IOException if an error occurred when reading from the input stream
+     * @throws IllegalArgumentException if the input stream contains any malformed
+     *                                  Unicode escape sequences
+     */
+    public static Properties getCalendarProperties() throws IOException {
+        Properties calendarProps = null;
+        try {
+            String homeDir = AccessController.doPrivileged(
+                new sun.security.action.GetPropertyAction("java.home"));
+            final String fname = homeDir + File.separator + "lib" + File.separator
+                                 + "calendars.properties";
+            calendarProps = AccessController.doPrivileged(new PrivilegedExceptionAction<Properties>() {
+                @Override
+                public Properties run() throws IOException {
+                    Properties props = new Properties();
+                    try (FileInputStream fis = new FileInputStream(fname)) {
+                        props.load(fis);
+                    }
+                    return props;
+                }
+            });
+        } catch (PrivilegedActionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof IOException) {
+                throw (IOException) cause;
+            } else if (cause instanceof IllegalArgumentException) {
+                throw (IllegalArgumentException) cause;
+            }
+            // Should not happen
+            throw new InternalError(cause);
+        }
+        return calendarProps;
     }
 
     //////////////////////////////// Calendar API //////////////////////////////////
@@ -324,7 +362,7 @@ public abstract class CalendarSystem {
      * or before the specified <code>CalendarDate</code>
      */
     public abstract CalendarDate getNthDayOfWeek(int nth, int dayOfWeek,
-						 CalendarDate date);
+                                                 CalendarDate date);
 
     public abstract CalendarDate setTimeOfDay(CalendarDate date, int timeOfDay);
 
