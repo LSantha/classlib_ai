@@ -22,7 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
- 
+
 
 package com.sun.java.swing.plaf.motif;
 
@@ -44,6 +44,6 @@ public class MotifButtonListener extends BasicButtonListener {
     }
 
     protected void checkOpacity(AbstractButton b) {
-	b.setOpaque( false );
+        b.setOpaque( false );
     }
 }

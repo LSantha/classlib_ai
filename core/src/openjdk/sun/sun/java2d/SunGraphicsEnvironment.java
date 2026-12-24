@@ -76,6 +76,16 @@ import sun.font.NativeFont;
 public abstract class SunGraphicsEnvironment extends GraphicsEnvironment
     implements FontSupport, DisplayChangedListener {
 
+    // @vm-specific JNode: JDK 8 APIs used by Component/SwingUtilities2.
+    public boolean isDisplayLocal() {
+        return true;
+    }
+
+    public boolean isFlipStrategyPreferred(java.awt.peer.ComponentPeer peer) {
+        return false;
+    }
+
+
     public static boolean isLinux;
     public static boolean isSolaris;
     public static boolean isWindows;

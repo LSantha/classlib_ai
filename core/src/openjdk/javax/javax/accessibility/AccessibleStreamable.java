@@ -53,12 +53,12 @@ public interface AccessibleStreamable {
       * this object supports.
       */
      DataFlavor[] getMimeTypes();
- 
+
     /**
       * Returns an InputStream for a DataFlavor
       *
       * @param flavor the DataFlavor
-      * @return an ImputStream if an ImputStream for this DataFlavor exists.  
+      * @return an ImputStream if an ImputStream for this DataFlavor exists.
       * Otherwise, null is returned.
       */
      InputStream getStream(DataFlavor flavor);

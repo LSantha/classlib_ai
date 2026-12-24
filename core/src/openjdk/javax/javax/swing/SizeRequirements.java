@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -81,7 +81,7 @@ import java.io.Serializable;
  * future Swing releases. The current serialization support is
  * appropriate for short term storage or RMI between applications running
  * the same version of Swing.  As of 1.4, support for long term storage
- * of all JavaBeans<sup><font size="-2">TM</font></sup>
+ * of all JavaBeans&trade;
  * has been added to the <code>java.beans</code> package.
  * Please see {@link java.beans.XMLEncoder}.
  *
@@ -132,26 +132,26 @@ public class SizeRequirements implements Serializable {
      * (centered).
      */
     public SizeRequirements() {
-	minimum = 0;
-	preferred = 0;
-	maximum = 0;
-	alignment = 0.5f;
+        minimum = 0;
+        preferred = 0;
+        maximum = 0;
+        alignment = 0.5f;
     }
 
     /**
      * Creates a SizeRequirements object with the specified minimum, preferred,
      * and maximum sizes and the specified alignment.
      *
-     * @param min the minimum size >= 0
-     * @param pref the preferred size >= 0
-     * @param max the maximum size >= 0
-     * @param a the alignment >= 0.0f && <= 1.0f
+     * @param min the minimum size &gt;= 0
+     * @param pref the preferred size &gt;= 0
+     * @param max the maximum size &gt;= 0
+     * @param a the alignment &gt;= 0.0f &amp;&amp; &lt;= 1.0f
      */
     public SizeRequirements(int min, int pref, int max, float a) {
-	minimum = min;
-	preferred = pref;
-	maximum = max;
-	alignment = a > 1.0f ? 1.0f : a < 0.0f ? 0.0f : a;
+        minimum = min;
+        preferred = pref;
+        maximum = max;
+        alignment = a > 1.0f ? 1.0f : a < 0.0f ? 0.0f : a;
     }
 
     /**
@@ -161,7 +161,7 @@ public class SizeRequirements implements Serializable {
      * @return the string
      */
     public String toString() {
-	return "[" + minimum + "," + preferred + "," + maximum + "]@" + alignment;
+        return "[" + minimum + "," + preferred + "," + maximum + "]@" + alignment;
     }
 
     /**
@@ -179,15 +179,15 @@ public class SizeRequirements implements Serializable {
      * @return  the total space requirements.
      */
     public static SizeRequirements getTiledSizeRequirements(SizeRequirements[]
-							    children) {
-	SizeRequirements total = new SizeRequirements();
-	for (int i = 0; i < children.length; i++) {
-	    SizeRequirements req = children[i];
-	    total.minimum = (int) Math.min((long) total.minimum + (long) req.minimum, Integer.MAX_VALUE);
-	    total.preferred = (int) Math.min((long) total.preferred + (long) req.preferred, Integer.MAX_VALUE);
-	    total.maximum = (int) Math.min((long) total.maximum + (long) req.maximum, Integer.MAX_VALUE);
-	}
-	return total;
+                                                            children) {
+        SizeRequirements total = new SizeRequirements();
+        for (int i = 0; i < children.length; i++) {
+            SizeRequirements req = children[i];
+            total.minimum = (int) Math.min((long) total.minimum + (long) req.minimum, Integer.MAX_VALUE);
+            total.preferred = (int) Math.min((long) total.preferred + (long) req.preferred, Integer.MAX_VALUE);
+            total.maximum = (int) Math.min((long) total.maximum + (long) req.maximum, Integer.MAX_VALUE);
+        }
+        return total;
     }
 
     /**
@@ -202,36 +202,36 @@ public class SizeRequirements implements Serializable {
      * @return  the total space requirements.
      */
     public static SizeRequirements getAlignedSizeRequirements(SizeRequirements[]
-							      children) {
-	SizeRequirements totalAscent = new SizeRequirements();
-	SizeRequirements totalDescent = new SizeRequirements();
-	for (int i = 0; i < children.length; i++) {
-	    SizeRequirements req = children[i];
+                                                              children) {
+        SizeRequirements totalAscent = new SizeRequirements();
+        SizeRequirements totalDescent = new SizeRequirements();
+        for (int i = 0; i < children.length; i++) {
+            SizeRequirements req = children[i];
 
-	    int ascent = (int) (req.alignment * req.minimum);
-	    int descent = req.minimum - ascent;
-	    totalAscent.minimum = Math.max(ascent, totalAscent.minimum);
-	    totalDescent.minimum = Math.max(descent, totalDescent.minimum);
+            int ascent = (int) (req.alignment * req.minimum);
+            int descent = req.minimum - ascent;
+            totalAscent.minimum = Math.max(ascent, totalAscent.minimum);
+            totalDescent.minimum = Math.max(descent, totalDescent.minimum);
 
-	    ascent = (int) (req.alignment * req.preferred);
-	    descent = req.preferred - ascent;
-	    totalAscent.preferred = Math.max(ascent, totalAscent.preferred);
-	    totalDescent.preferred = Math.max(descent, totalDescent.preferred);
+            ascent = (int) (req.alignment * req.preferred);
+            descent = req.preferred - ascent;
+            totalAscent.preferred = Math.max(ascent, totalAscent.preferred);
+            totalDescent.preferred = Math.max(descent, totalDescent.preferred);
 
-	    ascent = (int) (req.alignment * req.maximum);
-	    descent = req.maximum - ascent;
-	    totalAscent.maximum = Math.max(ascent, totalAscent.maximum);
-	    totalDescent.maximum = Math.max(descent, totalDescent.maximum);
-	}
-	int min = (int) Math.min((long) totalAscent.minimum + (long) totalDescent.minimum, Integer.MAX_VALUE);
-	int pref = (int) Math.min((long) totalAscent.preferred + (long) totalDescent.preferred, Integer.MAX_VALUE);
-	int max = (int) Math.min((long) totalAscent.maximum + (long) totalDescent.maximum, Integer.MAX_VALUE);
-	float alignment = 0.0f;
-	if (min > 0) {
-	    alignment = (float) totalAscent.minimum / min;
-	    alignment = alignment > 1.0f ? 1.0f : alignment < 0.0f ? 0.0f : alignment;
-	}
-	return new SizeRequirements(min, pref, max, alignment);
+            ascent = (int) (req.alignment * req.maximum);
+            descent = req.maximum - ascent;
+            totalAscent.maximum = Math.max(ascent, totalAscent.maximum);
+            totalDescent.maximum = Math.max(descent, totalDescent.maximum);
+        }
+        int min = (int) Math.min((long) totalAscent.minimum + (long) totalDescent.minimum, Integer.MAX_VALUE);
+        int pref = (int) Math.min((long) totalAscent.preferred + (long) totalDescent.preferred, Integer.MAX_VALUE);
+        int max = (int) Math.min((long) totalAscent.maximum + (long) totalDescent.maximum, Integer.MAX_VALUE);
+        float alignment = 0.0f;
+        if (min > 0) {
+            alignment = (float) totalAscent.minimum / min;
+            alignment = alignment > 1.0f ? 1.0f : alignment < 0.0f ? 0.0f : alignment;
+        }
+        return new SizeRequirements(min, pref, max, alignment);
     }
 
     /**
@@ -246,7 +246,7 @@ public class SizeRequirements implements Serializable {
      * by invoking the getTiledSizeRequirements method.  The components
      * will be tiled in the forward direction with offsets increasing from 0.
      *
-     * @param allocated the total span to be allocated >= 0.
+     * @param allocated the total span to be allocated &gt;= 0.
      * @param total     the total of the children requests.  This argument
      *  is optional and may be null.
      * @param children  the size requirements for each component.
@@ -256,10 +256,10 @@ public class SizeRequirements implements Serializable {
      *   total target span.
      */
     public static void calculateTiledPositions(int allocated,
-					       SizeRequirements total,
-				               SizeRequirements[] children,
-				               int[] offsets,
-					       int[] spans) {
+                                               SizeRequirements total,
+                                               SizeRequirements[] children,
+                                               int[] offsets,
+                                               int[] spans) {
         calculateTiledPositions(allocated, total, children, offsets, spans, true);
     }
 
@@ -282,7 +282,7 @@ public class SizeRequirements implements Serializable {
      * reverse direction represents components tiled from right to left
      * or bottom to top.
      *
-     * @param allocated the total span to be allocated >= 0.
+     * @param allocated the total span to be allocated &gt;= 0.
      * @param total     the total of the children requests.  This argument
      *  is optional and may be null.
      * @param children  the size requirements for each component.
@@ -290,47 +290,47 @@ public class SizeRequirements implements Serializable {
      *   the spans were allocated (determines placement of the span).
      * @param spans     the span allocated for each child to make the
      *   total target span.
-     * @param forward   tile with offsets increasing from 0 if true 
+     * @param forward   tile with offsets increasing from 0 if true
      *   and with offsets decreasing from the end of the allocated space
      *   if false.
      * @since 1.4
      */
     public static void calculateTiledPositions(int allocated,
-					       SizeRequirements total,
-				               SizeRequirements[] children,
-				               int[] offsets,
-					       int[] spans,
+                                               SizeRequirements total,
+                                               SizeRequirements[] children,
+                                               int[] offsets,
+                                               int[] spans,
                                                boolean forward) {
-	// The total argument turns out to be a bad idea since the
-	// total of all the children can overflow the integer used to
-	// hold the total.  The total must therefore be calculated and
-	// stored in long variables.
-	long min = 0;
-	long pref = 0;
-	long max = 0;
-	for (int i = 0; i < children.length; i++) {
-	    min += children[i].minimum;
-	    pref += children[i].preferred;
-	    max += children[i].maximum;
-	}
-	if (allocated >= pref) {
-	    expandedTile(allocated, min, pref, max, children, offsets, spans, forward);
-	} else {
-	    compressedTile(allocated, min, pref, max, children, offsets, spans, forward);
-	}
+        // The total argument turns out to be a bad idea since the
+        // total of all the children can overflow the integer used to
+        // hold the total.  The total must therefore be calculated and
+        // stored in long variables.
+        long min = 0;
+        long pref = 0;
+        long max = 0;
+        for (int i = 0; i < children.length; i++) {
+            min += children[i].minimum;
+            pref += children[i].preferred;
+            max += children[i].maximum;
+        }
+        if (allocated >= pref) {
+            expandedTile(allocated, min, pref, max, children, offsets, spans, forward);
+        } else {
+            compressedTile(allocated, min, pref, max, children, offsets, spans, forward);
+        }
     }
 
     private static void compressedTile(int allocated, long min, long pref, long max,
-				       SizeRequirements[] request,
-				       int[] offsets, int[] spans,
+                                       SizeRequirements[] request,
+                                       int[] offsets, int[] spans,
                                        boolean forward) {
 
-	// ---- determine what we have to work with ----
-	float totalPlay = Math.min(pref - allocated, pref - min);
-	float factor = (pref - min == 0) ? 0.0f : totalPlay / (pref - min);
+        // ---- determine what we have to work with ----
+        float totalPlay = Math.min(pref - allocated, pref - min);
+        float factor = (pref - min == 0) ? 0.0f : totalPlay / (pref - min);
 
-	// ---- make the adjustments ----
-	int totalOffset;
+        // ---- make the adjustments ----
+        int totalOffset;
         if( forward ) {
             // lay out with offsets increasing from 0
             totalOffset = 0;
@@ -341,7 +341,7 @@ public class SizeRequirements implements Serializable {
                 spans[i] = (int)(req.preferred - play);
                 totalOffset = (int) Math.min((long) totalOffset + (long) spans[i], Integer.MAX_VALUE);
             }
-	} else {
+        } else {
             // lay out with offsets decreasing from the end of the allocation
             totalOffset = allocated;
             for (int i = 0; i < spans.length; i++) {
@@ -355,16 +355,16 @@ public class SizeRequirements implements Serializable {
     }
 
     private static void expandedTile(int allocated, long min, long pref, long max,
-				     SizeRequirements[] request,
-				     int[] offsets, int[] spans,
+                                     SizeRequirements[] request,
+                                     int[] offsets, int[] spans,
                                      boolean forward) {
 
-	// ---- determine what we have to work with ----
-	float totalPlay = Math.min(allocated - pref, max - pref);
-	float factor = (max - pref == 0) ? 0.0f : totalPlay / (max - pref);
+        // ---- determine what we have to work with ----
+        float totalPlay = Math.min(allocated - pref, max - pref);
+        float factor = (max - pref == 0) ? 0.0f : totalPlay / (max - pref);
 
-	// ---- make the adjustments ----
-	int totalOffset;
+        // ---- make the adjustments ----
+        int totalOffset;
         if( forward ) {
             // lay out with offsets increasing from 0
             totalOffset = 0;
@@ -405,7 +405,7 @@ public class SizeRequirements implements Serializable {
      * Normal alignment will be done with an alignment value of 0.0f
      * representing the left/top edge of a component.
      *
-     * @param allocated the total span to be allocated >= 0.
+     * @param allocated the total span to be allocated &gt;= 0.
      * @param total     the total of the children requests.
      * @param children  the size requirements for each component.
      * @param offsets   the offset from 0 for each child where
@@ -415,9 +415,9 @@ public class SizeRequirements implements Serializable {
      */
     public static void calculateAlignedPositions(int allocated,
                                                  SizeRequirements total,
-				                 SizeRequirements[] children,
-				                 int[] offsets,
-						 int[] spans) {
+                                                 SizeRequirements[] children,
+                                                 int[] offsets,
+                                                 int[] spans) {
         calculateAlignedPositions( allocated, total, children, offsets, spans, true );
     }
 
@@ -431,32 +431,32 @@ public class SizeRequirements implements Serializable {
      * the size requirements for each component to be placed
      * (specified as an array of SizeRequirements), and
      * the total size requirements of the set of components
-     * (only the alignment field of which is actually used) 
+     * (only the alignment field of which is actually used)
      * You can get the total size requirement by invoking
      * getAlignedSizeRequirements.
      *
      * This method also requires a flag indicating whether normal or
      * reverse alignment should be performed.  With normal alignment
      * the value 0.0f represents the left/top edge of the component
-     * to be aligned.  With reverse alignment, 0.0f represents the 
+     * to be aligned.  With reverse alignment, 0.0f represents the
      * right/bottom edge.
      *
-     * @param allocated the total span to be allocated >= 0.
+     * @param allocated the total span to be allocated &gt;= 0.
      * @param total     the total of the children requests.
      * @param children  the size requirements for each component.
      * @param offsets   the offset from 0 for each child where
      *   the spans were allocated (determines placement of the span).
      * @param spans     the span allocated for each child to make the
      *   total target span.
-     * @param normal    when true, the alignment value 0.0f means 
+     * @param normal    when true, the alignment value 0.0f means
      *   left/top; when false, it means right/bottom.
      * @since 1.4
      */
     public static void calculateAlignedPositions(int allocated,
                                                  SizeRequirements total,
-				                 SizeRequirements[] children,
-				                 int[] offsets,
-						 int[] spans,
+                                                 SizeRequirements[] children,
+                                                 int[] offsets,
+                                                 int[] spans,
                                                  boolean normal) {
         float totalAlignment = normal ? total.alignment : 1.0f - total.alignment;
         int totalAscent = (int)(allocated * totalAlignment);
@@ -468,13 +468,13 @@ public class SizeRequirements implements Serializable {
             int maxDescent = req.maximum - maxAscent;
             int ascent = Math.min(totalAscent, maxAscent);
             int descent = Math.min(totalDescent, maxDescent);
-            
+
             offsets[i] = totalAscent - ascent;
             spans[i] = (int) Math.min((long) ascent + (long) descent, Integer.MAX_VALUE);
-        }     
+        }
     }
 
-    // This method was used by the JTable - which now uses a different technique. 
+    // This method was used by the JTable - which now uses a different technique.
     /**
      * Adjust a specified array of sizes by a given amount.
      *
@@ -484,5 +484,5 @@ public class SizeRequirements implements Serializable {
      */
     public static int[] adjustSizes(int delta, SizeRequirements[] children) {
       return new int[0];
-    } 
+    }
 }

@@ -35,7 +35,7 @@ import java.util.regex.*;
  * <p>
  * StyleAssociation is used to lookup a style for a particular
  * component (or region).
- * 
+ *
  * @author Scott Violet
  */
 public class StyleAssociation {

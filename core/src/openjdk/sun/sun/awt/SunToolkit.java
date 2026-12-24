@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -35,36 +35,36 @@ import java.awt.event.KeyEvent;
 import java.awt.image.*;
 import java.awt.TrayIcon;
 import java.awt.SystemTray;
+import java.awt.event.InputEvent;
 import java.net.URL;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Condition;
+import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+
+import sun.security.util.SecurityConstants;
+import sun.util.logging.PlatformLogger;
 import sun.misc.SoftCache;
 import sun.font.FontDesignMetrics;
 import sun.awt.im.InputContext;
 import sun.awt.image.*;
 import sun.security.action.GetPropertyAction;
 import sun.security.action.GetBooleanAction;
-import java.lang.reflect.Method;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.security.AccessController;
-import java.security.PrivilegedAction;
 
 public abstract class SunToolkit extends Toolkit
     implements WindowClosingSupport, WindowClosingListener,
-    ComponentFactory, InputMethodSupport {
+    ComponentFactory, InputMethodSupport, KeyboardFocusManagerPeerProvider {
 
-    private static final Logger log = Logger.getLogger("sun.awt.SunToolkit");
+    // 8014718: logging has been removed from SunToolkit
 
     /* Load debug settings for native code */
     static {
         if (AccessController.doPrivileged(new GetBooleanAction("sun.awt.nativedebug"))) {
             DebugSettings.init();
-    }
+        }
     };
 
     /**
@@ -74,65 +74,57 @@ public abstract class SunToolkit extends Toolkit
      */
     public static final int GRAB_EVENT_MASK = 0x80000000;
 
-    private static Method  wakeupMethod;
     /* The key to put()/get() the PostEventQueue into/from the AppContext.
      */
     private static final String POST_EVENT_QUEUE_KEY = "PostEventQueue";
-    
+
+    /**
+     * Number of buttons.
+     * By default it's taken from the system. If system value does not
+     * fit into int type range, use our own MAX_BUTTONS_SUPPORT value.
+     */
+    protected static int numberOfButtons = 0;
+
+
+    /* XFree standard mention 24 buttons as maximum:
+     * http://www.xfree86.org/current/mouse.4.html
+     * We workaround systems supporting more than 24 buttons.
+     * Otherwise, we have to use long type values as masks
+     * which leads to API change.
+     * InputEvent.BUTTON_DOWN_MASK may contain only 21 masks due to
+     * the 4-bytes limit for the int type. (CR 6799099)
+     * One more bit is reserved for FIRST_HIGH_BIT.
+     */
+    public final static int MAX_BUTTONS_SUPPORTED = 20;
+
+    /**
+     * Creates and initializes EventQueue instance for the specified
+     * AppContext.
+     * Note that event queue must be created from createNewAppContext()
+     * only in order to ensure that EventQueue constructor obtains
+     * the correct AppContext.
+     * @param appContext AppContext to associate with the event queue
+     */
+    private static void initEQ(AppContext appContext) {
+        EventQueue eventQueue;
+
+        String eqName = System.getProperty("AWT.EventQueueClass",
+                "java.awt.EventQueue");
+
+        try {
+            eventQueue = (EventQueue)Class.forName(eqName).newInstance();
+        } catch (Exception e) {
+            e.printStackTrace();
+            System.err.println("Failed loading " + eqName + ": " + e);
+            eventQueue = new EventQueue();
+        }
+        appContext.put(AppContext.EVENT_QUEUE_KEY, eventQueue);
+
+        PostEventQueue postEventQueue = new PostEventQueue(eventQueue);
+        appContext.put(POST_EVENT_QUEUE_KEY, postEventQueue);
+    }
+
     public SunToolkit() {
-	/* If awt.threadgroup is set to class name the instance of
-	 * this class is created (should be subclass of ThreadGroup)
-	 * and EventDispatchThread is created inside of it
-	 * 
-	 * If loaded class overrides uncaughtException instance
-	 * handles all uncaught exception on EventDispatchThread
-	 */
-	ThreadGroup threadGroup = null;
-        String tgName = System.getProperty("awt.threadgroup", "");
-
-	if (tgName.length() != 0) {
-	    try {
-		Constructor ctor = Class.forName(tgName).
-		    getConstructor(new Class[] {String.class});
-		threadGroup = (ThreadGroup)ctor.newInstance(new Object[] {"AWT-ThreadGroup"});
-	    } catch (Exception e) {
-		System.err.println("Failed loading " + tgName + ": " + e);
-	    }
-	}
-
-        Runnable initEQ = new Runnable() {
-            public void run () {
-                EventQueue eventQueue;
-
-                String eqName = System.getProperty("AWT.EventQueueClass",
-                                                   "java.awt.EventQueue");
-
-                try {
-                    eventQueue = (EventQueue)Class.forName(eqName).newInstance();
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    System.err.println("Failed loading " + eqName + ": " + e);
-                    eventQueue = new EventQueue();
-                }
-                AppContext appContext = AppContext.getAppContext();
-                appContext.put(AppContext.EVENT_QUEUE_KEY, eventQueue);
-
-                PostEventQueue postEventQueue = new PostEventQueue(eventQueue);
-                appContext.put(POST_EVENT_QUEUE_KEY, postEventQueue);
-            }
-        };
-
-	if (threadGroup != null) {
-	    Thread eqInitThread = new Thread(threadGroup, initEQ, "EventQueue-Init");
-	    eqInitThread.start();
-	    try {
-		eqInitThread.join();
-	    } catch (InterruptedException e) {
-		e.printStackTrace();
-	    }
-	} else {
-	    initEQ.run();
-	}
     }
 
     public boolean useBufferPerWindow() {
@@ -143,6 +135,9 @@ public abstract class SunToolkit extends Toolkit
         throws HeadlessException;
 
     public abstract FramePeer createFrame(Frame target)
+        throws HeadlessException;
+
+    public abstract FramePeer createLightweightFrame(LightweightFrame target)
         throws HeadlessException;
 
     public abstract DialogPeer createDialog(Dialog target)
@@ -205,15 +200,14 @@ public abstract class SunToolkit extends Toolkit
 
     public abstract boolean isTraySupported();
 
+    @SuppressWarnings("deprecation")
     public abstract FontPeer getFontPeer(String name, int style);
 
     public abstract RobotPeer createRobot(Robot target, GraphicsDevice screen)
         throws AWTException;
 
-    public KeyboardFocusManagerPeer createKeyboardFocusManagerPeer(KeyboardFocusManager manager) throws HeadlessException {
-        KeyboardFocusManagerPeerImpl peer = new KeyboardFocusManagerPeerImpl(manager);
-        return peer;
-    }
+    public abstract KeyboardFocusManagerPeer getKeyboardFocusManagerPeer()
+        throws HeadlessException;
 
     /**
      * The AWT lock is typically only used on Unix platforms to synchronize
@@ -293,57 +287,26 @@ public abstract class SunToolkit extends Toolkit
      */
     public static AppContext createNewAppContext() {
         ThreadGroup threadGroup = Thread.currentThread().getThreadGroup();
-        EventQueue eventQueue;
-        String eqName = System.getProperty("AWT.EventQueueClass",
-                                           "java.awt.EventQueue");
-        try {
-            eventQueue = (EventQueue)Class.forName(eqName).newInstance();
-        } catch (Exception e) {
-            System.err.println("Failed loading " + eqName + ": " + e);
-            eventQueue = new EventQueue();
-        }
-        AppContext appContext = new AppContext(threadGroup);
-        appContext.put(AppContext.EVENT_QUEUE_KEY, eventQueue);
+        return createNewAppContext(threadGroup);
+    }
 
-        PostEventQueue postEventQueue = new PostEventQueue(eventQueue);
-        appContext.put(POST_EVENT_QUEUE_KEY, postEventQueue);
+    static final AppContext createNewAppContext(ThreadGroup threadGroup) {
+        // Create appContext before initialization of EventQueue, so all
+        // the calls to AppContext.getAppContext() from EventQueue ctor
+        // return correct values
+        AppContext appContext = new AppContext(threadGroup);
+        initEQ(appContext);
 
         return appContext;
     }
 
     static void wakeupEventQueue(EventQueue q, boolean isShutdown){
-        if (wakeupMethod == null){
-            wakeupMethod = (Method)AccessController.doPrivileged(new PrivilegedAction(){
-                    public Object run(){
-                        try {
-                            Method method  = EventQueue.class.getDeclaredMethod("wakeup",new Class [] {Boolean.TYPE} );
-                            if (method != null) {
-                                method.setAccessible(true);
-                            }
-                            return method;
-                        } catch (NoSuchMethodException e) {
-                            assert false;
-                        } catch (SecurityException e) {
-                            assert false;
-                        }
-                        return null;
-                    }//run
-                });
-        }
-        try{
-            if (wakeupMethod != null){
-                wakeupMethod.invoke(q, new Object[]{Boolean.valueOf(isShutdown)});
-            }
-        } catch (InvocationTargetException e){
-            assert false;
-        } catch (IllegalAccessException e) {
-            assert false;
-        }
+        AWTAccessor.getEventQueueAccessor().wakeup(q, isShutdown);
     }
 
     /*
      * Fetch the peer associated with the given target (as specified
-     * in the peer creation method).  This can be used to determine 
+     * in the peer creation method).  This can be used to determine
      * things like what the parent peer is.  If the target is null
      * or the target can't be found (either because the a peer was
      * never created for it or the peer was disposed), a null will
@@ -374,20 +337,19 @@ public abstract class SunToolkit extends Toolkit
 
     // Maps from non-Component/MenuComponent to AppContext.
     // WeakHashMap<Component,AppContext>
-    private static final Map appContextMap = 
-        Collections.synchronizedMap(new WeakHashMap());
-
+    private static final Map<Object, AppContext> appContextMap =
+        Collections.synchronizedMap(new WeakHashMap<Object, AppContext>());
 
     /**
      * Sets the appContext field of target. If target is not a Component or
      * MenuComponent, this returns false.
      */
-    private static boolean setAppContext(Object target, AppContext context)
-    {
+    private static boolean setAppContext(Object target,
+                                         AppContext context) {
         if (target instanceof Component) {
             AWTAccessor.getComponentAccessor().
                 setAppContext((Component)target, context);
-            } else if (target instanceof MenuComponent) {
+        } else if (target instanceof MenuComponent) {
             AWTAccessor.getMenuComponentAccessor().
                 setAppContext((MenuComponent)target, context);
         } else {
@@ -404,7 +366,7 @@ public abstract class SunToolkit extends Toolkit
         if (target instanceof Component) {
             return AWTAccessor.getComponentAccessor().
                        getAppContext((Component)target);
-            } else if (target instanceof MenuComponent) {
+        } else if (target instanceof MenuComponent) {
             return AWTAccessor.getMenuComponentAccessor().
                        getAppContext((MenuComponent)target);
         } else {
@@ -426,7 +388,7 @@ public abstract class SunToolkit extends Toolkit
         if (context == null) {
             // target is not a Component/MenuComponent, try the
             // appContextMap.
-            context = (AppContext)appContextMap.get(target);
+            context = appContextMap.get(target);
         }
         return context;
     }
@@ -458,59 +420,22 @@ public abstract class SunToolkit extends Toolkit
 
     public static void setLWRequestStatus(Window changed,boolean status){
         AWTAccessor.getWindowAccessor().setLWRequestStatus(changed, status);
-    }; 
+    };
 
-    public static void checkAndSetPolicy(Container cont, boolean isSwingCont)
-    {
-        FocusTraversalPolicy defaultPolicy = KeyboardFocusManager
-            .getCurrentKeyboardFocusManager().getDefaultFocusTraversalPolicy();
+    public static void checkAndSetPolicy(Container cont) {
+        FocusTraversalPolicy defaultPolicy = KeyboardFocusManager.
+            getCurrentKeyboardFocusManager().
+                getDefaultFocusTraversalPolicy();
 
-        String toolkitName = Toolkit.getDefaultToolkit().getClass().getName();
-        // if this is not XAWT then use default policy
-        // because Swing change it
-        if (!"sun.awt.X11.XToolkit".equals(toolkitName)) {
-            cont.setFocusTraversalPolicy(defaultPolicy);
-            return;
-        }
-
-        String policyName = defaultPolicy.getClass().getName();
-
-        if (DefaultFocusTraversalPolicy.class != defaultPolicy.getClass()) {
-            // Policy was changed
-            // Check if it is awt policy or swing policy
-            // If it is Swing policy we shouldn't use it in AWT frames
-            // If it is AWT policy  we shouldn't use it in Swing frames
-            // Otherwise we should use this policy
-            if (policyName.startsWith("java.awt.")) {
-                // AWT
-                if (isSwingCont) {
-                    // Can't use AWT policy in Swing windows - should use Swing's one.
-                    defaultPolicy = createLayoutPolicy();
-                } else {
-                    // New awt policy.
-                }
-            } else if (policyName.startsWith("javax.swing.")) {
-                if (isSwingCont) {
-                    // New Swing's policy
-                } else {
-                    defaultPolicy = new DefaultFocusTraversalPolicy();
-                }
-            }
-        } else {
-            // Policy is default, use different default policy for swing
-            if (isSwingCont) {
-                defaultPolicy = createLayoutPolicy();
-            }
-        }
         cont.setFocusTraversalPolicy(defaultPolicy);
     }
 
     private static FocusTraversalPolicy createLayoutPolicy() {
         FocusTraversalPolicy policy = null;
         try {
-            Class layoutPolicyClass = 
+            Class<?> layoutPolicyClass =
                 Class.forName("javax.swing.LayoutFocusTraversalPolicy");
-            policy = (FocusTraversalPolicy) layoutPolicyClass.newInstance();
+            policy = (FocusTraversalPolicy)layoutPolicyClass.newInstance();
         }
         catch (ClassNotFoundException e) {
             assert false;
@@ -542,29 +467,42 @@ public abstract class SunToolkit extends Toolkit
     /*
      * Post an AWTEvent to the Java EventQueue, using the PostEventQueue
      * to avoid possibly calling client code (EventQueueSubclass.postEvent())
-     * on the toolkit (AWT-Windows/AWT-Motif) thread.  This function should 
-     * not be called under another lock since it locks the EventQueue.   
-     * See bugids 4632918, 4526597.  
+     * on the toolkit (AWT-Windows/AWT-Motif) thread.  This function should
+     * not be called under another lock since it locks the EventQueue.
+     * See bugids 4632918, 4526597.
      */
     public static void postEvent(AppContext appContext, AWTEvent event) {
-	if (event == null) {
-	    throw new NullPointerException();
-	}
+        if (event == null) {
+            throw new NullPointerException();
+        }
+
+        AWTAccessor.SequencedEventAccessor sea = AWTAccessor.getSequencedEventAccessor();
+        if (sea != null && sea.isSequencedEvent(event)) {
+            AWTEvent nested = sea.getNested(event);
+            if (nested.getID() == WindowEvent.WINDOW_LOST_FOCUS &&
+                nested instanceof TimedWindowEvent)
+            {
+                TimedWindowEvent twe = (TimedWindowEvent)nested;
+                ((SunToolkit)Toolkit.getDefaultToolkit()).
+                    setWindowDeactivationTime((Window)twe.getSource(), twe.getWhen());
+            }
+        }
+
+        // All events posted via this method are system-generated.
+        // Placing the following call here reduces considerably the
+        // number of places throughout the toolkit that would
+        // otherwise have to be modified to precisely identify
+        // system-generated events.
+        setSystemGenerated(event);
         AppContext eventContext = targetToAppContext(event.getSource());
         if (eventContext != null && !eventContext.equals(appContext)) {
-            log.fine("Event posted on wrong app context : " + event);
+            throw new RuntimeException("Event posted on wrong app context : " + event);
         }
-        /*jnode: post queues are not used at this time
-    PostEventQueue postEventQueue =
-	    (PostEventQueue)appContext.get(POST_EVENT_QUEUE_KEY);
-        if(postEventQueue != null) {
+        PostEventQueue postEventQueue =
+            (PostEventQueue)appContext.get(POST_EVENT_QUEUE_KEY);
+        if (postEventQueue != null) {
             postEventQueue.postEvent(event);
         }
-        */
-        EventQueue eventQueue = (EventQueue) appContext.get(AppContext.EVENT_QUEUE_KEY);
-        if (eventQueue != null) {
-            eventQueue.postEvent(event);
-    }
     }
 
     /*
@@ -585,22 +523,20 @@ public abstract class SunToolkit extends Toolkit
      * EventQueue yet.
      */
     public static void flushPendingEvents()  {
-	AppContext appContext = AppContext.getAppContext();
-	PostEventQueue postEventQueue =
-	    (PostEventQueue)appContext.get(POST_EVENT_QUEUE_KEY);
-        if(postEventQueue != null) {
-            postEventQueue.flush();
-        }
+        AppContext appContext = AppContext.getAppContext();
+        flushPendingEvents(appContext);
     }
 
-    public static boolean isPostEventQueueEmpty()  {
-        AppContext appContext = AppContext.getAppContext();
+    /*
+     * Flush the PostEventQueue for the right AppContext.
+     * The default flushPendingEvents only flushes the thread-local context,
+     * which is not always correct, c.f. 3746956
+     */
+    public static void flushPendingEvents(AppContext appContext) {
         PostEventQueue postEventQueue =
-            (PostEventQueue)appContext.get(POST_EVENT_QUEUE_KEY);
+                (PostEventQueue)appContext.get(POST_EVENT_QUEUE_KEY);
         if (postEventQueue != null) {
-            return postEventQueue.noEvents();
-        } else {
-            return true;
+            postEventQueue.flush();
         }
     }
 
@@ -610,7 +546,7 @@ public abstract class SunToolkit extends Toolkit
      * returning to the caller.
      */
     public static void executeOnEventHandlerThread(Object target,
-						   Runnable runnable) {
+                                                   Runnable runnable) {
         executeOnEventHandlerThread(new PeerEvent(target, runnable, PeerEvent.PRIORITY_EVENT));
     }
 
@@ -618,11 +554,13 @@ public abstract class SunToolkit extends Toolkit
      * Fixed 5064013: the InvocationEvent time should be equals
      * the time of the ActionEvent
      */
+    @SuppressWarnings("serial")
     public static void executeOnEventHandlerThread(Object target,
                                                    Runnable runnable,
                                                    final long when) {
-        executeOnEventHandlerThread(new PeerEvent(target, runnable, PeerEvent.PRIORITY_EVENT){
-                public long getWhen(){
+        executeOnEventHandlerThread(
+            new PeerEvent(target, runnable, PeerEvent.PRIORITY_EVENT) {
+                public long getWhen() {
                     return when;
                 }
             });
@@ -638,7 +576,7 @@ public abstract class SunToolkit extends Toolkit
     }
 
     /*
-     * Execute a chunk of code on the Java event handler thread. The  
+     * Execute a chunk of code on the Java event handler thread. The
      * method takes into account provided AppContext and sets
      * <code>SunToolkit.getDefaultToolkit()</code> as a target of the
      * event. See 6451487 for detailes.
@@ -672,7 +610,9 @@ public abstract class SunToolkit extends Toolkit
 
         synchronized (lock) {
             executeOnEventHandlerThread(event);
-            lock.wait();
+            while(!event.isDispatched()) {
+                lock.wait();
+            }
         }
 
         Throwable eventThrowable = event.getThrowable();
@@ -691,36 +631,32 @@ public abstract class SunToolkit extends Toolkit
         AppContext appContext = targetToAppContext(target);
         EventQueue eq = (EventQueue)appContext.get(AppContext.EVENT_QUEUE_KEY);
 
-        EventQueue next = eq.getNextQueue();
-        while (next != null) {
-            eq = next;
-            next = eq.getNextQueue();
-        }
-
-        return (Thread.currentThread() == AWTAccessor.getEventQueueAccessor()
-                                              .getDispatchThread(eq));
+        AWTAccessor.EventQueueAccessor accessor = AWTAccessor.getEventQueueAccessor();
+        return accessor.isDispatchThreadImpl(eq);
     }
 
     public Dimension getScreenSize() {
-	return new Dimension(getScreenWidth(), getScreenHeight());
+        return new Dimension(getScreenWidth(), getScreenHeight());
     }
     protected abstract int getScreenWidth();
     protected abstract int getScreenHeight();
 
+    @SuppressWarnings("deprecation")
     public FontMetrics getFontMetrics(Font font) {
-	return FontDesignMetrics.getMetrics(font);
+        return FontDesignMetrics.getMetrics(font);
     }
-    
-    public String[] getFontList() {
-	String[] hardwiredFontList = {
-	    Font.DIALOG, Font.SANS_SERIF, Font.SERIF, Font.MONOSPACED,
-	    Font.DIALOG_INPUT
 
-	    // -- Obsolete font names from 1.0.2.  It was decided that
-	    // -- getFontList should not return these old names:
-	    //    "Helvetica", "TimesRoman", "Courier", "ZapfDingbats"
-	};
-	return hardwiredFontList;
+    @SuppressWarnings("deprecation")
+    public String[] getFontList() {
+        String[] hardwiredFontList = {
+            Font.DIALOG, Font.SANS_SERIF, Font.SERIF, Font.MONOSPACED,
+            Font.DIALOG_INPUT
+
+            // -- Obsolete font names from 1.0.2.  It was decided that
+            // -- getFontList should not return these old names:
+            //    "Helvetica", "TimesRoman", "Courier", "ZapfDingbats"
+        };
+        return hardwiredFontList;
     }
 
     public PanelPeer createPanel(Panel target) {
@@ -732,16 +668,31 @@ public abstract class SunToolkit extends Toolkit
     }
 
     /**
-     * Disables erasing of background on the canvas before painting
-     * if this is supported by the current toolkit.
-     *
-     * @throws IllegalStateException if the canvas is not displayable
-     * @see java.awt.Component#isDisplayable
+     * Disables erasing of background on the canvas before painting if
+     * this is supported by the current toolkit. It is recommended to
+     * call this method early, before the Canvas becomes displayable,
+     * because some Toolkit implementations do not support changing
+     * this property once the Canvas becomes displayable.
      */
     public void disableBackgroundErase(Canvas canvas) {
-        if (!canvas.isDisplayable()) {
-            throw new IllegalStateException("Canvas must have a valid peer");
-        }
+        disableBackgroundEraseImpl(canvas);
+    }
+
+    /**
+     * Disables the native erasing of the background on the given
+     * component before painting if this is supported by the current
+     * toolkit. This only has an effect for certain components such as
+     * Canvas, Panel and Window. It is recommended to call this method
+     * early, before the Component becomes displayable, because some
+     * Toolkit implementations do not support changing this property
+     * once the Component becomes displayable.
+     */
+    public void disableBackgroundErase(Component component) {
+        disableBackgroundEraseImpl(component);
+    }
+
+    private void disableBackgroundEraseImpl(Component component) {
+        AWTAccessor.getComponentAccessor().setBackgroundEraseDisabled(component, true);
     }
 
     /**
@@ -761,121 +712,117 @@ public abstract class SunToolkit extends Toolkit
     }
 
 
-    /**
-     * Makes the window OverrideRedirect, on X11 platforms. See
-     * ICCCM specification for more details about OverrideRedirect
-     * windows. Implemented in XToolkit, no-op in WToolkit.
-     */
-    public void setOverrideRedirect(Window target) {
+    static final SoftCache imgCache = new SoftCache();
+
+    static Image getImageFromHash(Toolkit tk, URL url) {
+        SecurityManager sm = System.getSecurityManager();
+        if (sm != null) {
+            try {
+                java.security.Permission perm =
+                    url.openConnection().getPermission();
+                if (perm != null) {
+                    try {
+                        sm.checkPermission(perm);
+                    } catch (SecurityException se) {
+                        // fallback to checkRead/checkConnect for pre 1.2
+                        // security managers
+                        if ((perm instanceof java.io.FilePermission) &&
+                            perm.getActions().indexOf("read") != -1) {
+                            sm.checkRead(perm.getName());
+                        } else if ((perm instanceof
+                            java.net.SocketPermission) &&
+                            perm.getActions().indexOf("connect") != -1) {
+                            sm.checkConnect(url.getHost(), url.getPort());
+                        } else {
+                            throw se;
+                        }
+                    }
+                }
+            } catch (java.io.IOException ioe) {
+                    sm.checkConnect(url.getHost(), url.getPort());
+            }
+        }
+        synchronized (imgCache) {
+            Image img = (Image)imgCache.get(url);
+            if (img == null) {
+                try {
+                    img = tk.createImage(new URLImageSource(url));
+                    imgCache.put(url, img);
+                } catch (Exception e) {
+                }
+            }
+            return img;
+        }
     }
 
-    static SoftCache imgCache = new SoftCache();
-
-    static synchronized Image getImageFromHash(Toolkit tk, URL url) {
-	SecurityManager sm = System.getSecurityManager();
-	if (sm != null) {
-	    try {
-		java.security.Permission perm = 
-		    url.openConnection().getPermission();
-		if (perm != null) {
-		    try {
-			sm.checkPermission(perm);
-		    } catch (SecurityException se) {
-			// fallback to checkRead/checkConnect for pre 1.2
-			// security managers
-			if ((perm instanceof java.io.FilePermission) &&
-			    perm.getActions().indexOf("read") != -1) {
-			    sm.checkRead(perm.getName());
-			} else if ((perm instanceof 
-			    java.net.SocketPermission) &&
-			    perm.getActions().indexOf("connect") != -1) {
-			    sm.checkConnect(url.getHost(), url.getPort());
-			} else {
-			    throw se;
-			}
-		    }
-		}
-	    } catch (java.io.IOException ioe) {
-		    sm.checkConnect(url.getHost(), url.getPort());
-	    }
-	}
-	Image img = (Image)imgCache.get(url);
-	if (img == null) {
-	    try {	
-		img = tk.createImage(new URLImageSource(url));
-		imgCache.put(url, img);
-	    } catch (Exception e) {
-	    }
-	}
-	return img;
-    }
-
-    static synchronized Image getImageFromHash(Toolkit tk,
+    static Image getImageFromHash(Toolkit tk,
                                                String filename) {
-	SecurityManager security = System.getSecurityManager();
-	if (security != null) {
-	    security.checkRead(filename);
-	}
-	Image img = (Image)imgCache.get(filename);
-	if (img == null) {
-	    try {	
-		img = tk.createImage(new FileImageSource(filename));
-		imgCache.put(filename, img);
-	    } catch (Exception e) {
-	    }
-	}
-	return img;
+        SecurityManager security = System.getSecurityManager();
+        if (security != null) {
+            security.checkRead(filename);
+        }
+        synchronized (imgCache) {
+            Image img = (Image)imgCache.get(filename);
+            if (img == null) {
+                try {
+                    img = tk.createImage(new FileImageSource(filename));
+                    imgCache.put(filename, img);
+                } catch (Exception e) {
+                }
+            }
+            return img;
+        }
     }
 
     public Image getImage(String filename) {
-	return getImageFromHash(this, filename);
+        return getImageFromHash(this, filename);
     }
 
     public Image getImage(URL url) {
-	return getImageFromHash(this, url);
+        return getImageFromHash(this, url);
     }
 
     public Image createImage(String filename) {
-	SecurityManager security = System.getSecurityManager();
-	if (security != null) {
-	    security.checkRead(filename);
-	}
-	return createImage(new FileImageSource(filename));
+        SecurityManager security = System.getSecurityManager();
+        if (security != null) {
+            security.checkRead(filename);
+        }
+        return createImage(new FileImageSource(filename));
     }
 
     public Image createImage(URL url) {
-	SecurityManager sm = System.getSecurityManager();
-	if (sm != null) {
-	    try {
-		java.security.Permission perm = 
-		    url.openConnection().getPermission();
-		if (perm != null) {
-		    try {
-			sm.checkPermission(perm);
-		    } catch (SecurityException se) {
-			// fallback to checkRead/checkConnect for pre 1.2
-			// security managers
-			if ((perm instanceof java.io.FilePermission) &&
-			    perm.getActions().indexOf("read") != -1) {
-			    sm.checkRead(perm.getName());
-			} else if ((perm instanceof 
-			    java.net.SocketPermission) &&
-			    perm.getActions().indexOf("connect") != -1) {
-			    sm.checkConnect(url.getHost(), url.getPort());
-			} else {
-			    throw se;
-			}
-		    }
-		}
-	    } catch (java.io.IOException ioe) {
-		    sm.checkConnect(url.getHost(), url.getPort());
-	    }
-	}
-	return createImage(new URLImageSource(url));
+        SecurityManager sm = System.getSecurityManager();
+        if (sm != null) {
+            try {
+                java.security.Permission perm =
+                    url.openConnection().getPermission();
+                if (perm != null) {
+                    try {
+                        sm.checkPermission(perm);
+                    } catch (SecurityException se) {
+                        // fallback to checkRead/checkConnect for pre 1.2
+                        // security managers
+                        if ((perm instanceof java.io.FilePermission) &&
+                            perm.getActions().indexOf("read") != -1) {
+                            sm.checkRead(perm.getName());
+                        } else if ((perm instanceof
+                            java.net.SocketPermission) &&
+                            perm.getActions().indexOf("connect") != -1) {
+                            sm.checkConnect(url.getHost(), url.getPort());
+                        } else {
+                            throw se;
+                        }
+                    }
+                }
+            } catch (java.io.IOException ioe) {
+                    sm.checkConnect(url.getHost(), url.getPort());
+            }
+        }
+        return createImage(new URLImageSource(url));
     }
 
     public Image createImage(byte[] data, int offset, int length) {
-	return createImage(new ByteArrayImageSource(data, offset, length));
+        return createImage(new ByteArrayImageSource(data, offset, length));
     }
 
     public Image createImage(ImageProducer producer) {
@@ -886,21 +833,21 @@ public abstract class SunToolkit extends Toolkit
         if (!(img instanceof ToolkitImage)) {
             return ImageObserver.ALLBITS;
         }
-            
+
         ToolkitImage tkimg = (ToolkitImage)img;
-	int repbits;
-	if (w == 0 || h == 0) {
-	    repbits = ImageObserver.ALLBITS;
-	} else {
-	    repbits = tkimg.getImageRep().check(o);
-	}
-	return tkimg.check(o) | repbits;
+        int repbits;
+        if (w == 0 || h == 0) {
+            repbits = ImageObserver.ALLBITS;
+        } else {
+            repbits = tkimg.getImageRep().check(o);
+        }
+        return tkimg.check(o) | repbits;
     }
 
     public boolean prepareImage(Image img, int w, int h, ImageObserver o) {
-	if (w == 0 || h == 0) {
-	    return true;
-	}
+        if (w == 0 || h == 0) {
+            return true;
+        }
 
         // Must be a ToolkitImage
         if (!(img instanceof ToolkitImage)) {
@@ -908,15 +855,15 @@ public abstract class SunToolkit extends Toolkit
         }
 
         ToolkitImage tkimg = (ToolkitImage)img;
-	if (tkimg.hasError()) {
-	    if (o != null) {
-		o.imageUpdate(img, ImageObserver.ERROR|ImageObserver.ABORT,
-			      -1, -1, -1, -1);
-	    }
-	    return false;
-	}
-	ImageRepresentation ir = tkimg.getImageRep();
-	return ir.prepare(o);
+        if (tkimg.hasError()) {
+            if (o != null) {
+                o.imageUpdate(img, ImageObserver.ERROR|ImageObserver.ABORT,
+                              -1, -1, -1, -1);
+            }
+            return false;
+        }
+        ImageRepresentation ir = tkimg.getImageRep();
+        return ir.prepare(o);
     }
 
     /**
@@ -940,10 +887,6 @@ public abstract class SunToolkit extends Toolkit
             //with scale factors x1, x3/4, x2/3, xN, x1/N.
             Image im = i.next();
             if (im == null) {
-                if (log.isLoggable(Level.FINER)) {
-                    log.log(Level.FINER, "SunToolkit.getScaledIconImage: " +
-                            "Skipping the image passed into Java because it's null.");
-                }
                 continue;
             }
             if (im instanceof ToolkitImage) {
@@ -956,17 +899,13 @@ public abstract class SunToolkit extends Toolkit
                 iw = im.getWidth(null);
                 ih = im.getHeight(null);
             } catch (Exception e){
-                if (log.isLoggable(Level.FINER)) {
-                    log.log(Level.FINER, "SunToolkit.getScaledIconImage: " +
-                            "Perhaps the image passed into Java is broken. Skipping this icon.");
-                }
                 continue;
             }
             if (iw > 0 && ih > 0) {
                 //Calc scale factor
-                double scaleFactor = Math.min((double)width / (double)iw, 
+                double scaleFactor = Math.min((double)width / (double)iw,
                                               (double)height / (double)ih);
-                //Calculate scaled image dimensions 
+                //Calculate scaled image dimensions
                 //adjusting scale factor to nearest "good" value
                 int adjw = 0;
                 int adjh = 0;
@@ -1006,7 +945,7 @@ public abstract class SunToolkit extends Toolkit
                     adjh = (int)Math.round((double)ih / scaleDivider);
                     scaleMeasure = 1.0 - 1.0 / scaleDivider;
                 }
-                double similarity = ((double)width - (double)adjw) / (double)width + 
+                double similarity = ((double)width - (double)adjw) / (double)width +
                     ((double)height - (double)adjh) / (double)height + //Large padding is bad
                     scaleMeasure; //Large rescale is bad
                 if (similarity < bestSimilarity) {
@@ -1026,19 +965,11 @@ public abstract class SunToolkit extends Toolkit
         BufferedImage bimage =
             new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = bimage.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, 
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                            RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         try {
-            int x = (width - bestWidth) / 2; 
+            int x = (width - bestWidth) / 2;
             int y = (height - bestHeight) / 2;
-            if (log.isLoggable(Level.FINER)) {
-                log.log(Level.FINER, "WWindowPeer.getScaledIconData() result : " +
-                          "w : " + width + " h : " + height + 
-                          " iW : " + bestImage.getWidth(null) + " iH : " + bestImage.getHeight(null) + 
-                          " sim : " + bestSimilarity + " sf : " + bestScaleFactor + 
-                          " adjW : " + bestWidth + " adjH : " + bestHeight + 
-                          " x : " + x + " y : " + y);
-            }
             g.drawImage(bestImage, x, y, bestWidth, bestHeight, null);
         } finally {
             g.dispose();
@@ -1049,10 +980,6 @@ public abstract class SunToolkit extends Toolkit
     public static DataBufferInt getScaledIconData(java.util.List<Image> imageList, int width, int height) {
         BufferedImage bimage = getScaledIconImage(imageList, width, height);
         if (bimage == null) {
-             if (log.isLoggable(Level.FINER)) {
-                 log.log(Level.FINER, "SunToolkit.getScaledIconData: " +
-                         "Perhaps the image passed into Java is broken. Skipping this icon.");
-             }
             return null;
         }
         Raster raster = bimage.getRaster();
@@ -1070,20 +997,66 @@ public abstract class SunToolkit extends Toolkit
     }
 
     public static EventQueue getSystemEventQueueImplPP(AppContext appContext) {
-        return Toolkit.getDefaultToolkit().getSystemEventQueue();
-        /*jnode
         EventQueue theEventQueue =
             (EventQueue)appContext.get(AppContext.EVENT_QUEUE_KEY);
         return theEventQueue;
-        */
     }
 
     /**
-     * Give native peers the ability to query the native container 
+     * Give native peers the ability to query the native container
      * given a native component (eg the direct parent may be lightweight).
      */
     public static Container getNativeContainer(Component c) {
-	return Toolkit.getNativeContainer(c);
+        return Toolkit.getNativeContainer(c);
+    }
+
+    /**
+     * Gives native peers the ability to query the closest HW component.
+     * If the given component is heavyweight, then it returns this. Otherwise,
+     * it goes one level up in the hierarchy and tests next component.
+     */
+    public static Component getHeavyweightComponent(Component c) {
+        while (c != null && AWTAccessor.getComponentAccessor().isLightweight(c)) {
+            c = AWTAccessor.getComponentAccessor().getParent(c);
+        }
+        return c;
+    }
+
+    /**
+     * Returns key modifiers used by Swing to set up a focus accelerator key stroke.
+     */
+    public int getFocusAcceleratorKeyMask() {
+        return InputEvent.ALT_MASK;
+    }
+
+    /**
+     * Tests whether specified key modifiers mask can be used to enter a printable
+     * character. This is a default implementation of this method, which reflects
+     * the way things work on Windows: here, pressing ctrl + alt allows user to enter
+     * characters from the extended character set (like euro sign or math symbols)
+     */
+    public boolean isPrintableCharacterModifiersMask(int mods) {
+        return ((mods & InputEvent.ALT_MASK) == (mods & InputEvent.CTRL_MASK));
+    }
+
+    /**
+     * Returns whether popup is allowed to be shown above the task bar.
+     * This is a default implementation of this method, which checks
+     * corresponding security permission.
+     */
+    public boolean canPopupOverlapTaskBar() {
+        boolean result = true;
+        try {
+            SecurityManager sm = System.getSecurityManager();
+            if (sm != null) {
+                sm.checkPermission(
+                        SecurityConstants.AWT.SET_WINDOW_ALWAYS_ON_TOP_PERMISSION);
+            }
+        } catch (SecurityException se) {
+            // There is no permission to show popups over the task bar
+            result = false;
+        }
+        return result;
     }
 
     /**
@@ -1107,19 +1080,19 @@ public abstract class SunToolkit extends Toolkit
     public boolean enableInputMethodsForTextComponent() {
         return false;
     }
-    
+
     private static Locale startupLocale = null;
-    
+
     /**
      * Returns the locale in which the runtime was started.
      */
     public static Locale getStartupLocale() {
         if (startupLocale == null) {
             String language, region, country, variant;
-            language = (String) AccessController.doPrivileged(
+            language = AccessController.doPrivileged(
                             new GetPropertyAction("user.language", "en"));
             // for compatibility, check for old user.region property
-            region = (String) AccessController.doPrivileged(
+            region = AccessController.doPrivileged(
                             new GetPropertyAction("user.region"));
             if (region != null) {
                 // region can be of form country, country_variant, or _variant
@@ -1132,9 +1105,9 @@ public abstract class SunToolkit extends Toolkit
                     variant = "";
                 }
             } else {
-                country = (String) AccessController.doPrivileged(
+                country = AccessController.doPrivileged(
                                 new GetPropertyAction("user.country", ""));
-                variant = (String) AccessController.doPrivileged(
+                variant = AccessController.doPrivileged(
                                 new GetPropertyAction("user.variant", ""));
             }
             startupLocale = new Locale(language, country, variant);
@@ -1206,15 +1179,15 @@ public abstract class SunToolkit extends Toolkit
         }
         return mPeer;
     }
-    
+
 
     /**
-     * Returns whether default toolkit needs the support of the xembed 
+     * Returns whether default toolkit needs the support of the xembed
      * from embedding host(if any).
      * @return <code>true</code>, if XEmbed is needed, <code>false</code> otherwise
      */
     public static boolean needsXEmbed() {
-        String noxembed = (String) AccessController.
+        String noxembed = AccessController.
             doPrivileged(new GetPropertyAction("sun.awt.noxembed", "false"));
         if ("true".equals(noxembed)) {
             return false;
@@ -1232,7 +1205,7 @@ public abstract class SunToolkit extends Toolkit
     }
 
     /**
-     * Returns whether this toolkit needs the support of the xembed 
+     * Returns whether this toolkit needs the support of the xembed
      * from embedding host(if any).
      * @return <code>true</code>, if XEmbed is needed, <code>false</code> otherwise
      */
@@ -1240,22 +1213,7 @@ public abstract class SunToolkit extends Toolkit
         return false;
     }
 
-    private static Dialog.ModalExclusionType DEFAULT_MODAL_EXCLUSION_TYPE;
-
-    static {
-        DEFAULT_MODAL_EXCLUSION_TYPE = (Dialog.ModalExclusionType)AccessController.doPrivileged(new PrivilegedAction() {
-            public Object run() {
-                Dialog.ModalExclusionType defaultType = Dialog.ModalExclusionType.NO_EXCLUDE;
-                try {
-                    java.lang.reflect.Field f = Dialog.class.getDeclaredField("DEFAULT_MODAL_EXCLUSION_TYPE");
-                    f.setAccessible(true);
-                    defaultType = (Dialog.ModalExclusionType)f.get(null);
-                } catch (Exception e) {
-                }
-                return defaultType;
-            }
-        });
-    }
+    private static Dialog.ModalExclusionType DEFAULT_MODAL_EXCLUSION_TYPE = null;
 
     /**
      * Returns whether the XEmbed server feature is requested by
@@ -1314,6 +1272,9 @@ public abstract class SunToolkit extends Toolkit
      */
     public static void setModalExcluded(Window window)
     {
+        if (DEFAULT_MODAL_EXCLUSION_TYPE == null) {
+            DEFAULT_MODAL_EXCLUSION_TYPE = Dialog.ModalExclusionType.APPLICATION_EXCLUDE;
+        }
         window.setModalExclusionType(DEFAULT_MODAL_EXCLUSION_TYPE);
     }
 
@@ -1335,6 +1296,9 @@ public abstract class SunToolkit extends Toolkit
      */
     public static boolean isModalExcluded(Window window)
     {
+        if (DEFAULT_MODAL_EXCLUSION_TYPE == null) {
+            DEFAULT_MODAL_EXCLUSION_TYPE = Dialog.ModalExclusionType.APPLICATION_EXCLUDE;
+        }
         return window.getModalExclusionType().compareTo(DEFAULT_MODAL_EXCLUSION_TYPE) >= 0;
     }
 
@@ -1352,7 +1316,7 @@ public abstract class SunToolkit extends Toolkit
     public boolean isModalExclusionTypeSupported(Dialog.ModalExclusionType exclusionType) {
         return (exclusionType == Dialog.ModalExclusionType.NO_EXCLUDE);
     }
-    
+
     ///////////////////////////////////////////////////////////////////////////
     //
     // The following is used by the Java Plug-in to coordinate dialog modality
@@ -1366,7 +1330,7 @@ public abstract class SunToolkit extends Toolkit
     public void addModalityListener(ModalityListener listener) {
         modalityListeners.add(listener);
     }
-     
+
     public void removeModalityListener(ModalityListener listener) {
         modalityListeners.remove(listener);
     }
@@ -1374,35 +1338,35 @@ public abstract class SunToolkit extends Toolkit
     public void notifyModalityPushed(Dialog dialog) {
         notifyModalityChange(ModalityEvent.MODALITY_PUSHED, dialog);
     }
- 
+
     public void notifyModalityPopped(Dialog dialog) {
         notifyModalityChange(ModalityEvent.MODALITY_POPPED, dialog);
     }
-     
+
     final void notifyModalityChange(int id, Dialog source) {
         ModalityEvent ev = new ModalityEvent(source, modalityListeners, id);
         ev.dispatch();
     }
-         
+
     static class ModalityListenerList implements ModalityListener {
 
         Vector<ModalityListener> listeners = new Vector<ModalityListener>();
-        
+
         void add(ModalityListener listener) {
             listeners.addElement(listener);
         }
-         
+
         void remove(ModalityListener listener) {
             listeners.removeElement(listener);
         }
-         
+
         public void modalityPushed(ModalityEvent ev) {
             Iterator<ModalityListener> it = listeners.iterator();
             while (it.hasNext()) {
                 it.next().modalityPushed(ev);
             }
         }
-         
+
         public void modalityPopped(ModalityEvent ev) {
             Iterator<ModalityListener> it = listeners.iterator();
             while (it.hasNext()) {
@@ -1417,7 +1381,7 @@ public abstract class SunToolkit extends Toolkit
 
     public static boolean isLightweightOrUnknown(Component comp) {
         if (comp.isLightweight()
-            || !(getDefaultToolkit() instanceof SunToolkit)) 
+            || !(getDefaultToolkit() instanceof SunToolkit))
         {
             return true;
         }
@@ -1435,6 +1399,7 @@ public abstract class SunToolkit extends Toolkit
             || comp instanceof Window);
     }
 
+    @SuppressWarnings("serial")
     public static class OperationTimedOut extends RuntimeException {
         public OperationTimedOut(String msg) {
             super(msg);
@@ -1442,9 +1407,12 @@ public abstract class SunToolkit extends Toolkit
         public OperationTimedOut() {
         }
     }
+
+    @SuppressWarnings("serial")
     public static class InfiniteLoop extends RuntimeException {
     }
 
+    @SuppressWarnings("serial")
     public static class IllegalThreadException extends RuntimeException {
         public IllegalThreadException(String msg) {
             super(msg);
@@ -1486,7 +1454,7 @@ public abstract class SunToolkit extends Toolkit
      * <p> After realSync, <code>f</code> will be completely visible
      * on the screen, its getLocationOnScreen will be returning the
      * right result and it will be the focus owner.
-     * 
+     *
      * <p> Another example:
      * <code>
      * b.requestFocus();
@@ -1536,7 +1504,7 @@ public abstract class SunToolkit extends Toolkit
             if (iters >= MAX_ITERS) {
                 throw new InfiniteLoop();
             }
-        
+
             // native requests were dispatched by X/Window Manager or Windows
             // Moreover, we processed them all on Toolkit thread
             // Now wait while EDT processes them.
@@ -1555,7 +1523,7 @@ public abstract class SunToolkit extends Toolkit
             if (iters >= MAX_ITERS) {
                 throw new InfiniteLoop();
             }
-            
+
             bigLoop++;
             // Again, for Java events, it was simple to check for new Java
             // events by checking event queue, but what if Java events
@@ -1579,7 +1547,7 @@ public abstract class SunToolkit extends Toolkit
 
     private boolean isEQEmpty() {
         EventQueue queue = getSystemEventQueueImpl();
-        return queue.noEvents();
+        return AWTAccessor.getEventQueueAccessor().noEvents(queue);
     }
 
     /**
@@ -1589,13 +1557,14 @@ public abstract class SunToolkit extends Toolkit
      * Should return <code>true</code> if more processing is
      * necessary, <code>false</code> otherwise.
      */
+    @SuppressWarnings("serial")
     protected final boolean waitForIdle(final long timeout) {
-        flushPendingEvents();  
+        flushPendingEvents();
         boolean queueWasEmpty = isEQEmpty();
         queueEmpty = false;
         eventDispatched = false;
         synchronized(waitLock) {
-            postEvent(AppContext.getAppContext(), 
+            postEvent(AppContext.getAppContext(),
                       new PeerEvent(getSystemEventQueueImpl(), null, PeerEvent.LOW_PRIORITY_EVENT) {
                           public void dispatch() {
                               // Here we block EDT.  It could have some
@@ -1635,7 +1604,7 @@ public abstract class SunToolkit extends Toolkit
             throw new RuntimeException("Interrupted");
         }
 
-        flushPendingEvents();  
+        flushPendingEvents();
 
         // Lock to force write-cache flush for queueEmpty.
         synchronized (waitLock) {
@@ -1662,9 +1631,9 @@ public abstract class SunToolkit extends Toolkit
      */
     public abstract void ungrab(Window w);
 
-    
+
     /**
-     * Locates the splash screen library in a platform dependent way and closes 
+     * Locates the splash screen library in a platform dependent way and closes
      * the splash screen. Should be invoked on first top-level frame display.
      * @see java.awt.SplashScreen
      * @since 1.6
@@ -1676,9 +1645,9 @@ public abstract class SunToolkit extends Toolkit
      */
 
     /* Need an instance method because setDesktopProperty(..) is protected. */
-    private void fireDesktopFontPropertyChanges() {             
+    private void fireDesktopFontPropertyChanges() {
         setDesktopProperty(SunToolkit.DESKTOPFONTHINTS,
-                           SunToolkit.getDesktopFontHints());        
+                           SunToolkit.getDesktopFontHints());
     }
 
     private static boolean checkedSystemAAFontSettings;
@@ -1771,8 +1740,8 @@ public abstract class SunToolkit extends Toolkit
             String systemAAFonts = null;
             Toolkit tk = Toolkit.getDefaultToolkit();
             if (tk instanceof SunToolkit) {
-                systemAAFonts = 
-                    (String)AccessController.doPrivileged(
+                systemAAFonts =
+                    AccessController.doPrivileged(
                          new GetPropertyAction("awt.useSystemAAFontSettings"));
             }
             if (systemAAFonts != null) {
@@ -1836,20 +1805,43 @@ public abstract class SunToolkit extends Toolkit
      */
     public static synchronized void consumeNextKeyTyped(KeyEvent keyEvent) {
         try {
-            /*jnode: 7 routes this through the accessor. The port's accessor
-                      takes the key event only (its KeyboardFocusManager is not
-                      a Component - it does not extend Window - so no
-                      focus-manager service lookup is possible), and the
-                      accessor resolves the current manager itself. */
-            AWTAccessor.getDefaultKeyboardFocusManagerAccessor()
-                    .consumeNextKeyTyped(keyEvent);
+            AWTAccessor.getDefaultKeyboardFocusManagerAccessor().consumeNextKeyTyped(
+                (DefaultKeyboardFocusManager)KeyboardFocusManager.
+                    getCurrentKeyboardFocusManager(),
+                keyEvent);
         } catch (ClassCastException cce) {
              cce.printStackTrace();
         }
     }
 
-    protected static void dumpPeers(final sun.util.logging.PlatformLogger aLog) {
+    protected static void dumpPeers(final PlatformLogger aLog) {
         AWTAutoShutdown.getInstance().dumpPeers(aLog);
+    }
+
+    /**
+     * Returns the <code>Window</code> ancestor of the component <code>comp</code>.
+     * @return Window ancestor of the component or component by itself if it is Window;
+     *         null, if component is not a part of window hierarchy
+     */
+    public static Window getContainingWindow(Component comp) {
+        while (comp != null && !(comp instanceof Window)) {
+            comp = comp.getParent();
+        }
+        return (Window)comp;
+    }
+
+    private static Boolean sunAwtDisableMixing = null;
+
+    /**
+     * Returns the value of "sun.awt.disableMixing" property. Default
+     * value is {@code false}.
+     */
+    public synchronized static boolean getSunAwtDisableMixing() {
+        if (sunAwtDisableMixing == null) {
+            sunAwtDisableMixing = AccessController.doPrivileged(
+                                      new GetBooleanAction("sun.awt.disableMixing"));
+        }
+        return sunAwtDisableMixing.booleanValue();
     }
 
     /**
@@ -1861,11 +1853,29 @@ public abstract class SunToolkit extends Toolkit
         return false;
     }
 
-    // ---- OpenJDK 7 additions (java.awt.GraphicsDevice, java.awt.MouseEvent,
-    // ---- java.awt.SequencedEvent and java.awt.Window all call into these).
-    // ---- Bodies verbatim from ../openjdk7 jdk/src/share/classes/sun/awt/SunToolkit.java.
+    private static final Object DEACTIVATION_TIMES_MAP_KEY = new Object();
 
-    // Constant alpha
+    public synchronized void setWindowDeactivationTime(Window w, long time) {
+        AppContext ctx = getAppContext(w);
+        WeakHashMap<Window, Long> map = (WeakHashMap<Window, Long>)ctx.get(DEACTIVATION_TIMES_MAP_KEY);
+        if (map == null) {
+            map = new WeakHashMap<Window, Long>();
+            ctx.put(DEACTIVATION_TIMES_MAP_KEY, map);
+        }
+        map.put(w, time);
+    }
+
+    public synchronized long getWindowDeactivationTime(Window w) {
+        AppContext ctx = getAppContext(w);
+        WeakHashMap<Window, Long> map = (WeakHashMap<Window, Long>)ctx.get(DEACTIVATION_TIMES_MAP_KEY);
+        if (map == null) {
+            return -1;
+        }
+        Long time = map.get(w);
+        return time == null ? -1 : time;
+    }
+
+    // Cosntant alpha
     public boolean isWindowOpacitySupported() {
         return false;
     }
@@ -1884,56 +1894,115 @@ public abstract class SunToolkit extends Toolkit
         return false;
     }
 
+    /**
+     * Returns true if swing backbuffer should be translucent.
+     */
+    public boolean isSwingBackbufferTranslucencySupported() {
+        return false;
+    }
+
+    /**
+     * Returns whether or not a containing top level window for the passed
+     * component is
+     * {@link GraphicsDevice.WindowTranslucency#PERPIXEL_TRANSLUCENT PERPIXEL_TRANSLUCENT}.
+     *
+     * @param c a Component which toplevel's to check
+     * @return {@code true}  if the passed component is not null and has a
+     * containing toplevel window which is opaque (so per-pixel translucency
+     * is not enabled), {@code false} otherwise
+     * @see GraphicsDevice.WindowTranslucency#PERPIXEL_TRANSLUCENT
+     */
+    public static boolean isContainingTopLevelOpaque(Component c) {
+        Window w = getContainingWindow(c);
+        return w != null && w.isOpaque();
+    }
+
+    /**
+     * Returns whether or not a containing top level window for the passed
+     * component is
+     * {@link GraphicsDevice.WindowTranslucency#TRANSLUCENT TRANSLUCENT}.
+     *
+     * @param c a Component which toplevel's to check
+     * @return {@code true} if the passed component is not null and has a
+     * containing toplevel window which has opacity less than
+     * 1.0f (which means that it is translucent), {@code false} otherwise
+     * @see GraphicsDevice.WindowTranslucency#TRANSLUCENT
+     */
+    public static boolean isContainingTopLevelTranslucent(Component c) {
+        Window w = getContainingWindow(c);
+        return w != null && w.getOpacity() < 1.0f;
+    }
+
+    /**
+     * Returns whether the native system requires using the peer.updateWindow()
+     * method to update the contents of a non-opaque window, or if usual
+     * painting procedures are sufficient. The default return value covers
+     * the X11 systems. On MS Windows this method is overriden in WToolkit
+     * to return true.
+     */
+    public boolean needUpdateWindow() {
+        return false;
+    }
+
+    /**
+     * Descendants of the SunToolkit should override and put their own logic here.
+     */
     public int getNumberOfButtons(){
         return 3;
     }
 
-    public static boolean setSystemGenerated(AWTEvent evt) {
-        /*jnode: 7's implementation flips a SystemGenerated flag on the event
-                   through AWTAccessor.getEventQueueAccessor(); JNode has no
-                   such accessor path, so the event is returned unmodified and
-                   the caller's contract (a boolean result) is satisfied. */
-        return true;
+    /**
+     * Checks that the given object implements/extends the given
+     * interface/class.
+     *
+     * Note that using the instanceof operator causes a class to be loaded.
+     * Using this method doesn't load a class and it can be used instead of
+     * the instanceof operator for performance reasons.
+     *
+     * @param obj Object to be checked
+     * @param type The name of the interface/class. Must be
+     * fully-qualified interface/class name.
+     * @return true, if this object implements/extends the given
+     *         interface/class, false, otherwise, or if obj or type is null
+     */
+    public static boolean isInstanceOf(Object obj, String type) {
+        if (obj == null) return false;
+        if (type == null) return false;
+
+        return isInstanceOf(obj.getClass(), type);
     }
 
-    public static boolean isInstanceOf(Object obj, String type) {
-        /*jnode: 7 reflects on the class hierarchy of "obj" looking for "type";
-                   JNode's classpath may not expose javax.swing.RootPaneContainer
-                   to the loader used here, so the check is done directly. */
-        if (obj == null || type == null) {
-            return false;
+    private static boolean isInstanceOf(Class<?> cls, String type) {
+        if (cls == null) return false;
+
+        if (cls.getName().equals(type)) {
+            return true;
         }
-        Class<?> cls = obj.getClass();
-        while (cls != null) {
-            if (type.equals(cls.getName())) {
+
+        for (Class<?> c : cls.getInterfaces()) {
+            if (c.getName().equals(type)) {
                 return true;
             }
-            cls = cls.getSuperclass();
         }
-        return false;
+        return isInstanceOf(cls.getSuperclass(), type);
     }
 
-    /**
-     * jnode: OpenJDK 7 addition - Component.getContainingWindow() delegates to
-     * it. Returns the Window ancestor, mirroring 7.
-     */
-    public static java.awt.Window getContainingWindow(java.awt.Component comp) {
-        while (comp != null && !(comp instanceof java.awt.Window)) {
-            comp = comp.getParent();
-        }
-        return (java.awt.Window)comp;
+    ///////////////////////////////////////////////////////////////////////////
+    //
+    // The following methods help set and identify whether a particular
+    // AWTEvent object was produced by the system or by user code. As of this
+    // writing the only consumer is the Java Plug-In, although this information
+    // could be useful to more clients and probably should be formalized in
+    // the public API.
+    //
+    ///////////////////////////////////////////////////////////////////////////
+
+    public static void setSystemGenerated(AWTEvent e) {
+        AWTAccessor.getAWTEventAccessor().setSystemGenerated(e);
     }
 
-    /**
-     * Returns true if the window needs to be updated after a repaint.
-     *
-     * jnode: OpenJDK 7 addition; DefaultDesktopManager and RepaintManager cast
-     * the toolkit to SunToolkit and call it. Only SunToolkit's
-     * non-reparenting-aware subclass says yes upstream; JNode's headless
-     * toolkit answers no.
-     */
-    public boolean needUpdateWindow() {
-        return false;
+    public static boolean isSystemGenerated(AWTEvent e) {
+        return AWTAccessor.getAWTEventAccessor().isSystemGenerated(e);
     }
 
 } // class SunToolkit
@@ -1953,37 +2022,64 @@ class PostEventQueue {
     private EventQueueItem queueTail = null;
     private final EventQueue eventQueue;
 
-    PostEventQueue(EventQueue eq) {
-	eventQueue = eq;
-    }
+    private Thread flushThread = null;
 
-    public boolean noEvents() {
-        return queueHead == null;
+    PostEventQueue(EventQueue eq) {
+        eventQueue = eq;
     }
 
     /*
-     * Continually post pending AWTEvents to the Java EventQueue.
+     * Continually post pending AWTEvents to the Java EventQueue. The method
+     * is synchronized to ensure the flush is completed before a new event
+     * can be posted to this queue.
+     *
+     * 7177040: The method couldn't be wholly synchronized because of calls
+     * of EventQueue.postEvent() that uses pushPopLock, otherwise it could
+     * potentially lead to deadlock
      */
     public void flush() {
-        if (queueHead != null) {
+
+        Thread newThread = Thread.currentThread();
+
+        try {
             EventQueueItem tempQueue;
-            /*
-             * We have to execute the loop inside the synchronized block
-             * to ensure that the flush is completed before a new event
-             * can be posted to this queue.
-             */
             synchronized (this) {
+                // Avoid method recursion
+                if (newThread == flushThread) {
+                    return;
+                }
+                // Wait for other threads' flushing
+                while (flushThread != null) {
+                    wait();
+                }
+                // Skip everything if queue is empty
+                if (queueHead == null) {
+                    return;
+                }
+                // Remember flushing thread
+                flushThread = newThread;
+
                 tempQueue = queueHead;
                 queueHead = queueTail = null;
-                /*
-                 * If this PostEventQueue is flushed in parallel on two
-                 * different threads tempQueue will be null for one of them.
-                 */
+            }
+            try {
                 while (tempQueue != null) {
                     eventQueue.postEvent(tempQueue.event);
                     tempQueue = tempQueue.next;
                 }
             }
+            finally {
+                // Only the flushing thread can get here
+                synchronized (this) {
+                    // Forget flushing thread, inform other pending threads
+                    flushThread = null;
+                    notifyAll();
+                }
+            }
+        }
+        catch (InterruptedException e) {
+            // Couldn't allow exception go up, so at least recover the flag
+            newThread.interrupt();
         }
     }
 
@@ -1991,7 +2087,7 @@ class PostEventQueue {
      * Enqueue an AWTEvent to be posted to the Java EventQueue.
      */
     void postEvent(AWTEvent event) {
-	EventQueueItem item = new EventQueueItem(event);
+        EventQueueItem item = new EventQueueItem(event);
 
         synchronized (this) {
             if (queueHead == null) {
@@ -2004,16 +2100,3 @@ class PostEventQueue {
         SunToolkit.wakeupEventQueue(eventQueue, event.getSource() == AWTAutoShutdown.getInstance());
     }
 } // class PostEventQueue
-
-class EventQueueItem {
-    AWTEvent event;
-    EventQueueItem next;
-
-    EventQueueItem(AWTEvent evt) {
-        event = evt;
-    }
-
-    public void noop() {
-    }
-} // class EventQueueItem
-

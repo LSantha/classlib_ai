@@ -51,7 +51,7 @@ public class MetalMenuBarUI extends BasicMenuBarUI  {
         if (x == null) {
             throw new NullPointerException("Must pass in a non-null component");
         }
-	return new MetalMenuBarUI();
+        return new MetalMenuBarUI();
     }
 
     /**

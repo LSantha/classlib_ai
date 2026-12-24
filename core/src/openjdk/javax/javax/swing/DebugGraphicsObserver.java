@@ -29,7 +29,7 @@ import java.awt.*;
 import java.awt.image.*;
 
 /** ImageObserver for DebugGraphics, used for images only.
-  * 
+  *
   * @author Dave Karlton
   */
 class DebugGraphicsObserver implements ImageObserver {

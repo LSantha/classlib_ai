@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -94,7 +94,7 @@ public class IntegerComponentRaster extends SunWritableRaster {
     static private native void initIDs();
     static {
         /* ensure that the necessary native libraries are loaded */
-	NativeLibLoader.loadLibraries();
+        NativeLibLoader.loadLibraries();
         initIDs();
     }
 
@@ -180,7 +180,7 @@ public class IntegerComponentRaster extends SunWritableRaster {
         }
         this.data = stealData(dbi, 0);
 
-	if (sampleModel instanceof SinglePixelPackedSampleModel) {
+        if (sampleModel instanceof SinglePixelPackedSampleModel) {
             SinglePixelPackedSampleModel sppsm =
                     (SinglePixelPackedSampleModel)sampleModel;
             int[] boffsets = sppsm.getBitOffsets();
@@ -205,10 +205,10 @@ public class IntegerComponentRaster extends SunWritableRaster {
             this.numDataElems = sppsm.getNumDataElements();
         } else {
             throw new RasterFormatException("IntegerComponentRasters must have"+
-					    " SinglePixelPackedSampleModel");
+                                            " SinglePixelPackedSampleModel");
         }
 
-        verify(false);
+        verify();
     }
 
 
@@ -256,7 +256,7 @@ public class IntegerComponentRaster extends SunWritableRaster {
 
     /**
      * Returns the data elements for all bands at the specified
-     * location.  
+     * location.
      * An ArrayIndexOutOfBounds exception will be thrown at runtime
      * if the pixel coordinate is out of bounds.
      * A ClassCastException will be thrown if the input object is non null
@@ -422,7 +422,7 @@ public class IntegerComponentRaster extends SunWritableRaster {
         if (width <= 0 || height <= 0) {
             return;
         }
-            
+
         // Write inRaster (minX, minY) to (dstX, dstY)
 
         int srcOffX = inRaster.getMinX();
@@ -459,7 +459,7 @@ public class IntegerComponentRaster extends SunWritableRaster {
                     dstOffset += scanlineStride;
                 }
                 markDirty();
-		return;
+                return;
             }
         }
 
@@ -545,17 +545,17 @@ public class IntegerComponentRaster extends SunWritableRaster {
                                                int width, int height,
                                                int x0, int y0,
                                                int bandList[]) {
-	if (x < this.minX) {
-	    throw new RasterFormatException("x lies outside raster");
-	}
-	if (y < this.minY) {
-	    throw new RasterFormatException("y lies outside raster");
-	}
+        if (x < this.minX) {
+            throw new RasterFormatException("x lies outside raster");
+        }
+        if (y < this.minY) {
+            throw new RasterFormatException("y lies outside raster");
+        }
         if ((x+width < x) || (x+width > this.minX + this.width)) {
-	    throw new RasterFormatException("(x + width) is outside raster");
+            throw new RasterFormatException("(x + width) is outside raster");
         }
         if ((y+height < y) || (y+height > this.minY + this.height)) {
-	    throw new RasterFormatException("(y + height) is outside raster");
+            throw new RasterFormatException("(y + height) is outside raster");
         }
 
         SampleModel sm;
@@ -609,8 +609,8 @@ public class IntegerComponentRaster extends SunWritableRaster {
      */
     public WritableRaster createCompatibleWritableRaster(int w, int h) {
         if (w <= 0 || h <=0) {
-	    throw new RasterFormatException("negative "+
-					  ((w <= 0) ? "width" : "height"));
+            throw new RasterFormatException("negative "+
+                                          ((w <= 0) ? "width" : "height"));
         }
 
         SampleModel sm = sampleModel.createCompatibleSampleModel(w,h);
@@ -629,35 +629,75 @@ public class IntegerComponentRaster extends SunWritableRaster {
     }
 
     /**
-     * Verify that the layout parameters are consistent with
-     * the data.  If strictCheck
-     * is false, this method will check for ArrayIndexOutOfBounds conditions.  If
-     * strictCheck is true, this method will check for additional error
-     * conditions such as line wraparound (width of a line greater than
-     * the scanline stride).
-     * @return   String   Error string, if the layout is incompatible with
-     *                    the data.  Otherwise returns null.
+     * Verify that the layout parameters are consistent with the data.
+     *
+     * The method verifies whether scanline stride and pixel stride do not
+     * cause an integer overflow during calculation of a position of the pixel
+     * in data buffer. It also verifies whether the data buffer has enough data
+     *  to correspond the raster layout attributes.
+     *
+     * @throws RasterFormatException if an integer overflow is detected,
+     * or if data buffer has not enough capacity.
      */
-    private void verify (boolean strictCheck) {
+    protected final void verify() {
+        /* Need to re-verify the dimensions since a sample model may be
+         * specified to the constructor
+         */
+        if (width <= 0 || height <= 0 ||
+            height > (Integer.MAX_VALUE / width))
+        {
+            throw new RasterFormatException("Invalid raster dimension");
+        }
+
         if (dataOffsets[0] < 0) {
             throw new RasterFormatException("Data offset ("+dataOffsets[0]+
                                             ") must be >= 0");
         }
 
-        int maxSize = 0;
-        int size;
+        // we can be sure that width and height are greater than 0
+        if (scanlineStride < 0 ||
+            scanlineStride > (Integer.MAX_VALUE / height) ||
+            scanlineStride > data.length)
+        {
+            // integer overflow
+            throw new RasterFormatException("Incorrect scanline stride: "
+                    + scanlineStride);
+        }
+        int lastScanOffset = (height - 1) * scanlineStride;
 
-        for (int i=0; i < numDataElements; i++) {
-            size = (height-1)*scanlineStride + (width-1)*pixelStride +
-                dataOffsets[i];
-            if (size > maxSize) {
-                maxSize = size;
+        if (pixelStride < 0 ||
+            pixelStride > (Integer.MAX_VALUE / width) ||
+            pixelStride > data.length)
+        {
+            // integer overflow
+            throw new RasterFormatException("Incorrect pixel stride: "
+                    + pixelStride);
+        }
+        int lastPixelOffset = (width - 1) * pixelStride;
+
+        if (lastPixelOffset > (Integer.MAX_VALUE - lastScanOffset)) {
+            // integer overflow
+            throw new RasterFormatException("Incorrect raster attributes");
+        }
+        lastPixelOffset += lastScanOffset;
+
+        int index;
+        int maxIndex = 0;
+        for (int i = 0; i < numDataElements; i++) {
+            if (dataOffsets[i] > (Integer.MAX_VALUE - lastPixelOffset)) {
+                throw new RasterFormatException("Incorrect band offset: "
+                            + dataOffsets[i]);
+            }
+
+            index = lastPixelOffset + dataOffsets[i];
+
+            if (index > maxIndex) {
+                maxIndex = index;
             }
         }
-        if (data.length < maxSize) {
-            throw new RasterFormatException("Data array too small (should be "+
-                                          maxSize
-                                          +" but is "+data.length+" )");
+        if (data.length <= maxIndex) {
+            throw new RasterFormatException("Data array too small (should be > "
+                    + maxIndex + " )");
         }
     }
 

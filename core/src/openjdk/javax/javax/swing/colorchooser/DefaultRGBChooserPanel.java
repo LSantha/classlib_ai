@@ -183,7 +183,7 @@ class DefaultRGBChooserPanel extends AbstractColorChooserPanel implements Change
 
         // The row for the red value
         JLabel l = new JLabel(redString);
-        l.setDisplayedMnemonic(AbstractColorChooserPanel.getInt("ColorChooser.rgbRedMnemonic", -1));
+        l.setDisplayedMnemonic(getInt("ColorChooser.rgbRedMnemonic", -1));
         enclosure.add(l);
         redSlider = new JSlider(JSlider.HORIZONTAL, 0, 255, color.getRed());
         redSlider.setMajorTickSpacing( 85 );
@@ -205,7 +205,7 @@ class DefaultRGBChooserPanel extends AbstractColorChooserPanel implements Change
 
         // The row for the green value
         l = new JLabel(greenString);
-        l.setDisplayedMnemonic(AbstractColorChooserPanel.getInt("ColorChooser.rgbGreenMnemonic", -1));
+        l.setDisplayedMnemonic(getInt("ColorChooser.rgbGreenMnemonic", -1));
         enclosure.add(l);
         greenSlider = new JSlider(JSlider.HORIZONTAL, 0, 255, color.getGreen());
         greenSlider.setMajorTickSpacing( 85 );
@@ -226,7 +226,7 @@ class DefaultRGBChooserPanel extends AbstractColorChooserPanel implements Change
 
         // The slider for the blue value
         l = new JLabel(blueString);
-        l.setDisplayedMnemonic(AbstractColorChooserPanel.getInt("ColorChooser.rgbBlueMnemonic", -1));
+        l.setDisplayedMnemonic(getInt("ColorChooser.rgbBlueMnemonic", -1));
         enclosure.add(l);
         blueSlider = new JSlider(JSlider.HORIZONTAL, 0, 255, color.getBlue());
         blueSlider.setMajorTickSpacing( 85 );

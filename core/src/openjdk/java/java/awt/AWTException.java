@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 1997, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,26 +26,26 @@ package java.awt;
 
 
 /**
- * Signals that an Absract Window Toolkit exception has occurred.
+ * Signals that an Abstract Window Toolkit exception has occurred.
  *
- * @author 	Arthur van Hoff
+ * @author      Arthur van Hoff
  */
 public class AWTException extends Exception {
- 
+
     /*
-     * JDK 1.1 serialVersionUID 
+     * JDK 1.1 serialVersionUID
      */
      private static final long serialVersionUID = -1900414231151323879L;
 
     /**
-     * Constructs an instance of <code>AWTException</code> with the 
-     * specified detail message. A detail message is an 
+     * Constructs an instance of <code>AWTException</code> with the
+     * specified detail message. A detail message is an
      * instance of <code>String</code> that describes this particular
-     * exception. 
+     * exception.
      * @param   msg     the detail message
      * @since   JDK1.0
      */
     public AWTException(String msg) {
-	super(msg);
+        super(msg);
     }
 }

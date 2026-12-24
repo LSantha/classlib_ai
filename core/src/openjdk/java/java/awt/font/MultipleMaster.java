@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 1998, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -41,7 +41,7 @@ public interface MultipleMaster {
   public  int getNumDesignAxes();
 
   /**
-   * Returns an array of design limits interleaved in the form [from->to]
+   * Returns an array of design limits interleaved in the form [from&rarr;to]
    * for each axis.  For example,
    * design limits for weight could be from 0.1 to 1.0. The values are
    * returned in the same order returned by
@@ -68,9 +68,9 @@ public interface MultipleMaster {
   /**
    * Creates a new instance of a multiple master font based on the design
    * axis values contained in the specified array. The size of the array
-   * must correspond to the value returned from 
+   * must correspond to the value returned from
    * <code>getNumDesignAxes</code> and the values of the array elements
-   * must fall within limits specified by 
+   * must fall within limits specified by
    * <code>getDesignAxesLimits</code>. In case of an error,
    * <code>null</code> is returned.
    * @param axes an array containing axis values
@@ -91,16 +91,16 @@ public interface MultipleMaster {
    * @param typicalXHeight the height of a typical lower case char
    * @param italicAngle the angle at which the italics lean, in degrees
    * counterclockwise from vertical
-   * @return a <code>Font</code> object that is an instance of 
+   * @return a <code>Font</code> object that is an instance of
    * <code>MultipleMaster</code> and is based on the specified metric
    * information.
    */
   public Font deriveMMFont(
-				   float[] glyphWidths,
-				   float avgStemWidth,
-				   float typicalCapHeight,
-				   float typicalXHeight,
-				   float italicAngle);
- 
+                                   float[] glyphWidths,
+                                   float avgStemWidth,
+                                   float typicalCapHeight,
+                                   float typicalXHeight,
+                                   float italicAngle);
+
 
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -45,7 +45,7 @@ import java.lang.reflect.Method;
  * is designed to encode its metadata losslessly.  This format will
  * typically be designed specifically to work with a specific file
  * format, so that images may be loaded and saved in the same format
- * with no loss of metadata, but may be less useful for transfering
+ * with no loss of metadata, but may be less useful for transferring
  * metadata between an <code>ImageReader</code> and an
  * <code>ImageWriter</code> for different image formats.  To convert
  * between two native formats as losslessly as the image file formats
@@ -83,7 +83,7 @@ public abstract class IIOMetadata {
      * <code>null</code> and set via the constructor.
      */
     protected String nativeMetadataFormatClassName = null;
-    
+
     /**
      * An array of names of formats, other than the standard and
      * native formats, that are supported by this plug-in,
@@ -118,7 +118,7 @@ public abstract class IIOMetadata {
      * The <code>IIOMetadataController</code> that will be
      * used to provide settings for this <code>IIOMetadata</code>
      * object when the <code>activateController</code> method
-     * is called.  This value overrides any default controller, 
+     * is called.  This value overrides any default controller,
      * even when <code>null</code>.
      *
      * @see IIOMetadataController
@@ -130,9 +130,9 @@ public abstract class IIOMetadata {
 
     /**
      * Constructs an empty <code>IIOMetadata</code> object.  The
-     * subclass is responsible for suppying values for all protected
+     * subclass is responsible for supplying values for all protected
      * instance variables that will allow any non-overridden default
-     * implemtations of methods to satisfy their contracts.  For example,
+     * implementations of methods to satisfy their contracts.  For example,
      * <code>extraMetadataFormatNames</code> should not have length 0.
      */
     protected IIOMetadata() {}
@@ -152,7 +152,7 @@ public abstract class IIOMetadata {
      * @param nativeMetadataFormatName the name of the native metadata
      * format, as a <code>String</code>, or <code>null</code> if there
      * is no native format.
-     * @param nativeMetadataFormatClassName the name of the class of 
+     * @param nativeMetadataFormatClassName the name of the class of
      * the native metadata format, or <code>null</code> if there is
      * no native format.
      * @param extraMetadataFormatNames an array of <code>String</code>s
@@ -186,12 +186,12 @@ public abstract class IIOMetadata {
                 throw new IllegalArgumentException
                     ("extraMetadataFormatNames != null && extraMetadataFormatClassNames == null!");
             }
-            if (extraMetadataFormatClassNames.length != 
+            if (extraMetadataFormatClassNames.length !=
                 extraMetadataFormatNames.length) {
                 throw new IllegalArgumentException
                     ("extraMetadataFormatClassNames.length != extraMetadataFormatNames.length!");
             }
-            this.extraMetadataFormatNames = 
+            this.extraMetadataFormatNames =
                 (String[]) extraMetadataFormatNames.clone();
             this.extraMetadataFormatClassNames =
                 (String[]) extraMetadataFormatClassNames.clone();
@@ -227,7 +227,7 @@ public abstract class IIOMetadata {
     /**
      * Returns <code>true</code> if this object does not support the
      * <code>mergeTree</code>, <code>setFromTree</code>, and
-     * <code>reset</code> methods.  
+     * <code>reset</code> methods.
      *
      * @return true if this <code>IIOMetadata</code> object cannot be
      * modified.
@@ -239,7 +239,7 @@ public abstract class IIOMetadata {
      * plug-in, which typically allows for lossless encoding and
      * transmission of the metadata stored in the format handled by
      * this plug-in.  If no such format is supported,
-     * <code>null</code>will be returned.  
+     * <code>null</code>will be returned.
      *
      * <p> The structure and contents of the "native" metadata format
      * are defined by the plug-in that created this
@@ -310,7 +310,7 @@ public abstract class IIOMetadata {
     public String[] getMetadataFormatNames() {
         String nativeName = getNativeMetadataFormatName();
         String standardName = isStandardMetadataFormatSupported() ?
-            IIOMetadataFormatImpl.standardMetadataFormatName : null; 
+            IIOMetadataFormatImpl.standardMetadataFormatName : null;
         String[] extraNames = getExtraMetadataFormatNames();
 
         int numFormats = 0;
@@ -384,7 +384,7 @@ public abstract class IIOMetadata {
         }
         String formatClassName = null;
         if (formatName.equals(nativeMetadataFormatName)) {
-            formatClassName = nativeMetadataFormatClassName; 
+            formatClassName = nativeMetadataFormatClassName;
         } else if (extraMetadataFormatNames != null) {
             for (int i = 0; i < extraMetadataFormatNames.length; i++) {
                 if (formatName.equals(extraMetadataFormatNames[i])) {
@@ -398,9 +398,9 @@ public abstract class IIOMetadata {
         }
         try {
             Class cls = null;
-            final Object o = this; 
+            final Object o = this;
 
-            // firstly we try to use classloader used for loading 
+            // firstly we try to use classloader used for loading
             // the IIOMetadata implemantation for this plugin.
             ClassLoader loader = (ClassLoader)
                 java.security.AccessController.doPrivileged(
@@ -409,12 +409,12 @@ public abstract class IIOMetadata {
                                 return o.getClass().getClassLoader();
                             }
                         });
-            
+
             try {
                 cls = Class.forName(formatClassName, true,
                                     loader);
             } catch (ClassNotFoundException e) {
-                // we failed to load IIOMetadataFormat class by 
+                // we failed to load IIOMetadataFormat class by
                 // using IIOMetadata classloader.Next try is to
                 // use thread context classloader.
                 loader = (ClassLoader)
@@ -423,7 +423,7 @@ public abstract class IIOMetadata {
                                 public Object run() {
                                     return Thread.currentThread().getContextClassLoader();
                                 }
-                        });                
+                        });
                 try {
                     cls = Class.forName(formatClassName, true,
                                         loader);
@@ -435,16 +435,16 @@ public abstract class IIOMetadata {
                                         ClassLoader.getSystemClassLoader());
                 }
             }
-            
+
             Method meth = cls.getMethod("getInstance");
             return (IIOMetadataFormat) meth.invoke(null);
         } catch (Exception e) {
-            RuntimeException ex = 
+            RuntimeException ex =
                 new IllegalStateException ("Can't obtain format");
             ex.initCause(e);
             throw ex;
         }
-        
+
     }
 
     /**
@@ -464,7 +464,7 @@ public abstract class IIOMetadata {
      * @exception IllegalArgumentException if <code>formatName</code>
      * is <code>null</code> or is not one of the names returned by
      * <code>getMetadataFormatNames</code>.
-     * 
+     *
      * @see #getMetadataFormatNames
      * @see #setFromTree
      * @see #mergeTree
@@ -475,7 +475,7 @@ public abstract class IIOMetadata {
      * Alters the internal state of this <code>IIOMetadata</code>
      * object from a tree of XML DOM <code>Node</code>s whose syntax
      * is defined by the given metadata format.  The previous state is
-     * altered only as necessary to accomodate the nodes that are
+     * altered only as necessary to accommodate the nodes that are
      * present in the given tree.  If the tree structure or contents
      * are invalid, an <code>IIOInvalidTreeException</code> will be
      * thrown.
@@ -787,7 +787,7 @@ public abstract class IIOMetadata {
      * <p> The default implementation sets the <code>controller</code>
      * instance variable to the supplied value.
      *
-     * @param controller An appropriate 
+     * @param controller An appropriate
      * <code>IIOMetadataController</code>, or <code>null</code>.
      *
      * @see IIOMetadataController
@@ -802,7 +802,7 @@ public abstract class IIOMetadata {
 
     /**
      * Returns whatever <code>IIOMetadataController</code> is currently
-     * installed.  This could be the default if there is one, 
+     * installed.  This could be the default if there is one,
      * <code>null</code>, or the argument of the most recent call
      * to <code>setController</code>.
      *

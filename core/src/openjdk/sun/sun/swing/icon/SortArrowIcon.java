@@ -103,7 +103,7 @@ public class SortArrowIcon implements Icon, UIResource, Serializable {
             }
         }
     }
-    
+
     public int getIconWidth() {
         return X_PADDING + ARROW_HEIGHT * 2;
     }

@@ -62,7 +62,7 @@ public class MotifTextPaneUI extends BasicTextPaneUI {
      * @return the caret object
      */
     protected Caret createCaret() {
-	return MotifTextUI.createCaret();
+        return MotifTextUI.createCaret();
     }
 
 }

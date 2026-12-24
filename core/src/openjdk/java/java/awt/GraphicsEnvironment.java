@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,9 +27,14 @@
 package java.awt;
 
 import java.awt.image.BufferedImage;
+import java.security.AccessController;
 import java.util.Locale;
+
+import sun.font.FontManager;
+import sun.font.FontManagerFactory;
 import sun.java2d.HeadlessGraphicsEnvironment;
 import sun.java2d.SunGraphicsEnvironment;
+import sun.security.action.GetPropertyAction;
 
 /**
  *
@@ -42,7 +47,7 @@ import sun.java2d.SunGraphicsEnvironment;
  * {@link Graphics2D} drawing methods.  Each <code>GraphicsDevice</code>
  * has a number of {@link GraphicsConfiguration} objects associated with
  * it.  These objects specify the different configurations in which the
- * <code>GraphicsDevice</code> can be used.  
+ * <code>GraphicsDevice</code> can be used.
  * @see GraphicsDevice
  * @see GraphicsConfiguration
  */
@@ -72,32 +77,57 @@ public abstract class GraphicsEnvironment {
      * @return the local <code>GraphicsEnvironment</code>
      */
     public static synchronized GraphicsEnvironment getLocalGraphicsEnvironment() {
-	if (localEnv == null) {
-	    String nm = (String) java.security.AccessController.doPrivileged
-		(new sun.security.action.GetPropertyAction
-		 ("java.awt.graphicsenv", null));
-
-	    try {
-// 			long t0 = System.currentTimeMillis();
-		localEnv =
-		    (GraphicsEnvironment) Class.forName(nm).newInstance();
-// 		long t1 = System.currentTimeMillis();
-// 		System.out.println("GE creation took " + (t1-t0)+ "ms.");
-                if (isHeadless()) {
-                    localEnv = new HeadlessGraphicsEnvironment(localEnv);
-                }
-	    } catch (ClassNotFoundException e) {
-                throw new Error("Could not find class: "+nm);
-            } catch (InstantiationException e) {
-                throw new Error("Could not instantiate Graphics Environment: "
-				+ nm);
-            } catch (IllegalAccessException e) {
-                throw new Error ("Could not access Graphics Environment: "
-				 + nm);
-            }
+        if (localEnv == null) {
+            localEnv = createGE();
         }
 
-	return localEnv;
+        return localEnv;
+    }
+
+    /**
+     * Creates and returns the GraphicsEnvironment, according to the
+     * system property 'java.awt.graphicsenv'.
+     *
+     * @return the graphics environment
+     */
+    private static GraphicsEnvironment createGE() {
+        GraphicsEnvironment ge;
+        String nm = AccessController.doPrivileged(new GetPropertyAction("java.awt.graphicsenv", null));
+        try {
+//          long t0 = System.currentTimeMillis();
+            Class<GraphicsEnvironment> geCls;
+            try {
+                // @vm-specific JNode: the graphics environment is provided by
+                // a plugin, so try the context classloader first.
+                ClassLoader cl = Thread.currentThread().getContextClassLoader();
+                if (cl == null) {
+                    cl = GraphicsEnvironment.class.getClassLoader();
+                }
+                if (cl == null) {
+                    cl = ClassLoader.getSystemClassLoader();
+                }
+                geCls = (Class<GraphicsEnvironment>) Class.forName(nm, true, cl);
+            } catch (ClassNotFoundException ex) {
+                // If the context loader fails, we try again with the system loader.
+                ClassLoader cl = ClassLoader.getSystemClassLoader();
+                geCls = (Class<GraphicsEnvironment>)Class.forName(nm, true, cl);
+            }
+            ge = geCls.newInstance();
+//          long t1 = System.currentTimeMillis();
+//          System.out.println("GE creation took " + (t1-t0)+ "ms.");
+            if (isHeadless()) {
+                ge = new HeadlessGraphicsEnvironment(ge);
+            }
+        } catch (ClassNotFoundException e) {
+            throw new Error("Could not find class: "+nm);
+        } catch (InstantiationException e) {
+            throw new Error("Could not instantiate Graphics Environment: "
+                            + nm);
+        } catch (IllegalAccessException e) {
+            throw new Error ("Could not access Graphics Environment: "
+                             + nm);
+        }
+        return ge;
     }
 
     /**
@@ -106,13 +136,13 @@ public abstract class GraphicsEnvironment {
      * a HeadlessException is thrown from areas of the Toolkit
      * and GraphicsEnvironment that are dependent on a display,
      * keyboard, or mouse.
-     * @return <code>true</code> if this environment cannot support 
-     * a display, keyboard, and mouse; <code>false</code> 
+     * @return <code>true</code> if this environment cannot support
+     * a display, keyboard, and mouse; <code>false</code>
      * otherwise
      * @see java.awt.HeadlessException
      * @since 1.4
      */
-    public static boolean isHeadless() {   
+    public static boolean isHeadless() {
         return getHeadlessProperty();
     }
 
@@ -123,7 +153,7 @@ public abstract class GraphicsEnvironment {
      */
     static String getHeadlessMessage() {
         if (headless == null) {
-            getHeadlessProperty(); // initialize the values 
+            getHeadlessProperty(); // initialize the values
         }
         return defaultHeadless != Boolean.TRUE ? null :
             "\nNo X11 DISPLAY variable was set, " +
@@ -137,19 +167,29 @@ public abstract class GraphicsEnvironment {
     private static boolean getHeadlessProperty() {
         if (headless == null) {
             java.security.AccessController.doPrivileged(
-            new java.security.PrivilegedAction() {
+            new java.security.PrivilegedAction<Object>() {
                 public Object run() {
                     String nm = System.getProperty("java.awt.headless");
-                    
+
                     if (nm == null) {
                         /* No need to ask for DISPLAY when run in a browser */
                         if (System.getProperty("javaplugin.version") != null) {
-                            headless = defaultHeadless = Boolean.FALSE; 
+                            headless = defaultHeadless = Boolean.FALSE;
                         } else {
-                            String osName = System.getProperty("os.name");                        
-                            headless = defaultHeadless =
-                                Boolean.valueOf(("Linux".equals(osName) || "SunOS".equals(osName)) &&
-                                                (System.getenv("DISPLAY") == null));
+                            String osName = System.getProperty("os.name");
+                            if (osName.contains("OS X") && "sun.awt.HToolkit".equals(
+                                    System.getProperty("awt.toolkit")))
+                            {
+                                headless = defaultHeadless = Boolean.TRUE;
+                            } else {
+                                headless = defaultHeadless =
+                                    Boolean.valueOf(("Linux".equals(osName) ||
+                                                     "SunOS".equals(osName) ||
+                                                     "FreeBSD".equals(osName) ||
+                                                     "NetBSD".equals(osName) ||
+                                                     "OpenBSD".equals(osName)) &&
+                                                     (System.getenv("DISPLAY") == null));
+                            }
                         }
                     } else if (nm.equals("true")) {
                         headless = Boolean.TRUE;
@@ -175,12 +215,12 @@ public abstract class GraphicsEnvironment {
     }
 
     /**
-     * Returns whether or not a display, keyboard, and mouse can be 
+     * Returns whether or not a display, keyboard, and mouse can be
      * supported in this graphics environment.  If this returns true,
      * <code>HeadlessException</code> will be thrown from areas of the
      * graphics environment that are dependent on a display, keyboard, or
      * mouse.
-     * @return <code>true</code> if a display, keyboard, and mouse 
+     * @return <code>true</code> if a display, keyboard, and mouse
      * can be supported in this environment; <code>false</code>
      * otherwise
      * @see java.awt.HeadlessException
@@ -229,7 +269,7 @@ public abstract class GraphicsEnvironment {
      * available in this <code>GraphicsEnvironment</code>.  Typical usage
      * would be to allow a user to select a particular font.  Then, the
      * application can size the font and set various font attributes by
-     * calling the <code>deriveFont</code> method on the choosen instance.
+     * calling the <code>deriveFont</code> method on the chosen instance.
      * <p>
      * This method provides for the application the most precise control
      * over which <code>Font</code> instance is used to render text.
@@ -325,14 +365,15 @@ public abstract class GraphicsEnvironment {
      * </ul>
      * @return true if the <code>font</code> is successfully
      * registered in this <code>GraphicsEnvironment</code>.
+     * @throws NullPointerException if <code>font</code> is null
      * @since 1.6
      */
     public boolean registerFont(Font font) {
         if (font == null) {
             throw new NullPointerException("font cannot be null.");
         }
-        //jnode return sun.font.FontManager.registerFont(font);
-        return false;
+        FontManager fm = FontManagerFactory.getInstance();
+        return fm.registerFont(font);
     }
 
     /**
@@ -356,7 +397,8 @@ public abstract class GraphicsEnvironment {
      * @since 1.5
      */
     public void preferLocaleFonts() {
-	//jnode sun.font.FontManager.preferLocaleFonts();
+        FontManager fm = FontManagerFactory.getInstance();
+        fm.preferLocaleFonts();
     }
 
     /**
@@ -376,7 +418,8 @@ public abstract class GraphicsEnvironment {
      * @since 1.5
      */
     public void preferProportionalFonts() {
-	//jnode sun.font.FontManager.preferProportionalFonts();
+        FontManager fm = FontManagerFactory.getInstance();
+        fm.preferProportionalFonts();
     }
 
     /**
@@ -392,10 +435,10 @@ public abstract class GraphicsEnvironment {
     public Point getCenterPoint() throws HeadlessException {
     // Default implementation: return the center of the usable bounds of the
     // default screen device.
-        Rectangle usableBounds = 
+        Rectangle usableBounds =
          SunGraphicsEnvironment.getUsableBounds(getDefaultScreenDevice());
         return new Point((usableBounds.width / 2) + usableBounds.x,
-                         (usableBounds.height / 2) + usableBounds.y);    
+                         (usableBounds.height / 2) + usableBounds.y);
     }
 
     /**
@@ -406,7 +449,7 @@ public abstract class GraphicsEnvironment {
      * be centered across all displays, this method returns the bounds of the
      * entire display area.
      * <p>
-     * To get the usable bounds of a single display, use 
+     * To get the usable bounds of a single display, use
      * <code>GraphicsConfiguration.getBounds()</code> and
      * <code>Toolkit.getScreenInsets()</code>.
      * @return  the maximum bounds for centered Windows

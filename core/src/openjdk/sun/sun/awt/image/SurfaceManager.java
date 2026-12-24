@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -31,6 +31,7 @@ import java.awt.GraphicsConfiguration;
 import java.awt.Image;
 import java.awt.ImageCapabilities;
 import java.awt.image.BufferedImage;
+import java.awt.image.VolatileImage;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Iterator;
 import sun.java2d.SurfaceData;
@@ -51,44 +52,44 @@ import sun.java2d.loops.CompositeType;
 public abstract class SurfaceManager {
 
     public static abstract class ImageAccessor {
-	public abstract SurfaceManager getSurfaceManager(Image img);
-	public abstract void setSurfaceManager(Image img, SurfaceManager mgr);
+        public abstract SurfaceManager getSurfaceManager(Image img);
+        public abstract void setSurfaceManager(Image img, SurfaceManager mgr);
     }
 
     private static ImageAccessor imgaccessor;
 
     public static void setImageAccessor(ImageAccessor ia) {
-	if (imgaccessor != null) {
-	    throw new InternalError("Attempt to set ImageAccessor twice");
-	}
-	imgaccessor = ia;
+        if (imgaccessor != null) {
+            throw new InternalError("Attempt to set ImageAccessor twice");
+        }
+        imgaccessor = ia;
     }
 
     /**
      * Returns the SurfaceManager object contained within the given Image.
      */
     public static SurfaceManager getManager(Image img) {
-	SurfaceManager sMgr = imgaccessor.getSurfaceManager(img);
-	if (sMgr == null) {
-	    /*
-	     * In practice only a BufferedImage will get here.
-	     */
-	    try {
-		BufferedImage bi = (BufferedImage) img;
-		sMgr = new BufImgSurfaceManager(bi);
-		setManager(bi, sMgr);
+        SurfaceManager sMgr = imgaccessor.getSurfaceManager(img);
+        if (sMgr == null) {
+            /*
+             * In practice only a BufferedImage will get here.
+             */
+            try {
+                BufferedImage bi = (BufferedImage) img;
+                sMgr = new BufImgSurfaceManager(bi);
+                setManager(bi, sMgr);
             } catch (ClassCastException e) {
                 throw new IllegalArgumentException("Invalid Image variant");
             }
-	}
-	return sMgr;
+        }
+        return sMgr;
     }
 
     public static void setManager(Image img, SurfaceManager mgr) {
-	imgaccessor.setSurfaceManager(img, mgr);
+        imgaccessor.setSurfaceManager(img, mgr);
     }
 
-    private ConcurrentHashMap cacheMap;
+    private ConcurrentHashMap<Object,Object> cacheMap;
 
     /**
      * Return an arbitrary cached object for an arbitrary cache key.
@@ -123,7 +124,7 @@ public abstract class SurfaceManager {
         if (cacheMap == null) {
             synchronized (this) {
                 if (cacheMap == null) {
-                    cacheMap = new ConcurrentHashMap(2);
+                    cacheMap = new ConcurrentHashMap<>(2);
                 }
             }
         }
@@ -150,8 +151,8 @@ public abstract class SurfaceManager {
      * Notification that any accelerated surfaces associated with this manager
      * have been "lost", which might mean that they need to be manually
      * restored or recreated.
-     * 
-     * The default implementation does nothing, but platform-specific 
+     *
+     * The default implementation does nothing, but platform-specific
      * variants which have accelerated surfaces should perform any necessary
      * actions.
      */
@@ -181,26 +182,26 @@ public abstract class SurfaceManager {
      * @since 1.5
      */
     public ImageCapabilities getCapabilities(GraphicsConfiguration gc) {
-	return new ImageCapabilitiesGc(gc);
+        return new ImageCapabilitiesGc(gc);
     }
-    
+
     class ImageCapabilitiesGc extends ImageCapabilities {
-	GraphicsConfiguration gc;
-	
-	public ImageCapabilitiesGc(GraphicsConfiguration gc) {
-	    super(false);
-	    this.gc = gc;
-	}
-	
-	public boolean isAccelerated() {
+        GraphicsConfiguration gc;
+
+        public ImageCapabilitiesGc(GraphicsConfiguration gc) {
+            super(false);
+            this.gc = gc;
+        }
+
+        public boolean isAccelerated() {
             // Note that when img.getAccelerationPriority() gets set to 0
             // we remove SurfaceDataProxy objects from the cache and the
             // answer will be false.
-	    GraphicsConfiguration tmpGc = gc;
-	    if (tmpGc == null) {
-		tmpGc = GraphicsEnvironment.getLocalGraphicsEnvironment().
-		    getDefaultScreenDevice().getDefaultConfiguration();
-	    }
+            GraphicsConfiguration tmpGc = gc;
+            if (tmpGc == null) {
+                tmpGc = GraphicsEnvironment.getLocalGraphicsEnvironment().
+                    getDefaultScreenDevice().getDefaultConfiguration();
+            }
             if (tmpGc instanceof ProxiedGraphicsConfig) {
                 Object proxyKey =
                     ((ProxiedGraphicsConfig) tmpGc).getProxyKey();
@@ -211,7 +212,7 @@ public abstract class SurfaceManager {
                 }
             }
             return false;
-	}
+        }
     }
 
     /**
@@ -245,7 +246,7 @@ public abstract class SurfaceManager {
 
     synchronized void flush(boolean deaccelerate) {
         if (cacheMap != null) {
-            Iterator i = cacheMap.values().iterator();
+            Iterator<Object> i = cacheMap.values().iterator();
             while (i.hasNext()) {
                 Object o = i.next();
                 if (o instanceof FlushableCacheData) {
@@ -286,5 +287,19 @@ public abstract class SurfaceManager {
         if (priority == 0.0f) {
             flush(true);
         }
+    }
+
+    /**
+     * Returns a scale factor of the image. This is utility method, which
+     * fetches information from the SurfaceData of the image.
+     *
+     * @see SurfaceData#getDefaultScale
+     */
+    public static int getImageScale(final Image img) {
+        if (!(img instanceof VolatileImage)) {
+            return 1;
+        }
+        final SurfaceManager sm = getManager(img);
+        return sm.getPrimarySurfaceData().getDefaultScale();
     }
 }

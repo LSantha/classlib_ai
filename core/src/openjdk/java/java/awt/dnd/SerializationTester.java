@@ -57,7 +57,7 @@ final class SerializationTester {
         } catch (IOException e) {
             return false;
         } finally {
-            // Fix for 4503661. 
+            // Fix for 4503661.
             // Reset the stream so that it doesn't keep a reference to the
             // written object.
             try {

@@ -48,7 +48,7 @@ import java.util.*;
  *     draw the image yourself.  This is primarly useful when you are not
  *     using <code>VolatileImage</code>.
  * </ol>
- * 
+ *
  *
  */
 public abstract class CachedPainter {
@@ -203,13 +203,10 @@ public abstract class CachedPainter {
      */
     protected Image createImage(Component c, int w, int h,
                                 GraphicsConfiguration config, Object[] args) {
-        return new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-/* jnode todo we need volatile image support for this
         if (config == null) {
             return new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         }
         return config.createCompatibleVolatileImage(w, h);
-*/
     }
 
     /**

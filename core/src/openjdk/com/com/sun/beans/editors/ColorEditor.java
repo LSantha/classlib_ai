@@ -29,6 +29,8 @@ import java.awt.*;
 import java.beans.*;
 
 public class ColorEditor extends Panel implements PropertyEditor {
+    private static final long serialVersionUID = 1781257185164716054L;
+
     public ColorEditor() {
         setLayout(null);
 
@@ -165,7 +167,7 @@ public class ColorEditor extends Panel implements PropertyEditor {
     public String getAsText() {
         return (this.color != null)
                 ? this.color.getRed() + "," + this.color.getGreen() + "," + this.color.getBlue()
-                : "null";
+                : null;
     }
 
     public String[] getTags() {

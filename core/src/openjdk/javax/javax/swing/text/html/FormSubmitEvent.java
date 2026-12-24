@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,7 +29,7 @@ import java.net.URL;
 
 /**
  * FormSubmitEvent is used to notify interested
- * parties that a form was submited.
+ * parties that a form was submitted.
  *
  * @since 1.5
  * @author    Denis Sharypov
@@ -59,7 +59,7 @@ public class FormSubmitEvent extends HTMLFrameHyperlinkEvent {
      * @param method the form method type
      * @param data the form submission data
      */
-    FormSubmitEvent(Object source, EventType type, URL targetURL, 
+    FormSubmitEvent(Object source, EventType type, URL targetURL,
                    Element sourceElement, String targetFrame,
                     MethodType method, String data) {
         super(source, type, targetURL, sourceElement, targetFrame);

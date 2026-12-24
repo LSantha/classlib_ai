@@ -29,6 +29,7 @@ import java.awt.*;
 import java.beans.*;
 
 public class FontEditor extends Panel implements java.beans.PropertyEditor {
+    private static final long serialVersionUID = 6732704486002715933L;
 
     public FontEditor() {
         setLayout(null);
@@ -154,7 +155,7 @@ public class FontEditor extends Panel implements java.beans.PropertyEditor {
 
     public String getAsText() {
         if (this.font == null) {
-            return "null";
+            return null;
         }
         StringBuilder sb = new StringBuilder();
         sb.append(this.font.getName());

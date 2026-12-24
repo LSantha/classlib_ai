@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2007, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -30,7 +30,7 @@ package com.sun.media.sound;
  *
  * @author Karl Helgason
  */
-public class ModelIdentifier {
+public final class ModelIdentifier {
 
     /*
      *  Object    Variable
@@ -134,13 +134,13 @@ public class ModelIdentifier {
         this.variable = variable;
     }
 
-	public int hashCode() {
-		int hashcode = instance;
-		if(object != null) hashcode |= object.hashCode();
-		if(variable != null) hashcode |= variable.hashCode();
-		return  hashcode;
-	}
-	
+    public int hashCode() {
+        int hashcode = instance;
+        if(object != null) hashcode |= object.hashCode();
+        if(variable != null) hashcode |= variable.hashCode();
+        return  hashcode;
+    }
+
     public boolean equals(Object obj) {
         if (!(obj instanceof ModelIdentifier))
             return false;

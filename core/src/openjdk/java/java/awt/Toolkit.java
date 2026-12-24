@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1995, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1995, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -48,8 +48,6 @@ import java.io.File;
 import java.io.FileInputStream;
 
 import java.util.*;
-import java.util.logging.*;
-
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import sun.awt.AppContext;
@@ -58,6 +56,7 @@ import sun.awt.HeadlessToolkit;
 import sun.awt.NullComponentPeer;
 import sun.awt.PeerEvent;
 import sun.awt.SunToolkit;
+import sun.awt.AWTAccessor;
 import sun.security.util.SecurityConstants;
 
 import sun.util.CoreResourceBundleControl;
@@ -65,35 +64,38 @@ import sun.util.CoreResourceBundleControl;
 /**
  * This class is the abstract superclass of all actual
  * implementations of the Abstract Window Toolkit. Subclasses of
- * <code>Toolkit</code> are used to bind the various components
+ * the <code>Toolkit</code> class are used to bind the various components
  * to particular native toolkit implementations.
  * <p>
- * Many GUI operations may be performed asynchronously.  This
- * means that if you set the state of a component, and then 
- * immediately query the state, the returned value may not yet
- * reflect the requested change.  This includes, but is not
+ * Many GUI events may be delivered to user
+ * asynchronously, if the opposite is not specified explicitly.
+ * As well as
+ * many GUI operations may be performed asynchronously.
+ * This fact means that if the state of a component is set, and then
+ * the state immediately queried, the returned value may not yet
+ * reflect the requested change.  This behavior includes, but is not
  * limited to:
  * <ul>
  * <li>Scrolling to a specified position.
  * <br>For example, calling <code>ScrollPane.setScrollPosition</code>
  *     and then <code>getScrollPosition</code> may return an incorrect
  *     value if the original request has not yet been processed.
- * <p>
+ *
  * <li>Moving the focus from one component to another.
  * <br>For more information, see
- * <a href="http://java.sun.com/docs/books/tutorial/uiswing/misc/focus.html#transferTiming">Timing
+ * <a href="http://docs.oracle.com/javase/tutorial/uiswing/misc/focus.html#transferTiming">Timing
  * Focus Transfers</a>, a section in
  * <a href="http://java.sun.com/docs/books/tutorial/uiswing/">The Swing
  * Tutorial</a>.
- * <p>
+ *
  * <li>Making a top-level container visible.
  * <br>Calling <code>setVisible(true)</code> on a <code>Window</code>,
  *     <code>Frame</code> or <code>Dialog</code> may occur
  *     asynchronously.
- * <p>
+ *
  * <li>Setting the size or location of a top-level container.
  * <br>Calls to <code>setSize</code>, <code>setBounds</code> or
- *     <code>setLocation</code> on a <code>Window</code>, 
+ *     <code>setLocation</code> on a <code>Window</code>,
  *     <code>Frame</code> or <code>Dialog</code> are forwarded
  *     to the underlying window management system and may be
  *     ignored or modified.  See {@link java.awt.Window} for
@@ -107,12 +109,12 @@ import sun.util.CoreResourceBundleControl;
  * <code>java.awt.peer</code>. Some methods defined by
  * <code>Toolkit</code> query the native operating system directly.
  *
- * @author	Sami Shaio
- * @author	Arthur van Hoff
- * @author	Fred Ecks
+ * @author      Sami Shaio
+ * @author      Arthur van Hoff
+ * @author      Fred Ecks
  * @since       JDK1.0
  */
-public abstract class  Toolkit {
+public abstract class Toolkit {
 
     /**
      * Creates this toolkit's implementation of the <code>Desktop</code>
@@ -279,7 +281,7 @@ public abstract class  Toolkit {
      * @see       java.awt.Canvas
      * @see       java.awt.peer.CanvasPeer
      */
-    protected abstract CanvasPeer 	createCanvas(Canvas target);
+    protected abstract CanvasPeer       createCanvas(Canvas target);
 
     /**
      * Creates this toolkit's implementation of <code>Panel</code> using
@@ -289,7 +291,7 @@ public abstract class  Toolkit {
      * @see       java.awt.Panel
      * @see       java.awt.peer.PanelPeer
      */
-    protected abstract PanelPeer  	createPanel(Panel target);
+    protected abstract PanelPeer        createPanel(Panel target);
 
     /**
      * Creates this toolkit's implementation of <code>Window</code> using
@@ -405,7 +407,7 @@ public abstract class  Toolkit {
         CheckboxMenuItem target) throws HeadlessException;
 
     /**
-     * Obtains this toolkit's implementation of helper class for 
+     * Obtains this toolkit's implementation of helper class for
      * <code>MouseInfo</code> operations.
      * @return    this toolkit's implementation of  helper for <code>MouseInfo</code>
      * @throws    UnsupportedOperationException if this operation is not implemented
@@ -463,11 +465,15 @@ public abstract class  Toolkit {
      */
     protected void loadSystemColors(int[] systemColors)
         throws HeadlessException {
+        GraphicsEnvironment.checkHeadless();
     }
 
-/**
+    /**
      * Controls whether the layout of Containers is validated dynamically
      * during resizing, or statically, after resizing is complete.
+     * Use {@code isDynamicLayoutActive()} to detect if this feature enabled
+     * in this program and is supported by this operating system
+     * and/or window manager.
      * Note that this feature is supported not on all platforms, and
      * conversely, that this feature cannot be turned off on some platforms.
      * On these platforms where dynamic layout during resizing is not supported
@@ -492,8 +498,12 @@ public abstract class  Toolkit {
      * @see       java.awt.GraphicsEnvironment#isHeadless
      * @since     1.4
      */
-    public void setDynamicLayout(boolean dynamic)
+    public void setDynamicLayout(final boolean dynamic)
         throws HeadlessException {
+        GraphicsEnvironment.checkHeadless();
+        if (this != getDefaultToolkit()) {
+            getDefaultToolkit().setDynamicLayout(dynamic);
+        }
     }
 
     /**
@@ -517,6 +527,8 @@ public abstract class  Toolkit {
      */
     protected boolean isDynamicLayoutSet()
         throws HeadlessException {
+        GraphicsEnvironment.checkHeadless();
+
         if (this != Toolkit.getDefaultToolkit()) {
             return Toolkit.getDefaultToolkit().isDynamicLayoutSet();
         } else {
@@ -527,8 +539,16 @@ public abstract class  Toolkit {
     /**
      * Returns whether dynamic layout of Containers on resize is
      * currently active (both set in program
+     *( {@code isDynamicLayoutSet()} )
      *, and supported
      * by the underlying operating system and/or window manager).
+     * If dynamic layout is currently inactive then Containers
+     * re-layout their components when resizing is completed. As a result
+     * the {@code Component.validate()} method will be invoked only
+     * once per resize.
+     * If dynamic layout is currently active then Containers
+     * re-layout their components on every native resize event and
+     * the {@code validate()} method will be invoked each time.
      * The OS/WM support can be queried using
      * the getDesktopProperty("awt.dynamicLayoutSupported") method.
      *
@@ -544,6 +564,8 @@ public abstract class  Toolkit {
      */
     public boolean isDynamicLayoutActive()
         throws HeadlessException {
+        GraphicsEnvironment.checkHeadless();
+
         if (this != Toolkit.getDefaultToolkit()) {
             return Toolkit.getDefaultToolkit().isDynamicLayoutActive();
         } else {
@@ -587,13 +609,14 @@ public abstract class  Toolkit {
      */
     public Insets getScreenInsets(GraphicsConfiguration gc)
         throws HeadlessException {
+        GraphicsEnvironment.checkHeadless();
         if (this != Toolkit.getDefaultToolkit()) {
             return Toolkit.getDefaultToolkit().getScreenInsets(gc);
         } else {
             return new Insets(0, 0, 0, 0);
         }
     }
-    
+
     /**
      * Determines the color model of this toolkit's screen.
      * <p>
@@ -639,7 +662,7 @@ public abstract class  Toolkit {
      * @param     font   a font
      * @return    the screen metrics of the specified font in this toolkit
      * @deprecated  As of JDK version 1.2, replaced by the <code>Font</code>
-     *		method <code>getLineMetrics</code>.
+     *          method <code>getLineMetrics</code>.
      * @see java.awt.font.LineMetrics
      * @see java.awt.Font#getLineMetrics
      * @see java.awt.GraphicsEnvironment#getScreenDevices
@@ -680,73 +703,73 @@ public abstract class  Toolkit {
      */
     private static void initAssistiveTechnologies() {
 
-	// Get accessibility properties 
+        // Get accessibility properties
         final String sep = File.separator;
         final Properties properties = new Properties();
 
 
-	atNames = (String)java.security.AccessController.doPrivileged(
-	    new java.security.PrivilegedAction() {
-	    public Object run() {
+        atNames = java.security.AccessController.doPrivileged(
+            new java.security.PrivilegedAction<String>() {
+            public String run() {
 
-		// Try loading the per-user accessibility properties file.
-		try {
-		    File propsFile = new File(
-		      System.getProperty("user.home") +
-		      sep + ".accessibility.properties");
-		    FileInputStream in =
-			new FileInputStream(propsFile);
+                // Try loading the per-user accessibility properties file.
+                try {
+                    File propsFile = new File(
+                      System.getProperty("user.home") +
+                      sep + ".accessibility.properties");
+                    FileInputStream in =
+                        new FileInputStream(propsFile);
 
                     // Inputstream has been buffered in Properties class
-		    properties.load(in);
-		    in.close();
-		} catch (Exception e) {
-		    // Per-user accessibility properties file does not exist
-		}
+                    properties.load(in);
+                    in.close();
+                } catch (Exception e) {
+                    // Per-user accessibility properties file does not exist
+                }
 
-		// Try loading the system-wide accessibility properties
-		// file only if a per-user accessibility properties
-		// file does not exist or is empty.
-		if (properties.size() == 0) {
-		    try {
-			File propsFile = new File(
-			    System.getProperty("java.home") + sep + "lib" +
-			    sep + "accessibility.properties");
-			FileInputStream in =
-			    new FileInputStream(propsFile);
-			
-			// Inputstream has been buffered in Properties class
-			properties.load(in);
-			in.close();
-		    } catch (Exception e) {
-			// System-wide accessibility properties file does 
-			// not exist;
-		    }
-		}
-		
-		// Get whether a screen magnifier is present.  First check
-		// the system property and then check the properties file.
-		String magPresent = System.getProperty("javax.accessibility.screen_magnifier_present");
-		if (magPresent == null) {
-		    magPresent = properties.getProperty("screen_magnifier_present", null);
-		    if (magPresent != null) {
-			System.setProperty("javax.accessibility.screen_magnifier_present", magPresent);
-		    }
-		}
+                // Try loading the system-wide accessibility properties
+                // file only if a per-user accessibility properties
+                // file does not exist or is empty.
+                if (properties.size() == 0) {
+                    try {
+                        File propsFile = new File(
+                            System.getProperty("java.home") + sep + "lib" +
+                            sep + "accessibility.properties");
+                        FileInputStream in =
+                            new FileInputStream(propsFile);
 
-		// Get the names of any assistive technolgies to load.  First 
-		// check the system property and then check the properties 
-		// file.
-		String classNames = System.getProperty("javax.accessibility.assistive_technologies");
-		if (classNames == null) {
-		    classNames = properties.getProperty("assistive_technologies", null);
-		    if (classNames != null) {
-			System.setProperty("javax.accessibility.assistive_technologies", classNames);
-		    }
-		}
-		return classNames;
-	    }
-	});
+                        // Inputstream has been buffered in Properties class
+                        properties.load(in);
+                        in.close();
+                    } catch (Exception e) {
+                        // System-wide accessibility properties file does
+                        // not exist;
+                    }
+                }
+
+                // Get whether a screen magnifier is present.  First check
+                // the system property and then check the properties file.
+                String magPresent = System.getProperty("javax.accessibility.screen_magnifier_present");
+                if (magPresent == null) {
+                    magPresent = properties.getProperty("screen_magnifier_present", null);
+                    if (magPresent != null) {
+                        System.setProperty("javax.accessibility.screen_magnifier_present", magPresent);
+                    }
+                }
+
+                // Get the names of any assistive technolgies to load.  First
+                // check the system property and then check the properties
+                // file.
+                String classNames = System.getProperty("javax.accessibility.assistive_technologies");
+                if (classNames == null) {
+                    classNames = properties.getProperty("assistive_technologies", null);
+                    if (classNames != null) {
+                        System.setProperty("javax.accessibility.assistive_technologies", classNames);
+                    }
+                }
+                return classNames;
+            }
+        });
     }
 
     /**
@@ -769,33 +792,33 @@ public abstract class  Toolkit {
      * extensions).
      */
     private static void loadAssistiveTechnologies() {
-	// Load any assistive technologies
+        // Load any assistive technologies
         if (atNames != null) {
-	    ClassLoader cl = ClassLoader.getSystemClassLoader();
+            ClassLoader cl = ClassLoader.getSystemClassLoader();
             StringTokenizer parser = new StringTokenizer(atNames," ,");
-	    String atName;
+            String atName;
             while (parser.hasMoreTokens()) {
-		atName = parser.nextToken();
+                atName = parser.nextToken();
                 try {
-		    Class clazz;
-		    if (cl != null) {
-			clazz = cl.loadClass(atName);
-		    } else {
-			clazz = Class.forName(atName);
-		    }
-		    clazz.newInstance();
+                    Class<?> clazz;
+                    if (cl != null) {
+                        clazz = cl.loadClass(atName);
+                    } else {
+                        clazz = Class.forName(atName);
+                    }
+                    clazz.newInstance();
                 } catch (ClassNotFoundException e) {
                     throw new AWTError("Assistive Technology not found: "
-			    + atName);
+                            + atName);
                 } catch (InstantiationException e) {
                     throw new AWTError("Could not instantiate Assistive"
-			    + " Technology: " + atName);
+                            + " Technology: " + atName);
                 } catch (IllegalAccessException e) {
                     throw new AWTError("Could not access Assistive"
-			    + " Technology: " + atName);
+                            + " Technology: " + atName);
                 } catch (Exception e) {
                     throw new AWTError("Error trying to install Assistive"
-			    + " Technology: " + atName + " " + e);
+                            + " Technology: " + atName + " " + e);
                 }
             }
         }
@@ -830,6 +853,11 @@ public abstract class  Toolkit {
      * @exception  AWTError  if a toolkit could not be found, or
      *                 if one could not be accessed or instantiated.
      */
+    // @vm-specific JNode: lets JNodeToolkit.stopGui() reset the cached toolkit.
+    protected static synchronized void clearDefaultToolkit() {
+        toolkit = null;
+    }
+
     public static synchronized Toolkit getDefaultToolkit() {
         if (toolkit == null) {
             try {
@@ -837,21 +865,24 @@ public abstract class  Toolkit {
                 // tends to touch lots of classes that aren't needed again
                 // later and therefore JITing is counter-productiive.
                 java.lang.Compiler.disable();
-                
+
                 java.security.AccessController.doPrivileged(
-                        new java.security.PrivilegedAction() {
-                    public Object run() {
+                        new java.security.PrivilegedAction<Void>() {
+                    public Void run() {
                         String nm = null;
-                        Class cls = null;
+                        Class<?> cls = null;
                         try {
-                            nm = System.getProperty("awt.toolkit", "sun.awt.X11.XToolkit");
+                            nm = System.getProperty("awt.toolkit");
                             try {
-                                //jnode
+                                // @vm-specific JNode: the toolkit is provided by
+                                // a plugin, so try the context classloader first.
                                 ClassLoader cl = Thread.currentThread().getContextClassLoader();
-                                if(cl == null)
+                                if (cl == null) {
                                     cl = Toolkit.class.getClassLoader();
-                                if(cl == null)
-                                    cl = getSystemClassLoader0();
+                                }
+                                if (cl == null) {
+                                    cl = ClassLoader.getSystemClassLoader();
+                                }
                                 cls = cl.loadClass(nm);
                             } catch (ClassNotFoundException e) {
                                 ClassLoader cl = ClassLoader.getSystemClassLoader();
@@ -885,8 +916,6 @@ public abstract class  Toolkit {
         }
         return toolkit;
     }
-    //jnode todo refactor it
-    private static native ClassLoader getSystemClassLoader0();
 
     /**
      * Returns an image which gets pixel data from the specified file,
@@ -1043,7 +1072,7 @@ public abstract class  Toolkit {
      * @see       java.awt.image.ImageObserver
      */
     public abstract boolean prepareImage(Image image, int width, int height,
-					 ImageObserver observer);
+                                         ImageObserver observer);
 
     /**
      * Indicates the construction status of a specified image that is
@@ -1084,7 +1113,7 @@ public abstract class  Toolkit {
      * @see       java.awt.image.ImageObserver
      */
     public abstract int checkImage(Image image, int width, int height,
-				   ImageObserver observer);
+                                   ImageObserver observer);
 
     /**
      * Creates an image with the specified image producer.
@@ -1108,7 +1137,7 @@ public abstract class  Toolkit {
      * @since     JDK1.1
      */
     public Image createImage(byte[] imagedata) {
-	return createImage(imagedata, 0, imagedata.length);
+        return createImage(imagedata, 0, imagedata.length);
     }
 
     /**
@@ -1125,14 +1154,14 @@ public abstract class  Toolkit {
      * @since     JDK1.1
      */
     public abstract Image createImage(byte[] imagedata,
-				      int imageoffset,
-				      int imagelength);
+                                      int imageoffset,
+                                      int imagelength);
 
     /**
      * Gets a <code>PrintJob</code> object which is the result of initiating
      * a print operation on the toolkit's platform.
      * <p>
-     * Each actual implementation of this method should first check if there 
+     * Each actual implementation of this method should first check if there
      * is a security manager installed. If there is, the method should call
      * the security manager's <code>checkPrintJobAccess</code> method to
      * ensure initiation of a print operation is allowed. If the default
@@ -1141,37 +1170,34 @@ public abstract class  Toolkit {
      * security manager's <code>checkPermission</code> method with a <code>
      * RuntimePermission("queuePrintJob")</code> permission.
      *
-     * @param	frame the parent of the print dialog. May not be null.
-     * @param	jobtitle the title of the PrintJob. A null title is equivalent
-     *		to "".
-     * @param	props a Properties object containing zero or more properties.
-     *		Properties are not standardized and are not consistent across
-     *		implementations. Because of this, PrintJobs which require job
-     *		and page control should use the version of this function which
-     *		takes JobAttributes and PageAttributes objects. This object
-     *		may be updated to reflect the user's job choices on exit. May
-     *		be null.
-     *
-     * @return	a <code>PrintJob</code> object, or <code>null</code> if the
-     *		user cancelled the print job.
-     * @throws	NullPointerException if frame is null.  This exception is
-     *          always thrown when GraphicsEnvironment.isHeadless() returns
-     *          true.
-     * @throws	SecurityException if this thread is not allowed to initiate a
-     *		print job request
+     * @param   frame the parent of the print dialog. May not be null.
+     * @param   jobtitle the title of the PrintJob. A null title is equivalent
+     *          to "".
+     * @param   props a Properties object containing zero or more properties.
+     *          Properties are not standardized and are not consistent across
+     *          implementations. Because of this, PrintJobs which require job
+     *          and page control should use the version of this function which
+     *          takes JobAttributes and PageAttributes objects. This object
+     *          may be updated to reflect the user's job choices on exit. May
+     *          be null.
+     * @return  a <code>PrintJob</code> object, or <code>null</code> if the
+     *          user cancelled the print job.
+     * @throws  NullPointerException if frame is null
+     * @throws  SecurityException if this thread is not allowed to initiate a
+     *          print job request
      * @see     java.awt.GraphicsEnvironment#isHeadless
-     * @see	java.awt.PrintJob
-     * @see	java.lang.RuntimePermission
-     * @since	JDK1.1
+     * @see     java.awt.PrintJob
+     * @see     java.lang.RuntimePermission
+     * @since   JDK1.1
      */
     public abstract PrintJob getPrintJob(Frame frame, String jobtitle,
-					 Properties props);
+                                         Properties props);
 
     /**
      * Gets a <code>PrintJob</code> object which is the result of initiating
      * a print operation on the toolkit's platform.
      * <p>
-     * Each actual implementation of this method should first check if there 
+     * Each actual implementation of this method should first check if there
      * is a security manager installed. If there is, the method should call
      * the security manager's <code>checkPrintJobAccess</code> method to
      * ensure initiation of a print operation is allowed. If the default
@@ -1180,27 +1206,21 @@ public abstract class  Toolkit {
      * security manager's <code>checkPermission</code> method with a <code>
      * RuntimePermission("queuePrintJob")</code> permission.
      *
-     * @param	frame the parent of the print dialog. May be null if and only
-     *		if jobAttributes is not null and jobAttributes.getDialog()
-     *		returns	JobAttributes.DialogType.NONE or
-     *		JobAttributes.DialogType.COMMON.
-     * @param	jobtitle the title of the PrintJob. A null title is equivalent
-     *		to "".
-     * @param	jobAttributes a set of job attributes which will control the
-     *		PrintJob. The attributes will be updated to reflect the user's
-     *		choices as outlined in the JobAttributes documentation. May be
-     *		null.
-     * @param	pageAttributes a set of page attributes which will control the
-     *		PrintJob. The attributes will be applied to every page in the
-     *		job. The attributes will be updated to reflect the user's
-     *		choices as outlined in the PageAttributes documentation. May be
-     *		null.
-     *
-     * @return	a <code>PrintJob</code> object, or <code>null</code> if the
-     *		user cancelled the print job.
-     * @throws	NullPointerException if frame is null and either jobAttributes
-     *		is null or jobAttributes.getDialog() returns
-     *		JobAttributes.DialogType.NATIVE.
+     * @param   frame the parent of the print dialog. May not be null.
+     * @param   jobtitle the title of the PrintJob. A null title is equivalent
+     *          to "".
+     * @param   jobAttributes a set of job attributes which will control the
+     *          PrintJob. The attributes will be updated to reflect the user's
+     *          choices as outlined in the JobAttributes documentation. May be
+     *          null.
+     * @param   pageAttributes a set of page attributes which will control the
+     *          PrintJob. The attributes will be applied to every page in the
+     *          job. The attributes will be updated to reflect the user's
+     *          choices as outlined in the PageAttributes documentation. May be
+     *          null.
+     * @return  a <code>PrintJob</code> object, or <code>null</code> if the
+     *          user cancelled the print job.
+     * @throws  NullPointerException if frame is null
      * @throws  IllegalArgumentException if pageAttributes specifies differing
      *          cross feed and feed resolutions. Also if this thread has
      *          access to the file system and jobAttributes specifies
@@ -1212,46 +1232,40 @@ public abstract class  Toolkit {
      *          opportunity to select a file and proceed with printing.
      *          The dialog will ensure that the selected output file
      *          is valid before returning from this method.
-     *          <p>   
-     *          This exception is always thrown when GraphicsEnvironment.isHeadless()
-     *          returns true.
-     * @throws	SecurityException if this thread is not allowed to initiate a
-     *		print job request, or if jobAttributes specifies print to file,
-     *		and this thread is not allowed to access the file system
-     * @see	java.awt.PrintJob
+     * @throws  SecurityException if this thread is not allowed to initiate a
+     *          print job request, or if jobAttributes specifies print to file,
+     *          and this thread is not allowed to access the file system
+     * @see     java.awt.PrintJob
      * @see     java.awt.GraphicsEnvironment#isHeadless
-     * @see	java.lang.RuntimePermission
-     * @see	java.awt.JobAttributes
-     * @see	java.awt.PageAttributes
-     * @since	1.3
+     * @see     java.lang.RuntimePermission
+     * @see     java.awt.JobAttributes
+     * @see     java.awt.PageAttributes
+     * @since   1.3
      */
     public PrintJob getPrintJob(Frame frame, String jobtitle,
-				JobAttributes jobAttributes,
-				PageAttributes pageAttributes) {
+                                JobAttributes jobAttributes,
+                                PageAttributes pageAttributes) {
         // Override to add printing support with new job/page control classes
 
-        if (GraphicsEnvironment.isHeadless()) {
-            throw new IllegalArgumentException();
+        if (this != Toolkit.getDefaultToolkit()) {
+            return Toolkit.getDefaultToolkit().getPrintJob(frame, jobtitle,
+                                                           jobAttributes,
+                                                           pageAttributes);
+        } else {
+            return getPrintJob(frame, jobtitle, null);
         }
-
-	if (this != Toolkit.getDefaultToolkit()) {
-	    return Toolkit.getDefaultToolkit().getPrintJob(frame, jobtitle,
-							   jobAttributes,
-							   pageAttributes);
-	} else {
-	    return getPrintJob(frame, jobtitle, null);
-	}
     }
 
     /**
-     * Emits an audio beep.
+     * Emits an audio beep depending on native system settings and hardware
+     * capabilities.
      * @since     JDK1.1
      */
     public abstract void beep();
 
     /**
      * Gets the singleton instance of the system Clipboard which interfaces
-     * with clipboard facilities provided by the native platform. This 
+     * with clipboard facilities provided by the native platform. This
      * clipboard enables data transfer between Java programs and native
      * applications which use native clipboard facilities.
      * <p>
@@ -1275,13 +1289,9 @@ public abstract class  Toolkit {
      * <p>
      * Each actual implementation of this method should first check if there
      * is a security manager installed. If there is, the method should call
-     * the security manager's <code>checkSystemClipboardAccess</code> method
-     * to ensure it's ok to to access the system clipboard. If the default
-     * implementation of <code>checkSystemClipboardAccess</code> is used (that
-     * is, that method is not overriden), then this results in a call to the
-     * security manager's <code>checkPermission</code> method with an <code>
-     * AWTPermission("accessClipboard")</code> permission.
-     * 
+     * the security manager's {@link SecurityManager#checkPermission
+     * checkPermission} method to check {@code AWTPermission("accessClipboard")}.
+     *
      * @return    the system Clipboard
      * @exception HeadlessException if GraphicsEnvironment.isHeadless()
      * returns true
@@ -1323,15 +1333,10 @@ public abstract class  Toolkit {
      * system selection <code>Clipboard</code> as described above.
      * <p>
      * Each actual implementation of this method should first check if there
-     * is a <code>SecurityManager</code> installed. If there is, the method
-     * should call the <code>SecurityManager</code>'s
-     * <code>checkSystemClipboardAccess</code> method to ensure that client
-     * code has access the system selection. If the default implementation of
-     * <code>checkSystemClipboardAccess</code> is used (that is, if the method
-     * is not overridden), then this results in a call to the
-     * <code>SecurityManager</code>'s <code>checkPermission</code> method with
-     * an <code>AWTPermission("accessClipboard")</code> permission.
-     * 
+     * is a security manager installed. If there is, the method should call
+     * the security manager's {@link SecurityManager#checkPermission
+     * checkPermission} method to check {@code AWTPermission("accessClipboard")}.
+     *
      * @return the system selection as a <code>Clipboard</code>, or
      *         <code>null</code> if the native platform does not support a
      *         system selection <code>Clipboard</code>
@@ -1349,6 +1354,8 @@ public abstract class  Toolkit {
      * @since 1.4
      */
     public Clipboard getSystemSelection() throws HeadlessException {
+        GraphicsEnvironment.checkHeadless();
+
         if (this != Toolkit.getDefaultToolkit()) {
             return Toolkit.getDefaultToolkit().getSystemSelection();
         } else {
@@ -1378,6 +1385,8 @@ public abstract class  Toolkit {
      * @since     JDK1.1
      */
     public int getMenuShortcutKeyMask() throws HeadlessException {
+        GraphicsEnvironment.checkHeadless();
+
         return Event.CTRL_MASK;
     }
 
@@ -1401,7 +1410,10 @@ public abstract class  Toolkit {
      * @since 1.3
      */
     public boolean getLockingKeyState(int keyCode)
-        throws UnsupportedOperationException {
+        throws UnsupportedOperationException
+    {
+        GraphicsEnvironment.checkHeadless();
+
         if (! (keyCode == KeyEvent.VK_CAPS_LOCK || keyCode == KeyEvent.VK_NUM_LOCK ||
                keyCode == KeyEvent.VK_SCROLL_LOCK || keyCode == KeyEvent.VK_KANA_LOCK)) {
             throw new IllegalArgumentException("invalid key for Toolkit.getLockingKeyState");
@@ -1432,7 +1444,10 @@ public abstract class  Toolkit {
      * @since 1.3
      */
     public void setLockingKeyState(int keyCode, boolean on)
-        throws UnsupportedOperationException {
+        throws UnsupportedOperationException
+    {
+        GraphicsEnvironment.checkHeadless();
+
         if (! (keyCode == KeyEvent.VK_CAPS_LOCK || keyCode == KeyEvent.VK_NUM_LOCK ||
                keyCode == KeyEvent.VK_SCROLL_LOCK || keyCode == KeyEvent.VK_KANA_LOCK)) {
             throw new IllegalArgumentException("invalid key for Toolkit.setLockingKeyState");
@@ -1445,18 +1460,18 @@ public abstract class  Toolkit {
      * given a native component (eg the direct parent may be lightweight).
      */
     protected static Container getNativeContainer(Component c) {
-	return c.getNativeContainer();
+        return c.getNativeContainer();
     }
 
     /**
      * Creates a new custom cursor object.
      * If the image to display is invalid, the cursor will be hidden (made
-     * completely transparent), and the hotspot will be set to (0, 0). 
+     * completely transparent), and the hotspot will be set to (0, 0).
      *
      * <p>Note that multi-frame images are invalid and may cause this
      * method to hang.
      *
-     * @param cursor the image to display when the cursor is actived
+     * @param cursor the image to display when the cursor is activated
      * @param hotSpot the X and Y of the large cursor's hot spot; the
      *   hotSpot values must be less than the Dimension returned by
      *   <code>getBestCursorSize</code>
@@ -1473,11 +1488,11 @@ public abstract class  Toolkit {
     {
         // Override to implement custom cursor support.
         if (this != Toolkit.getDefaultToolkit()) {
-	    return Toolkit.getDefaultToolkit().
-	        createCustomCursor(cursor, hotSpot, name);
-	} else {
-	    return new Cursor(Cursor.DEFAULT_CURSOR);
-	}
+            return Toolkit.getDefaultToolkit().
+                createCustomCursor(cursor, hotSpot, name);
+        } else {
+            return new Cursor(Cursor.DEFAULT_CURSOR);
+        }
     }
 
     /**
@@ -1506,13 +1521,15 @@ public abstract class  Toolkit {
      */
     public Dimension getBestCursorSize(int preferredWidth,
         int preferredHeight) throws HeadlessException {
+        GraphicsEnvironment.checkHeadless();
+
         // Override to implement custom cursor support.
         if (this != Toolkit.getDefaultToolkit()) {
-	    return Toolkit.getDefaultToolkit().
-	        getBestCursorSize(preferredWidth, preferredHeight);
-	} else {
-	    return new Dimension(0, 0);
-	}
+            return Toolkit.getDefaultToolkit().
+                getBestCursorSize(preferredWidth, preferredHeight);
+        } else {
+            return new Dimension(0, 0);
+        }
     }
 
     /**
@@ -1533,14 +1550,16 @@ public abstract class  Toolkit {
      * @since     1.2
      */
     public int getMaximumCursorColors() throws HeadlessException {
+        GraphicsEnvironment.checkHeadless();
+
         // Override to implement custom cursor support.
         if (this != Toolkit.getDefaultToolkit()) {
-	    return Toolkit.getDefaultToolkit().getMaximumCursorColors();
-	} else {
-	    return 0;
-	}
+            return Toolkit.getDefaultToolkit().getMaximumCursorColors();
+        } else {
+            return 0;
+        }
     }
-    
+
     /**
      * Returns whether Toolkit supports this state for
      * <code>Frame</code>s.  This method tells whether the <em>UI
@@ -1549,6 +1568,26 @@ public abstract class  Toolkit {
      * like <code>Frame.ICONIFIED|Frame.MAXIMIZED_VERT</code>.
      * In other words, the rule of thumb is that only queries with a
      * single frame state constant as an argument are meaningful.
+     * <p>Note that supporting a given concept is a platform-
+     * dependent feature. Due to native limitations the Toolkit
+     * object may report a particular state as supported, however at
+     * the same time the Toolkit object will be unable to apply the
+     * state to a given frame.  This circumstance has two following
+     * consequences:
+     * <ul>
+     * <li>Only the return value of {@code false} for the present
+     * method actually indicates that the given state is not
+     * supported. If the method returns {@code true} the given state
+     * may still be unsupported and/or unavailable for a particular
+     * frame.
+     * <li>The developer should consider examining the value of the
+     * {@link java.awt.event.WindowEvent#getNewState} method of the
+     * {@code WindowEvent} received through the {@link
+     * java.awt.event.WindowStateListener}, rather than assuming
+     * that the state given to the {@code setExtendedState()} method
+     * will be definitely applied. For more information see the
+     * documentation for the {@link Frame#setExtendedState} method.
+     * </ul>
      *
      * @param state one of named frame state constants.
      * @return <code>true</code> is this frame state is supported by
@@ -1556,31 +1595,20 @@ public abstract class  Toolkit {
      * @exception HeadlessException
      *     if <code>GraphicsEnvironment.isHeadless()</code>
      *     returns <code>true</code>.
-     * @see	java.awt.Frame#setExtendedState
-     * @since	1.4
+     * @see java.awt.Window#addWindowStateListener
+     * @since   1.4
      */
-    /**
-     * jnode: OpenJDK 7 addition; MouseEvent at the 7 level asks the toolkit
-     * whether the extra (4/5) mouse buttons are enabled. JNode has no
-     * multi-button mouse support, so false - the same answer a headless
-     * toolkit gives upstream.
-     */
-    public boolean areExtraMouseButtonsEnabled() {
-        return false;
-    }
-
-    public boolean isFrameStateSupported(int state) 
-	throws HeadlessException
+    public boolean isFrameStateSupported(int state)
+        throws HeadlessException
     {
-        if (GraphicsEnvironment.isHeadless()){
-            throw new HeadlessException();
-        }
+        GraphicsEnvironment.checkHeadless();
+
         if (this != Toolkit.getDefaultToolkit()) {
-	    return Toolkit.getDefaultToolkit().
-		isFrameStateSupported(state);
-	} else {
-	    return (state == Frame.NORMAL); // others are not guaranteed
-	}
+            return Toolkit.getDefaultToolkit().
+                isFrameStateSupported(state);
+        } else {
+            return (state == Frame.NORMAL); // others are not guaranteed
+        }
     }
 
     /**
@@ -1589,6 +1617,12 @@ public abstract class  Toolkit {
      * here, so that only one copy is maintained.
      */
     private static ResourceBundle resources;
+    private static ResourceBundle platformResources;
+
+    // called by platform toolkit
+    private static void setPlatformResources(ResourceBundle bundle) {
+        platformResources = bundle;
+    }
 
     /**
      * Initialize JNI field and method ids
@@ -1604,7 +1638,7 @@ public abstract class  Toolkit {
      *
      * Since the use and storage of these ids is done by the
      * implementation libraries, the implementation of these method is
-     * provided by the particular AWT implementations (for example, 
+     * provided by the particular AWT implementations (for example,
      * "Toolkit"s/Peer), such as Motif, Microsoft Windows, or Tiny. The
      * problem is that this means that the native libraries must be
      * loaded by the java.* classes, which do not necessarily know the
@@ -1624,31 +1658,44 @@ public abstract class  Toolkit {
      */
     private static boolean loaded = false;
     static void loadLibraries() {
-	if (!loaded) {
-	    java.security.AccessController.doPrivileged(
-			  new sun.security.action.LoadLibraryAction("awt"));
-	    loaded = true;
+        if (!loaded) {
+            java.security.AccessController.doPrivileged(
+                new java.security.PrivilegedAction<Void>() {
+                    public Void run() {
+                        System.loadLibrary("awt");
+                        return null;
+                    }
+                });
+            loaded = true;
         }
     }
 
     static {
-	java.security.AccessController.doPrivileged(
-				 new java.security.PrivilegedAction() {
-	    public Object run() {
-		try {
-		    resources =
-			ResourceBundle.getBundle("sun.awt.resources.awt", 
-						 CoreResourceBundleControl.getRBControlInstance());
-		} catch (MissingResourceException e) {
-		    // No resource file; defaults will be used.
-		}
-		return null;
-	    }
-	});
+        AWTAccessor.setToolkitAccessor(
+                new AWTAccessor.ToolkitAccessor() {
+                    @Override
+                    public void setPlatformResources(ResourceBundle bundle) {
+                        Toolkit.setPlatformResources(bundle);
+                    }
+                });
 
-	// ensure that the proper libraries are loaded
+        java.security.AccessController.doPrivileged(
+                                 new java.security.PrivilegedAction<Void>() {
+            public Void run() {
+                try {
+                    resources =
+                        ResourceBundle.getBundle("sun.awt.resources.awt",
+                                                 CoreResourceBundleControl.getRBControlInstance());
+                } catch (MissingResourceException e) {
+                    // No resource file; defaults will be used.
+                }
+                return null;
+            }
+        });
+
+        // ensure that the proper libraries are loaded
         loadLibraries();
-	initAssistiveTechnologies();
+        initAssistiveTechnologies();
         if (!GraphicsEnvironment.isHeadless()) {
             initIDs();
         }
@@ -1659,14 +1706,23 @@ public abstract class  Toolkit {
      * This method returns defaultValue if the property is not found.
      */
     public static String getProperty(String key, String defaultValue) {
-        if (resources != null) {
-	    try {
-	        return resources.getString(key);
-	    }
-	    catch (MissingResourceException e) {}
+        // first try platform specific bundle
+        if (platformResources != null) {
+            try {
+                return platformResources.getString(key);
+            }
+            catch (MissingResourceException e) {}
         }
 
-	return defaultValue;
+        // then shared one
+        if (resources != null) {
+            try {
+                return resources.getString(key);
+            }
+            catch (MissingResourceException e) {}
+        }
+
+        return defaultValue;
     }
 
     /**
@@ -1675,26 +1731,21 @@ public abstract class  Toolkit {
      * may be returned for different applets.  Applets should
      * therefore not assume that the EventQueue instance returned
      * by this method will be shared by other applets or the system.
-     * 
-     * <p>First, if there is a security manager, its 
-     * <code>checkAwtEventQueueAccess</code> 
-     * method is called. 
-     * If  the default implementation of <code>checkAwtEventQueueAccess</code> 
-     * is used (that is, that method is not overriden), then this results in
-     * a call to the security manager's <code>checkPermission</code> method
-     * with an <code>AWTPermission("accessEventQueue")</code> permission.
-     * 
+     *
+     * <p> If there is a security manager then its
+     * {@link SecurityManager#checkPermission checkPermission} method
+     * is called to check {@code AWTPermission("accessEventQueue")}.
+     *
      * @return    the <code>EventQueue</code> object
      * @throws  SecurityException
-     *          if a security manager exists and its <code>{@link
-     *          java.lang.SecurityManager#checkAwtEventQueueAccess}</code>
-     *          method denies access to the <code>EventQueue</code>
+     *          if a security manager is set and it denies access to
+     *          the {@code EventQueue}
      * @see     java.awt.AWTPermission
     */
     public final EventQueue getSystemEventQueue() {
         SecurityManager security = System.getSecurityManager();
         if (security != null) {
-	  security.checkAwtEventQueueAccess();
+            security.checkPermission(SecurityConstants.AWT.CHECK_AWT_EVENTQUEUE_PERMISSION);
         }
         return getSystemEventQueueImpl();
     }
@@ -1702,7 +1753,7 @@ public abstract class  Toolkit {
     /**
      * Gets the application's or applet's <code>EventQueue</code>
      * instance, without checking access.  For security reasons,
-     * this can only be called from a <code>Toolkit</code> subclass. 
+     * this can only be called from a <code>Toolkit</code> subclass.
      * @return the <code>EventQueue</code> object
      */
     protected abstract EventQueue getSystemEventQueueImpl();
@@ -1723,33 +1774,33 @@ public abstract class  Toolkit {
     /**
      * Creates a concrete, platform dependent, subclass of the abstract
      * DragGestureRecognizer class requested, and associates it with the
-     * DragSource, Component and DragGestureListener specified. 
+     * DragSource, Component and DragGestureListener specified.
      *
      * subclasses should override this to provide their own implementation
      *
      * @param abstractRecognizerClass The abstract class of the required recognizer
-     * @param ds		      The DragSource
-     * @param c			      The Component target for the DragGestureRecognizer
-     * @param srcActions	      The actions permitted for the gesture
-     * @param dgl		      The DragGestureListener
+     * @param ds                      The DragSource
+     * @param c                       The Component target for the DragGestureRecognizer
+     * @param srcActions              The actions permitted for the gesture
+     * @param dgl                     The DragGestureListener
      *
      * @return the new object or null.  Always returns null if
      * GraphicsEnvironment.isHeadless() returns true.
      * @see java.awt.GraphicsEnvironment#isHeadless
      */
     public <T extends DragGestureRecognizer> T
-	createDragGestureRecognizer(Class<T> abstractRecognizerClass,
-				    DragSource ds, Component c, int srcActions,
-				    DragGestureListener dgl)
+        createDragGestureRecognizer(Class<T> abstractRecognizerClass,
+                                    DragSource ds, Component c, int srcActions,
+                                    DragGestureListener dgl)
     {
-	return null;
+        return null;
     }
 
     /**
      * Obtains a value for the specified desktop property.
      *
      * A desktop property is a uniquely named value for a resource that
-     * is Toolkit global in nature. Usually it also is an abstract 
+     * is Toolkit global in nature. Usually it also is an abstract
      * representation for an underlying platform dependent desktop setting.
      * For more information on desktop properties supported by the AWT see
      * <a href="doc-files/DesktopProperties.html">AWT Desktop Properties</a>.
@@ -1764,39 +1815,38 @@ public abstract class  Toolkit {
                 .getDesktopProperty(propertyName);
         }
 
-	if (desktopProperties.isEmpty()) {
-	    initializeDesktopProperties();
-	}
+        if (desktopProperties.isEmpty()) {
+            initializeDesktopProperties();
+        }
 
         Object value;
 
         // This property should never be cached
         if (propertyName.equals("awt.dynamicLayoutSupported")) {
-            value = lazilyLoadDesktopProperty(propertyName);
-            return value;
+            return getDefaultToolkit().lazilyLoadDesktopProperty(propertyName);
         }
 
-	value = desktopProperties.get(propertyName);
+        value = desktopProperties.get(propertyName);
 
-	if (value == null) {
-	    value = lazilyLoadDesktopProperty(propertyName);
+        if (value == null) {
+            value = lazilyLoadDesktopProperty(propertyName);
 
-	    if (value != null) {
-		setDesktopProperty(propertyName, value);
-	    }
-	}
+            if (value != null) {
+                setDesktopProperty(propertyName, value);
+            }
+        }
 
         /* for property "awt.font.desktophints" */
         if (value instanceof RenderingHints) {
             value = ((RenderingHints)value).clone();
         }
 
-	return value;
+        return value;
     }
 
     /**
      * Sets the named desktop property to the specified value and fires a
-     * property change event to notify any listeners that the value has changed. 
+     * property change event to notify any listeners that the value has changed.
      */
     protected final void setDesktopProperty(String name, Object newValue) {
         // This is a workaround for headless toolkits.  It would be
@@ -1815,14 +1865,18 @@ public abstract class  Toolkit {
             desktopProperties.put(name, newValue);
         }
 
-        desktopPropsSupport.firePropertyChange(name, oldValue, newValue);
+        // Don't fire change event if old and new values are null.
+        // It helps to avoid recursive resending of WM_THEMECHANGED
+        if (oldValue != null || newValue != null) {
+            desktopPropsSupport.firePropertyChange(name, oldValue, newValue);
+        }
     }
 
     /**
      * an opportunity to lazily evaluate desktop property values.
      */
     protected Object lazilyLoadDesktopProperty(String name) {
-	return null;
+        return null;
     }
 
     /**
@@ -1832,39 +1886,51 @@ public abstract class  Toolkit {
     }
 
     /**
-     * Adds the specified property change listener for the named desktop 
-     * property.  
-     * If pcl is null, no exception is thrown and no action is performed.
+     * Adds the specified property change listener for the named desktop
+     * property. When a {@link java.beans.PropertyChangeListenerProxy} object is added,
+     * its property name is ignored, and the wrapped listener is added.
+     * If {@code name} is {@code null} or {@code pcl} is {@code null},
+     * no exception is thrown and no action is performed.
      *
-     * @param 	name The name of the property to listen for
-     * @param	pcl The property change listener
-     * @since	1.2
+     * @param   name The name of the property to listen for
+     * @param   pcl The property change listener
+     * @see PropertyChangeSupport#addPropertyChangeListener(String,
+                PropertyChangeListener)
+     * @since   1.2
      */
     public void addPropertyChangeListener(String name, PropertyChangeListener pcl) {
-	desktopPropsSupport.addPropertyChangeListener(name, pcl);
+        desktopPropsSupport.addPropertyChangeListener(name, pcl);
     }
 
     /**
-     * Removes the specified property change listener for the named 
-     * desktop property. 
-     * If pcl is null, no exception is thrown and no action is performed.
+     * Removes the specified property change listener for the named
+     * desktop property. When a {@link java.beans.PropertyChangeListenerProxy} object
+     * is removed, its property name is ignored, and
+     * the wrapped listener is removed.
+     * If {@code name} is {@code null} or {@code pcl} is {@code null},
+     * no exception is thrown and no action is performed.
      *
-     * @param 	name The name of the property to remove
-     * @param	pcl The property change listener
-     * @since	1.2
+     * @param   name The name of the property to remove
+     * @param   pcl The property change listener
+     * @see PropertyChangeSupport#removePropertyChangeListener(String,
+                PropertyChangeListener)
+     * @since   1.2
      */
     public void removePropertyChangeListener(String name, PropertyChangeListener pcl) {
-	desktopPropsSupport.removePropertyChangeListener(name, pcl);
+        desktopPropsSupport.removePropertyChangeListener(name, pcl);
     }
 
     /**
      * Returns an array of all the property change listeners
-     * registered on this toolkit.
+     * registered on this toolkit. The returned array
+     * contains {@link java.beans.PropertyChangeListenerProxy} objects
+     * that associate listeners with the names of desktop properties.
      *
-     * @return all of this toolkit's <code>PropertyChangeListener</code>s
-     *         or an empty array if no property change 
-     *         listeners are currently registered
+     * @return all of this toolkit's {@link PropertyChangeListener}
+     *         objects wrapped in {@code java.beans.PropertyChangeListenerProxy} objects
+     *         or an empty array  if no listeners are added
      *
+     * @see PropertyChangeSupport#getPropertyChangeListeners()
      * @since 1.4
      */
     public PropertyChangeListener[] getPropertyChangeListeners() {
@@ -1872,13 +1938,15 @@ public abstract class  Toolkit {
     }
 
     /**
-     * Returns an array of all the <code>PropertyChangeListener</code>s
-     * associated with the named property.
+     * Returns an array of all property change listeners
+     * associated with the specified name of a desktop property.
      *
      * @param  propertyName the named property
-     * @return all of the <code>PropertyChangeListener</code>s associated with
-     *         the named property or an empty array if no such listeners have
-     *         been added
+     * @return all of the {@code PropertyChangeListener} objects
+     *         associated with the specified name of a desktop property
+     *         or an empty array if no such listeners are added
+     *
+     * @see PropertyChangeSupport#getPropertyChangeListeners(String)
      * @since 1.4
      */
     public PropertyChangeListener[] getPropertyChangeListeners(String propertyName) {
@@ -1940,19 +2008,19 @@ public abstract class  Toolkit {
      */
     public abstract boolean isModalExclusionTypeSupported(Dialog.ModalExclusionType modalExclusionType);
 
-    private static final Logger log = Logger.getLogger("java.awt.Toolkit");
+    // 8014718: logging has been removed from SunToolkit
 
     private static final int LONG_BITS = 64;
     private int[] calls = new int[LONG_BITS];
     private static volatile long enabledOnToolkitMask;
     private AWTEventListener eventListener = null;
-    private WeakHashMap listener2SelectiveListener = new WeakHashMap();
+    private WeakHashMap<AWTEventListener, SelectiveAWTEventListener> listener2SelectiveListener = new WeakHashMap<>();
 
     /*
      * Extracts a "pure" AWTEventListener from a AWTEventListenerProxy,
      * if the listener is proxied.
      */
-    static private AWTEventListener deProxyAWTEventListener(AWTEventListener l) 
+    static private AWTEventListener deProxyAWTEventListener(AWTEventListener l)
     {
         AWTEventListener localL = l;
 
@@ -1962,7 +2030,7 @@ public abstract class  Toolkit {
         // if user passed in a AWTEventListenerProxy object, extract
         // the listener
         if (l instanceof AWTEventListenerProxy) {
-            localL = (AWTEventListener)((AWTEventListenerProxy)l).getListener();
+            localL = ((AWTEventListenerProxy)l).getListener();
         }
         return localL;
     }
@@ -1971,10 +2039,10 @@ public abstract class  Toolkit {
      * Adds an AWTEventListener to receive all AWTEvents dispatched
      * system-wide that conform to the given <code>eventMask</code>.
      * <p>
-     * First, if there is a security manager, its <code>checkPermission</code> 
-     * method is called with an 
+     * First, if there is a security manager, its <code>checkPermission</code>
+     * method is called with an
      * <code>AWTPermission("listenToAllAWTEvents")</code> permission.
-     * This may result in a SecurityException. 
+     * This may result in a SecurityException.
      * <p>
      * <code>eventMask</code> is a bitmask of event types to receive.
      * It is constructed by bitwise OR-ing together the event masks
@@ -1990,7 +2058,7 @@ public abstract class  Toolkit {
      * @param    listener   the event listener.
      * @param    eventMask  the bitmask of event types to receive
      * @throws SecurityException
-     *        if a security manager exists and its 
+     *        if a security manager exists and its
      *        <code>checkPermission</code> method doesn't allow the operation.
      * @see      #removeAWTEventListener
      * @see      #getAWTEventListeners
@@ -2002,7 +2070,7 @@ public abstract class  Toolkit {
      * @since    1.2
      */
     public void addAWTEventListener(AWTEventListener listener, long eventMask) {
-        AWTEventListener localL = deProxyAWTEventListener(listener); 
+        AWTEventListener localL = deProxyAWTEventListener(listener);
 
         if (localL == null) {
             return;
@@ -2013,21 +2081,21 @@ public abstract class  Toolkit {
         }
         synchronized (this) {
             SelectiveAWTEventListener selectiveListener =
-            (SelectiveAWTEventListener)listener2SelectiveListener.get(localL);
+                listener2SelectiveListener.get(localL);
 
             if (selectiveListener == null) {
                 // Create a new selectiveListener.
                 selectiveListener = new SelectiveAWTEventListener(localL,
-                                                                 eventMask); 
+                                                                 eventMask);
                 listener2SelectiveListener.put(localL, selectiveListener);
                 eventListener = ToolkitEventMulticaster.add(eventListener,
                                                             selectiveListener);
             }
             // OR the eventMask into the selectiveListener's event mask.
             selectiveListener.orEventMasks(eventMask);
-            
+
             enabledOnToolkitMask |= eventMask;
-            
+
             long mask = eventMask;
             for (int i=0; i<LONG_BITS; i++) {
                 // If no bits are set, break out of loop.
@@ -2045,10 +2113,10 @@ public abstract class  Toolkit {
     /**
      * Removes an AWTEventListener from receiving dispatched AWTEvents.
      * <p>
-     * First, if there is a security manager, its <code>checkPermission</code> 
-     * method is called with an 
+     * First, if there is a security manager, its <code>checkPermission</code>
+     * method is called with an
      * <code>AWTPermission("listenToAllAWTEvents")</code> permission.
-     * This may result in a SecurityException. 
+     * This may result in a SecurityException.
      * <p>
      * Note:  event listener use is not recommended for normal
      * application use, but are intended solely to support special
@@ -2059,7 +2127,7 @@ public abstract class  Toolkit {
      *
      * @param    listener   the event listener.
      * @throws SecurityException
-     *        if a security manager exists and its 
+     *        if a security manager exists and its
      *        <code>checkPermission</code> method doesn't allow the operation.
      * @see      #addAWTEventListener
      * @see      #getAWTEventListeners
@@ -2083,7 +2151,7 @@ public abstract class  Toolkit {
 
         synchronized (this) {
             SelectiveAWTEventListener selectiveListener =
-            (SelectiveAWTEventListener)listener2SelectiveListener.get(localL);
+                listener2SelectiveListener.get(localL);
 
             if (selectiveListener != null) {
                 listener2SelectiveListener.remove(localL);
@@ -2091,7 +2159,7 @@ public abstract class  Toolkit {
                 for (int i=0; i<LONG_BITS; i++) {
                     calls[i] -= listenerCalls[i];
                     assert calls[i] >= 0: "Negative Listeners count";
-                    
+
                     if (calls[i] == 0) {
                         enabledOnToolkitMask &= ~(1L<<i);
                     }
@@ -2107,12 +2175,6 @@ public abstract class  Toolkit {
         }
 
     synchronized int countAWTEventListeners(long eventMask) {
-        if (log.isLoggable(Level.FINE)) {
-            if (eventMask == 0) {
-                log.log(Level.FINE, "Assertion (eventMask != 0) failed");
-            }
-        }
-
         int ci = 0;
         for (; eventMask != 0; eventMask >>>= 1, ci++) {
         }
@@ -2120,22 +2182,22 @@ public abstract class  Toolkit {
         return calls[ci];
     }
     /**
-     * Returns an array of all the <code>AWTEventListener</code>s 
+     * Returns an array of all the <code>AWTEventListener</code>s
      * registered on this toolkit.
-     * If there is a security manager, its {@code checkPermission} 
-     * method is called with an 
+     * If there is a security manager, its {@code checkPermission}
+     * method is called with an
      * {@code AWTPermission("listenToAllAWTEvents")} permission.
-     * This may result in a SecurityException. 
-     * Listeners can be returned 
-     * within <code>AWTEventListenerProxy</code> objects, which also contain 
+     * This may result in a SecurityException.
+     * Listeners can be returned
+     * within <code>AWTEventListenerProxy</code> objects, which also contain
      * the event mask for the given listener.
      * Note that listener objects
      * added multiple times appear only once in the returned array.
      *
      * @return all of the <code>AWTEventListener</code>s or an empty
-     *         array if no listeners are currently registered 
+     *         array if no listeners are currently registered
      * @throws SecurityException
-     *        if a security manager exists and its 
+     *        if a security manager exists and its
      *        <code>checkPermission</code> method doesn't allow the operation.
      * @see      #addAWTEventListener
      * @see      #removeAWTEventListener
@@ -2149,32 +2211,32 @@ public abstract class  Toolkit {
     public AWTEventListener[] getAWTEventListeners() {
         SecurityManager security = System.getSecurityManager();
         if (security != null) {
-	    security.checkPermission(SecurityConstants.AWT.ALL_AWT_EVENTS_PERMISSION);
+            security.checkPermission(SecurityConstants.AWT.ALL_AWT_EVENTS_PERMISSION);
         }
         synchronized (this) {
-            EventListener[] la = ToolkitEventMulticaster.getListeners(eventListener,AWTEventListener.class); 
+            EventListener[] la = ToolkitEventMulticaster.getListeners(eventListener,AWTEventListener.class);
 
             AWTEventListener[] ret = new AWTEventListener[la.length];
-            for (int i = 0; i < la.length; i++) { 
-                SelectiveAWTEventListener sael = (SelectiveAWTEventListener)la[i]; 
-                AWTEventListener tempL = sael.getListener(); 
-                //assert tempL is not an AWTEventListenerProxy - we should 
-                // have weeded them all out 
-                // don't want to wrap a proxy inside a proxy 
-                ret[i] = new AWTEventListenerProxy(sael.getEventMask(), tempL); 
-            } 
-            return ret; 
+            for (int i = 0; i < la.length; i++) {
+                SelectiveAWTEventListener sael = (SelectiveAWTEventListener)la[i];
+                AWTEventListener tempL = sael.getListener();
+                //assert tempL is not an AWTEventListenerProxy - we should
+                // have weeded them all out
+                // don't want to wrap a proxy inside a proxy
+                ret[i] = new AWTEventListenerProxy(sael.getEventMask(), tempL);
+            }
+            return ret;
         }
     }
 
     /**
-     * Returns an array of all the <code>AWTEventListener</code>s 
+     * Returns an array of all the <code>AWTEventListener</code>s
      * registered on this toolkit which listen to all of the event
      * types specified in the {@code eventMask} argument.
-     * If there is a security manager, its {@code checkPermission} 
-     * method is called with an 
+     * If there is a security manager, its {@code checkPermission}
+     * method is called with an
      * {@code AWTPermission("listenToAllAWTEvents")} permission.
-     * This may result in a SecurityException. 
+     * This may result in a SecurityException.
      * Listeners can be returned
      * within <code>AWTEventListenerProxy</code> objects, which also contain
      * the event mask for the given listener.
@@ -2187,7 +2249,7 @@ public abstract class  Toolkit {
      *         event types, or an empty array if no such listeners
      *         are currently registered
      * @throws SecurityException
-     *        if a security manager exists and its 
+     *        if a security manager exists and its
      *        <code>checkPermission</code> method doesn't allow the operation.
      * @see      #addAWTEventListener
      * @see      #removeAWTEventListener
@@ -2201,12 +2263,12 @@ public abstract class  Toolkit {
     public AWTEventListener[] getAWTEventListeners(long eventMask) {
         SecurityManager security = System.getSecurityManager();
         if (security != null) {
-	    security.checkPermission(SecurityConstants.AWT.ALL_AWT_EVENTS_PERMISSION);
+            security.checkPermission(SecurityConstants.AWT.ALL_AWT_EVENTS_PERMISSION);
         }
         synchronized (this) {
             EventListener[] la = ToolkitEventMulticaster.getListeners(eventListener,AWTEventListener.class);
 
-            java.util.List list = new ArrayList(la.length);
+            java.util.List<AWTEventListenerProxy> list = new ArrayList<>(la.length);
 
             for (int i = 0; i < la.length; i++) {
                 SelectiveAWTEventListener sael = (SelectiveAWTEventListener)la[i];
@@ -2216,7 +2278,7 @@ public abstract class  Toolkit {
                                                        sael.getListener()));
                 }
             }
-            return (AWTEventListener[])list.toArray(new AWTEventListener[0]);
+            return list.toArray(new AWTEventListener[0]);
         }
     }
 
@@ -2237,9 +2299,9 @@ public abstract class  Toolkit {
             return;
         }
 
-	AWTEventListener eventListener = this.eventListener;
+        AWTEventListener eventListener = this.eventListener;
         if (eventListener != null) {
-	    eventListener.eventDispatched(theEvent);
+            eventListener.eventDispatched(theEvent);
         }
     }
 
@@ -2251,33 +2313,33 @@ public abstract class  Toolkit {
             super(a, b);
         }
 
-        static AWTEventListener add(AWTEventListener a, 
+        static AWTEventListener add(AWTEventListener a,
                                     AWTEventListener b) {
-	    if (a == null)  return b;
-	    if (b == null)  return a;
-	    return new ToolkitEventMulticaster(a, b);
+            if (a == null)  return b;
+            if (b == null)  return a;
+            return new ToolkitEventMulticaster(a, b);
         }
 
-        static AWTEventListener remove(AWTEventListener l, 
+        static AWTEventListener remove(AWTEventListener l,
                                        AWTEventListener oldl) {
             return (AWTEventListener) removeInternal(l, oldl);
         }
 
-	// #4178589: must overload remove(EventListener) to call our add()
-	// instead of the static addInternal() so we allocate a
-	// ToolkitEventMulticaster instead of an AWTEventMulticaster.
-	// Note: this method is called by AWTEventListener.removeInternal(),
-	// so its method signature must match AWTEventListener.remove().
-	protected EventListener remove(EventListener oldl) {
-	    if (oldl == a)  return b;
-	    if (oldl == b)  return a;
-	    AWTEventListener a2 = (AWTEventListener)removeInternal(a, oldl);
-	    AWTEventListener b2 = (AWTEventListener)removeInternal(b, oldl);
-	    if (a2 == a && b2 == b) {
-		return this;	// it's not here
-	    }
-	    return add(a2, b2);
-	}
+        // #4178589: must overload remove(EventListener) to call our add()
+        // instead of the static addInternal() so we allocate a
+        // ToolkitEventMulticaster instead of an AWTEventMulticaster.
+        // Note: this method is called by AWTEventListener.removeInternal(),
+        // so its method signature must match AWTEventListener.remove().
+        protected EventListener remove(EventListener oldl) {
+            if (oldl == a)  return b;
+            if (oldl == b)  return a;
+            AWTEventListener a2 = (AWTEventListener)removeInternal(a, oldl);
+            AWTEventListener b2 = (AWTEventListener)removeInternal(b, oldl);
+            if (a2 == a && b2 == b) {
+                return this;    // it's not here
+            }
+            return add(a2, b2);
+        }
 
         public void eventDispatched(AWTEvent event) {
             ((AWTEventListener)a).eventDispatched(event);
@@ -2286,8 +2348,8 @@ public abstract class  Toolkit {
     }
 
     private class SelectiveAWTEventListener implements AWTEventListener {
-	AWTEventListener listener;
-	private long eventMask;
+        AWTEventListener listener;
+        private long eventMask;
         // This array contains the number of times to call the eventlistener
         // for each event type.
         int[] calls = new int[Toolkit.LONG_BITS];
@@ -2311,62 +2373,62 @@ public abstract class  Toolkit {
             }
         }
 
-	SelectiveAWTEventListener(AWTEventListener l, long mask) {
-	    listener = l;
-	    eventMask = mask;
-	}
+        SelectiveAWTEventListener(AWTEventListener l, long mask) {
+            listener = l;
+            eventMask = mask;
+        }
 
         public void eventDispatched(AWTEvent event) {
             long eventBit = 0; // Used to save the bit of the event type.
-	    if (((eventBit = eventMask & AWTEvent.COMPONENT_EVENT_MASK) != 0 &&
-		 event.id >= ComponentEvent.COMPONENT_FIRST &&
-		 event.id <= ComponentEvent.COMPONENT_LAST)
-	     || ((eventBit = eventMask & AWTEvent.CONTAINER_EVENT_MASK) != 0 &&
-		 event.id >= ContainerEvent.CONTAINER_FIRST &&
-		 event.id <= ContainerEvent.CONTAINER_LAST)
-	     || ((eventBit = eventMask & AWTEvent.FOCUS_EVENT_MASK) != 0 &&
-		 event.id >= FocusEvent.FOCUS_FIRST &&
-		 event.id <= FocusEvent.FOCUS_LAST)
-	     || ((eventBit = eventMask & AWTEvent.KEY_EVENT_MASK) != 0 &&
-		 event.id >= KeyEvent.KEY_FIRST &&
-		 event.id <= KeyEvent.KEY_LAST)
-	     || ((eventBit = eventMask & AWTEvent.MOUSE_WHEEL_EVENT_MASK) != 0 &&
-	         event.id == MouseEvent.MOUSE_WHEEL)
+            if (((eventBit = eventMask & AWTEvent.COMPONENT_EVENT_MASK) != 0 &&
+                 event.id >= ComponentEvent.COMPONENT_FIRST &&
+                 event.id <= ComponentEvent.COMPONENT_LAST)
+             || ((eventBit = eventMask & AWTEvent.CONTAINER_EVENT_MASK) != 0 &&
+                 event.id >= ContainerEvent.CONTAINER_FIRST &&
+                 event.id <= ContainerEvent.CONTAINER_LAST)
+             || ((eventBit = eventMask & AWTEvent.FOCUS_EVENT_MASK) != 0 &&
+                 event.id >= FocusEvent.FOCUS_FIRST &&
+                 event.id <= FocusEvent.FOCUS_LAST)
+             || ((eventBit = eventMask & AWTEvent.KEY_EVENT_MASK) != 0 &&
+                 event.id >= KeyEvent.KEY_FIRST &&
+                 event.id <= KeyEvent.KEY_LAST)
+             || ((eventBit = eventMask & AWTEvent.MOUSE_WHEEL_EVENT_MASK) != 0 &&
+                 event.id == MouseEvent.MOUSE_WHEEL)
              || ((eventBit = eventMask & AWTEvent.MOUSE_MOTION_EVENT_MASK) != 0 &&
-	         (event.id == MouseEvent.MOUSE_MOVED ||
-	          event.id == MouseEvent.MOUSE_DRAGGED))
-	     || ((eventBit = eventMask & AWTEvent.MOUSE_EVENT_MASK) != 0 &&
-	         event.id != MouseEvent.MOUSE_MOVED &&
-	         event.id != MouseEvent.MOUSE_DRAGGED &&
-	         event.id != MouseEvent.MOUSE_WHEEL &&
-		 event.id >= MouseEvent.MOUSE_FIRST &&
-		 event.id <= MouseEvent.MOUSE_LAST)
-	     || ((eventBit = eventMask & AWTEvent.WINDOW_EVENT_MASK) != 0 &&
-		 (event.id >= WindowEvent.WINDOW_FIRST &&
-		 event.id <= WindowEvent.WINDOW_LAST))
-	     || ((eventBit = eventMask & AWTEvent.ACTION_EVENT_MASK) != 0 &&
-		 event.id >= ActionEvent.ACTION_FIRST &&
-		 event.id <= ActionEvent.ACTION_LAST)
-	     || ((eventBit = eventMask & AWTEvent.ADJUSTMENT_EVENT_MASK) != 0 &&
-		 event.id >= AdjustmentEvent.ADJUSTMENT_FIRST &&
-		 event.id <= AdjustmentEvent.ADJUSTMENT_LAST)
-	     || ((eventBit = eventMask & AWTEvent.ITEM_EVENT_MASK) != 0 &&
-		 event.id >= ItemEvent.ITEM_FIRST &&
-		 event.id <= ItemEvent.ITEM_LAST)
-	     || ((eventBit = eventMask & AWTEvent.TEXT_EVENT_MASK) != 0 &&
-		 event.id >= TextEvent.TEXT_FIRST &&
-		 event.id <= TextEvent.TEXT_LAST)
-	     || ((eventBit = eventMask & AWTEvent.INPUT_METHOD_EVENT_MASK) != 0 &&
-		 event.id >= InputMethodEvent.INPUT_METHOD_FIRST &&
-		 event.id <= InputMethodEvent.INPUT_METHOD_LAST)
-	     || ((eventBit = eventMask & AWTEvent.PAINT_EVENT_MASK) != 0 &&
-		 event.id >= PaintEvent.PAINT_FIRST &&
-		 event.id <= PaintEvent.PAINT_LAST)
-	     || ((eventBit = eventMask & AWTEvent.INVOCATION_EVENT_MASK) != 0 &&
-		 event.id >= InvocationEvent.INVOCATION_FIRST &&
-		 event.id <= InvocationEvent.INVOCATION_LAST)
-	     || ((eventBit = eventMask & AWTEvent.HIERARCHY_EVENT_MASK) != 0 &&
-		 event.id == HierarchyEvent.HIERARCHY_CHANGED)
+                 (event.id == MouseEvent.MOUSE_MOVED ||
+                  event.id == MouseEvent.MOUSE_DRAGGED))
+             || ((eventBit = eventMask & AWTEvent.MOUSE_EVENT_MASK) != 0 &&
+                 event.id != MouseEvent.MOUSE_MOVED &&
+                 event.id != MouseEvent.MOUSE_DRAGGED &&
+                 event.id != MouseEvent.MOUSE_WHEEL &&
+                 event.id >= MouseEvent.MOUSE_FIRST &&
+                 event.id <= MouseEvent.MOUSE_LAST)
+             || ((eventBit = eventMask & AWTEvent.WINDOW_EVENT_MASK) != 0 &&
+                 (event.id >= WindowEvent.WINDOW_FIRST &&
+                 event.id <= WindowEvent.WINDOW_LAST))
+             || ((eventBit = eventMask & AWTEvent.ACTION_EVENT_MASK) != 0 &&
+                 event.id >= ActionEvent.ACTION_FIRST &&
+                 event.id <= ActionEvent.ACTION_LAST)
+             || ((eventBit = eventMask & AWTEvent.ADJUSTMENT_EVENT_MASK) != 0 &&
+                 event.id >= AdjustmentEvent.ADJUSTMENT_FIRST &&
+                 event.id <= AdjustmentEvent.ADJUSTMENT_LAST)
+             || ((eventBit = eventMask & AWTEvent.ITEM_EVENT_MASK) != 0 &&
+                 event.id >= ItemEvent.ITEM_FIRST &&
+                 event.id <= ItemEvent.ITEM_LAST)
+             || ((eventBit = eventMask & AWTEvent.TEXT_EVENT_MASK) != 0 &&
+                 event.id >= TextEvent.TEXT_FIRST &&
+                 event.id <= TextEvent.TEXT_LAST)
+             || ((eventBit = eventMask & AWTEvent.INPUT_METHOD_EVENT_MASK) != 0 &&
+                 event.id >= InputMethodEvent.INPUT_METHOD_FIRST &&
+                 event.id <= InputMethodEvent.INPUT_METHOD_LAST)
+             || ((eventBit = eventMask & AWTEvent.PAINT_EVENT_MASK) != 0 &&
+                 event.id >= PaintEvent.PAINT_FIRST &&
+                 event.id <= PaintEvent.PAINT_LAST)
+             || ((eventBit = eventMask & AWTEvent.INVOCATION_EVENT_MASK) != 0 &&
+                 event.id >= InvocationEvent.INVOCATION_FIRST &&
+                 event.id <= InvocationEvent.INVOCATION_LAST)
+             || ((eventBit = eventMask & AWTEvent.HIERARCHY_EVENT_MASK) != 0 &&
+                 event.id == HierarchyEvent.HIERARCHY_CHANGED)
              || ((eventBit = eventMask & AWTEvent.HIERARCHY_BOUNDS_EVENT_MASK) != 0 &&
                  (event.id == HierarchyEvent.ANCESTOR_MOVED ||
                   event.id == HierarchyEvent.ANCESTOR_RESIZED))
@@ -2376,7 +2438,7 @@ public abstract class  Toolkit {
                  (event.id == WindowEvent.WINDOW_GAINED_FOCUS ||
                   event.id == WindowEvent.WINDOW_LOST_FOCUS))
                 || ((eventBit = eventMask & sun.awt.SunToolkit.GRAB_EVENT_MASK) != 0 &&
-                    (event instanceof sun.awt.UngrabEvent))) {  
+                    (event instanceof sun.awt.UngrabEvent))) {
                 // Get the index of the call count for this event type.
                 // Instead of using Math.log(...) we will calculate it with
                 // bit shifts. That's what previous implementation looked like:
@@ -2389,12 +2451,12 @@ public abstract class  Toolkit {
                 // Call the listener as many times as it was added for this
                 // event type.
                 for (int i=0; i<calls[ci]; i++) {
-		    listener.eventDispatched(event);
+                    listener.eventDispatched(event);
                 }
-	    }
+            }
         }
     }
-    
+
     /**
      * Returns a map of visual attributes for the abstract level description
      * of the given input method highlight, or null if no mapping is found.
@@ -2408,16 +2470,8 @@ public abstract class  Toolkit {
      * @since 1.3
      */
     public abstract Map<java.awt.font.TextAttribute,?>
-	mapInputMethodHighlight(InputMethodHighlight highlight)
-	throws HeadlessException;
-
-    //jnode
-    /**
-     * Flush a previously instantiate toolkit.
-     */
-    protected static void clearDefaultToolkit() {
-        toolkit = null;
-    }
+        mapInputMethodHighlight(InputMethodHighlight highlight)
+        throws HeadlessException;
 
     private static PropertyChangeSupport createPropertyChangeSupport(Toolkit toolkit) {
         if (toolkit instanceof SunToolkit || toolkit instanceof HeadlessToolkit) {
@@ -2426,8 +2480,10 @@ public abstract class  Toolkit {
             return new PropertyChangeSupport(toolkit);
         }
     }
-    
+
+    @SuppressWarnings("serial")
     private static class DesktopPropertyChangeSupport extends PropertyChangeSupport {
+
         private static final StringBuilder PROP_CHANGE_SUPPORT_KEY =
                 new StringBuilder("desktop property change support key");
         private final Object source;
@@ -2435,7 +2491,7 @@ public abstract class  Toolkit {
         public DesktopPropertyChangeSupport(Object sourceBean) {
             super(sourceBean);
             source = sourceBean;
-    }
+        }
 
         @Override
         public synchronized void addPropertyChangeListener(
@@ -2541,5 +2597,38 @@ public abstract class  Toolkit {
                 }
             }
         }
+    }
+
+    /**
+    * Reports whether events from extra mouse buttons are allowed to be processed and posted into
+    * {@code EventQueue}.
+    * <br>
+    * To change the returned value it is necessary to set the {@code sun.awt.enableExtraMouseButtons}
+    * property before the {@code Toolkit} class initialization. This setting could be done on the application
+    * startup by the following command:
+    * <pre>
+    * java -Dsun.awt.enableExtraMouseButtons=false Application
+    * </pre>
+    * Alternatively, the property could be set in the application by using the following code:
+    * <pre>
+    * System.setProperty("sun.awt.enableExtraMouseButtons", "true");
+    * </pre>
+    * before the {@code Toolkit} class initialization.
+    * If not set by the time of the {@code Toolkit} class initialization, this property will be
+    * initialized with {@code true}.
+    * Changing this value after the {@code Toolkit} class initialization will have no effect.
+    * <p>
+    * @exception HeadlessException if GraphicsEnvironment.isHeadless() returns true
+    * @return {@code true} if events from extra mouse buttons are allowed to be processed and posted;
+    *         {@code false} otherwise
+    * @see System#getProperty(String propertyName)
+    * @see System#setProperty(String propertyName, String value)
+    * @see java.awt.EventQueue
+    * @since 1.7
+     */
+    public boolean areExtraMouseButtonsEnabled() throws HeadlessException {
+        GraphicsEnvironment.checkHeadless();
+
+        return Toolkit.getDefaultToolkit().areExtraMouseButtonsEnabled();
     }
 }

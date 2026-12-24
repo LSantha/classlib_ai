@@ -279,7 +279,7 @@ public class HttpClient extends NetworkClient {
                         assert ret.inCache;
                         ret.inCache = false;
                         PlatformLogger logger = HttpURLConnection.getHttpLogger();
-                        if (logger.isLoggable(PlatformLogger.FINEST)) {
+                        if (logger.isLoggable(PlatformLogger.Level.FINEST)) {
                             logger.finest("KeepAlive stream retrieved from the cache, " + ret);
                         }
                     }
@@ -827,7 +827,7 @@ public class HttpClient extends NetworkClient {
             if (isKeepingAlive())   {
                 // Wrap KeepAliveStream if keep alive is enabled.
                 PlatformLogger logger = HttpURLConnection.getHttpLogger();
-                if (logger.isLoggable(PlatformLogger.FINEST)) {
+                if (logger.isLoggable(PlatformLogger.Level.FINEST)) {
                     logger.finest("KeepAlive stream used: " + url);
                 }
                 serverInput = new KeepAliveStream(serverInput, pi, cl, this);

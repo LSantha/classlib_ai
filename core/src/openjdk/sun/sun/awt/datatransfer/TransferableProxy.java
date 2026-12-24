@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -65,53 +65,53 @@ public class TransferableProxy implements Transferable {
         return transferable.getTransferDataFlavors();
     }
     public boolean isDataFlavorSupported(DataFlavor flavor) {
-	return transferable.isDataFlavorSupported(flavor);
+        return transferable.isDataFlavorSupported(flavor);
     }
     public Object getTransferData(DataFlavor df)
         throws UnsupportedFlavorException, IOException
     {
-	Object data = transferable.getTransferData(df);
+        Object data = transferable.getTransferData(df);
 
-	// If the data is a Serializable object, then create a new instance
-	// before returning it. This insulates applications sharing DnD and
-	// Clipboard data from each other.
-	if (data != null && isLocal && df.isFlavorSerializedObjectType()) {
-	    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        // If the data is a Serializable object, then create a new instance
+        // before returning it. This insulates applications sharing DnD and
+        // Clipboard data from each other.
+        if (data != null && isLocal && df.isFlavorSerializedObjectType()) {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
-            ClassLoaderObjectOutputStream oos = 
+            ClassLoaderObjectOutputStream oos =
                 new ClassLoaderObjectOutputStream(baos);
             oos.writeObject(data);
-                
-	    ByteArrayInputStream bais =
-		new ByteArrayInputStream(baos.toByteArray());
-                
-	    try {
-                ClassLoaderObjectInputStream ois = 
-                    new ClassLoaderObjectInputStream(bais, 
+
+            ByteArrayInputStream bais =
+                new ByteArrayInputStream(baos.toByteArray());
+
+            try {
+                ClassLoaderObjectInputStream ois =
+                    new ClassLoaderObjectInputStream(bais,
                                                      oos.getClassLoaderMap());
                 data = ois.readObject();
-	    } catch (ClassNotFoundException cnfe) {
+            } catch (ClassNotFoundException cnfe) {
                 throw (IOException)new IOException().initCause(cnfe);
-	    }
-	}
-        
-	return data;
+            }
+        }
+
+        return data;
     }
 
     protected final Transferable transferable;
     protected final boolean isLocal;
 }
 
-class ClassLoaderObjectOutputStream extends ObjectOutputStream {
-    private final Map<Set<String>, ClassLoader> map = 
+final class ClassLoaderObjectOutputStream extends ObjectOutputStream {
+    private final Map<Set<String>, ClassLoader> map =
         new HashMap<Set<String>, ClassLoader>();
 
-    public ClassLoaderObjectOutputStream(OutputStream os) throws IOException {
+    ClassLoaderObjectOutputStream(OutputStream os) throws IOException {
         super(os);
     }
 
     protected void annotateClass(final Class<?> cl) throws IOException {
-        ClassLoader classLoader = 
+        ClassLoader classLoader =
             (ClassLoader)AccessController.doPrivileged(new PrivilegedAction() {
                 public Object run() {
                     return cl.getClassLoader();
@@ -124,7 +124,7 @@ class ClassLoaderObjectOutputStream extends ObjectOutputStream {
         map.put(s, classLoader);
     }
     protected void annotateProxyClass(final Class<?> cl) throws IOException {
-        ClassLoader classLoader = 
+        ClassLoader classLoader =
             (ClassLoader)AccessController.doPrivileged(new PrivilegedAction() {
                 public Object run() {
                     return cl.getClassLoader();
@@ -140,16 +140,16 @@ class ClassLoaderObjectOutputStream extends ObjectOutputStream {
         map.put(s, classLoader);
     }
 
-    public Map<Set<String>, ClassLoader> getClassLoaderMap() {
+    Map<Set<String>, ClassLoader> getClassLoaderMap() {
         return new HashMap(map);
     }
 }
 
-class ClassLoaderObjectInputStream extends ObjectInputStream {
+final class ClassLoaderObjectInputStream extends ObjectInputStream {
     private final Map<Set<String>, ClassLoader> map;
 
-    public ClassLoaderObjectInputStream(InputStream is,
-                                        Map<Set<String>, ClassLoader> map) 
+    ClassLoaderObjectInputStream(InputStream is,
+                                 Map<Set<String>, ClassLoader> map)
       throws IOException {
         super(is);
         if (map == null) {
@@ -166,8 +166,11 @@ class ClassLoaderObjectInputStream extends ObjectInputStream {
         s.add(className);
 
         ClassLoader classLoader = map.get(s);
-
-        return Class.forName(className, false, classLoader);
+        if (classLoader != null) {
+            return Class.forName(className, false, classLoader);
+        } else {
+            return super.resolveClass(classDesc);
+        }
     }
 
     protected Class<?> resolveProxyClass(String[] interfaces)
@@ -179,6 +182,9 @@ class ClassLoaderObjectInputStream extends ObjectInputStream {
         }
 
         ClassLoader classLoader = map.get(s);
+        if (classLoader == null) {
+            return super.resolveProxyClass(interfaces);
+        }
 
         // The code below is mostly copied from the superclass.
         ClassLoader nonPublicLoader = null;
@@ -203,7 +209,7 @@ class ClassLoaderObjectInputStream extends ObjectInputStream {
         }
         try {
             return Proxy.getProxyClass(hasNonPublicInterface ?
-                                       nonPublicLoader : classLoader, 
+                                       nonPublicLoader : classLoader,
                                        classObjs);
         } catch (IllegalArgumentException e) {
             throw new ClassNotFoundException(null, e);

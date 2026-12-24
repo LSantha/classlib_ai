@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -77,7 +77,7 @@ import sun.java2d.pipe.Region;
 
 public class NullComponentPeer implements LightweightPeer,
     CanvasPeer, PanelPeer {
-    
+
     public boolean isObscured() {
         return false;
     }
@@ -141,10 +141,6 @@ public class NullComponentPeer implements LightweightPeer,
         return new Dimension(1,1);
     }
 
-    public java.awt.Toolkit getToolkit() {
-        return null;
-    }
-
     public ColorModel getColorModel() {
         return null;
     }
@@ -152,12 +148,12 @@ public class NullComponentPeer implements LightweightPeer,
     public Graphics getGraphics() {
         return null;
     }
-        
+
     public GraphicsConfiguration getGraphicsConfiguration() {
         return null;
     }
-        
-    public FontMetrics	getFontMetrics(Font font) {
+
+    public FontMetrics  getFontMetrics(Font font) {
         return null;
     }
 
@@ -183,7 +179,7 @@ public class NullComponentPeer implements LightweightPeer,
     public boolean requestFocus
         (Component lightweightChild, boolean temporary,
          boolean focusedWindowChangeAllowed, long time, CausedFocusEvent.Cause cause) {
-	return false;
+        return false;
     }
 
     public Image createImage(ImageProducer producer) {
@@ -198,7 +194,7 @@ public class NullComponentPeer implements LightweightPeer,
         return false;
     }
 
-    public int	checkImage(Image img, int w, int h, ImageObserver o) {
+    public int  checkImage(Image img, int w, int h, ImageObserver o) {
         return 0;
     }
 
@@ -227,9 +223,9 @@ public class NullComponentPeer implements LightweightPeer,
     public Insets insets() {
         return new Insets(0, 0, 0, 0);
     }
-    
+
     public boolean isPaintPending() {
-	return false;
+        return false;
     }
 
     public boolean handlesWheelScrolling() {
@@ -245,7 +241,7 @@ public class NullComponentPeer implements LightweightPeer,
 
     public void endLayout() {
     }
-    
+
     public void createBuffers(int numBuffers, BufferCapabilities caps)
         throws AWTException {
         throw new AWTException(
@@ -255,7 +251,9 @@ public class NullComponentPeer implements LightweightPeer,
         throw new IllegalStateException(
             "Page-flipping is not allowed on a lightweight component");
     }
-    public void flip(BufferCapabilities.FlipContents flipAction) {
+    public void flip(int x1, int y1, int x2, int y2,
+                     BufferCapabilities.FlipContents flipAction)
+    {
         throw new IllegalStateException(
             "Page-flipping is not allowed on a lightweight component");
     }
@@ -276,19 +274,6 @@ public class NullComponentPeer implements LightweightPeer,
         throw new UnsupportedOperationException();
     }
 
-    /**
-     * @see java.awt.peer.ContainerPeer#restack
-     */
-    public void restack() {
-        throw new UnsupportedOperationException();
-    }
-    
-    /**
-     * @see java.awt.peer.ContainerPeer#isRestackSupported
-     */
-    public boolean isRestackSupported() {
-        return false;
-    }
     public void layout() {
     }
 
@@ -296,62 +281,28 @@ public class NullComponentPeer implements LightweightPeer,
         return new Rectangle(0, 0, 0, 0);
     }
 
-      /**
+
+    /**
       * Applies the shape to the native component window.
       * @since 1.7
       */
     public void applyShape(Region shape) {
     }
 
-    //jnode
-    //todo remove these methods after java.awt.peer integration
-    public void requestFocus() {
-        //To change body of implemented methods use File | Settings | File Templates.
-    }
-
-    public boolean requestFocus(Component request, boolean temporary, boolean allowWindowFocus, long time) {
-        return false;  //To change body of implemented methods use File | Settings | File Templates.
-    }
-
-    public void setBounds(int x, int y, int width, int height) {
-        //To change body of implemented methods use File | Settings | File Templates.
-}
-
-    public void setEventMask(long mask) {
-        //To change body of implemented methods use File | Settings | File Templates.
-    }
-
-    public void cancelPendingPaint(int x, int y, int width, int height) {
-        //To change body of implemented methods use File | Settings | File Templates.
-    }
-
-    //jnode
-
     /**
-     * jnode: implements the 7 ComponentPeer.flip(int,int,int,int,FlipContents)
-     * addition. JNode peers have no partial-flip capability, so the region flip
-     * degrades to the whole-buffer flip they already do.
+     * Lowers this component at the bottom of the above HW peer. If the above parameter
+     * is null then the method places this component at the top of the Z-order.
      */
-    /**
-     * jnode: 7 addition to ComponentPeer.JavaNe - returns the given
-     * configuration unchanged, as the headless CanvasPeer does upstream.
-     */
-    /**
-     * jnode: implements the ContainerPeer.validateUnconditionally(Container)
-     * addition from the java.awt batch. The null peer has no native validation
-     * to do, so this is a no-op.
-     */
-    public void validateUnconditionally(java.awt.Container cont) {
+    public void setZOrder(ComponentPeer above) {
     }
 
-    public java.awt.GraphicsConfiguration getAppropriateGraphicsConfiguration(
-            java.awt.GraphicsConfiguration gc) {
+    public boolean updateGraphicsData(GraphicsConfiguration gc) {
+        return false;
+    }
+
+    public GraphicsConfiguration getAppropriateGraphicsConfiguration(
+                        GraphicsConfiguration gc)
+    {
         return gc;
     }
-
-    public void flip(int x1, int y1, int x2, int y2,
-                     java.awt.BufferCapabilities.FlipContents flipAction) {
-        flip(flipAction);
-    }
 }
-

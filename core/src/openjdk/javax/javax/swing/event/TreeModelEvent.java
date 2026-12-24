@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -34,7 +34,7 @@ import javax.swing.tree.TreePath;
  * used to notify tree model listeners of the change.
  * For more information and examples see
  * <a
- href="http://java.sun.com/docs/books/tutorial/uiswing/events/treemodellistener.html">How to Write a Tree Model Listener</a>,
+ href="http://docs.oracle.com/javase/tutorial/uiswing/events/treemodellistener.html">How to Write a Tree Model Listener</a>,
  * a section in <em>The Java Tutorial.</em>
  * <p>
  * <strong>Warning:</strong>
@@ -42,7 +42,7 @@ import javax.swing.tree.TreePath;
  * future Swing releases. The current serialization support is
  * appropriate for short term storage or RMI between applications running
  * the same version of Swing.  As of 1.4, support for long term storage
- * of all JavaBeans<sup><font size="-2">TM</font></sup>
+ * of all JavaBeans&trade;
  * has been added to the <code>java.beans</code> package.
  * Please see {@link java.beans.XMLEncoder}.
  *
@@ -52,9 +52,9 @@ import javax.swing.tree.TreePath;
  */
 public class TreeModelEvent extends EventObject {
     /** Path to the parent of the nodes that have changed. */
-    protected TreePath	path;
+    protected TreePath  path;
     /** Indices identifying the position of where the children were. */
-    protected int[]	childIndices;
+    protected int[]     childIndices;
     /** Children that have been removed. */
     protected Object[]  children;
 
@@ -89,7 +89,7 @@ public class TreeModelEvent extends EventObject {
      * before the deletes have occurred. Since the indexes must be specified in
      * order, the most natural processing methodology is to use a delete-counter.
      * Start by initializing the counter to zero and start work through the
-     * list from lowest to higest. Every time you do a delete, add the current
+     * list from lowest to highest. Every time you do a delete, add the current
      * value of the delete-counter to the index-position where the delete occurred,
      * and append the result to a Vector of delete-locations, using
      * <code>addElement()</code>. Then increment the delete-counter. The index
@@ -101,14 +101,14 @@ public class TreeModelEvent extends EventObject {
      * of initial-positions, you then need to convert the Vector of <code>Integer</code>
      * objects to an array of <code>int</code> to create the event.
      * <p>
-     * <b>Notes:</b><ul>
+     * <b>Notes:</b><ul style="list-style-type:none">
      * <li>Like the <code>insertNodeInto</code> method in the
      *    <code>DefaultTreeModel</code> class, <code>insertElementAt</code>
      *    appends to the <code>Vector</code> when the index matches the size
      *    of the vector. So you can use <code>insertElementAt(Integer, 0)</code>
-     *    even when the vector is empty.
-     * <ul>To create a node changed event for the root node, specify the parent
-     *     and the child indices as <code>null</code>.
+     *    even when the vector is empty.</li>
+     * <li>To create a node changed event for the root node, specify the parent
+     *     and the child indices as <code>null</code>.</li>
      * </ul>
      *
      * @param source the Object responsible for generating the event (typically
@@ -126,9 +126,9 @@ public class TreeModelEvent extends EventObject {
      * @see TreePath
      */
     public TreeModelEvent(Object source, Object[] path, int[] childIndices,
-			  Object[] children)
+                          Object[] children)
     {
-	this(source, new TreePath(path), childIndices, children);
+        this(source, (path == null) ? null : new TreePath(path), childIndices, children);
     }
 
     /**
@@ -151,12 +151,12 @@ public class TreeModelEvent extends EventObject {
      * @see #TreeModelEvent(Object,Object[],int[],Object[])
      */
     public TreeModelEvent(Object source, TreePath path, int[] childIndices,
-			  Object[] children)
+                          Object[] children)
     {
-	super(source);
-	this.path = path;
-	this.childIndices = childIndices;
-	this.children = children;
+        super(source);
+        this.path = path;
+        this.childIndices = childIndices;
+        this.children = children;
     }
 
     /**
@@ -183,7 +183,7 @@ public class TreeModelEvent extends EventObject {
      */
     public TreeModelEvent(Object source, Object[] path)
     {
-	this(source, new TreePath(path));
+        this(source, (path == null) ? null : new TreePath(path));
     }
 
     /**
@@ -205,9 +205,9 @@ public class TreeModelEvent extends EventObject {
      */
     public TreeModelEvent(Object source, TreePath path)
     {
-	super(source);
-	this.path = path;
-	this.childIndices = new int[0];
+        super(source);
+        this.path = path;
+        this.childIndices = new int[0];
     }
 
     /**
@@ -236,9 +236,9 @@ public class TreeModelEvent extends EventObject {
      *         stored at the node identified by the path
      */
     public Object[] getPath() {
-	if(path != null)
-	    return path.getPath();
-	return null;
+        if(path != null)
+            return path.getPath();
+        return null;
     }
 
     /**
@@ -253,14 +253,14 @@ public class TreeModelEvent extends EventObject {
      * @see #getChildIndices
      */
     public Object[] getChildren() {
-	if(children != null) {
-	    int            cCount = children.length;
-	    Object[]       retChildren = new Object[cCount];
+        if(children != null) {
+            int            cCount = children.length;
+            Object[]       retChildren = new Object[cCount];
 
-	    System.arraycopy(children, 0, retChildren, 0, cCount);
-	    return retChildren;
-	}
-	return null;
+            System.arraycopy(children, 0, retChildren, 0, cCount);
+            return retChildren;
+        }
+        return null;
     }
 
     /**
@@ -274,14 +274,14 @@ public class TreeModelEvent extends EventObject {
      *         the children specified by the event
      */
     public int[] getChildIndices() {
-	if(childIndices != null) {
-	    int            cCount = childIndices.length;
-	    int[]          retArray = new int[cCount];
+        if(childIndices != null) {
+            int            cCount = childIndices.length;
+            int[]          retArray = new int[cCount];
 
-	    System.arraycopy(childIndices, 0, retArray, 0, cCount);
-	    return retArray;
-	}
-	return null;
+            System.arraycopy(childIndices, 0, retArray, 0, cCount);
+            return retArray;
+        }
+        return null;
     }
 
     /**
@@ -291,24 +291,24 @@ public class TreeModelEvent extends EventObject {
      * @return a String representation of this object
      */
     public String toString() {
-	StringBuffer   retBuffer = new StringBuffer();
+        StringBuffer   retBuffer = new StringBuffer();
 
-	retBuffer.append(getClass().getName() + " " +
-			 Integer.toString(hashCode()));
-	if(path != null)
-	    retBuffer.append(" path " + path);
-	if(childIndices != null) {
-	    retBuffer.append(" indices [ ");
-	    for(int counter = 0; counter < childIndices.length; counter++)
-		retBuffer.append(Integer.toString(childIndices[counter])+ " ");
-	    retBuffer.append("]");
-	}
-	if(children != null) {
-	    retBuffer.append(" children [ ");
-	    for(int counter = 0; counter < children.length; counter++)
-		retBuffer.append(children[counter] + " ");
-	    retBuffer.append("]");
-	}
-	return retBuffer.toString();
+        retBuffer.append(getClass().getName() + " " +
+                         Integer.toString(hashCode()));
+        if(path != null)
+            retBuffer.append(" path " + path);
+        if(childIndices != null) {
+            retBuffer.append(" indices [ ");
+            for(int counter = 0; counter < childIndices.length; counter++)
+                retBuffer.append(Integer.toString(childIndices[counter])+ " ");
+            retBuffer.append("]");
+        }
+        if(children != null) {
+            retBuffer.append(" children [ ");
+            for(int counter = 0; counter < children.length; counter++)
+                retBuffer.append(children[counter] + " ");
+            retBuffer.append("]");
+        }
+        return retBuffer.toString();
     }
 }

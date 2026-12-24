@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2001, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2001, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -54,9 +54,9 @@ public class InputMethodJFrame
         if (context != null) {
             this.inputContext = context;
         }
-	setFocusableWindowState(false);
+        setFocusableWindowState(false);
     }
-    
+
     public void setInputContext(InputContext inputContext) {
         this.inputContext = inputContext;
     }
@@ -68,4 +68,7 @@ public class InputMethodJFrame
             return super.getInputContext();
         }
     }
+
+    // Proclaim serial compatibility with 1.7.0
+    private static final long serialVersionUID = -4705856747771842549L;
 }

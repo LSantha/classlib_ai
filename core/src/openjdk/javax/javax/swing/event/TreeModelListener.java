@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -32,7 +32,7 @@ import java.util.EventListener;
  * to changes in a TreeModel.
  * For further information and examples see
  * <a
- href="http://java.sun.com/docs/books/tutorial/uiswing/events/treemodellistener.html">How to Write a Tree Model Listener</a>,
+ href="http://docs.oracle.com/javase/tutorial/uiswing/events/treemodellistener.html">How to Write a Tree Model Listener</a>,
  * a section in <em>The Java Tutorial.</em>
  *
  * @author Rob Davis
@@ -49,8 +49,8 @@ public interface TreeModelListener extends EventListener {
      * system.</p>
      * <p>To indicate the root has changed, childIndices and children
      * will be null. </p>
-     * 
-     * <p>Use <code>e.getPath()</code> 
+     *
+     * <p>Use <code>e.getPath()</code>
      * to get the parent of the changed node(s).
      * <code>e.getChildIndices()</code>
      * returns the index(es) of the changed node(s).</p>
@@ -59,8 +59,8 @@ public interface TreeModelListener extends EventListener {
 
     /**
      * <p>Invoked after nodes have been inserted into the tree.</p>
-     * 
-     * <p>Use <code>e.getPath()</code> 
+     *
+     * <p>Use <code>e.getPath()</code>
      * to get the parent of the new node(s).
      * <code>e.getChildIndices()</code>
      * returns the index(es) of the new node(s)
@@ -74,10 +74,10 @@ public interface TreeModelListener extends EventListener {
      * invoked once for the root of the removed subtree, not once for
      * each individual set of siblings removed.</p>
      *
-     * <p>Use <code>e.getPath()</code> 
+     * <p>Use <code>e.getPath()</code>
      * to get the former parent of the deleted node(s).
      * <code>e.getChildIndices()</code>
-     * returns, in ascending order, the index(es) 
+     * returns, in ascending order, the index(es)
      * the node(s) had before being deleted.</p>
      */
     void treeNodesRemoved(TreeModelEvent e);
@@ -86,9 +86,9 @@ public interface TreeModelListener extends EventListener {
      * <p>Invoked after the tree has drastically changed structure from a
      * given node down.  If the path returned by e.getPath() is of length
      * one and the first element does not identify the current root node
-     * the first element should become the new root of the tree.<p>
-     * 
-     * <p>Use <code>e.getPath()</code> 
+     * the first element should become the new root of the tree.
+     *
+     * <p>Use <code>e.getPath()</code>
      * to get the path to the node.
      * <code>e.getChildIndices()</code>
      * returns null.</p>

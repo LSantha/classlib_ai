@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -30,26 +30,26 @@ package java.awt.event;
  * The methods in this class are empty. This class exists as
  * convenience for creating listener objects.
  * <P>
- * Mouse events let you track when a mouse is pressed, released, clicked, 
- * moved, dragged, when it enters a component, when it exits and 
+ * Mouse events let you track when a mouse is pressed, released, clicked,
+ * moved, dragged, when it enters a component, when it exits and
  * when a mouse wheel is moved.
  * <P>
  * Extend this class to create a {@code MouseEvent}
- * (including drag and motion events) or/and {@code MouseWheelEvent} 
- * listener and override the methods for the events of interest. (If you implement the 
+ * (including drag and motion events) or/and {@code MouseWheelEvent}
+ * listener and override the methods for the events of interest. (If you implement the
  * {@code MouseListener},
- * {@code MouseMotionListener} 
+ * {@code MouseMotionListener}
  * interface, you have to define all of
  * the methods in it. This abstract class defines null methods for them
  * all, so you can only have to define methods for events you care about.)
  * <P>
- * Create a listener object using the extended class and then register it with 
- * a component using the component's {@code addMouseListener} 
+ * Create a listener object using the extended class and then register it with
+ * a component using the component's {@code addMouseListener}
  * {@code addMouseMotionListener}, {@code addMouseWheelListener}
- * methods. 
+ * methods.
  * The relevant method in the listener object is invoked  and the {@code MouseEvent}
  * or {@code MouseWheelEvent}  is passed to it in following cases:
- * <p><ul>
+ * <ul>
  * <li>when a mouse button is pressed, released, or clicked (pressed and  released)
  * <li>when the mouse cursor enters or exits the component
  * <li>when the mouse wheel rotated, or mouse moved or dragged
@@ -58,12 +58,12 @@ package java.awt.event;
  * @author Carl Quinn
  * @author Andrei Dmitriev
  *
- * @see MouseEvent 
- * @see MouseWheelEvent 
+ * @see MouseEvent
+ * @see MouseWheelEvent
  * @see MouseListener
  * @see MouseMotionListener
  * @see MouseWheelListener
- * @see <a href="http://java.sun.com/docs/books/tutorial/post1.0/ui/mouselistener.html">Tutorial: Writing a Mouse Listener</a>
+ * @see <a href="http://docs.oracle.com/javase/tutorial/uiswing/events/mouselistener.html">Tutorial: Writing a Mouse Listener</a>
  *
  * @since 1.1
  */

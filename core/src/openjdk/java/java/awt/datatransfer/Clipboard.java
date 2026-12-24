@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -35,7 +35,6 @@ import java.io.IOException;
 
 import sun.awt.EventListenerAggregate;
 
-
 /**
  * A class that implements a mechanism to transfer data using
  * cut/copy/paste operations.
@@ -48,7 +47,7 @@ import sun.awt.EventListenerAggregate;
  * @see java.awt.Toolkit#getSystemClipboard
  * @see java.awt.Toolkit#getSystemSelection
  *
- * @author	Amy Fowler
+ * @author      Amy Fowler
  * @author      Alexander Gerasimov
  */
 public class Clipboard {
@@ -58,21 +57,21 @@ public class Clipboard {
     protected ClipboardOwner owner;
     protected Transferable contents;
 
-    /** 
+    /**
      * An aggregate of flavor listeners registered on this local clipboard.
      *
      * @since 1.5
      */
     private EventListenerAggregate flavorListeners;
 
-    /** 
+    /**
      * A set of <code>DataFlavor</code>s that is available on
      * this local clipboard. It is used for tracking changes
      * of <code>DataFlavor</code>s available on this clipboard.
      *
      * @since 1.5
      */
-    private Set currentDataFlavors;
+    private Set<DataFlavor> currentDataFlavors;
 
     /**
      * Creates a clipboard object.
@@ -120,7 +119,7 @@ public class Clipboard {
     public synchronized void setContents(Transferable contents, ClipboardOwner owner) {
         final ClipboardOwner oldOwner = this.owner;
         final Transferable oldContents = this.contents;
-  
+
         this.owner = owner;
         this.contents = contents;
 
@@ -138,9 +137,9 @@ public class Clipboard {
      * Returns a transferable object representing the current contents
      * of the clipboard.  If the clipboard currently has no contents,
      * it returns <code>null</code>. The parameter Object requestor is
-     * not currently used.  The method throws 
-     * <code>IllegalStateException</code> if the clipboard is currently 
-     * unavailable.  For example, on some platforms, the system clipboard is 
+     * not currently used.  The method throws
+     * <code>IllegalStateException</code> if the clipboard is currently
+     * unavailable.  For example, on some platforms, the system clipboard is
      * unavailable while it is accessed by another application.
      *
      * @param requestor the object requesting the clip data  (not used)
@@ -163,7 +162,7 @@ public class Clipboard {
      *         contents of this clipboard can be provided
      *
      * @throws IllegalStateException if this clipboard is currently unavailable
-     * 
+     *
      * @since 1.5
      */
     public DataFlavor[] getAvailableDataFlavors() {
@@ -186,7 +185,7 @@ public class Clipboard {
      *
      * @throws NullPointerException if <code>flavor</code> is <code>null</code>
      * @throws IllegalStateException if this clipboard is currently unavailable
-     * 
+     *
      * @since 1.5
      */
     public boolean isDataFlavorAvailable(DataFlavor flavor) {
@@ -220,7 +219,7 @@ public class Clipboard {
      *         can not be retrieved
      *
      * @see DataFlavor#getRepresentationClass
-     * 
+     *
      * @since 1.5
      */
     public Object getData(DataFlavor flavor)
@@ -282,7 +281,7 @@ public class Clipboard {
     public synchronized void removeFlavorListener(FlavorListener listener) {
         if (listener == null || flavorListeners == null) {
             return;
-        } 
+        }
         flavorListeners.remove(listener);
     }
 
@@ -314,7 +313,7 @@ public class Clipboard {
         if (flavorListeners == null) {
             return;
         }
-        Set prevDataFlavors = currentDataFlavors;
+        Set<DataFlavor> prevDataFlavors = currentDataFlavors;
         currentDataFlavors = getAvailableDataFlavorSet();
         if (prevDataFlavors.equals(currentDataFlavors)) {
             return;
@@ -340,8 +339,8 @@ public class Clipboard {
      *
      * @since 1.5
      */
-    private Set getAvailableDataFlavorSet() {
-        Set set = new HashSet();
+    private Set<DataFlavor> getAvailableDataFlavorSet() {
+        Set<DataFlavor> set = new HashSet<>();
         Transferable contents = getContents(null);
         if (contents != null) {
             DataFlavor[] flavors = contents.getTransferDataFlavors();

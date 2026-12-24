@@ -38,7 +38,7 @@ package javax.accessibility;
  * @see Accessible#getAccessibleContext
  * @see AccessibleContext
  *
- * @author	Lynn Monsanto
+ * @author      Lynn Monsanto
  * @since 1.4
  */
 public interface AccessibleKeyBinding {

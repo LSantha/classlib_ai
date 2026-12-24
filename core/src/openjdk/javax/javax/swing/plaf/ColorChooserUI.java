@@ -30,7 +30,7 @@ import javax.swing.colorchooser.*;
 
 /**
  * Pluggable look and feel interface for JColorChooser.
- * 
+ *
  * @author Amy Fowler
  * @author Steve Wilson
  */

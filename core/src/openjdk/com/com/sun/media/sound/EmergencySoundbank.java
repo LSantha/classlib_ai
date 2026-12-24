@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2007, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -35,7 +35,7 @@ import javax.sound.sampled.AudioFormat;
  *
  * @author Karl Helgason
  */
-public class EmergencySoundbank {
+public final class EmergencySoundbank {
 
     private final static String[] general_midi_instruments = {
         "Acoustic Grand Piano",
@@ -678,7 +678,7 @@ public class EmergencySoundbank {
         SF2LayerRegion region = new SF2LayerRegion();
         region.putInteger(SF2Region.GENERATOR_RELEASEVOLENV, 12000);
         //region.putInteger(SF2Region.GENERATOR_SCALETUNING, 0);
-//		region.putInteger(SF2Region.GENERATOR_INITIALATTENUATION, -100);
+//        region.putInteger(SF2Region.GENERATOR_INITIALATTENUATION, -100);
 /*
         region.putInteger(SF2Region.GENERATOR_ATTACKMODENV, 0);
         region.putInteger(SF2Region.GENERATOR_SUSTAINMODENV, 1000);

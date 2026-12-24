@@ -939,7 +939,7 @@ public class SwingComponentPeer
   {
     Component parent = awtComponent.getParent();
     ComponentPeer parentPeer = parent.getPeer();
-    parentPeer.flip(contents);
+    parentPeer.flip(0, 0, awtComponent.getWidth(), awtComponent.getHeight(), contents);
   }
 
   /**
@@ -1133,4 +1133,14 @@ public class SwingComponentPeer
   {
     flip(flipAction);
   }
+
+    public boolean updateGraphicsData(java.awt.GraphicsConfiguration gc) {
+        return false;
+    }
+
+
+    public void setZOrder(java.awt.peer.ComponentPeer above) {
+        // Not supported by the GNU Classpath peers.
+    }
+
 }

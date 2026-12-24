@@ -22,7 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
- 
+
 package javax.swing.plaf.basic;
 
 import java.awt.*;
@@ -47,7 +47,7 @@ public class BasicCheckBoxMenuItemUI extends BasicMenuItemUI {
     }
 
     protected String getPropertyPrefix() {
-	return "CheckBoxMenuItem";
+        return "CheckBoxMenuItem";
     }
 
     public void processMouseEvent(JMenuItem item,MouseEvent e,MenuElement path[],MenuSelectionManager manager) {

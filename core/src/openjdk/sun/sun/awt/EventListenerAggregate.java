@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -51,22 +51,17 @@ public class EventListenerAggregate {
      * @throws NullPointerException if <code>listenerClass</code> is
      *         <code>null</code>
      * @throws ClassCastException if <code>listenerClass</code> is not
-     *	       assignable to <code>java.util.EventListener</code>
+     *         assignable to <code>java.util.EventListener</code>
      */
-    public EventListenerAggregate(Class listenerClass) {
+    public EventListenerAggregate(Class<? extends EventListener> listenerClass) {
         if (listenerClass == null) {
             throw new NullPointerException("listener class is null");
-        }
-
-        if (!EventListener.class.isAssignableFrom(listenerClass)) {
-            throw new ClassCastException("listener class " + listenerClass +
-                                         " is not assignable to EventListener");
         }
 
         listenerList = (EventListener[])Array.newInstance(listenerClass, 0);
     }
 
-    private Class getListenerClass() {
+    private Class<?> getListenerClass() {
         return listenerList.getClass().getComponentType();
     }
 
@@ -76,11 +71,11 @@ public class EventListenerAggregate {
      * @param listener the listener to be added
      *
      * @throws ClassCastException if <code>listener</code> is not
-     *	       an instatce of <code>listenerClass</code> specified
+     *         an instatce of <code>listenerClass</code> specified
      *         in the constructor
      */
     public synchronized void add(EventListener listener) {
-        Class listenerClass = getListenerClass();
+        Class<?> listenerClass = getListenerClass();
 
         if (!listenerClass.isInstance(listener)) { // null is not an instance of any class
             throw new ClassCastException("listener " + listener + " is not " +
@@ -103,11 +98,11 @@ public class EventListenerAggregate {
      *         <code>listener</code>; <code>false</code> otherwise
      *
      * @throws ClassCastException if <code>listener</code> is not
-     *	       an instatce of <code>listenerClass</code> specified
+     *         an instatce of <code>listenerClass</code> specified
      *         in the constructor
      */
     public synchronized boolean remove(EventListener listener) {
-        Class listenerClass = getListenerClass();
+        Class<?> listenerClass = getListenerClass();
 
         if (!listenerClass.isInstance(listener)) { // null is not an instance of any class
             throw new ClassCastException("listener " + listener + " is not " +
@@ -133,7 +128,7 @@ public class EventListenerAggregate {
      * Returns an array of all the listeners contained in this aggregate.
      * The array is the data structure in which listeners are stored internally.
      * The runtime type of the returned array is "array of <code>listenerClass</code>"
-     * (<code>listenerClass</code> has been specified as a parameter to 
+     * (<code>listenerClass</code> has been specified as a parameter to
      * the constructor of this class).
      *
      * @return all the listeners contained in this aggregate (an empty
@@ -148,14 +143,14 @@ public class EventListenerAggregate {
      * The array is a copy of the data structure in which listeners are stored
      * internally.
      * The runtime type of the returned array is "array of <code>listenerClass</code>"
-     * (<code>listenerClass</code> has been specified as a parameter to 
+     * (<code>listenerClass</code> has been specified as a parameter to
      * the constructor of this class).
      *
      * @return a copy of all the listeners contained in this aggregate (an empty
      *         array if there are no listeners)
      */
     public synchronized EventListener[] getListenersCopy() {
-        return (listenerList.length == 0) ? listenerList : (EventListener[])listenerList.clone();
+        return (listenerList.length == 0) ? listenerList : listenerList.clone();
     }
 
     /**

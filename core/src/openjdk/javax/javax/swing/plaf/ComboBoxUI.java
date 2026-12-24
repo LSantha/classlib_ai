@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2000, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -36,17 +36,17 @@ import javax.swing.JComboBox;
 public abstract class ComboBoxUI extends ComponentUI {
 
     /**
-     * Set the visiblity of the popup
+     * Set the visibility of the popup
      */
     public abstract void setPopupVisible( JComboBox c, boolean v );
 
-    /** 
+    /**
      * Determine the visibility of the popup
      */
     public abstract boolean isPopupVisible( JComboBox c );
 
-    /** 
-     * Determine whether or not the combo box itself is traversable 
+    /**
+     * Determine whether or not the combo box itself is traversable
      */
     public abstract boolean isFocusTraversable( JComboBox c );
 }

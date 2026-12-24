@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -49,7 +49,7 @@ package java.awt;
  * policy is used to perform the search operation.
  * <p>
  * Please see
- * <a href="http://java.sun.com/docs/books/tutorial/uiswing/misc/focus.html">
+ * <a href="http://docs.oracle.com/javase/tutorial/uiswing/misc/focus.html">
  * How to Use the Focus Subsystem</a>,
  * a section in <em>The Java Tutorial</em>, and the
  * <a href="../../java/awt/doc-files/FocusSpec.html">Focus Specification</a>
@@ -81,7 +81,7 @@ public abstract class FocusTraversalPolicy {
      * @return the Component that should receive the focus after aComponent, or
      *         null if no suitable Component can be found
      * @throws IllegalArgumentException if aContainer is not a focus cycle
-     *         root of aComponent or a focus traversal policy provider, or if 
+     *         root of aComponent or a focus traversal policy provider, or if
      *         either aContainer or aComponent is null
      */
     public abstract Component getComponentAfter(Container aContainer,
@@ -99,7 +99,7 @@ public abstract class FocusTraversalPolicy {
      * @return the Component that should receive the focus before aComponent,
      *         or null if no suitable Component can be found
      * @throws IllegalArgumentException if aContainer is not a focus cycle
-     *         root of aComponent or a focus traversal policy provider, or if 
+     *         root of aComponent or a focus traversal policy provider, or if
      *         either aContainer or aComponent is null
      */
     public abstract Component getComponentBefore(Container aContainer,
@@ -138,7 +138,7 @@ public abstract class FocusTraversalPolicy {
      *
      * @param aContainer the focus cycle root or focus traversal policy
      *        provider whose default Component is to be returned
-     * @return the default Component in the traversal cycle of aContainer, 
+     * @return the default Component in the traversal cycle of aContainer,
      *         or null if no suitable Component can be found
      * @throws IllegalArgumentException if aContainer is null
      */

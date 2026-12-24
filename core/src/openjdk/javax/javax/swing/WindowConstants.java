@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -28,20 +28,20 @@ package javax.swing;
 
 /**
  * Constants used to control the window-closing operation.
- * The <code>setDefaultCloseOperation</code> and 
+ * The <code>setDefaultCloseOperation</code> and
  * <code>getDefaultCloseOperation</code> methods
  * provided by <code>JFrame</code>,
  * <code>JInternalFrame</code>, and
  * <code>JDialog</code>
  * use these constants.
- * For examples of setting the default window-closing operation, see 
+ * For examples of setting the default window-closing operation, see
  * <a
- href="http://java.sun.com/docs/books/tutorial/uiswing/components/frame.html#windowevents">Responding to Window-Closing Events</a>,
+ href="http://docs.oracle.com/javase/tutorial/uiswing/components/frame.html#windowevents">Responding to Window-Closing Events</a>,
  * a section in <em>The Java Tutorial</em>.
  * @see JFrame#setDefaultCloseOperation(int)
  * @see JDialog#setDefaultCloseOperation(int)
  * @see JInternalFrame#setDefaultCloseOperation(int)
- * 
+ *
  *
  * @author Amy Fowler
  */

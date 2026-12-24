@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -43,29 +43,29 @@ package javax.sound.sampled;
  * @since 1.3
  */
 public abstract class BooleanControl extends Control {
-    
-    
+
+
     // INSTANCE VARIABLES
-    
+
     /**
      * The <code>true</code> state label, such as "true" or "on."
      */
     private final String trueStateLabel;
-    
+
     /**
      * The <code>false</code> state label, such as "false" or "off."
      */
     private final String falseStateLabel;
-    
+
     /**
      * The current value.
      */
     private boolean value;
-    
-    
+
+
     // CONSTRUCTORS
-    
-    
+
+
     /**
      * Constructs a new boolean control object with the given parameters.
      *
@@ -77,14 +77,14 @@ public abstract class BooleanControl extends Control {
      * such as "false" or "off."
      */
     protected BooleanControl(Type type, boolean initialValue, String trueStateLabel, String falseStateLabel) {
-	
-	super(type);
-	this.value = initialValue;
-	this.trueStateLabel = trueStateLabel;
-	this.falseStateLabel = falseStateLabel;
+
+        super(type);
+        this.value = initialValue;
+        this.trueStateLabel = trueStateLabel;
+        this.falseStateLabel = falseStateLabel;
     }
-    
-    
+
+
     /**
      * Constructs a new boolean control object with the given parameters.
      * The labels for the <code>true</code> and <code>false</code> states
@@ -94,13 +94,13 @@ public abstract class BooleanControl extends Control {
      * @param initialValue the initial control value
      */
     protected BooleanControl(Type type, boolean initialValue) {
-	this(type, initialValue, "true", "false");
+        this(type, initialValue, "true", "false");
     }
-    
-    
+
+
     // METHODS
-    
-    
+
+
     /**
      * Sets the current value for the control.  The default
      * implementation simply sets the value as indicated.
@@ -109,46 +109,47 @@ public abstract class BooleanControl extends Control {
      * @param value desired new value.
      */
     public void setValue(boolean value) {
-	this.value = value;
+        this.value = value;
     }
-    
-    
-    
+
+
+
     /**
      * Obtains this control's current value.
      * @return current value.
      */
     public boolean getValue() {
-	return value;
+        return value;
     }
-    
-    
+
+
     /**
      * Obtains the label for the specified state.
+     * @param state the state whose label will be returned
      * @return the label for the specified state, such as "true" or "on"
      * for <code>true</code>, or "false" or "off" for <code>false</code>.
      */
     public String getStateLabel(boolean state) {
-	return ((state == true) ? trueStateLabel : falseStateLabel);
+        return ((state == true) ? trueStateLabel : falseStateLabel);
     }
-    
-    
-    
+
+
+
     // ABSTRACT METHOD IMPLEMENTATIONS: CONTROL
-    
-    
+
+
     /**
      * Provides a string representation of the control
      * @return a string description
      */
     public String toString() {
-	return new String(super.toString() + " with current value: " + getStateLabel(getValue()));
+        return new String(super.toString() + " with current value: " + getStateLabel(getValue()));
     }
-    
-    
+
+
     // INNER CLASSES
-    
-    
+
+
     /**
      * An instance of the <code>BooleanControl.Type</code> class identifies one kind of
      * boolean control.  Static instances are provided for the
@@ -158,35 +159,35 @@ public abstract class BooleanControl extends Control {
      * @since 1.3
      */
     public static class Type extends Control.Type {
-	
-	
-	// TYPE DEFINES
-	
-	
-	/**
-	 * Represents a control for the mute status of a line.
-	 * Note that mute status does not affect gain.
-	 */
-	public static final Type MUTE				= new Type("Mute");
-	
-	/**
-	 * Represents a control for whether reverberation is applied
-	 * to a line.  Note that the status of this control not affect
-	 * the reverberation settings for a line, but does affect whether
-	 * these settings are used.
-	 */
-	public static final Type APPLY_REVERB		= new Type("Apply Reverb");
-	
-	
-	// CONSTRUCTOR
-	
-	
-	/**
-	 * Constructs a new boolean control type.
-	 * @param name	the name of the new boolean control type
-	 */
-	protected Type(String name) {
-	    super(name);
-	}
+
+
+        // TYPE DEFINES
+
+
+        /**
+         * Represents a control for the mute status of a line.
+         * Note that mute status does not affect gain.
+         */
+        public static final Type MUTE                           = new Type("Mute");
+
+        /**
+         * Represents a control for whether reverberation is applied
+         * to a line.  Note that the status of this control not affect
+         * the reverberation settings for a line, but does affect whether
+         * these settings are used.
+         */
+        public static final Type APPLY_REVERB           = new Type("Apply Reverb");
+
+
+        // CONSTRUCTOR
+
+
+        /**
+         * Constructs a new boolean control type.
+         * @param name  the name of the new boolean control type
+         */
+        protected Type(String name) {
+            super(name);
+        }
     } // class Type
 }

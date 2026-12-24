@@ -31,7 +31,7 @@ package sun.awt.im;
  *
  */
 public interface InputMethodWindow {
-    
+
     /**
      * Sets the input context that this input method window is attached to,
      * null to unattach the window.

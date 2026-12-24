@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -73,13 +73,13 @@ public class ShortBandedRaster extends SunWritableRaster {
      * @param origin          The Point that specified the origin.
      */
     public ShortBandedRaster(SampleModel sampleModel,
-				Point origin) {
+                                Point origin) {
         this(sampleModel,
              sampleModel.createDataBuffer(),
              new Rectangle(origin.x,
-			   origin.y,
-			   sampleModel.getWidth(),
-			   sampleModel.getHeight()),
+                           origin.y,
+                           sampleModel.getWidth(),
+                           sampleModel.getHeight()),
              origin,
              null);
     }
@@ -95,13 +95,13 @@ public class ShortBandedRaster extends SunWritableRaster {
      * @param origin          The Point that specifies the origin.
      */
     public ShortBandedRaster(SampleModel sampleModel,
-				DataBuffer dataBuffer,
-				Point origin) {
+                                DataBuffer dataBuffer,
+                                Point origin) {
         this(sampleModel, dataBuffer,
-	     new Rectangle(origin.x, origin.y,
-			   sampleModel.getWidth(),
-			   sampleModel.getHeight()),
-	     origin, null);
+             new Rectangle(origin.x, origin.y,
+                           sampleModel.getWidth(),
+                           sampleModel.getHeight()),
+             origin, null);
     }
 
     /**
@@ -123,10 +123,10 @@ public class ShortBandedRaster extends SunWritableRaster {
      * @param parent          The parent (if any) of this raster.
      */
     public ShortBandedRaster(SampleModel sampleModel,
-				DataBuffer dataBuffer,
-				Rectangle aRegion,
-				Point origin,
-				ShortBandedRaster parent) {
+                                DataBuffer dataBuffer,
+                                Rectangle aRegion,
+                                Point origin,
+                                ShortBandedRaster parent) {
 
         super(sampleModel, dataBuffer, aRegion, origin, parent);
         this.maxX = minX + width;
@@ -156,7 +156,7 @@ public class ShortBandedRaster extends SunWritableRaster {
             throw new RasterFormatException("ShortBandedRasters must have "+
                 "BandedSampleModels");
         }
-        verify(false);
+        verify();
     }
 
     /**
@@ -211,7 +211,7 @@ public class ShortBandedRaster extends SunWritableRaster {
 
     /**
      * Returns the data elements for all bands at the specified
-     * location.  
+     * location.
      * An ArrayIndexOutOfBounds exception will be thrown at runtime
      * if the pixel coordinate is out of bounds.
      * A ClassCastException will be thrown if the input object is non null
@@ -323,7 +323,7 @@ public class ShortBandedRaster extends SunWritableRaster {
      * @return         Data array with data elements for all bands.
      */
     public short[] getShortData(int x, int y, int w, int h,
-				      int band, short[] outData) {
+                                      int band, short[] outData) {
         // Bounds check for 'band' will be performed automatically
         if ((x < this.minX) || (y < this.minY) ||
             (x + w > this.maxX) || (y + h > this.maxY)) {
@@ -370,7 +370,7 @@ public class ShortBandedRaster extends SunWritableRaster {
      * @return         Data array with data elements for all bands.
      */
     public short[] getShortData(int x, int y, int w, int h,
-				     short[] outData) {
+                                     short[] outData) {
         if ((x < this.minX) || (y < this.minY) ||
             (x + w > this.maxX) || (y + h > this.maxY)) {
             throw new ArrayIndexOutOfBoundsException
@@ -467,7 +467,7 @@ public class ShortBandedRaster extends SunWritableRaster {
         if (width <= 0 || height <= 0) {
             return;
         }
-            
+
         // Write inRaster (minX, minY) to (dstX, dstY)
 
         int srcOffX = inRaster.getMinX();
@@ -554,7 +554,7 @@ public class ShortBandedRaster extends SunWritableRaster {
      * @param inData   The data elements to be stored.
      */
     public void putShortData(int x, int y, int w, int h,
-				   int band, short[] inData) {
+                                   int band, short[] inData) {
         // Bounds check for 'band' will be performed automatically
         if ((x < this.minX) || (y < this.minY) ||
             (x + w > this.maxX) || (y + h > this.maxY)) {
@@ -608,7 +608,7 @@ public class ShortBandedRaster extends SunWritableRaster {
             int off = c;
             short[] bank = data[c];
             int dataOffset = dataOffsets[c];
-            
+
             int yoff2 = yoff;
             for (int ystart=0; ystart < h; ystart++, yoff2 += scanlineStride) {
                 int xoff = dataOffset + yoff2;
@@ -646,17 +646,17 @@ public class ShortBandedRaster extends SunWritableRaster {
                                               int x0, int y0,
                                               int bandList[]) {
 
-	if (x < this.minX) {
-	    throw new RasterFormatException("x lies outside raster");
-	}
-	if (y < this.minY) {
-	    throw new RasterFormatException("y lies outside raster");
-	}
+        if (x < this.minX) {
+            throw new RasterFormatException("x lies outside raster");
+        }
+        if (y < this.minY) {
+            throw new RasterFormatException("y lies outside raster");
+        }
         if ((x+width < x) || (x+width > this.minX + this.width)) {
-	    throw new RasterFormatException("(x + width) is outside of Raster");
+            throw new RasterFormatException("(x + width) is outside of Raster");
         }
         if ((y+height < y) || (y+height > this.minY + this.height)) {
-	    throw new RasterFormatException("(y + height) is outside of Raster");
+            throw new RasterFormatException("(y + height) is outside of Raster");
         }
 
         SampleModel sm;
@@ -711,7 +711,7 @@ public class ShortBandedRaster extends SunWritableRaster {
     public WritableRaster createCompatibleWritableRaster(int w, int h) {
         if (w <= 0 || h <=0) {
             throw new RasterFormatException("negative "+
-					    ((w <= 0) ? "width" : "height"));
+                                            ((w <= 0) ? "width" : "height"));
         }
 
         SampleModel sm = sampleModel.createCompatibleSampleModel(w,h);
@@ -730,16 +730,37 @@ public class ShortBandedRaster extends SunWritableRaster {
     }
 
     /**
-     * Verify that the layout parameters are consistent with
-     * the data.  If strictCheck
-     * is false, this method will check for ArrayIndexOutOfBounds conditions.  If
-     * strictCheck is true, this method will check for additional error
-     * conditions such as line wraparound (width of a line greater than
-     * the scanline stride).
-     * @return   String   Error string, if the layout is incompatible with
-     *                    the data.  Otherwise returns null.
+     * Verify that the layout parameters are consistent with the data.
+     * Verifies whether the data buffer has enough data for the raster,
+     * taking into account offsets, after ensuring all offsets are >=0.
+     * @throws RasterFormatException if a problem is detected.
      */
-    private void verify (boolean strictCheck) {
+    private void verify() {
+
+        /* Need to re-verify the dimensions since a sample model may be
+         * specified to the constructor
+         */
+        if (width <= 0 || height <= 0 ||
+            height > (Integer.MAX_VALUE / width))
+        {
+            throw new RasterFormatException("Invalid raster dimension");
+        }
+
+        if (scanlineStride < 0 ||
+            scanlineStride > (Integer.MAX_VALUE / height))
+        {
+            // integer overflow
+            throw new RasterFormatException("Incorrect scanline stride: "
+                    + scanlineStride);
+        }
+
+        for (int i = 0; i < data.length; i++) {
+            if (scanlineStride > data[i].length) {
+                throw new RasterFormatException("Incorrect scanline stride: "
+                    + scanlineStride);
+            }
+        }
+
         // Make sure data for Raster is in a legal range
         for (int i=0; i < dataOffsets.length; i++) {
             if (dataOffsets[i] < 0) {
@@ -749,19 +770,28 @@ public class ShortBandedRaster extends SunWritableRaster {
             }
         }
 
-        int maxSize = 0;
-        int size;
+        int lastScanOffset = (height - 1) * scanlineStride;
+        if ((width - 1) > (Integer.MAX_VALUE - lastScanOffset)) {
+            throw new RasterFormatException("Invalid raster dimension");
+        }
+        int lastPixelOffset = lastScanOffset + (width - 1);
+
+        int maxIndex = 0;
+        int index;
 
         for (int i=0; i < numDataElements; i++) {
-            size = (height-1)*scanlineStride + (width-1) + dataOffsets[i];
-            if (size > maxSize) {
-                maxSize = size;
+            if (dataOffsets[i] > (Integer.MAX_VALUE - lastPixelOffset)) {
+                throw new RasterFormatException("Invalid raster dimension");
+            }
+            index = lastPixelOffset + dataOffsets[i];
+            if (index > maxIndex) {
+                maxIndex = index;
             }
         }
         for (int i=0; i < numDataElements; i++) {
-            if (data[i].length < maxSize) {
-                throw new RasterFormatException("Data array too small (should be "+
-                                                maxSize+" )");
+            if (data[i].length <= maxIndex) {
+                throw new RasterFormatException("Data array too small " +
+                      "(should be > "+ maxIndex+" )");
             }
         }
     }

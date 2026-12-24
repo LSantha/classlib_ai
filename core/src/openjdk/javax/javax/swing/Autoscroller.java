@@ -144,9 +144,9 @@ class Autoscroller implements ActionListener {
         }
         if (stop) {
             _stop(component);
-	} else {
+        } else {
             start(component, e);
-	}
+        }
     }
 
     //

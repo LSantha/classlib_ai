@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -34,7 +34,7 @@ import java.awt.Rectangle;
 import javax.swing.plaf.ComponentUI;
 
 /**
- * A Basic L&F implementation of PopupMenuSeparatorUI.  This implementation
+ * A Basic L&amp;F implementation of PopupMenuSeparatorUI.  This implementation
  * is a "combined" view/controller.
  *
  * @author Jeff Shapiro
@@ -50,12 +50,12 @@ public class BasicPopupMenuSeparatorUI extends BasicSeparatorUI
     public void paint( Graphics g, JComponent c )
     {
         Dimension s = c.getSize();
-	
-	g.setColor( c.getForeground() );
-	g.drawLine( 0, 0, s.width, 0 );
 
-	g.setColor( c.getBackground() );
-	g.drawLine( 0, 1, s.width, 1 );
+        g.setColor( c.getForeground() );
+        g.drawLine( 0, 0, s.width, 0 );
+
+        g.setColor( c.getBackground() );
+        g.drawLine( 0, 1, s.width, 1 );
     }
 
     public Dimension getPreferredSize( JComponent c )

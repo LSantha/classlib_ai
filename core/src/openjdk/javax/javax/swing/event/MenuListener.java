@@ -26,8 +26,8 @@ package javax.swing.event;
 
 
 import java.util.EventListener;
- 
- 
+
+
 /**
  * Defines a listener for menu events.
  *

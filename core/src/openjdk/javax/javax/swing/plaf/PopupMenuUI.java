@@ -38,11 +38,11 @@ import javax.swing.JPopupMenu;
  */
 
 public abstract class PopupMenuUI extends ComponentUI {
-    /** 
+    /**
      * @since 1.3
      */
     public boolean isPopupTrigger(MouseEvent e) {
-	return e.isPopupTrigger();
+        return e.isPopupTrigger();
     }
 
     /**

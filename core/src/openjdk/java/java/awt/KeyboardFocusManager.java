@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2011, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -53,13 +53,12 @@ import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.WeakHashMap;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import sun.util.logging.PlatformLogger;
 
 import sun.awt.AppContext;
-import sun.awt.HeadlessToolkit;
 import sun.awt.SunToolkit;
 import sun.awt.CausedFocusEvent;
+import sun.awt.KeyboardFocusManagerPeerProvider;
 import sun.awt.AWTAccessor;
 
 /**
@@ -89,7 +88,7 @@ import sun.awt.AWTAccessor;
  * ClassLoader.
  * <p>
  * Please see
- * <a href="http://java.sun.com/docs/books/tutorial/uiswing/misc/focus.html">
+ * <a href="http://docs.oracle.com/javase/tutorial/uiswing/misc/focus.html">
  * How to Use the Focus Subsystem</a>,
  * a section in <em>The Java Tutorial</em>, and the
  * <a href="../../java/awt/doc-files/FocusSpec.html">Focus Specification</a>
@@ -106,11 +105,11 @@ import sun.awt.AWTAccessor;
  * @since 1.4
  */
 public abstract class KeyboardFocusManager
-    implements KeyEventDispatcher, KeyEventPostProcessor 
+    implements KeyEventDispatcher, KeyEventPostProcessor
 {
 
     // Shared focus engine logger
-    private static final Logger focusLog = Logger.getLogger("java.awt.focus.KeyboardFocusManager");
+    private static final PlatformLogger focusLog = PlatformLogger.getLogger("java.awt.focus.KeyboardFocusManager");
 
     static {
         /* ensure that the necessary native libraries are loaded */
@@ -130,32 +129,28 @@ public abstract class KeyboardFocusManager
                     return KeyboardFocusManager.shouldNativelyFocusHeavyweight(
                         heavyweight, descendant, temporary, focusedWindowChangeAllowed, time, cause);
                 }
-
+                public boolean processSynchronousLightweightTransfer(Component heavyweight,
+                                                              Component descendant,
+                                                              boolean temporary,
+                                                              boolean focusedWindowChangeAllowed,
+                                                              long time)
+                {
+                    return KeyboardFocusManager.processSynchronousLightweightTransfer(
+                        heavyweight, descendant, temporary, focusedWindowChangeAllowed, time);
+                }
                 public void removeLastFocusRequest(Component heavyweight) {
                     KeyboardFocusManager.removeLastFocusRequest(heavyweight);
                 }
-            
-            public void setMostRecentFocusOwner(Window window, Component component) {
-                /*jnode: 7 addition to KeyboardFocusManagerAccessor; the JNode
-                          port's own static helper takes only the component. */
-                KeyboardFocusManager.setMostRecentFocusOwner(component);
+                public void setMostRecentFocusOwner(Window window, Component component) {
+                    KeyboardFocusManager.setMostRecentFocusOwner(window, component);
+                }
+                public KeyboardFocusManager getCurrentKeyboardFocusManager(AppContext ctx) {
+                    return KeyboardFocusManager.getCurrentKeyboardFocusManager(ctx);
+                }
+                public Container getCurrentFocusCycleRoot() {
+                    return KeyboardFocusManager.currentFocusCycleRoot;
+                }
             }
-
-            public boolean processSynchronousLightweightTransfer(
-                    Component component, Component toFocus,
-                    boolean clearOnFailure, boolean focusOwnerChangeAllowed,
-                    long time) {
-                /*jnode: 7 addition to KeyboardFocusManagerAccessor. The JNode
-                          port's own method takes the same arguments. */
-                /*jnode: 7's accessor signature takes five arguments
-                          (Component, Component, boolean temporary,
-                          boolean focusOwnerChangeAllowed, long); the port's own
-                          four-argument overload maps clearOnFailure to the
-                          "focusedWindowChangeAllowed" slot. */
-                return processSynchronousLightweightTransfer(
-                        component, toFocus, false, clearOnFailure, time);
-            }
-}
         );
     }
 
@@ -166,7 +161,7 @@ public abstract class KeyboardFocusManager
      */
     private static native void initIDs();
 
-    private static final Logger log = Logger.getLogger("java.awt.KeyboardFocusManager");
+    private static final PlatformLogger log = PlatformLogger.getLogger("java.awt.KeyboardFocusManager");
 
     /**
      * The identifier for the Forward focus traversal keys.
@@ -218,23 +213,11 @@ public abstract class KeyboardFocusManager
      * @see #setCurrentKeyboardFocusManager
      */
     public static KeyboardFocusManager getCurrentKeyboardFocusManager() {
-	return getCurrentKeyboardFocusManager(AppContext.getAppContext());
+        return getCurrentKeyboardFocusManager(AppContext.getAppContext());
     }
 
-    //jnode--
-    private static KeyboardFocusManager kbfm;
     synchronized static KeyboardFocusManager
-	getCurrentKeyboardFocusManager(AppContext appcontext)
-    {
-        if (kbfm == null) {
-            kbfm = new DefaultKeyboardFocusManager();
-        }
-        return kbfm;
-    }
-    //--jnode
-    /* original
-    synchronized static KeyboardFocusManager
-	getCurrentKeyboardFocusManager(AppContext appcontext)
+        getCurrentKeyboardFocusManager(AppContext appcontext)
     {
         KeyboardFocusManager manager = (KeyboardFocusManager)
             appcontext.get(KeyboardFocusManager.class);
@@ -244,7 +227,6 @@ public abstract class KeyboardFocusManager
         }
         return manager;
     }
-    */
 
     /**
      * Sets the current KeyboardFocusManager instance for the calling thread's
@@ -266,15 +248,7 @@ public abstract class KeyboardFocusManager
     public static void setCurrentKeyboardFocusManager(
         KeyboardFocusManager newManager) throws SecurityException
     {
-        SecurityManager security = System.getSecurityManager();
-        if (security != null) {
-            if (replaceKeyboardFocusManagerPermission == null) {
-                replaceKeyboardFocusManagerPermission =
-                    new AWTPermission("replaceKeyboardFocusManager");
-            }
-            security.
-                checkPermission(replaceKeyboardFocusManagerPermission);
-        }
+        checkReplaceKFMPermission();
 
         KeyboardFocusManager oldManager = null;
 
@@ -292,13 +266,13 @@ public abstract class KeyboardFocusManager
         }
 
         if (oldManager != null) {
-            oldManager.firePropertyChange("managingFocus", 
-                                          Boolean.TRUE, 
+            oldManager.firePropertyChange("managingFocus",
+                                          Boolean.TRUE,
                                           Boolean.FALSE);
         }
         if (newManager != null) {
-            newManager.firePropertyChange("managingFocus", 
-                                          Boolean.FALSE, 
+            newManager.firePropertyChange("managingFocus",
+                                          Boolean.FALSE,
                                           Boolean.TRUE);
         }
     }
@@ -360,7 +334,7 @@ public abstract class KeyboardFocusManager
         },
         {
             AWTKeyStroke.getAWTKeyStroke(KeyEvent.VK_TAB, InputEvent.SHIFT_DOWN_MASK | InputEvent.SHIFT_MASK, false),
-            AWTKeyStroke.getAWTKeyStroke(KeyEvent.VK_TAB, 
+            AWTKeyStroke.getAWTKeyStroke(KeyEvent.VK_TAB,
                                          InputEvent.SHIFT_DOWN_MASK | InputEvent.SHIFT_MASK | InputEvent.CTRL_DOWN_MASK | InputEvent.CTRL_MASK,
                                          false),
         },
@@ -374,7 +348,7 @@ public abstract class KeyboardFocusManager
      * Component of those Windows that has no such array of its own explicitly
      * set.
      */
-    private Set[] defaultFocusTraversalKeys = new Set[4];
+    private Set<AWTKeyStroke>[] defaultFocusTraversalKeys = new Set[4];
 
     /**
      * The current focus cycle root. If the focus owner is itself a focus cycle
@@ -402,26 +376,21 @@ public abstract class KeyboardFocusManager
      * KeyEventDispatchers are registered, this field may be null or refer to
      * a List of length 0.
      */
-    private java.util.LinkedList keyEventDispatchers;
+    private java.util.LinkedList<KeyEventDispatcher> keyEventDispatchers;
 
     /**
-     * This KeyboardFocusManager's KeyEventPostProcessor chain. The List does 
-     * not include this KeyboardFocusManager unless it was explicitly 
-     * re-registered via a call to <code>addKeyEventPostProcessor</code>. 
-     * If no other KeyEventPostProcessors are registered, this field may be 
+     * This KeyboardFocusManager's KeyEventPostProcessor chain. The List does
+     * not include this KeyboardFocusManager unless it was explicitly
+     * re-registered via a call to <code>addKeyEventPostProcessor</code>.
+     * If no other KeyEventPostProcessors are registered, this field may be
      * null or refer to a List of length 0.
      */
-    private java.util.LinkedList keyEventPostProcessors;
+    private java.util.LinkedList<KeyEventPostProcessor> keyEventPostProcessors;
 
     /**
      * Maps Windows to those Windows' most recent focus owners.
      */
-    private static java.util.Map mostRecentFocusOwners = new WeakHashMap();
-
-    /**
-     * Error String for initializing SecurityExceptions.
-     */
-    private static final String notPrivileged = "this KeyboardFocusManager is not installed in the current thread's context";
+    private static java.util.Map<Window, WeakReference<Component>> mostRecentFocusOwners = new WeakHashMap<>();
 
     /**
      * We cache the permission used to verify that the calling thread is
@@ -447,14 +416,14 @@ public abstract class KeyboardFocusManager
         }
     }
 
-    static Set initFocusTraversalKeysSet(String value, Set targetSet) {
-	StringTokenizer tokens = new StringTokenizer(value, ",");
-	while (tokens.hasMoreTokens()) {
-	    targetSet.add(AWTKeyStroke.getAWTKeyStroke(tokens.nextToken()));
-	}
-	return (targetSet.isEmpty())
-	    ? Collections.EMPTY_SET
-	    : Collections.unmodifiableSet(targetSet);
+    static Set<AWTKeyStroke> initFocusTraversalKeysSet(String value, Set<AWTKeyStroke> targetSet) {
+        StringTokenizer tokens = new StringTokenizer(value, ",");
+        while (tokens.hasMoreTokens()) {
+            targetSet.add(AWTKeyStroke.getAWTKeyStroke(tokens.nextToken()));
+        }
+        return (targetSet.isEmpty())
+            ? Collections.EMPTY_SET
+            : Collections.unmodifiableSet(targetSet);
     }
 
     /**
@@ -462,7 +431,7 @@ public abstract class KeyboardFocusManager
      */
     public KeyboardFocusManager() {
         for (int i = 0; i < TRAVERSAL_KEY_LENGTH; i++) {
-            Set work_set = new HashSet();
+            Set<AWTKeyStroke> work_set = new HashSet<>();
             for (int j = 0; j < defaultFocusTraversalKeyStrokes[i].length; j++) {
                 work_set.add(defaultFocusTraversalKeyStrokes[i][j]);
             }
@@ -474,39 +443,39 @@ public abstract class KeyboardFocusManager
     }
 
     private void initPeer() {
-        if (Toolkit.getDefaultToolkit() instanceof HeadlessToolkit){
-            peer = ((HeadlessToolkit)Toolkit.getDefaultToolkit()).createKeyboardFocusManagerPeer(this);
+        Toolkit tk = Toolkit.getDefaultToolkit();
+        if (tk instanceof KeyboardFocusManagerPeerProvider) {
+            KeyboardFocusManagerPeerProvider peerProvider =
+                (KeyboardFocusManagerPeerProvider)tk;
+            peer = peerProvider.getKeyboardFocusManagerPeer();
+            return;
         }
-        if (Toolkit.getDefaultToolkit() instanceof SunToolkit){        
-            peer = ((SunToolkit)Toolkit.getDefaultToolkit()).createKeyboardFocusManagerPeer(this);                  
-        } else {
-            //jnode
-            peer = new KeyboardFocusManagerPeer(){
-                private Window currentFocus;
-                private Component currentFocusOwner;
-                public void setCurrentFocusedWindow(Window win) {
-                    this.currentFocus = win;
-                }
+        // @vm-specific JNode: JNode's toolkit is not a SunToolkit and does
+        // not implement KeyboardFocusManagerPeerProvider.  Provide the
+        // simple focus-owner tracking peer used by the JNode desktop port.
+        peer = new java.awt.peer.KeyboardFocusManagerPeer() {
+            private Window currentFocus;
+            private Component currentFocusOwner;
 
-                public Window getCurrentFocusedWindow() {
-                    return currentFocus;
-    }
+            public void setCurrentFocusedWindow(Window win) {
+                this.currentFocus = win;
+            }
 
-                public void setCurrentFocusOwner(Component comp) {
-                    //jnode
-                    this.currentFocusOwner = comp;
-                }
+            public Window getCurrentFocusedWindow() {
+                return currentFocus;
+            }
 
-                public Component getCurrentFocusOwner() {
-                    return currentFocusOwner;
-                }
+            public void setCurrentFocusOwner(Component comp) {
+                this.currentFocusOwner = comp;
+            }
 
-                public void clearGlobalFocusOwner(Window activeWindow) {
+            public Component getCurrentFocusOwner() {
+                return currentFocusOwner;
+            }
 
-                }
-            };
-        }
-
+            public void clearGlobalFocusOwner(Window activeWindow) {
+            }
+        };
     }
 
     /**
@@ -525,18 +494,14 @@ public abstract class KeyboardFocusManager
      */
     public Component getFocusOwner() {
         synchronized (KeyboardFocusManager.class) {
-	    if (focusOwner == null) {
-	        return null;
-	    }
+            if (focusOwner == null) {
+                return null;
+            }
 
-	   /*jnode
-	    TODO remove it if we use per appcontext focus manager
-	   return (focusOwner.appContext == AppContext.getAppContext())
-	        ? focusOwner
-	        : null;
-	        */
-            return focusOwner;
-	}
+            return (focusOwner.appContext == AppContext.getAppContext())
+                ? focusOwner
+                : null;
+        }
     }
 
     /**
@@ -557,12 +522,14 @@ public abstract class KeyboardFocusManager
      * @see #setGlobalFocusOwner
      * @throws SecurityException if this KeyboardFocusManager is not the
      *         current KeyboardFocusManager for the calling thread's context
+     *         and if the calling thread does not have "replaceKeyboardFocusManager"
+     *         permission
      */
     protected Component getGlobalFocusOwner() throws SecurityException {
         synchronized (KeyboardFocusManager.class) {
-            checkCurrentKFMSecurity();
-	        return focusOwner;
-	}
+            checkKFMSecurity();
+            return focusOwner;
+        }
     }
 
     /**
@@ -572,7 +539,7 @@ public abstract class KeyboardFocusManager
      * user. KeyEvents which map to the focus owner's focus traversal keys will
      * not be delivered if focus traversal keys are enabled for the focus
      * owner. In addition, KeyEventDispatchers may retarget or consume
-     * KeyEvents before they reach the focus owner. 
+     * KeyEvents before they reach the focus owner.
      * <p>
      * This method does not actually set the focus to the specified Component.
      * It merely stores the value to be subsequently returned by
@@ -586,50 +553,79 @@ public abstract class KeyboardFocusManager
      * @see Component#requestFocus()
      * @see Component#requestFocusInWindow()
      * @see Component#isFocusable
+     * @throws SecurityException if this KeyboardFocusManager is not the
+     *         current KeyboardFocusManager for the calling thread's context
+     *         and if the calling thread does not have "replaceKeyboardFocusManager"
+     *         permission
      * @beaninfo
      *       bound: true
      */
-    protected void setGlobalFocusOwner(Component focusOwner) {
+    protected void setGlobalFocusOwner(Component focusOwner)
+        throws SecurityException
+    {
         Component oldFocusOwner = null;
-	boolean shouldFire = false;
+        boolean shouldFire = false;
 
-    if (focusOwner == null || focusOwner.isFocusable()) {
-	    synchronized (KeyboardFocusManager.class) {
-                checkCurrentKFMSecurity();
-	        oldFocusOwner = getFocusOwner();
+        if (focusOwner == null || focusOwner.isFocusable()) {
+            synchronized (KeyboardFocusManager.class) {
+                checkKFMSecurity();
 
-		try {
-		    fireVetoableChange("focusOwner", oldFocusOwner,
-				       focusOwner);
-		} catch (PropertyVetoException e) {
-		    // rejected
-		    return;
-		}
+                oldFocusOwner = getFocusOwner();
 
-		KeyboardFocusManager.focusOwner = focusOwner;
-
-		if (focusOwner != null && 
-                    (getCurrentFocusCycleRoot() == null ||
-		     !focusOwner.isFocusCycleRoot(getCurrentFocusCycleRoot())))
-		{
-		    Container rootAncestor =
-		        focusOwner.getFocusCycleRootAncestor();
-		    if (rootAncestor == null && (focusOwner instanceof Window))
-		    {
-		        rootAncestor = (Container)focusOwner;
-		    }
-                    if (rootAncestor != null) {
-		        setGlobalCurrentFocusCycleRoot(rootAncestor);
-		    }
+                try {
+                    fireVetoableChange("focusOwner", oldFocusOwner,
+                                       focusOwner);
+                } catch (PropertyVetoException e) {
+                    // rejected
+                    return;
                 }
 
-		shouldFire = true;
-	    }
-	}
+                KeyboardFocusManager.focusOwner = focusOwner;
 
-	if (shouldFire) {
-	    firePropertyChange("focusOwner", oldFocusOwner, focusOwner);
-	}
+                if (focusOwner != null &&
+                    (getCurrentFocusCycleRoot() == null ||
+                     !focusOwner.isFocusCycleRoot(getCurrentFocusCycleRoot())))
+                {
+                    Container rootAncestor =
+                        focusOwner.getFocusCycleRootAncestor();
+                    if (rootAncestor == null && (focusOwner instanceof Window))
+                    {
+                        rootAncestor = (Container)focusOwner;
+                    }
+                    if (rootAncestor != null) {
+                        setGlobalCurrentFocusCycleRootPriv(rootAncestor);
+                    }
+                }
+
+                shouldFire = true;
+            }
+        }
+
+        if (shouldFire) {
+            firePropertyChange("focusOwner", oldFocusOwner, focusOwner);
+        }
+    }
+
+    /**
+     * Clears the focus owner at both the Java and native levels if the
+     * focus owner exists and resides in the same context as the calling thread,
+     * otherwise the method returns silently.
+     * <p>
+     * The focus owner component will receive a permanent FOCUS_LOST event.
+     * After this operation completes, the native windowing system will discard
+     * all user-generated KeyEvents until the user selects a new Component to
+     * receive focus, or a Component is given focus explicitly via a call to
+     * {@code requestFocus()}. This operation does not change the focused or
+     * active Windows.
+     *
+     * @see Component#requestFocus()
+     * @see java.awt.event.FocusEvent#FOCUS_LOST
+     * @since 1.8
+     */
+    public void clearFocusOwner() {
+        if (getFocusOwner() != null) {
+            clearGlobalFocusOwner();
+        }
     }
 
     /**
@@ -640,15 +636,26 @@ public abstract class KeyboardFocusManager
      * a new Component to receive focus, or a Component is given focus
      * explicitly via a call to <code>requestFocus()</code>. This operation
      * does not change the focused or active Windows.
+     * <p>
+     * If a SecurityManager is installed, the calling thread must be granted
+     * the "replaceKeyboardFocusManager" AWTPermission. If this permission is
+     * not granted, this method will throw a SecurityException, and the current
+     * focus owner will not be cleared.
+     * <p>
+     * This method is intended to be used only by KeyboardFocusManager set as
+     * current KeyboardFocusManager for the calling thread's context. It is not
+     * for general client use.
      *
+     * @see KeyboardFocusManager#clearFocusOwner
      * @see Component#requestFocus()
      * @see java.awt.event.FocusEvent#FOCUS_LOST
+     * @throws SecurityException if the calling thread does not have
+     *         "replaceKeyboardFocusManager" permission
      */
-    public void clearGlobalFocusOwner() {
-        synchronized (KeyboardFocusManager.class) {
-             checkCurrentKFMSecurity();
-        } 
-
+    public void clearGlobalFocusOwner()
+        throws SecurityException
+    {
+        checkReplaceKFMPermission();
         if (!GraphicsEnvironment.isHeadless()) {
             // Toolkit must be fully initialized, otherwise
             // _clearGlobalFocusOwner will crash or throw an exception
@@ -662,18 +669,27 @@ public abstract class KeyboardFocusManager
         peer.clearGlobalFocusOwner(activeWindow);
     }
 
+    void clearGlobalFocusOwnerPriv() {
+        AccessController.doPrivileged(new PrivilegedAction<Void>() {
+            public Void run() {
+                clearGlobalFocusOwner();
+                return null;
+            }
+        });
+    }
+
     Component getNativeFocusOwner() {
         return peer.getCurrentFocusOwner();
     }
 
     void setNativeFocusOwner(Component comp) {
-        if (focusLog.isLoggable(Level.FINEST)) {
-        focusLog.log(Level.FINEST, "Calling peer {0} setCurrentFocusOwner for {1}",
-                         new Object[] {String.valueOf(peer), String.valueOf(comp)});
+        if (focusLog.isLoggable(PlatformLogger.Level.FINEST)) {
+            focusLog.finest("Calling peer {0} setCurrentFocusOwner for {1}",
+                            String.valueOf(peer), String.valueOf(comp));
         }
         peer.setCurrentFocusOwner(comp);
     }
-      
+
     Window getNativeFocusedWindow() {
         return peer.getCurrentFocusedWindow();
     }
@@ -693,16 +709,16 @@ public abstract class KeyboardFocusManager
      * @see #setGlobalPermanentFocusOwner
      */
     public Component getPermanentFocusOwner() {
-	synchronized (KeyboardFocusManager.class) {
-	    if (permanentFocusOwner == null) {
-		return null;
-	    }
+        synchronized (KeyboardFocusManager.class) {
+            if (permanentFocusOwner == null) {
+                return null;
+            }
 
-	    return (permanentFocusOwner.appContext ==
-		    AppContext.getAppContext())
-		? permanentFocusOwner
-		: null;
-	}
+            return (permanentFocusOwner.appContext ==
+                    AppContext.getAppContext())
+                ? permanentFocusOwner
+                : null;
+        }
     }
 
     /**
@@ -713,24 +729,22 @@ public abstract class KeyboardFocusManager
      * are equivalent unless a temporary focus change is currently in effect.
      * In such a situation, the permanent focus owner will again be the focus
      * owner when the temporary focus change ends.
-     * <p>
-     * This method will throw a SecurityException if this KeyboardFocusManager
-     * is not the current KeyboardFocusManager for the calling thread's
-     * context.
      *
      * @return the permanent focus owner
      * @see #getPermanentFocusOwner
      * @see #setGlobalPermanentFocusOwner
      * @throws SecurityException if this KeyboardFocusManager is not the
      *         current KeyboardFocusManager for the calling thread's context
+     *         and if the calling thread does not have "replaceKeyboardFocusManager"
+     *         permission
      */
     protected Component getGlobalPermanentFocusOwner()
-	throws SecurityException
+        throws SecurityException
     {
-	synchronized (KeyboardFocusManager.class) {
-            checkCurrentKFMSecurity();
-		return permanentFocusOwner;
-	}
+        synchronized (KeyboardFocusManager.class) {
+            checkKFMSecurity();
+            return permanentFocusOwner;
+        }
     }
 
     /**
@@ -755,41 +769,47 @@ public abstract class KeyboardFocusManager
      * @see Component#requestFocus()
      * @see Component#requestFocusInWindow()
      * @see Component#isFocusable
+     * @throws SecurityException if this KeyboardFocusManager is not the
+     *         current KeyboardFocusManager for the calling thread's context
+     *         and if the calling thread does not have "replaceKeyboardFocusManager"
+     *         permission
      * @beaninfo
      *       bound: true
      */
     protected void setGlobalPermanentFocusOwner(Component permanentFocusOwner)
+        throws SecurityException
     {
         Component oldPermanentFocusOwner = null;
-	boolean shouldFire = false;
+        boolean shouldFire = false;
 
-	if (permanentFocusOwner == null || permanentFocusOwner.isFocusable()) {
-	    synchronized (KeyboardFocusManager.class) {
-                checkCurrentKFMSecurity();
-	        oldPermanentFocusOwner = getPermanentFocusOwner();
+        if (permanentFocusOwner == null || permanentFocusOwner.isFocusable()) {
+            synchronized (KeyboardFocusManager.class) {
+                checkKFMSecurity();
 
-		try {
-		    fireVetoableChange("permanentFocusOwner",
-				       oldPermanentFocusOwner,
-				       permanentFocusOwner);
-		} catch (PropertyVetoException e) {
-		    // rejected
-		    return;
-		}
+                oldPermanentFocusOwner = getPermanentFocusOwner();
 
-		KeyboardFocusManager.permanentFocusOwner = permanentFocusOwner;
+                try {
+                    fireVetoableChange("permanentFocusOwner",
+                                       oldPermanentFocusOwner,
+                                       permanentFocusOwner);
+                } catch (PropertyVetoException e) {
+                    // rejected
+                    return;
+                }
 
-		KeyboardFocusManager.
-		    setMostRecentFocusOwner(permanentFocusOwner);
+                KeyboardFocusManager.permanentFocusOwner = permanentFocusOwner;
 
-		shouldFire = true;
-	    }
-	}
+                KeyboardFocusManager.
+                    setMostRecentFocusOwner(permanentFocusOwner);
 
-	if (shouldFire) {
-	    firePropertyChange("permanentFocusOwner", oldPermanentFocusOwner,
-			       permanentFocusOwner);
-	}
+                shouldFire = true;
+            }
+        }
+
+        if (shouldFire) {
+            firePropertyChange("permanentFocusOwner", oldPermanentFocusOwner,
+                               permanentFocusOwner);
+        }
     }
 
     /**
@@ -804,36 +824,34 @@ public abstract class KeyboardFocusManager
      */
     public Window getFocusedWindow() {
         synchronized (KeyboardFocusManager.class) {
-	    if (focusedWindow == null) {
-	        return null;
-	    }
+            if (focusedWindow == null) {
+                return null;
+            }
 
-	    return (focusedWindow.appContext == AppContext.getAppContext())
-	        ? focusedWindow
-	        : null;
-	}
+            return (focusedWindow.appContext == AppContext.getAppContext())
+                ? focusedWindow
+                : null;
+        }
     }
 
     /**
      * Returns the focused Window, even if the calling thread is in a different
      * context than the focused Window. The focused Window is the Window that
      * is or contains the focus owner.
-     * <p>
-     * This method will throw a SecurityException if this KeyboardFocusManager
-     * is not the current KeyboardFocusManager for the calling thread's
-     * context.
      *
      * @return the focused Window
      * @see #getFocusedWindow
      * @see #setGlobalFocusedWindow
      * @throws SecurityException if this KeyboardFocusManager is not the
      *         current KeyboardFocusManager for the calling thread's context
+     *         and if the calling thread does not have "replaceKeyboardFocusManager"
+     *         permission
      */
     protected Window getGlobalFocusedWindow() throws SecurityException {
         synchronized (KeyboardFocusManager.class) {
-            checkCurrentKFMSecurity();
-	       return focusedWindow;
-	}
+            checkKFMSecurity();
+            return focusedWindow;
+        }
     }
 
     /**
@@ -854,35 +872,42 @@ public abstract class KeyboardFocusManager
      * @see Component#requestFocus()
      * @see Component#requestFocusInWindow()
      * @see Window#isFocusableWindow
+     * @throws SecurityException if this KeyboardFocusManager is not the
+     *         current KeyboardFocusManager for the calling thread's context
+     *         and if the calling thread does not have "replaceKeyboardFocusManager"
+     *         permission
      * @beaninfo
      *       bound: true
      */
-    protected void setGlobalFocusedWindow(Window focusedWindow) {
+    protected void setGlobalFocusedWindow(Window focusedWindow)
+        throws SecurityException
+    {
         Window oldFocusedWindow = null;
-	boolean shouldFire = false;
+        boolean shouldFire = false;
 
-	if (focusedWindow == null || focusedWindow.isFocusableWindow()) {
-	    synchronized (KeyboardFocusManager.class) {
-                checkCurrentKFMSecurity();
-	        oldFocusedWindow = getFocusedWindow();
+        if (focusedWindow == null || focusedWindow.isFocusableWindow()) {
+            synchronized (KeyboardFocusManager.class) {
+                checkKFMSecurity();
 
-		try {
-		    fireVetoableChange("focusedWindow", oldFocusedWindow,
-				       focusedWindow);
-		} catch (PropertyVetoException e) {
-		    // rejected
-		    return;
-		}
+                oldFocusedWindow = getFocusedWindow();
 
-		KeyboardFocusManager.focusedWindow = focusedWindow;
-		shouldFire = true;
-	    }
-	}
+                try {
+                    fireVetoableChange("focusedWindow", oldFocusedWindow,
+                                       focusedWindow);
+                } catch (PropertyVetoException e) {
+                    // rejected
+                    return;
+                }
 
-	if (shouldFire) {
-	    firePropertyChange("focusedWindow", oldFocusedWindow,
-			       focusedWindow);
-	}
+                KeyboardFocusManager.focusedWindow = focusedWindow;
+                shouldFire = true;
+            }
+        }
+
+        if (shouldFire) {
+            firePropertyChange("focusedWindow", oldFocusedWindow,
+                               focusedWindow);
+        }
     }
 
     /**
@@ -900,14 +925,14 @@ public abstract class KeyboardFocusManager
      */
     public Window getActiveWindow() {
         synchronized (KeyboardFocusManager.class) {
-	    if (activeWindow == null) {
-	        return null;
-	    }
+            if (activeWindow == null) {
+                return null;
+            }
 
-	    return (activeWindow.appContext == AppContext.getAppContext())
-	        ? activeWindow
-	        : null;
-	}
+            return (activeWindow.appContext == AppContext.getAppContext())
+                ? activeWindow
+                : null;
+        }
     }
 
     /**
@@ -917,22 +942,20 @@ public abstract class KeyboardFocusManager
      * or its children with special decorations, such as a highlighted title
      * bar. The active Window is always either the focused Window, or the first
      * Frame or Dialog that is an owner of the focused Window.
-     * <p>
-     * This method will throw a SecurityException if this KeyboardFocusManager
-     * is not the current KeyboardFocusManager for the calling thread's
-     * context.
      *
      * @return the active Window
      * @see #getActiveWindow
      * @see #setGlobalActiveWindow
      * @throws SecurityException if this KeyboardFocusManager is not the
      *         current KeyboardFocusManager for the calling thread's context
+     *         and if the calling thread does not have "replaceKeyboardFocusManager"
+     *         permission
      */
     protected Window getGlobalActiveWindow() throws SecurityException {
         synchronized (KeyboardFocusManager.class) {
-            checkCurrentKFMSecurity();
-	       return activeWindow;
-	}
+            checkKFMSecurity();
+            return activeWindow;
+        }
     }
 
     /**
@@ -954,34 +977,41 @@ public abstract class KeyboardFocusManager
      * @see #getGlobalActiveWindow
      * @see Component#requestFocus()
      * @see Component#requestFocusInWindow()
+     * @throws SecurityException if this KeyboardFocusManager is not the
+     *         current KeyboardFocusManager for the calling thread's context
+     *         and if the calling thread does not have "replaceKeyboardFocusManager"
+     *         permission
      * @beaninfo
      *       bound: true
      */
-    protected void setGlobalActiveWindow(Window activeWindow) {
+    protected void setGlobalActiveWindow(Window activeWindow)
+        throws SecurityException
+    {
         Window oldActiveWindow;
-	synchronized (KeyboardFocusManager.class) {
-            checkCurrentKFMSecurity();
-	    oldActiveWindow = getActiveWindow();
-            if (focusLog.isLoggable(Level.FINER)) {
-                focusLog.log(Level.FINER, "Setting global active window to " + activeWindow + ", old active " + oldActiveWindow);
+        synchronized (KeyboardFocusManager.class) {
+            checkKFMSecurity();
+
+            oldActiveWindow = getActiveWindow();
+            if (focusLog.isLoggable(PlatformLogger.Level.FINER)) {
+                focusLog.finer("Setting global active window to " + activeWindow + ", old active " + oldActiveWindow);
             }
 
-	    try {
-		fireVetoableChange("activeWindow", oldActiveWindow,
-				   activeWindow);
-	    } catch (PropertyVetoException e) {
-		// rejected
-		return;
-	    }
+            try {
+                fireVetoableChange("activeWindow", oldActiveWindow,
+                                   activeWindow);
+            } catch (PropertyVetoException e) {
+                // rejected
+                return;
+            }
 
-	    KeyboardFocusManager.activeWindow = activeWindow;
-	}
+            KeyboardFocusManager.activeWindow = activeWindow;
+        }
 
-	firePropertyChange("activeWindow", oldActiveWindow, activeWindow);
+        firePropertyChange("activeWindow", oldActiveWindow, activeWindow);
     }
 
     /**
-     * Returns the default FocusTraversalPolicy. Top-level components 
+     * Returns the default FocusTraversalPolicy. Top-level components
      * use this value on their creation to initialize their own focus traversal
      * policy by explicit call to Container.setFocusTraversalPolicy.
      *
@@ -995,10 +1025,10 @@ public abstract class KeyboardFocusManager
     }
 
     /**
-     * Sets the default FocusTraversalPolicy. Top-level components 
+     * Sets the default FocusTraversalPolicy. Top-level components
      * use this value on their creation to initialize their own focus traversal
      * policy by explicit call to Container.setFocusTraversalPolicy.
-     * Note: this call doesn't affect already created components as they have 
+     * Note: this call doesn't affect already created components as they have
      * their policy initialized. Only new components will use this policy as
      * their default policy.
      *
@@ -1011,17 +1041,17 @@ public abstract class KeyboardFocusManager
      *       bound: true
      */
     public void setDefaultFocusTraversalPolicy(FocusTraversalPolicy
-					       defaultPolicy) {
+                                               defaultPolicy) {
         if (defaultPolicy == null) {
             throw new IllegalArgumentException("default focus traversal policy cannot be null");
         }
 
         FocusTraversalPolicy oldPolicy;
 
-	synchronized (this) {
-	    oldPolicy = this.defaultPolicy;
-	    this.defaultPolicy = defaultPolicy;
-	}
+        synchronized (this) {
+            oldPolicy = this.defaultPolicy;
+            this.defaultPolicy = defaultPolicy;
+        }
 
         firePropertyChange("defaultFocusTraversalPolicy", oldPolicy,
                            defaultPolicy);
@@ -1029,12 +1059,12 @@ public abstract class KeyboardFocusManager
 
     /**
      * Sets the default focus traversal keys for a given traversal operation.
-     * This traversal key <code>Set</code> will be in effect on all
-     * <code>Window</code>s that have no such <code>Set</code> of
-     * their own explicitly defined. This <code>Set</code> will also be
-     * inherited, recursively, by any child <code>Component</code> of
-     * those <code>Windows</code> that has
-     * no such <code>Set</code> of its own explicitly defined.
+     * This traversal key {@code Set} will be in effect on all
+     * {@code Window}s that have no such {@code Set} of
+     * their own explicitly defined. This {@code Set} will also be
+     * inherited, recursively, by any child {@code Component} of
+     * those {@code Windows} that has
+     * no such {@code Set} of its own explicitly defined.
      * <p>
      * The default values for the default focus traversal keys are
      * implementation-dependent. Sun recommends that all implementations for a
@@ -1049,74 +1079,75 @@ public abstract class KeyboardFocusManager
      *    <th>Default</th>
      * </tr>
      * <tr>
-     *    <td><code>KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS</code></td>
+     *    <td>{@code KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS}</td>
      *    <td>Normal forward keyboard traversal</td>
-     *    <td><code>TAB</code> on <code>KEY_PRESSED</code>,
-     *        <code>CTRL-TAB</code> on <code>KEY_PRESSED</code></td>
+     *    <td>{@code TAB} on {@code KEY_PRESSED},
+     *        {@code CTRL-TAB} on {@code KEY_PRESSED}</td>
      * </tr>
      * <tr>
-     *    <td><code>KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS</code></td>
+     *    <td>{@code KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS}</td>
      *    <td>Normal reverse keyboard traversal</td>
-     *    <td><code>SHIFT-TAB</code> on <code>KEY_PRESSED</code>,
-     *        <code>CTRL-SHIFT-TAB</code> on <code>KEY_PRESSED</code></td>
+     *    <td>{@code SHIFT-TAB} on {@code KEY_PRESSED},
+     *        {@code CTRL-SHIFT-TAB} on {@code KEY_PRESSED}</td>
      * </tr>
      * <tr>
-     *    <td><code>KeyboardFocusManager.UP_CYCLE_TRAVERSAL_KEYS</code></td>
+     *    <td>{@code KeyboardFocusManager.UP_CYCLE_TRAVERSAL_KEYS}</td>
      *    <td>Go up one focus traversal cycle</td>
      *    <td>none</td>
      * </tr>
      * <tr>
-     *    <td><code>KeyboardFocusManager.DOWN_CYCLE_TRAVERSAL_KEYS</code></td>
+     *    <td>{@code KeyboardFocusManager.DOWN_CYCLE_TRAVERSAL_KEYS}</td>
      *    <td>Go down one focus traversal cycle</td>
      *    <td>none</td>
      * </tr>
      * </table>
      *
-     * To disable a traversal key, use an empty <code>Set</code>;
-     * <code>Collections.EMPTY_SET</code> is recommended.
+     * To disable a traversal key, use an empty {@code Set};
+     * {@code Collections.EMPTY_SET} is recommended.
      * <p>
-     * Using the <code>AWTKeyStroke</code> API, client code can
+     * Using the {@code AWTKeyStroke} API, client code can
      * specify on which of two
-     * specific <code>KeyEvent</code>s, <code>KEY_PRESSED</code> or
-     * <code>KEY_RELEASED</code>, the focus traversal operation will
-     * occur. Regardless of which <code>KeyEvent</code> is specified,
-     * however, all <code>KeyEvent</code>s related to the focus
-     * traversal key, including the associated <code>KEY_TYPED</code>
+     * specific {@code KeyEvent}s, {@code KEY_PRESSED} or
+     * {@code KEY_RELEASED}, the focus traversal operation will
+     * occur. Regardless of which {@code KeyEvent} is specified,
+     * however, all {@code KeyEvent}s related to the focus
+     * traversal key, including the associated {@code KEY_TYPED}
      * event, will be consumed, and will not be dispatched
-     * to any <code>Component</code>. It is a runtime error to
-     * specify a <code>KEY_TYPED</code> event as
+     * to any {@code Component}. It is a runtime error to
+     * specify a {@code KEY_TYPED} event as
      * mapping to a focus traversal operation, or to map the same event to
      * multiple default focus traversal operations.
+     * <p>
+     * This method may throw a {@code ClassCastException} if any {@code Object}
+     * in {@code keystrokes} is not an {@code AWTKeyStroke}.
      *
      * @param id one of
-     *        <code>KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS</code>,
-     *        <code>KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS</code>,
-     *        <code>KeyboardFocusManager.UP_CYCLE_TRAVERSAL_KEYS</code>, or
-     *        <code>KeyboardFocusManager.DOWN_CYCLE_TRAVERSAL_KEYS</code>
-     * @param keystrokes the Set of <code>AWTKeyStroke</code>s for the
+     *        {@code KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS},
+     *        {@code KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS},
+     *        {@code KeyboardFocusManager.UP_CYCLE_TRAVERSAL_KEYS}, or
+     *        {@code KeyboardFocusManager.DOWN_CYCLE_TRAVERSAL_KEYS}
+     * @param keystrokes the Set of {@code AWTKeyStroke}s for the
      *        specified operation
      * @see #getDefaultFocusTraversalKeys
      * @see Component#setFocusTraversalKeys
      * @see Component#getFocusTraversalKeys
      * @throws IllegalArgumentException if id is not one of
-     *         <code>KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS</code>,
-     *         <code>KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS</code>,
-     *         <code>KeyboardFocusManager.UP_CYCLE_TRAVERSAL_KEYS</code>, or
-     *         <code>KeyboardFocusManager.DOWN_CYCLE_TRAVERSAL_KEYS</code>,
-     *         or if keystrokes is <code>null</code>,
-     *         or if keystrokes contains <code>null</code>,
-     *         or if any <code>Object</code> in
-     *         keystrokes is not an <code>AWTKeyStroke</code>,
+     *         {@code KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS},
+     *         {@code KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS},
+     *         {@code KeyboardFocusManager.UP_CYCLE_TRAVERSAL_KEYS}, or
+     *         {@code KeyboardFocusManager.DOWN_CYCLE_TRAVERSAL_KEYS},
+     *         or if keystrokes is {@code null},
+     *         or if keystrokes contains {@code null},
      *         or if any keystroke
-     *         represents a <code>KEY_TYPED</code> event,
+     *         represents a {@code KEY_TYPED} event,
      *         or if any keystroke already maps
      *         to another default focus traversal operation
      * @beaninfo
      *       bound: true
      */
     public void
-	setDefaultFocusTraversalKeys(int id,
-				     Set<? extends AWTKeyStroke> keystrokes)
+        setDefaultFocusTraversalKeys(int id,
+                                     Set<? extends AWTKeyStroke> keystrokes)
     {
         if (id < 0 || id >= TRAVERSAL_KEY_LENGTH) {
             throw new IllegalArgumentException("invalid focus traversal key identifier");
@@ -1125,44 +1156,36 @@ public abstract class KeyboardFocusManager
             throw new IllegalArgumentException("cannot set null Set of default focus traversal keys");
         }
 
-	Set oldKeys;
+        Set<AWTKeyStroke> oldKeys;
 
-	synchronized (this) {
-	    for (Iterator iter = keystrokes.iterator(); iter.hasNext(); ) {
-		Object obj = iter.next();
+        synchronized (this) {
+            for (AWTKeyStroke keystroke : keystrokes) {
 
-		if (obj == null) {
-		    throw new IllegalArgumentException("cannot set null focus traversal key");
-		}
-
-                // Fix for 6195831:
-                //According to javadoc this method should throw IAE instead of ClassCastException
-                if (!(obj instanceof AWTKeyStroke)) {
-                    throw new IllegalArgumentException("object is expected to be AWTKeyStroke");
+                if (keystroke == null) {
+                    throw new IllegalArgumentException("cannot set null focus traversal key");
                 }
-		AWTKeyStroke keystroke = (AWTKeyStroke)obj;
 
-		if (keystroke.getKeyChar() != KeyEvent.CHAR_UNDEFINED) {
-		    throw new IllegalArgumentException("focus traversal keys cannot map to KEY_TYPED events");
-		}
-	    
-		// Check to see if key already maps to another traversal
-		// operation
-		for (int i = 0; i < TRAVERSAL_KEY_LENGTH; i++) {
-		    if (i == id) {
-			continue;
-		    }
+                if (keystroke.getKeyChar() != KeyEvent.CHAR_UNDEFINED) {
+                    throw new IllegalArgumentException("focus traversal keys cannot map to KEY_TYPED events");
+                }
 
-		    if (defaultFocusTraversalKeys[i].contains(keystroke)) {
-			throw new IllegalArgumentException("focus traversal keys must be unique for a Component");
-		    }
-		}
-	    }
+                // Check to see if key already maps to another traversal
+                // operation
+                for (int i = 0; i < TRAVERSAL_KEY_LENGTH; i++) {
+                    if (i == id) {
+                        continue;
+                    }
 
-	    oldKeys = defaultFocusTraversalKeys[id];
-	    defaultFocusTraversalKeys[id] =
-		Collections.unmodifiableSet(new HashSet(keystrokes));
-	}
+                    if (defaultFocusTraversalKeys[i].contains(keystroke)) {
+                        throw new IllegalArgumentException("focus traversal keys must be unique for a Component");
+                    }
+                }
+            }
+
+            oldKeys = defaultFocusTraversalKeys[id];
+            defaultFocusTraversalKeys[id] =
+                Collections.unmodifiableSet(new HashSet<>(keystrokes));
+        }
 
         firePropertyChange(defaultFocusTraversalKeyPropertyNames[id],
                            oldKeys, keystrokes);
@@ -1198,9 +1221,9 @@ public abstract class KeyboardFocusManager
         if (id < 0 || id >= TRAVERSAL_KEY_LENGTH) {
             throw new IllegalArgumentException("invalid focus traversal key identifier");
         }
-            
-	// Okay to return Set directly because it is an unmodifiable view
-	return defaultFocusTraversalKeys[id];
+
+        // Okay to return Set directly because it is an unmodifiable view
+        return defaultFocusTraversalKeys[id];
     }
 
     /**
@@ -1221,15 +1244,15 @@ public abstract class KeyboardFocusManager
      */
     public Container getCurrentFocusCycleRoot() {
         synchronized (KeyboardFocusManager.class) {
-	    if (currentFocusCycleRoot == null) {
-	        return null;
-	    }
+            if (currentFocusCycleRoot == null) {
+                return null;
+            }
 
-	    return (currentFocusCycleRoot.appContext ==
-		    AppContext.getAppContext())
-	        ? currentFocusCycleRoot
-	        : null;
-	}
+            return (currentFocusCycleRoot.appContext ==
+                    AppContext.getAppContext())
+                ? currentFocusCycleRoot
+                : null;
+        }
     }
 
     /**
@@ -1239,10 +1262,6 @@ public abstract class KeyboardFocusManager
      * Components represent the next and previous Components to focus during
      * normal focus traversal. In that case, the current focus cycle root is
      * used to differentiate among the possibilities.
-     * <p>
-     * This method will throw a SecurityException if this KeyboardFocusManager
-     * is not the current KeyboardFocusManager for the calling thread's
-     * context.
      *
      * @return the current focus cycle root, or null if the current focus cycle
      *         root is not a member of the calling thread's context
@@ -1250,14 +1269,16 @@ public abstract class KeyboardFocusManager
      * @see #setGlobalCurrentFocusCycleRoot
      * @throws SecurityException if this KeyboardFocusManager is not the
      *         current KeyboardFocusManager for the calling thread's context
+     *         and if the calling thread does not have "replaceKeyboardFocusManager"
+     *         permission
      */
     protected Container getGlobalCurrentFocusCycleRoot()
         throws SecurityException
     {
         synchronized (KeyboardFocusManager.class) {
-            checkCurrentKFMSecurity();
-	        return currentFocusCycleRoot;
-	}
+            checkKFMSecurity();
+            return currentFocusCycleRoot;
+        }
     }
 
     /**
@@ -1267,26 +1288,45 @@ public abstract class KeyboardFocusManager
      * In that case, the current focus cycle root is used to differentiate
      * among the possibilities.
      * <p>
+     * If a SecurityManager is installed, the calling thread must be granted
+     * the "replaceKeyboardFocusManager" AWTPermission. If this permission is
+     * not granted, this method will throw a SecurityException, and the current
+     * focus cycle root will not be changed.
+     * <p>
      * This method is intended to be used only by KeyboardFocusManagers and
      * focus implementations. It is not for general client use.
      *
      * @param newFocusCycleRoot the new focus cycle root
      * @see #getCurrentFocusCycleRoot
      * @see #getGlobalCurrentFocusCycleRoot
+     * @throws SecurityException if the calling thread does not have
+     *         "replaceKeyboardFocusManager" permission
      * @beaninfo
      *       bound: true
      */
-    public void setGlobalCurrentFocusCycleRoot(Container newFocusCycleRoot) {
+    public void setGlobalCurrentFocusCycleRoot(Container newFocusCycleRoot)
+        throws SecurityException
+    {
+        checkReplaceKFMPermission();
+
         Container oldFocusCycleRoot;
 
-	synchronized (KeyboardFocusManager.class) {
-            checkCurrentKFMSecurity();
-	    oldFocusCycleRoot  = getCurrentFocusCycleRoot();
-	    currentFocusCycleRoot = newFocusCycleRoot;
-	}
+        synchronized (KeyboardFocusManager.class) {
+            oldFocusCycleRoot  = getCurrentFocusCycleRoot();
+            currentFocusCycleRoot = newFocusCycleRoot;
+        }
 
         firePropertyChange("currentFocusCycleRoot", oldFocusCycleRoot,
                            newFocusCycleRoot);
+    }
+
+    void setGlobalCurrentFocusCycleRootPriv(final Container newFocusCycleRoot) {
+        AccessController.doPrivileged(new PrivilegedAction<Void>() {
+            public Void run() {
+                setGlobalCurrentFocusCycleRoot(newFocusCycleRoot);
+                return null;
+            }
+        });
     }
 
     /**
@@ -1294,9 +1334,9 @@ public abstract class KeyboardFocusManager
      * registered for all bound properties of this class, including the
      * following:
      * <ul>
-     *    <li>whether the KeyboardFocusManager is currently managing focus 
-     *        for this application or applet's browser context 
-     *        ("managingFocus")</li> 
+     *    <li>whether the KeyboardFocusManager is currently managing focus
+     *        for this application or applet's browser context
+     *        ("managingFocus")</li>
      *    <li>the focus owner ("focusOwner")</li>
      *    <li>the permanent focus owner ("permanentFocusOwner")</li>
      *    <li>the focused Window ("focusedWindow")</li>
@@ -1322,13 +1362,13 @@ public abstract class KeyboardFocusManager
      */
     public void addPropertyChangeListener(PropertyChangeListener listener) {
         if (listener != null) {
-	    synchronized (this) {
-	        if (changeSupport == null) {
-		    changeSupport = new PropertyChangeSupport(this);
-		}
-		changeSupport.addPropertyChangeListener(listener);
-	    }
-	}
+            synchronized (this) {
+                if (changeSupport == null) {
+                    changeSupport = new PropertyChangeSupport(this);
+                }
+                changeSupport.addPropertyChangeListener(listener);
+            }
+        }
     }
 
     /**
@@ -1345,12 +1385,12 @@ public abstract class KeyboardFocusManager
      */
     public void removePropertyChangeListener(PropertyChangeListener listener) {
         if (listener != null) {
-	    synchronized (this) {
-	        if (changeSupport != null) {
-		    changeSupport.removePropertyChangeListener(listener);
-		}
-	    }
-	}
+            synchronized (this) {
+                if (changeSupport != null) {
+                    changeSupport.removePropertyChangeListener(listener);
+                }
+            }
+        }
     }
 
     /**
@@ -1359,7 +1399,7 @@ public abstract class KeyboardFocusManager
      *
      * @return all of this keyboard focus manager's
      *         <code>PropertyChangeListener</code>s
-     *         or an empty array if no property change 
+     *         or an empty array if no property change
      *         listeners are currently registered
      *
      * @see #addPropertyChangeListener
@@ -1379,9 +1419,9 @@ public abstract class KeyboardFocusManager
      * property. The specified property may be user-defined, or one of the
      * following:
      * <ul>
-     *    <li>whether the KeyboardFocusManager is currently managing focus 
-     *        for this application or applet's browser context 
-     *        ("managingFocus")</li> 
+     *    <li>whether the KeyboardFocusManager is currently managing focus
+     *        for this application or applet's browser context
+     *        ("managingFocus")</li>
      *    <li>the focus owner ("focusOwner")</li>
      *    <li>the permanent focus owner ("permanentFocusOwner")</li>
      *    <li>the focused Window ("focusedWindow")</li>
@@ -1407,16 +1447,16 @@ public abstract class KeyboardFocusManager
      * @see #getPropertyChangeListeners(java.lang.String)
      */
     public void addPropertyChangeListener(String propertyName,
-					  PropertyChangeListener listener) {
+                                          PropertyChangeListener listener) {
         if (listener != null) {
-	    synchronized (this) {
-	        if (changeSupport == null) {
-		    changeSupport = new PropertyChangeSupport(this);
-		}
-		changeSupport.addPropertyChangeListener(propertyName,
-							listener);
-	    }
-	}
+            synchronized (this) {
+                if (changeSupport == null) {
+                    changeSupport = new PropertyChangeSupport(this);
+                }
+                changeSupport.addPropertyChangeListener(propertyName,
+                                                        listener);
+            }
+        }
     }
 
     /**
@@ -1433,15 +1473,15 @@ public abstract class KeyboardFocusManager
      * @see #removePropertyChangeListener(java.beans.PropertyChangeListener)
      */
     public void removePropertyChangeListener(String propertyName,
-					     PropertyChangeListener listener) {
+                                             PropertyChangeListener listener) {
         if (listener != null) {
-	    synchronized (this) {
-	        if (changeSupport != null) {
-		    changeSupport.removePropertyChangeListener(propertyName,
-							       listener);
-		}
-	    }
-	}
+            synchronized (this) {
+                if (changeSupport != null) {
+                    changeSupport.removePropertyChangeListener(propertyName,
+                                                               listener);
+                }
+            }
+        }
     }
 
     /**
@@ -1451,7 +1491,7 @@ public abstract class KeyboardFocusManager
      * @return all of the <code>PropertyChangeListener</code>s associated with
      *         the named property or an empty array if no such listeners have
      *         been added.
-     *         
+     *
      * @see #addPropertyChangeListener(java.lang.String,java.beans.PropertyChangeListener)
      * @see #removePropertyChangeListener(java.lang.String,java.beans.PropertyChangeListener)
      * @since 1.4
@@ -1480,8 +1520,8 @@ public abstract class KeyboardFocusManager
         }
         PropertyChangeSupport changeSupport = this.changeSupport;
         if (changeSupport != null) {
-	    changeSupport.firePropertyChange(propertyName, oldValue, newValue);
-	}
+            changeSupport.firePropertyChange(propertyName, oldValue, newValue);
+        }
     }
 
     /**
@@ -1503,14 +1543,14 @@ public abstract class KeyboardFocusManager
      */
     public void addVetoableChangeListener(VetoableChangeListener listener) {
         if (listener != null) {
-	    synchronized (this) {
-	        if (vetoableSupport == null) {
-		    vetoableSupport =
-			new VetoableChangeSupport(this);
-		}
-		vetoableSupport.addVetoableChangeListener(listener);
-	    }
-	}
+            synchronized (this) {
+                if (vetoableSupport == null) {
+                    vetoableSupport =
+                        new VetoableChangeSupport(this);
+                }
+                vetoableSupport.addVetoableChangeListener(listener);
+            }
+        }
     }
 
     /**
@@ -1527,12 +1567,12 @@ public abstract class KeyboardFocusManager
      */
     public void removeVetoableChangeListener(VetoableChangeListener listener) {
         if (listener != null) {
-	    synchronized (this) {
-	        if (vetoableSupport != null) {
-		    vetoableSupport.removeVetoableChangeListener(listener);
-		}
-	    }
-	}
+            synchronized (this) {
+                if (vetoableSupport != null) {
+                    vetoableSupport.removeVetoableChangeListener(listener);
+                }
+            }
+        }
     }
 
     /**
@@ -1541,7 +1581,7 @@ public abstract class KeyboardFocusManager
      *
      * @return all of this keyboard focus manager's
      *         <code>VetoableChangeListener</code>s
-     *         or an empty array if no vetoable change 
+     *         or an empty array if no vetoable change
      *         listeners are currently registered
      *
      * @see #addVetoableChangeListener
@@ -1575,17 +1615,17 @@ public abstract class KeyboardFocusManager
      * @see #getVetoableChangeListeners
      */
     public void addVetoableChangeListener(String propertyName,
-					  VetoableChangeListener listener) {
+                                          VetoableChangeListener listener) {
         if (listener != null) {
-	    synchronized (this) {
-	        if (vetoableSupport == null) {
-		    vetoableSupport =
-			new VetoableChangeSupport(this);
-		}
-		vetoableSupport.addVetoableChangeListener(propertyName,
-							  listener);
-	    }
-	}
+            synchronized (this) {
+                if (vetoableSupport == null) {
+                    vetoableSupport =
+                        new VetoableChangeSupport(this);
+                }
+                vetoableSupport.addVetoableChangeListener(propertyName,
+                                                          listener);
+            }
+        }
     }
 
     /**
@@ -1602,15 +1642,15 @@ public abstract class KeyboardFocusManager
      * @see #removeVetoableChangeListener(java.beans.VetoableChangeListener)
      */
     public void removeVetoableChangeListener(String propertyName,
-					     VetoableChangeListener listener) {
+                                             VetoableChangeListener listener) {
         if (listener != null) {
-	    synchronized (this) {
-	        if (vetoableSupport != null) {
-		    vetoableSupport.removeVetoableChangeListener(propertyName,
-								 listener);
-		}
-	    }
-	}
+            synchronized (this) {
+                if (vetoableSupport != null) {
+                    vetoableSupport.removeVetoableChangeListener(propertyName,
+                                                                 listener);
+                }
+            }
+        }
     }
 
     /**
@@ -1651,17 +1691,17 @@ public abstract class KeyboardFocusManager
      */
     protected void fireVetoableChange(String propertyName, Object oldValue,
                                       Object newValue)
-	throws PropertyVetoException
+        throws PropertyVetoException
     {
         if (oldValue == newValue) {
             return;
         }
         VetoableChangeSupport vetoableSupport =
-	    this.vetoableSupport;
+            this.vetoableSupport;
         if (vetoableSupport != null) {
-	    vetoableSupport.fireVetoableChange(propertyName, oldValue,
-					       newValue);
-	}
+            vetoableSupport.fireVetoableChange(propertyName, oldValue,
+                                               newValue);
+        }
     }
 
     /**
@@ -1688,13 +1728,13 @@ public abstract class KeyboardFocusManager
      */
     public void addKeyEventDispatcher(KeyEventDispatcher dispatcher) {
         if (dispatcher != null) {
-	    synchronized (this) {
-	        if (keyEventDispatchers == null) {
-		    keyEventDispatchers = new java.util.LinkedList();
-		}
-		keyEventDispatchers.add(dispatcher);
-	    }
-	}
+            synchronized (this) {
+                if (keyEventDispatchers == null) {
+                    keyEventDispatchers = new java.util.LinkedList<>();
+                }
+                keyEventDispatchers.add(dispatcher);
+            }
+        }
     }
 
     /**
@@ -1719,12 +1759,12 @@ public abstract class KeyboardFocusManager
      */
     public void removeKeyEventDispatcher(KeyEventDispatcher dispatcher) {
         if (dispatcher != null) {
-	    synchronized (this) {
-	        if (keyEventDispatchers != null) {
-		    keyEventDispatchers.remove(dispatcher);
-		}
-	    }
-	}
+            synchronized (this) {
+                if (keyEventDispatchers != null) {
+                    keyEventDispatchers.remove(dispatcher);
+                }
+            }
+        }
     }
 
     /**
@@ -1741,11 +1781,11 @@ public abstract class KeyboardFocusManager
      * @see #removeKeyEventDispatcher
      */
     protected synchronized java.util.List<KeyEventDispatcher>
-	getKeyEventDispatchers()
+        getKeyEventDispatchers()
     {
         return (keyEventDispatchers != null)
-	    ? (java.util.List)keyEventDispatchers.clone()
-	    : null;
+            ? (java.util.List)keyEventDispatchers.clone()
+            : null;
     }
 
     /**
@@ -1778,7 +1818,7 @@ public abstract class KeyboardFocusManager
         if (processor != null) {
             synchronized (this) {
                 if (keyEventPostProcessors == null) {
-                    keyEventPostProcessors = new java.util.LinkedList();
+                    keyEventPostProcessors = new java.util.LinkedList<>();
                 }
                 keyEventPostProcessors.add(processor);
             }
@@ -1832,7 +1872,7 @@ public abstract class KeyboardFocusManager
      * @see #removeKeyEventPostProcessor
      */
     protected java.util.List<KeyEventPostProcessor>
-	getKeyEventPostProcessors()
+        getKeyEventPostProcessors()
     {
         return (keyEventPostProcessors != null)
             ? (java.util.List)keyEventPostProcessors.clone()
@@ -1843,12 +1883,12 @@ public abstract class KeyboardFocusManager
 
     static void setMostRecentFocusOwner(Component component) {
         Component window = component;
-	while (window != null && !(window instanceof Window)) {
-	    window = window.parent;
-	}
-	if (window != null) {
-	    setMostRecentFocusOwner((Window)window, component);
-	}
+        while (window != null && !(window instanceof Window)) {
+            window = window.parent;
+        }
+        if (window != null) {
+            setMostRecentFocusOwner((Window)window, component);
+        }
     }
     static synchronized void setMostRecentFocusOwner(Window window,
                                                      Component component) {
@@ -1856,9 +1896,9 @@ public abstract class KeyboardFocusManager
         // of Component.parent fields.  Since WeakHasMap refers to its
         // values strongly, we need to break the strong link from the
         // value (component) back to its key (window).
-        WeakReference weakValue = null;
+        WeakReference<Component> weakValue = null;
         if (component != null) {
-            weakValue = new WeakReference(component);
+            weakValue = new WeakReference<>(component);
         }
         mostRecentFocusOwners.put(window, weakValue);
     }
@@ -1877,8 +1917,8 @@ public abstract class KeyboardFocusManager
         }
 
         synchronized (KeyboardFocusManager.class) {
-            if ((window != null) 
-                && (getMostRecentFocusOwner((Window)window) == comp)) 
+            if ((window != null)
+                && (getMostRecentFocusOwner((Window)window) == comp))
             {
                 setMostRecentFocusOwner((Window)window, null);
             }
@@ -1897,7 +1937,7 @@ public abstract class KeyboardFocusManager
      * javax.swing.JComponent.runInputVerifier() using reflection.
      */
     static synchronized Component getMostRecentFocusOwner(Window window) {
-        WeakReference weakValue =
+        WeakReference<Component> weakValue =
             (WeakReference)mostRecentFocusOwners.get(window);
         return weakValue == null ? null : (Component)weakValue.get();
     }
@@ -1941,7 +1981,7 @@ public abstract class KeyboardFocusManager
      */
     public final void redispatchEvent(Component target, AWTEvent e) {
         e.focusManagerIsDispatching = true;
-	target.dispatchEvent(e);
+        target.dispatchEvent(e);
         e.focusManagerIsDispatching = false;
     }
 
@@ -2013,8 +2053,8 @@ public abstract class KeyboardFocusManager
      * @see #discardKeyEvents
      */
     protected abstract void enqueueKeyEvents(long after,
-					     Component untilFocused);
- 
+                                             Component untilFocused);
+
     /**
      * Called by the AWT to notify the KeyboardFocusManager that it should
      * cancel delayed dispatching of KeyEvents. All KeyEvents which were
@@ -2025,14 +2065,14 @@ public abstract class KeyboardFocusManager
      * oldest</b> timestamp (if any) should be cancelled.
      *
      * @param after the timestamp specified in the call to
-     *        <code>enqueueKeyEvents</code>, or any value < 0
+     *        <code>enqueueKeyEvents</code>, or any value &lt; 0
      * @param untilFocused the Component specified in the call to
      *        <code>enqueueKeyEvents</code>
      * @see #enqueueKeyEvents
      * @see #discardKeyEvents
      */
     protected abstract void dequeueKeyEvents(long after,
-					     Component untilFocused);
+                                             Component untilFocused);
 
     /**
      * Called by the AWT to notify the KeyboardFocusManager that it should
@@ -2139,9 +2179,9 @@ public abstract class KeyboardFocusManager
      */
     public final void downFocusCycle() {
         Component focusOwner = getFocusOwner();
-	if (focusOwner instanceof Container) {
-	    downFocusCycle((Container)focusOwner);
-	}
+        if (focusOwner instanceof Container) {
+            downFocusCycle((Container)focusOwner);
+        }
     }
 
     /**
@@ -2187,9 +2227,9 @@ public abstract class KeyboardFocusManager
 
         HeavyweightFocusRequest(Component heavyweight, Component descendant,
                                 boolean temporary, CausedFocusEvent.Cause cause) {
-            if (log.isLoggable(Level.FINE)) {
+            if (log.isLoggable(PlatformLogger.Level.FINE)) {
                 if (heavyweight == null) {
-                    log.log(Level.FINE, "Assertion (heavyweight != null) failed");
+                    log.fine("Assertion (heavyweight != null) failed");
                 }
             }
 
@@ -2199,12 +2239,12 @@ public abstract class KeyboardFocusManager
         }
         boolean addLightweightRequest(Component descendant,
                                       boolean temporary, CausedFocusEvent.Cause cause) {
-            if (log.isLoggable(Level.FINE)) {
+            if (log.isLoggable(PlatformLogger.Level.FINE)) {
                 if (this == HeavyweightFocusRequest.CLEAR_GLOBAL_FOCUS_OWNER) {
-                    log.log(Level.FINE, "Assertion (this != HeavyweightFocusRequest.CLEAR_GLOBAL_FOCUS_OWNER) failed");
+                    log.fine("Assertion (this != HeavyweightFocusRequest.CLEAR_GLOBAL_FOCUS_OWNER) failed");
                 }
                 if (descendant == null) {
-                    log.log(Level.FINE, "Assertion (descendant != null) failed");
+                    log.fine("Assertion (descendant != null) failed");
                 }
             }
 
@@ -2253,8 +2293,8 @@ public abstract class KeyboardFocusManager
     }
 
     /*
-     * heavyweightRequests is used as a monitor for synchronized changes of 
-     * currentLightweightRequests, clearingCurrentLightweightRequests and 
+     * heavyweightRequests is used as a monitor for synchronized changes of
+     * currentLightweightRequests, clearingCurrentLightweightRequests and
      * newFocusOwner.
      */
     private static LinkedList<HeavyweightFocusRequest> heavyweightRequests =
@@ -2273,7 +2313,7 @@ public abstract class KeyboardFocusManager
                                                   boolean temporary, boolean focusedWindowChangeAllowed,
                                                   long time)
     {
-        Window parentWindow = Component.getContainingWindow(heavyweight);
+        Window parentWindow = SunToolkit.getContainingWindow(heavyweight);
         if (parentWindow == null || !parentWindow.syncLWRequests) {
             return false;
         }
@@ -2340,7 +2380,7 @@ public abstract class KeyboardFocusManager
 
                 if (newFocusOwnerEvent != null && descendant != null) {
                     ((AWTEvent) newFocusOwnerEvent).isPosted = true;
-                    caughtEx = dispatchAndCatchException(caughtEx, descendant, newFocusOwnerEvent);                           
+                    caughtEx = dispatchAndCatchException(caughtEx, descendant, newFocusOwnerEvent);
                     result = true;
                 }
             }
@@ -2365,7 +2405,7 @@ public abstract class KeyboardFocusManager
      * will be approved and the focus request list will be updated so that,
      * if necessary, the proper descendant will be focused when the
      * corresponding FOCUS_GAINED event on the heavyweight is received.
-     * 
+     *
      * An implementation must ensure that calls to this method and native
      * focus changes are atomic. If this is not guaranteed, then the ordering
      * of the focus request list may be incorrect, leading to errors in the
@@ -2377,12 +2417,12 @@ public abstract class KeyboardFocusManager
         (Component heavyweight, Component descendant, boolean temporary,
          boolean focusedWindowChangeAllowed, long time, CausedFocusEvent.Cause cause)
     {
-        if (log.isLoggable(Level.FINE)) {
+        if (log.isLoggable(PlatformLogger.Level.FINE)) {
             if (heavyweight == null) {
-                log.log(Level.FINE, "Assertion (heavyweight != null) failed");
+                log.fine("Assertion (heavyweight != null) failed");
             }
             if (time == 0) {
-                log.log(Level.FINE, "Assertion (time != 0) failed");
+                log.fine("Assertion (time != 0) failed");
             }
         }
 
@@ -2393,37 +2433,38 @@ public abstract class KeyboardFocusManager
             descendant = heavyweight;
         }
 
-        KeyboardFocusManager manager = 
+        KeyboardFocusManager manager =
             getCurrentKeyboardFocusManager(SunToolkit.targetToAppContext(descendant));
         KeyboardFocusManager thisManager = getCurrentKeyboardFocusManager();
         Component currentFocusOwner = thisManager.getGlobalFocusOwner();
         Component nativeFocusOwner = thisManager.getNativeFocusOwner();
         Window nativeFocusedWindow = thisManager.getNativeFocusedWindow();
-        if (focusLog.isLoggable(Level.FINER)) {
-            focusLog.log(Level.FINER, "SNFH for {0} in {1}", 
-                         new Object[] {String.valueOf(descendant), String.valueOf(heavyweight)});
+        if (focusLog.isLoggable(PlatformLogger.Level.FINER)) {
+            focusLog.finer("SNFH for {0} in {1}",
+                       String.valueOf(descendant), String.valueOf(heavyweight));
         }
-        if (focusLog.isLoggable(Level.FINEST)) {
-            focusLog.log(Level.FINEST, "0. Current focus owner {0}", 
-                         String.valueOf(currentFocusOwner));
-            focusLog.log(Level.FINEST, "0. Native focus owner {0}", 
-                         String.valueOf(nativeFocusOwner));
-            focusLog.log(Level.FINEST, "0. Native focused window {0}", 
-                         String.valueOf(nativeFocusedWindow));
+        if (focusLog.isLoggable(PlatformLogger.Level.FINEST)) {
+            focusLog.finest("0. Current focus owner {0}",
+                            String.valueOf(currentFocusOwner));
+            focusLog.finest("0. Native focus owner {0}",
+                            String.valueOf(nativeFocusOwner));
+            focusLog.finest("0. Native focused window {0}",
+                            String.valueOf(nativeFocusedWindow));
         }
         synchronized (heavyweightRequests) {
             HeavyweightFocusRequest hwFocusRequest = getLastHWRequest();
-            if (focusLog.isLoggable(Level.FINEST)) {
-                focusLog.log(Level.FINEST, "Request {0}", String.valueOf(hwFocusRequest));
+            if (focusLog.isLoggable(PlatformLogger.Level.FINEST)) {
+                focusLog.finest("Request {0}", String.valueOf(hwFocusRequest));
             }
             if (hwFocusRequest == null &&
-                heavyweight == nativeFocusOwner)
+                heavyweight == nativeFocusOwner &&
+                heavyweight.getContainingWindow() == nativeFocusedWindow)
             {
                 if (descendant == currentFocusOwner) {
                     // Redundant request.
-                    if (focusLog.isLoggable(Level.FINEST)) 
-                        focusLog.log(Level.FINEST, "1. SNFH_FAILURE for {0}", 
-                                     String.valueOf(descendant));
+                    if (focusLog.isLoggable(PlatformLogger.Level.FINEST))
+                        focusLog.finest("1. SNFH_FAILURE for {0}",
+                                        String.valueOf(descendant));
                     return SNFH_FAILURE;
                 }
 
@@ -2455,8 +2496,8 @@ public abstract class KeyboardFocusManager
                 // SunToolkit.postPriorityEvent(newFocusOwnerEvent);
                 SunToolkit.postEvent(descendant.appContext, newFocusOwnerEvent);
 
-                if (focusLog.isLoggable(Level.FINEST)) 
-                    focusLog.log(Level.FINEST, "2. SNFH_HANDLED for {0}", String.valueOf(descendant));
+                if (focusLog.isLoggable(PlatformLogger.Level.FINEST))
+                    focusLog.finest("2. SNFH_HANDLED for {0}", String.valueOf(descendant));
                 return SNFH_SUCCESS_HANDLED;
             } else if (hwFocusRequest != null &&
                        hwFocusRequest.heavyweight == heavyweight) {
@@ -2469,9 +2510,10 @@ public abstract class KeyboardFocusManager
                     manager.enqueueKeyEvents(time, descendant);
                 }
 
-                if (focusLog.isLoggable(Level.FINEST)) 
+                if (focusLog.isLoggable(PlatformLogger.Level.FINEST)) {
                     focusLog.finest("3. SNFH_HANDLED for lightweight" +
                                     descendant + " in " + heavyweight);
+                }
                 return SNFH_SUCCESS_HANDLED;
             } else {
                 if (!focusedWindowChangeAllowed) {
@@ -2481,7 +2523,7 @@ public abstract class KeyboardFocusManager
                     // there is no second to last HeavyweightFocusRequest, null is an
                     // acceptable value.
                     if (hwFocusRequest ==
-                        HeavyweightFocusRequest.CLEAR_GLOBAL_FOCUS_OWNER) 
+                        HeavyweightFocusRequest.CLEAR_GLOBAL_FOCUS_OWNER)
                     {
                         int size = heavyweightRequests.size();
                         hwFocusRequest = (HeavyweightFocusRequest)((size >= 2)
@@ -2492,8 +2534,9 @@ public abstract class KeyboardFocusManager
                                              (hwFocusRequest != null)
                                              ? hwFocusRequest.heavyweight
                                              : nativeFocusedWindow)) {
-                        if (focusLog.isLoggable(Level.FINEST)) 
+                        if (focusLog.isLoggable(PlatformLogger.Level.FINEST)) {
                             focusLog.finest("4. SNFH_FAILURE for " + descendant);
+                        }
                         return SNFH_FAILURE;
                     }
                 }
@@ -2502,85 +2545,14 @@ public abstract class KeyboardFocusManager
                 heavyweightRequests.add
                     (new HeavyweightFocusRequest(heavyweight, descendant,
                                                  temporary, cause));
-                if (focusLog.isLoggable(Level.FINEST)) 
+                if (focusLog.isLoggable(PlatformLogger.Level.FINEST)) {
                     focusLog.finest("5. SNFH_PROCEED for " + descendant);
+                }
                 return SNFH_SUCCESS_PROCEED;
             }
         }
     }
-    static void heavyweightButtonDown(Component heavyweight, long time) {
-        heavyweightButtonDown(heavyweight, time, false);
-    }
-    static void heavyweightButtonDown(Component heavyweight, long time, boolean acceptDuplicates) {
-        if (log.isLoggable(Level.FINE)) {
-            if (heavyweight == null) {
-                log.log(Level.FINE, "Assertion (heavyweight != null) failed");
-            }
-            if (time == 0) {
-                log.log(Level.FINE, "Assertion (time != 0) failed");
-            }
-        }
-        KeyboardFocusManager manager = getCurrentKeyboardFocusManager(SunToolkit.targetToAppContext(heavyweight));
 
-        synchronized (heavyweightRequests) {
-            HeavyweightFocusRequest hwFocusRequest = getLastHWRequest();
-            Component currentNativeFocusOwner = (hwFocusRequest == null)
-                ? manager.getNativeFocusOwner()
-                : hwFocusRequest.heavyweight;
-
-            // Behavior for all use cases:
-            // 1. Heavyweight leaf Components (e.g., Button, Checkbox, Choice,
-            //    List, TextComponent, Canvas) that respond to button down.
-            //
-            //    Native platform will generate a FOCUS_GAINED if and only if
-            //    the Component is not the focus owner (or, will not be the
-            //    focus owner when all outstanding focus requests are
-            //    processed).
-            //
-            // 2. Panel with no descendants.
-            //
-            //    Same as (1).
-            //
-            // 3. Panel with at least one heavyweight descendant.
-            //
-            //    This function should NOT be called for this case!
-            //
-            // 4. Panel with only lightweight descendants.
-            //
-            //    Native platform will generate a FOCUS_GAINED if and only if
-            //    neither the Panel, nor any of its recursive, lightweight
-            //    descendants, is the focus owner. However, we want a
-            //    requestFocus() for any lightweight descendant to win out over
-            //    the focus request for the Panel. To accomplish this, we
-            //    differ from the algorithm for shouldNativelyFocusHeavyweight
-            //    as follows:
-            //      a. If the requestFocus() for a lightweight descendant has
-            //         been fully handled by the time this function is invoked,
-            //         then 'hwFocusRequest' will be null and 'heavyweight'
-            //         will be the native focus owner. Do *not* synthesize a
-            //         focus transfer to the Panel.
-            //      b. If the requestFocus() for a lightweight descendant has
-            //         been recorded, but not handled, then 'hwFocusRequest'
-            //         will be non-null and 'hwFocusRequest.heavyweight' will
-            //         equal 'heavyweight'. Do *not* append 'heavyweight' to
-            //         hwFocusRequest.lightweightRequests.
-            //      c. If the requestFocus() for a lightweight descendant is
-            //         yet to be made, then post a new HeavyweightFocusRequest.
-            //         If no lightweight descendant ever requests focus, then
-            //         the Panel will get focus. If some descendant does, then
-            //         the descendant will get focus by either a synthetic
-            //         focus transfer, or a lightweightRequests focus transfer.
-
-            if (acceptDuplicates || heavyweight != currentNativeFocusOwner) {
-                getCurrentKeyboardFocusManager
-                    (SunToolkit.targetToAppContext(heavyweight)).
-                    enqueueKeyEvents(time, heavyweight);
-                heavyweightRequests.add
-                    (new HeavyweightFocusRequest(heavyweight, heavyweight,
-                                                 false, CausedFocusEvent.Cause.MOUSE_EVENT));
-            }
-        }
-    }
     /**
      * Returns the Window which will be active after processing this request,
      * or null if this is a duplicate request. The active Window is useful
@@ -2607,7 +2579,7 @@ public abstract class KeyboardFocusManager
                 (HeavyweightFocusRequest.CLEAR_GLOBAL_FOCUS_OWNER);
 
             Component activeWindow = ((hwFocusRequest != null)
-                ? Component.getContainingWindow(hwFocusRequest.heavyweight)
+                ? SunToolkit.getContainingWindow(hwFocusRequest.heavyweight)
                 : nativeFocusedWindow);
             while (activeWindow != null &&
                    !((activeWindow instanceof Frame) ||
@@ -2643,6 +2615,10 @@ public abstract class KeyboardFocusManager
         }
     }
 
+    static boolean isAutoFocusTransferEnabledFor(Component comp) {
+        return isAutoFocusTransferEnabled() && comp.isAutoFocusTransferOnDisposal();
+    }
+
     /*
      * Used to process exceptions in dispatching focus event (in focusLost/focusGained callbacks).
      * @param ex previously caught exception that may be processed right here, or null
@@ -2670,7 +2646,7 @@ public abstract class KeyboardFocusManager
     static private void handleException(Throwable ex) {
         ex.printStackTrace();
     }
-    
+
     static void processCurrentLightweightRequests() {
         KeyboardFocusManager manager = getCurrentKeyboardFocusManager();
         LinkedList<LightweightFocusRequest> localLightweightRequests = null;
@@ -2704,11 +2680,11 @@ public abstract class KeyboardFocusManager
                 Component lastFocusOwner = null;
                 Component currentFocusOwner = null;
 
-                for (Iterator iter = localLightweightRequests.iterator(); iter.hasNext(); ) {
+                for (Iterator<KeyboardFocusManager.LightweightFocusRequest> iter = localLightweightRequests.iterator(); iter.hasNext(); ) {
 
                     currentFocusOwner = manager.getGlobalFocusOwner();
                     LightweightFocusRequest lwFocusRequest =
-                        (LightweightFocusRequest)iter.next();
+                        iter.next();
 
                     /*
                      * WARNING: This is based on DKFM's logic solely!
@@ -2717,7 +2693,7 @@ public abstract class KeyboardFocusManager
                      * only if we have the last request to dispatch. If the last request
                      * fails, focus will be restored to either the component of the last
                      * previously succedded request, or to to the focus owner that was
-                     * before this clearing proccess.
+                     * before this clearing process.
                      */
                     if (!iter.hasNext()) {
                         disableRestoreFocus = false;
@@ -2757,7 +2733,7 @@ public abstract class KeyboardFocusManager
             }
         } finally {
             clearingCurrentLightweightRequests = false;
-            disableRestoreFocus = false; 
+            disableRestoreFocus = false;
             localLightweightRequests = null;
             allowSyncFocusRequests = true;
         }
@@ -2786,7 +2762,7 @@ public abstract class KeyboardFocusManager
             {
                 temporary = true;
             }
-            return new CausedFocusEvent(source, fe.getID(), temporary, opposite, 
+            return new CausedFocusEvent(source, fe.getID(), temporary, opposite,
                                         CausedFocusEvent.Cause.NATIVE_SYSTEM);
         }
     }
@@ -2809,10 +2785,10 @@ public abstract class KeyboardFocusManager
             }
 
             if (source != null && nativeSource == null && hwFocusRequest != null) {
-                // if source w/o peer and 
+                // if source w/o peer and
                 // if source is equal to first lightweight
                 // then we should correct source and nativeSource
-                if (source == hwFocusRequest.getFirstLightweightRequest().component) 
+                if (source == hwFocusRequest.getFirstLightweightRequest().component)
                 {
                     source = hwFocusRequest.heavyweight;
                     nativeSource = source; // source is heavuweight itself
@@ -2832,14 +2808,14 @@ public abstract class KeyboardFocusManager
                 Component newSource = lwFocusRequest.component;
                 if (currentFocusOwner != null) {
                     /*
-                     * Since we receive FOCUS_GAINED when current focus 
+                     * Since we receive FOCUS_GAINED when current focus
                      * owner is not null, correcponding FOCUS_LOST is supposed
-                     * to be lost.  And so,  we keep new focus owner 
-                     * to determine synthetic FOCUS_LOST event which will be 
+                     * to be lost.  And so,  we keep new focus owner
+                     * to determine synthetic FOCUS_LOST event which will be
                      * generated by KeyboardFocusManager for this FOCUS_GAINED.
                      *
-                     * This code based on knowledge of 
-                     * DefaultKeyboardFocusManager's implementation and might 
+                     * This code based on knowledge of
+                     * DefaultKeyboardFocusManager's implementation and might
                      * be not applicable for another KeyboardFocusManager.
                      */
                     newFocusOwner = newSource;
@@ -2869,13 +2845,13 @@ public abstract class KeyboardFocusManager
 
             if (currentFocusOwner != null
                 && currentFocusOwner.getContainingWindow() == source
-                && (hwFocusRequest == null || source != hwFocusRequest.heavyweight)) 
+                && (hwFocusRequest == null || source != hwFocusRequest.heavyweight))
             {
                 // Special case for FOCUS_GAINED in top-levels
                 // If it arrives as the result of activation we should skip it
                 // This event will not have appropriate request record and
                 // on arrival there will be already some focus owner set.
-                return new CausedFocusEvent(currentFocusOwner, FocusEvent.FOCUS_GAINED, false, 
+                return new CausedFocusEvent(currentFocusOwner, FocusEvent.FOCUS_GAINED, false,
                                             null, CausedFocusEvent.Cause.ACTIVATION);
             }
 
@@ -2900,7 +2876,7 @@ public abstract class KeyboardFocusManager
                     // Call to KeyboardFocusManager.clearGlobalFocusOwner()
                     heavyweightRequests.removeFirst();
                     return new CausedFocusEvent(currentFocusOwner,
-                                                FocusEvent.FOCUS_LOST, false, null, 
+                                                FocusEvent.FOCUS_LOST, false, null,
                                                 CausedFocusEvent.Cause.CLEAR_GLOBAL_FOCUS_OWNER);
                 }
 
@@ -2910,15 +2886,15 @@ public abstract class KeyboardFocusManager
             {
                 // Focus leaving application
                 if (currentFocusOwner != null) {
-                    return new CausedFocusEvent(currentFocusOwner, 
+                    return new CausedFocusEvent(currentFocusOwner,
                                                 FocusEvent.FOCUS_LOST,
                                                 true, null, CausedFocusEvent.Cause.ACTIVATION);
                 } else {
                     return fe;
                 }
             } else if (hwFocusRequest != null &&
-                       (nativeOpposite == hwFocusRequest.heavyweight || 
-                        nativeOpposite == null && 
+                       (nativeOpposite == hwFocusRequest.heavyweight ||
+                        nativeOpposite == null &&
                         opposite == hwFocusRequest.getFirstLightweightRequest().component))
             {
                 if (currentFocusOwner == null) {
@@ -2961,34 +2937,35 @@ public abstract class KeyboardFocusManager
         }
 
         KeyboardFocusManager manager = getCurrentKeyboardFocusManager();
-        if (focusLog.isLoggable(Level.FINER)) {
+        if (focusLog.isLoggable(PlatformLogger.Level.FINER)) {
             if (event instanceof FocusEvent || event instanceof WindowEvent) {
-                focusLog.log(Level.FINER, ">>> {0}", new Object[] {String.valueOf(event)});
+                focusLog.finer(">>> {0}", String.valueOf(event));
             }
-            if (focusLog.isLoggable(Level.FINER) && event instanceof KeyEvent) {
-                focusLog.log(Level.FINER, "    focus owner is {0}", new Object[] {String.valueOf(manager.getGlobalFocusOwner())});
-                focusLog.log(Level.FINER, ">>> {0}", new Object[] {String.valueOf(event)});
+            if (focusLog.isLoggable(PlatformLogger.Level.FINER) && event instanceof KeyEvent) {
+                focusLog.finer("    focus owner is {0}",
+                               String.valueOf(manager.getGlobalFocusOwner()));
+                focusLog.finer(">>> {0}", String.valueOf(event));
             }
         }
 
         synchronized(heavyweightRequests) {
             /*
-             * This code handles FOCUS_LOST event which is generated by 
+             * This code handles FOCUS_LOST event which is generated by
              * DefaultKeyboardFocusManager for FOCUS_GAINED.
              *
              * This code based on knowledge of DefaultKeyboardFocusManager's
-             * implementation and might be not applicable for another 
+             * implementation and might be not applicable for another
              * KeyboardFocusManager.
-             * 
+             *
              * Fix for 4472032
              */
             if (newFocusOwner != null &&
-                event.getID() == FocusEvent.FOCUS_LOST) 
+                event.getID() == FocusEvent.FOCUS_LOST)
             {
                 FocusEvent fe = (FocusEvent)event;
 
                 if (manager.getGlobalFocusOwner() == fe.getComponent() &&
-                    fe.getOppositeComponent() == newFocusOwner) 
+                    fe.getOppositeComponent() == newFocusOwner)
                 {
                     newFocusOwner = null;
                     return event;
@@ -3015,7 +2992,7 @@ public abstract class KeyboardFocusManager
 
     /**
      * Clears markers queue
-     * This method is not intended to be overridden by KFM's. 
+     * This method is not intended to be overridden by KFM's.
      * Only DefaultKeyboardFocusManager can implement it.
      * @since 1.5
      */
@@ -3032,18 +3009,18 @@ public abstract class KeyboardFocusManager
             if (hwFocusRequest != null) {
                 heavyweightRequests.removeFirst();
                 if (hwFocusRequest.lightweightRequests != null) {
-                    for (Iterator lwIter = hwFocusRequest.lightweightRequests.
+                    for (Iterator<KeyboardFocusManager.LightweightFocusRequest> lwIter = hwFocusRequest.lightweightRequests.
                              iterator();
                          lwIter.hasNext(); )
                     {
                         manager.dequeueKeyEvents
-                            (-1, ((LightweightFocusRequest)lwIter.next()).
+                            (-1, lwIter.next().
                              component);
                     }
                 }
             }
             // Fix for 4799136 - clear type-ahead markers if requests queue is empty
-            // We do it here because this method is called only when problems happen 
+            // We do it here because this method is called only when problems happen
             if (heavyweightRequests.size() == 0) {
                 manager.clearMarkers();
             }
@@ -3051,9 +3028,9 @@ public abstract class KeyboardFocusManager
         }
     }
     static void removeLastFocusRequest(Component heavyweight) {
-        if (log.isLoggable(Level.FINE)) {
+        if (log.isLoggable(PlatformLogger.Level.FINE)) {
             if (heavyweight == null) {
-                log.log(Level.FINE, "Assertion (heavyweight != null) failed");
+                log.fine("Assertion (heavyweight != null) failed");
             }
         }
 
@@ -3061,12 +3038,12 @@ public abstract class KeyboardFocusManager
             KeyboardFocusManager.getCurrentKeyboardFocusManager();
         synchronized(heavyweightRequests) {
             HeavyweightFocusRequest hwFocusRequest = getLastHWRequest();
-            if (hwFocusRequest != null && 
+            if (hwFocusRequest != null &&
                 hwFocusRequest.heavyweight == heavyweight) {
                 heavyweightRequests.removeLast();
             }
             // Fix for 4799136 - clear type-ahead markers if requests queue is empty
-            // We do it here because this method is called only when problems happen 
+            // We do it here because this method is called only when problems happen
             if (heavyweightRequests.size() == 0) {
                 manager.clearMarkers();
             }
@@ -3074,8 +3051,8 @@ public abstract class KeyboardFocusManager
     }
 
     private static boolean focusedWindowChanged(Component to, Component from) {
-        Window wto = Component.getContainingWindow(to);
-        Window wfrom = Component.getContainingWindow(from);
+        Window wto = SunToolkit.getContainingWindow(to);
+        Window wfrom = SunToolkit.getContainingWindow(from);
         if (wto == null && wfrom == null) {
             return true;
         }
@@ -3089,8 +3066,8 @@ public abstract class KeyboardFocusManager
     }
 
     private static boolean isTemporary(Component to, Component from) {
-        Window wto = Component.getContainingWindow(to);
-        Window wfrom = Component.getContainingWindow(from);
+        Window wto = SunToolkit.getContainingWindow(to);
+        Window wfrom = SunToolkit.getContainingWindow(from);
         if (wto == null && wfrom == null) {
             return false;
         }
@@ -3114,11 +3091,11 @@ public abstract class KeyboardFocusManager
     }
 
     static Field proxyActive;
-    // Accessor to private field isProxyActive of KeyEvent 
+    // Accessor to private field isProxyActive of KeyEvent
     private static boolean isProxyActiveImpl(KeyEvent e) {
         if (proxyActive == null) {
-            proxyActive = (Field) AccessController.doPrivileged(new PrivilegedAction() {
-                    public Object run() {
+            proxyActive =  AccessController.doPrivileged(new PrivilegedAction<Field>() {
+                    public Field run() {
                         Field field = null;
                         try {
                             field = KeyEvent.class.getDeclaredField("isProxyActive");
@@ -3166,20 +3143,38 @@ public abstract class KeyboardFocusManager
         }
     }
 
-     private void checkCurrentKFMSecurity() {
-         if (this != getCurrentKeyboardFocusManager()) {
-             if (focusLog.isLoggable(Level.FINER)) {
-                 focusLog.finer("This manager is " + this +
-                                ", current is " + getCurrentKeyboardFocusManager());
-             }
-             throw new SecurityException(notPrivileged);
-         }
-     }
+    private static void checkReplaceKFMPermission()
+        throws SecurityException
+    {
+        SecurityManager security = System.getSecurityManager();
+        if (security != null) {
+            if (replaceKeyboardFocusManagerPermission == null) {
+                replaceKeyboardFocusManagerPermission =
+                    new AWTPermission("replaceKeyboardFocusManager");
+            }
+            security.
+                checkPermission(replaceKeyboardFocusManagerPermission);
+        }
+    }
 
-    /*jnode: 7 removed getCurrentKeyboardFocusManagerService in favour of the
-              DefaultKeyboardFocusManagerAccessor, and this port cannot carry
-              it at all: KeyboardFocusManager does not extend Window here (the
-              JNode port is not a Component), so no cast to Component exists.
-              SunToolkit.consumeNextKeyTyped now routes through the accessor
-              directly. */
+    // Checks if this KeyboardFocusManager instance is the current KFM,
+    // or otherwise checks if the calling thread has "replaceKeyboardFocusManager"
+    // permission. Here's the reasoning to do so:
+    //
+    // A system KFM instance (which is the current KFM by default) may have no
+    // "replaceKFM" permission when a client code is on the call stack beneath,
+    // but still it should be able to execute the methods protected by this check
+    // due to the system KFM is trusted (and so it does like "privileged").
+    //
+    // If this KFM instance is not the current KFM but the client code has all
+    // permissions we can't throw SecurityException because it would contradict
+    // the security concepts. In this case the trusted client code is responsible
+    // for calling the secured methods from KFM instance which is not current.
+    private void checkKFMSecurity()
+        throws SecurityException
+    {
+        if (this != getCurrentKeyboardFocusManager()) {
+            checkReplaceKFMPermission();
+        }
+    }
 }

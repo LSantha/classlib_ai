@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -51,7 +51,7 @@ public interface Position {
     /**
      * Fetches the current offset within the document.
      *
-     * @return the offset >= 0
+     * @return the offset &gt;= 0
      */
     public int getOffset();
 
@@ -65,29 +65,29 @@ public interface Position {
      */
     public static final class Bias {
 
-	/**
-	 * Indicates to bias toward the next character
-	 * in the model.
-	 */
-	public static final Bias Forward = new Bias("Forward");
+        /**
+         * Indicates to bias toward the next character
+         * in the model.
+         */
+        public static final Bias Forward = new Bias("Forward");
 
-	/**
-	 * Indicates a bias toward the previous character
-	 * in the model.
-	 */
-	public static final Bias Backward = new Bias("Backward");
+        /**
+         * Indicates a bias toward the previous character
+         * in the model.
+         */
+        public static final Bias Backward = new Bias("Backward");
 
-	/**
-	 * string representation
-	 */
+        /**
+         * string representation
+         */
         public String toString() {
-	    return name;
-	}
+            return name;
+        }
 
         private Bias(String name) {
-	    this.name = name;
-	}
+            this.name = name;
+        }
 
-	private String name;
+        private String name;
     }
 }

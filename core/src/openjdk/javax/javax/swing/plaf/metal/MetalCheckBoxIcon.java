@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2001, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -40,7 +40,7 @@ import javax.swing.plaf.*;
  * future Swing releases. The current serialization support is
  * appropriate for short term storage or RMI between applications running
  * the same version of Swing.  As of 1.4, support for long term storage
- * of all JavaBeans<sup><font size="-2">TM</font></sup>
+ * of all JavaBeans&trade;
  * has been added to the <code>java.beans</code> package.
  * Please see {@link java.beans.XMLEncoder}.
  *
@@ -53,54 +53,54 @@ public class MetalCheckBoxIcon implements Icon, UIResource, Serializable {
     public void paintIcon(Component c, Graphics g, int x, int y) {
 
         JCheckBox cb = (JCheckBox)c;
-	ButtonModel model = cb.getModel();
-	int controlSize = getControlSize();
+        ButtonModel model = cb.getModel();
+        int controlSize = getControlSize();
 
-       	boolean drawCheck = model.isSelected();
+        boolean drawCheck = model.isSelected();
 
-	if (model.isEnabled()) {
-	    if(cb.isBorderPaintedFlat()) {
-		g.setColor(MetalLookAndFeel.getControlDarkShadow());
-		g.drawRect(x+1, y, controlSize-1, controlSize-1);
-	    }
-   	    if (model.isPressed() && model.isArmed()) {
-		if(cb.isBorderPaintedFlat()) {
-		    g.setColor(MetalLookAndFeel.getControlShadow());
-		    g.fillRect(x+2, y+1, controlSize-2, controlSize-2);
-		} else {
-		    g.setColor(MetalLookAndFeel.getControlShadow());
-		    g.fillRect(x, y, controlSize-1, controlSize-1);
-		    MetalUtils.drawPressed3DBorder(g, x, y, controlSize, controlSize);
-		}
-	    } else if(!cb.isBorderPaintedFlat()) {
-	        MetalUtils.drawFlush3DBorder(g, x, y, controlSize, controlSize);
-	    }
-	    g.setColor( MetalLookAndFeel.getControlInfo() );
-       	} else {
-	    g.setColor( MetalLookAndFeel.getControlShadow() );
-	    g.drawRect( x, y, controlSize-1, controlSize-1);
-	}
+        if (model.isEnabled()) {
+            if(cb.isBorderPaintedFlat()) {
+                g.setColor(MetalLookAndFeel.getControlDarkShadow());
+                g.drawRect(x+1, y, controlSize-1, controlSize-1);
+            }
+            if (model.isPressed() && model.isArmed()) {
+                if(cb.isBorderPaintedFlat()) {
+                    g.setColor(MetalLookAndFeel.getControlShadow());
+                    g.fillRect(x+2, y+1, controlSize-2, controlSize-2);
+                } else {
+                    g.setColor(MetalLookAndFeel.getControlShadow());
+                    g.fillRect(x, y, controlSize-1, controlSize-1);
+                    MetalUtils.drawPressed3DBorder(g, x, y, controlSize, controlSize);
+                }
+            } else if(!cb.isBorderPaintedFlat()) {
+                MetalUtils.drawFlush3DBorder(g, x, y, controlSize, controlSize);
+            }
+            g.setColor( MetalLookAndFeel.getControlInfo() );
+        } else {
+            g.setColor( MetalLookAndFeel.getControlShadow() );
+            g.drawRect( x, y, controlSize-1, controlSize-1);
+        }
 
-	
-	if(drawCheck) {
-	    if (cb.isBorderPaintedFlat()) {
-		x++;
-	    }
-	    drawCheck(c,g,x,y);
-	}
+
+        if(drawCheck) {
+            if (cb.isBorderPaintedFlat()) {
+                x++;
+            }
+            drawCheck(c,g,x,y);
+        }
     }
 
     protected void drawCheck(Component c, Graphics g, int x, int y) {
-	int controlSize = getControlSize();
-	g.fillRect( x+3, y+5, 2, controlSize-8 );
-	g.drawLine( x+(controlSize-4), y+3, x+5, y+(controlSize-6) );
-	g.drawLine( x+(controlSize-4), y+4, x+5, y+(controlSize-5) );
+        int controlSize = getControlSize();
+        g.fillRect( x+3, y+5, 2, controlSize-8 );
+        g.drawLine( x+(controlSize-4), y+3, x+5, y+(controlSize-6) );
+        g.drawLine( x+(controlSize-4), y+4, x+5, y+(controlSize-5) );
     }
 
     public int getIconWidth() {
         return getControlSize();
     }
-       
+
     public int getIconHeight() {
         return getControlSize();
     }

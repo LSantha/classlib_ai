@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -31,9 +31,9 @@ import javax.swing.*;
 /**
  * <code>FileView</code> defines an abstract class that can be implemented
  * to provide the filechooser with UI information for a <code>File</code>.
- * Each L&F <code>JFileChooserUI</code> object implements this
+ * Each L&amp;F <code>JFileChooserUI</code> object implements this
  * class to pass back the correct icons and type descriptions specific to
- * that L&F. For example, the Microsoft Windows L&F returns the
+ * that L&amp;F. For example, the Microsoft Windows L&amp;F returns the
  * generic Windows icons for directories and generic files.
  * Additionally, you may want to provide your own <code>FileView</code> to
  * <code>JFileChooser</code> to return different icons or additional
@@ -44,7 +44,7 @@ import javax.swing.*;
  * <code>JFileChooser</code> first looks to see if there is a user defined
  * <code>FileView</code>, if there is, it gets type information from
  * there first. If <code>FileView</code> returns <code>null</code> for
- * any method, <code>JFileChooser</code> then uses the L&F specific
+ * any method, <code>JFileChooser</code> then uses the L&amp;F specific
  * view to get the information.
  * So, for example, if you provide a <code>FileView</code> class that
  * returns an <code>Icon</code> for JPG files, and returns <code>null</code>
@@ -55,9 +55,9 @@ import javax.swing.*;
  *
  * For an example implementation of a simple file view, see
  * <code><i>yourJDK</i>/demo/jfc/FileChooserDemo/ExampleFileView.java</code>.
- * For more information and examples see 
+ * For more information and examples see
  * <a
- href="http://java.sun.com/docs/books/tutorial/uiswing/components/filechooser.html">How to Use File Choosers</a>,
+ href="http://docs.oracle.com/javase/tutorial/uiswing/components/filechooser.html">How to Use File Choosers</a>,
  * a section in <em>The Java Tutorial</em>.
  *
  * @see javax.swing.JFileChooser
@@ -71,7 +71,7 @@ public abstract class FileView {
      * <code>f.getName()</code>.
      */
     public String getName(File f) {
-	return null;
+        return null;
     };
 
     /**
@@ -80,7 +80,7 @@ public abstract class FileView {
      * "A JPEG image file of James Gosling's face".
      */
     public String getDescription(File f) {
-	return null;
+        return null;
     }
 
     /**
@@ -89,14 +89,14 @@ public abstract class FileView {
      * "A JPEG Compressed Image File"
      */
     public String getTypeDescription(File f) {
-	return null;
+        return null;
     }
 
     /**
      * The icon that represents this file in the <code>JFileChooser</code>.
      */
     public Icon getIcon(File f) {
-	return null;
+        return null;
     }
 
     /**
@@ -105,7 +105,7 @@ public abstract class FileView {
      * a compound document and don't want the user to descend into it.
      */
     public Boolean isTraversable(File f) {
-	return null;
+        return null;
     }
 
 }

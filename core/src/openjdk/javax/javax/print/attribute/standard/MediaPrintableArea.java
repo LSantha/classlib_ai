@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -34,7 +34,7 @@ import javax.print.attribute.PrintRequestAttribute;
  * the printable and non-printable areas of media.
  * <p>
  * The printable area is specified to be a rectangle, within the overall
- * dimensions of a media. 
+ * dimensions of a media.
  * <p>
  * Most printers cannot print on the entire surface of the media, due
  * to printer hardware limitations. This class can be used to query
@@ -56,13 +56,13 @@ import javax.print.attribute.PrintRequestAttribute;
  * any specified finishings.
  * <code>PrintService</code> provides the method to query the supported
  * values of an attribute in a suitable context :
- * See  {@link javax.print.PrintService#getSupportedAttributeValues(Class,DocFlavor, AttributeSet) <code>PrintService.getSupportedAttributeValues()</code>}
+ * See  {@link javax.print.PrintService#getSupportedAttributeValues(Class,DocFlavor, AttributeSet) PrintService.getSupportedAttributeValues()}
  * <p>
  * The rectangular printable area is defined thus:
  * The (x,y) origin is positioned at the top-left of the paper in portrait
  * mode regardless of the orientation specified in the requesting context.
- * For example a printable area for A4 paper in portrait or landscape 
- * orientation will have height > width.
+ * For example a printable area for A4 paper in portrait or landscape
+ * orientation will have height {@literal >} width.
  * <p>
  * A printable area attribute's values are stored
  * internally as integers in units of micrometers (&#181;m), where 1 micrometer
@@ -78,7 +78,7 @@ import javax.print.attribute.PrintRequestAttribute;
  * <B>IPP Compatibility:</B> MediaPrintableArea is not an IPP attribute.
  */
 
-public final class MediaPrintableArea 
+public final class MediaPrintableArea
       implements DocAttribute, PrintRequestAttribute, PrintJobAttribute {
 
     private int x, y, w, h;
@@ -107,22 +107,22 @@ public final class MediaPrintableArea
       * @param units  in which the values are expressed.
       *
       * @exception  IllegalArgumentException
-      *     Thrown if <CODE>x</CODE> < 0 or <CODE>y</CODE> < 0
-      *     or <CODE>w</CODE> <= 0 or <CODE>h</CODE> <= 0 or 
-      *     <CODE>units</CODE> < 1.
+      *     Thrown if {@code x < 0} or {@code y < 0}
+      *     or {@code w <= 0} or {@code h <= 0} or
+      *     {@code units < 1}.
       */
     public MediaPrintableArea(float x, float y, float w, float h, int units) {
-	if ((x < 0.0) || (y < 0.0) || (w <= 0.0) || (h <= 0.0) ||
-	    (units < 1)) {
-	    throw new IllegalArgumentException("0 or negative value argument");
-	}
+        if ((x < 0.0) || (y < 0.0) || (w <= 0.0) || (h <= 0.0) ||
+            (units < 1)) {
+            throw new IllegalArgumentException("0 or negative value argument");
+        }
 
         this.x = (int) (x * units + 0.5f);
         this.y = (int) (y * units + 0.5f);
         this.w = (int) (w * units + 0.5f);
         this.h = (int) (h * units + 0.5f);
- 
-    } 
+
+    }
 
     /**
       * Constructs a MediaPrintableArea object from integer values.
@@ -131,35 +131,35 @@ public final class MediaPrintableArea
       * @param w      printable width
       * @param h      printable height
       * @param units  in which the values are expressed.
-      * 
+      *
       * @exception  IllegalArgumentException
-      *     Thrown if <CODE>x</CODE> < 0 or <CODE>y</CODE> < 0
-      *     or <CODE>w</CODE> <= 0 or <CODE>h</CODE> <= 0 or 
-      *     <CODE>units</CODE> < 1.
+      *     Thrown if {@code x < 0} or {@code y < 0}
+      *     or {@code w <= 0} or {@code h <= 0} or
+      *     {@code units < 1}.
       */
     public MediaPrintableArea(int x, int y, int w, int h, int units) {
-	if ((x < 0) || (y < 0) || (w <= 0) || (h <= 0) ||
-	    (units < 1)) {
-	    throw new IllegalArgumentException("0 or negative value argument");
-	}
+        if ((x < 0) || (y < 0) || (w <= 0) || (h <= 0) ||
+            (units < 1)) {
+            throw new IllegalArgumentException("0 or negative value argument");
+        }
         this.x = x * units;
         this.y = y * units;
         this.w = w * units;
         this.h = h * units;
 
-    } 
+    }
 
     /**
      * Get the printable area as an array of 4 values in the order
      * x, y, w, h. The values returned are in the given units.
      * @param  units
-     *     Unit conversion factor, e.g. {@link #INCH <CODE>INCH</CODE>} or
-     *     {@link #MM <CODE>MM</CODE>}.
+     *     Unit conversion factor, e.g. {@link #INCH INCH} or
+     *     {@link #MM MM}.
      *
      * @return printable area as array of x, y, w, h in the specified units.
      *
      * @exception  IllegalArgumentException
-     *     (unchecked exception) Thrown if <CODE>units</CODE> < 1.
+     *     (unchecked exception) Thrown if {@code units < 1}.
      */
     public float[] getPrintableArea(int units) {
         return new float[] { getX(units), getY(units),
@@ -170,14 +170,14 @@ public final class MediaPrintableArea
      * Get the x location of the origin of the printable area in the
      * specified units.
      * @param  units
-     *     Unit conversion factor, e.g. {@link #INCH <CODE>INCH</CODE>} or
-     *     {@link #MM <CODE>MM</CODE>}.
+     *     Unit conversion factor, e.g. {@link #INCH INCH} or
+     *     {@link #MM MM}.
      *
      * @return  x location of the origin of the printable area in the
      * specified units.
      *
      * @exception  IllegalArgumentException
-     *     (unchecked exception) Thrown if <CODE>units</CODE> < 1.
+     *     (unchecked exception) Thrown if {@code units < 1}.
      */
      public float getX(int units) {
         return convertFromMicrometers(x, units);
@@ -187,14 +187,14 @@ public final class MediaPrintableArea
      * Get the y location of the origin of the printable area in the
      * specified units.
      * @param  units
-     *     Unit conversion factor, e.g. {@link #INCH <CODE>INCH</CODE>} or
-     *     {@link #MM <CODE>MM</CODE>}.
+     *     Unit conversion factor, e.g. {@link #INCH INCH} or
+     *     {@link #MM MM}.
      *
      * @return  y location of the origin of the printable area in the
      * specified units.
      *
      * @exception  IllegalArgumentException
-     *     (unchecked exception) Thrown if <CODE>units</CODE> < 1.
+     *     (unchecked exception) Thrown if {@code units < 1}.
      */
      public float getY(int units) {
         return convertFromMicrometers(y, units);
@@ -203,13 +203,13 @@ public final class MediaPrintableArea
     /**
      * Get the width of the printable area in the specified units.
      * @param  units
-     *     Unit conversion factor, e.g. {@link #INCH <CODE>INCH</CODE>} or
-     *     {@link #MM <CODE>MM</CODE>}.
+     *     Unit conversion factor, e.g. {@link #INCH INCH} or
+     *     {@link #MM MM}.
      *
      * @return  width of the printable area in the specified units.
      *
      * @exception  IllegalArgumentException
-     *     (unchecked exception) Thrown if <CODE>units</CODE> < 1.
+     *     (unchecked exception) Thrown if {@code units < 1}.
      */
      public float getWidth(int units) {
         return convertFromMicrometers(w, units);
@@ -218,13 +218,13 @@ public final class MediaPrintableArea
     /**
      * Get the height of the printable area in the specified units.
      * @param  units
-     *     Unit conversion factor, e.g. {@link #INCH <CODE>INCH</CODE>} or
-     *     {@link #MM <CODE>MM</CODE>}.
+     *     Unit conversion factor, e.g. {@link #INCH INCH} or
+     *     {@link #MM MM}.
      *
      * @return  height of the printable area in the specified units.
      *
      * @exception  IllegalArgumentException
-     *     (unchecked exception) Thrown if <CODE>units</CODE> < 1.
+     *     (unchecked exception) Thrown if {@code units < 1}.
      */
      public float getHeight(int units) {
         return convertFromMicrometers(h, units);
@@ -292,8 +292,8 @@ public final class MediaPrintableArea
      * given units.
      *
      * @param  units
-     *     Unit conversion factor, e.g. {@link #INCH <CODE>INCH</CODE>} or
-     *     {@link #MM <CODE>MM</CODE>}.
+     *     Unit conversion factor, e.g. {@link #INCH INCH} or
+     *     {@link #MM MM}.
      * @param  unitsName
      *     Units name string, e.g. <CODE>"in"</CODE> or <CODE>"mm"</CODE>. If
      *     null, no units name is appended to the result.
@@ -301,13 +301,13 @@ public final class MediaPrintableArea
      * @return  String version of this two-dimensional size attribute.
      *
      * @exception  IllegalArgumentException
-     *     (unchecked exception) Thrown if <CODE>units</CODE> < 1.
+     *     (unchecked exception) Thrown if {@code units < 1}.
      */
     public String toString(int units, String unitsName) {
         if (unitsName == null) {
             unitsName = "";
         }
-	float []vals = getPrintableArea(units);
+        float []vals = getPrintableArea(units);
         String str = "("+vals[0]+","+vals[1]+")->("+vals[2]+","+vals[3]+")";
         return str + unitsName;
     }
@@ -323,7 +323,7 @@ public final class MediaPrintableArea
      * Returns a hash code value for this attribute.
      */
     public int hashCode() {
-	return x + 37*y + 43*w + 47*h;
+        return x + 37*y + 43*w + 47*h;
     }
 
     private static float convertFromMicrometers(int x, int units) {

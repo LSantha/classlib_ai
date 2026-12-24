@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2007, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -40,12 +40,12 @@ import javax.sound.sampled.UnsupportedAudioFileException;
 
 /**
  * Soundbank reader that uses audio files as soundbanks.
- * 
+ *
  * @author Karl Helgason
  */
-public class AudioFileSoundbankReader extends SoundbankReader {
+public final class AudioFileSoundbankReader extends SoundbankReader {
 
-    public Soundbank getSoundbank(URL url) 
+    public Soundbank getSoundbank(URL url)
             throws InvalidMidiDataException, IOException {
         try {
             AudioInputStream ais = AudioSystem.getAudioInputStream(url);
@@ -80,7 +80,7 @@ public class AudioFileSoundbankReader extends SoundbankReader {
             byte[] buffer;
             if (ais.getFrameLength() == -1) {
                 ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                byte[] buff = new byte[1024 
+                byte[] buff = new byte[1024
                         - (1024 % ais.getFormat().getFrameSize())];
                 int ret;
                 while ((ret = ais.read(buff)) != -1) {
@@ -89,7 +89,7 @@ public class AudioFileSoundbankReader extends SoundbankReader {
                 ais.close();
                 buffer = baos.toByteArray();
             } else {
-                buffer = new byte[(int) (ais.getFrameLength() 
+                buffer = new byte[(int) (ais.getFrameLength()
                                     * ais.getFormat().getFrameSize())];
                 new DataInputStream(ais).readFully(buffer);
             }
@@ -108,7 +108,7 @@ public class AudioFileSoundbankReader extends SoundbankReader {
         }
     }
 
-    public Soundbank getSoundbank(File file) 
+    public Soundbank getSoundbank(File file)
             throws InvalidMidiDataException, IOException {
         try {
             AudioInputStream ais = AudioSystem.getAudioInputStream(file);

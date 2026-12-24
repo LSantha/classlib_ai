@@ -31,7 +31,7 @@ import java.awt.print.*;
  * Printable which counts the number of pages.
  *
  * @author Igor Kushnirskiy
- * 
+ *
  * @since 1.6
  */
 

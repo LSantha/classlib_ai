@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -135,7 +135,7 @@ public class IntegerInterleavedRaster extends IntegerComponentRaster {
         DataBufferInt dbi = (DataBufferInt)dataBuffer;
         this.data = stealData(dbi, 0);
 
-	if (sampleModel instanceof SinglePixelPackedSampleModel) {
+        if (sampleModel instanceof SinglePixelPackedSampleModel) {
             SinglePixelPackedSampleModel sppsm =
                     (SinglePixelPackedSampleModel)sampleModel;
             this.scanlineStride = sppsm.getScanlineStride();
@@ -149,9 +149,9 @@ public class IntegerInterleavedRaster extends IntegerComponentRaster {
             this.numDataElems = sppsm.getNumDataElements();
         } else {
             throw new RasterFormatException("IntegerInterleavedRasters must have"+
-					    " SinglePixelPackedSampleModel");
+                                            " SinglePixelPackedSampleModel");
         }
-        verify(false);
+        verify();
     }
 
 
@@ -199,7 +199,7 @@ public class IntegerInterleavedRaster extends IntegerComponentRaster {
 
     /**
      * Returns the data elements for all bands at the specified
-     * location.  
+     * location.
      * An ArrayIndexOutOfBounds exception will be thrown at runtime
      * if the pixel coordinate is out of bounds.
      * A ClassCastException will be thrown if the input object is non null
@@ -353,7 +353,7 @@ public class IntegerInterleavedRaster extends IntegerComponentRaster {
         if (width <= 0 || height <= 0) {
             return;
         }
-            
+
         // Write inRaster (minX, minY) to (dstX, dstY)
 
         int srcOffX = inRaster.getMinX();
@@ -457,17 +457,17 @@ public class IntegerInterleavedRaster extends IntegerComponentRaster {
                                                int width, int height,
                                                int x0, int y0,
                                                int bandList[]) {
-	if (x < this.minX) {
-	    throw new RasterFormatException("x lies outside raster");
-	}
-	if (y < this.minY) {
-	    throw new RasterFormatException("y lies outside raster");
-	}
+        if (x < this.minX) {
+            throw new RasterFormatException("x lies outside raster");
+        }
+        if (y < this.minY) {
+            throw new RasterFormatException("y lies outside raster");
+        }
         if ((x+width < x) || (x+width > this.minX + this.width)) {
-	    throw new RasterFormatException("(x + width) is outside raster");
+            throw new RasterFormatException("(x + width) is outside raster");
         }
         if ((y+height < y) || (y+height > this.minY + this.height)) {
-	    throw new RasterFormatException("(y + height) is outside raster");
+            throw new RasterFormatException("(y + height) is outside raster");
         }
 
         SampleModel sm;
@@ -521,8 +521,8 @@ public class IntegerInterleavedRaster extends IntegerComponentRaster {
      */
     public WritableRaster createCompatibleWritableRaster(int w, int h) {
         if (w <= 0 || h <=0) {
-	    throw new RasterFormatException("negative "+
-					  ((w <= 0) ? "width" : "height"));
+            throw new RasterFormatException("negative "+
+                                          ((w <= 0) ? "width" : "height"));
         }
 
         SampleModel sm = sampleModel.createCompatibleSampleModel(w,h);
@@ -538,31 +538,6 @@ public class IntegerInterleavedRaster extends IntegerComponentRaster {
      */
     public WritableRaster createCompatibleWritableRaster() {
         return createCompatibleWritableRaster(width,height);
-    }
-
-    /**
-     * Verify that the layout parameters are consistent with
-     * the data.  If strictCheck
-     * is false, this method will check for ArrayIndexOutOfBounds conditions.  If
-     * strictCheck is true, this method will check for additional error
-     * conditions such as line wraparound (width of a line greater than
-     * the scanline stride).
-     * @return   String   Error string, if the layout is incompatible with
-     *                    the data.  Otherwise returns null.
-     */
-    private void verify (boolean strictCheck) {
-        int maxSize = 0;
-        int size;
-
-        size = (height-1)*scanlineStride + (width-1) + dataOffsets[0];
-        if (size > maxSize) {
-            maxSize = size;
-        }
-        if (data.length < maxSize) {
-            throw new RasterFormatException("Data array too small (should be "+
-                                          maxSize
-                                          +" but is "+data.length+" )");
-        }
     }
 
     public String toString() {

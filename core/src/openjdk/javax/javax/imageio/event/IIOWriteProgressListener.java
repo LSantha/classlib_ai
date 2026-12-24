@@ -77,7 +77,7 @@ public interface IIOWriteProgressListener extends EventListener {
      * @param percentageDone the approximate percentage of decoding that
      * has been completed.
      */
-    void imageProgress(ImageWriter source, 
+    void imageProgress(ImageWriter source,
                        float percentageDone);
 
     /**

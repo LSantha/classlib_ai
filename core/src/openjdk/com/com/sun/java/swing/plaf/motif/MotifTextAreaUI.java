@@ -64,7 +64,7 @@ public class MotifTextAreaUI extends BasicTextAreaUI {
      * @return the caret object
      */
     protected Caret createCaret() {
-	return MotifTextUI.createCaret();
+        return MotifTextUI.createCaret();
     }
 
 }

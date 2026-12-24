@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,13 +26,13 @@
 package javax.accessibility;
 
 /**
- * Interface Accessible is the main interface for the accessibility package. 
+ * Interface Accessible is the main interface for the accessibility package.
  * All components that support
- * the accessibility package must implement this interface.  
- * It contains a single method, {@link #getAccessibleContext}, which  
+ * the accessibility package must implement this interface.
+ * It contains a single method, {@link #getAccessibleContext}, which
  * returns an instance of the class {@link AccessibleContext}.
  *
- * @author	Peter Korn
+ * @author      Peter Korn
  * @author      Hans Muller
  * @author      Willie Walker
  */
@@ -43,8 +43,9 @@ public interface Accessible {
      * cases, the return value should not be null if the object implements
      * interface Accessible.  If a component developer creates a subclass
      * of an object that implements Accessible, and that subclass
-     * is not Accessible, the developer should override the 
+     * is not Accessible, the developer should override the
      * getAccessibleContext method to return null.
+     * @return the AccessibleContext associated with this object
      */
     public AccessibleContext getAccessibleContext();
 }

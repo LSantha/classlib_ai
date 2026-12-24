@@ -29,9 +29,9 @@ import javax.swing.ActionMap;
 
 
 /**
- * A subclass of javax.swing.ActionMap that implements UIResource. 
+ * A subclass of javax.swing.ActionMap that implements UIResource.
  * UI classes which provide an ActionMap should use this class.
- * 
+ *
  * @author Scott Violet
  * @since 1.3
  */

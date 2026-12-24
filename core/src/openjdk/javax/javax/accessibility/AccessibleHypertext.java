@@ -49,7 +49,7 @@ import javax.swing.text.*;
  * @see AccessibleText
  * @see AccessibleContext#getAccessibleText
  *
- * @author	Peter Korn
+ * @author      Peter Korn
  */
 public interface AccessibleHypertext extends AccessibleText {
 

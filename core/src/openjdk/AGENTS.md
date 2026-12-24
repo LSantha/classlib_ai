@@ -28,6 +28,12 @@ Imported so far:
   `com.sun.management`, `sun.management`, `com.sun.jmx`, `com.sun.jdi`,
   `com.sun.tools.jdi`, `java.lang.instrument`, `javax.xml`, JAXP Xerces/
   Xalan/XML-DSig) — Phase H; SNMP management support is permanently dropped
+- Java 8 desktop stack (Phase G): `java.awt`, `javax.swing`, `javax.imageio`,
+  `javax.print`, `javax.sound`, `java.beans`, `javax.accessibility`,
+  `com.sun.imageio`, `com.sun.beans`, `com.sun.media`, `sun.awt`, `sun.swing`,
+  `sun.print`, `com.sun.java.swing` pure-Java LAFs. Native GTK/Windows LAFs
+  are intentionally excluded; JNode's font manager, Pisces pipeline and old
+  color-management classes stay.
 - `langtools` (OpenJDK 8 javac 1.8.0; see the langtools section below)
 
 ## Provenance
@@ -158,7 +164,14 @@ Anything else needed for 1.7 lives in the Java 7 tree, not here:
 19. `sun/security/ssl/SSLSocketImpl.java` — `setHost()` propagates the
     server-name list to the already-created handshaker, so
     `HttpsURLConnection` sends SNI.
-20. JDK 7 leftovers removed when their JDK 8 replacements moved:
+20. Phase G desktop divergences: `java/awt/Toolkit.java` and
+    `GraphicsEnvironment.java` load plugin classes through the thread context
+    class loader; `KeyboardFocusManager.java` keeps the JNode fallback focus
+    peer; `sun/java2d/SunGraphicsEnvironment.java` adds `isDisplayLocal` and
+    `isFlipStrategyPreferred`; `SurfaceData.getDefaultScale` returns 1. The
+    native GTK/Windows look-and-feels and `sun.java2d`/`sun.font`/CMM
+    pipeline updates are deliberately not imported.
+21. JDK 7 leftovers removed when their JDK 8 replacements moved:
     `java/text/{BreakDictionary,DictionaryBasedBreakIterator,
     RuleBasedBreakIterator,CollationRules}.java`,
     `sun/util/{TimeZoneNameUtility,LocaleServiceProviderPool}.java`.

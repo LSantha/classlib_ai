@@ -1057,4 +1057,9 @@ public abstract class SurfaceData
      * responsible for returning the appropriate object.
      */
     public abstract Object getDestination();
+
+    public int getDefaultScale() {
+        return 1;
+    }
+
 }

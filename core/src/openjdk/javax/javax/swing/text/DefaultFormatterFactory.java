@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -64,7 +64,7 @@ import javax.swing.JFormattedTextField;
  * future Swing releases. The current serialization support is
  * appropriate for short term storage or RMI between applications running
  * the same version of Swing.  As of 1.4, support for long term storage
- * of all JavaBeans<sup><font size="-2">TM</font></sup>
+ * of all JavaBeans&trade;
  * has been added to the <code>java.beans</code> package.
  * Please see {@link java.beans.XMLEncoder}.
  *
@@ -205,7 +205,7 @@ public class DefaultFormatterFactory extends JFormattedTextField.AbstractFormatt
     /**
      * Sets the <code>JFormattedTextField.AbstractFormatter</code> to use if
      * the <code>JFormattedTextField</code> is not being edited and either
-     * the value is not-null, or the value is null and a null formatter has 
+     * the value is not-null, or the value is null and a null formatter has
      * has not been specified.
      *
      * @param atf JFormattedTextField.AbstractFormatter to use when the
@@ -218,7 +218,7 @@ public class DefaultFormatterFactory extends JFormattedTextField.AbstractFormatt
     /**
      * Returns the <code>JFormattedTextField.AbstractFormatter</code> to use
      * if the <code>JFormattedTextField</code> is not being edited and either
-     * the value is not-null, or the value is null and a null formatter has 
+     * the value is not-null, or the value is null and a null formatter has
      * has not been specified.
      *
      * @return JFormattedTextField.AbstractFormatter to use when the
@@ -231,7 +231,7 @@ public class DefaultFormatterFactory extends JFormattedTextField.AbstractFormatt
     /**
      * Sets the <code>JFormattedTextField.AbstractFormatter</code> to use if
      * the <code>JFormattedTextField</code> is being edited and either
-     * the value is not-null, or the value is null and a null formatter has 
+     * the value is not-null, or the value is null and a null formatter has
      * has not been specified.
      *
      * @param atf JFormattedTextField.AbstractFormatter to use when the
@@ -244,7 +244,7 @@ public class DefaultFormatterFactory extends JFormattedTextField.AbstractFormatt
     /**
      * Returns the <code>JFormattedTextField.AbstractFormatter</code> to use
      * if the <code>JFormattedTextField</code> is being edited and either
-     * the value is not-null, or the value is null and a null formatter has 
+     * the value is not-null, or the value is null and a null formatter has
      * has not been specified.
      *
      * @return JFormattedTextField.AbstractFormatter to use when the

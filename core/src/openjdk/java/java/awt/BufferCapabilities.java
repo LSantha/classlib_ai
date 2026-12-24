@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -38,7 +38,7 @@ public class BufferCapabilities implements Cloneable {
     private ImageCapabilities frontCaps;
     private ImageCapabilities backCaps;
     private FlipContents flipContents;
-    
+
     /**
      * Creates a new object for specifying buffering capabilities
      * @param frontCaps the capabilities of the front buffer; cannot be
@@ -137,7 +137,7 @@ public class BufferCapabilities implements Cloneable {
             return super.clone();
         } catch (CloneNotSupportedException e) {
             // Since we implement Cloneable, this should never happen
-            throw new InternalError();
+            throw new InternalError(e);
         }
     }
 
@@ -148,7 +148,7 @@ public class BufferCapabilities implements Cloneable {
      * @since 1.4
      */
     public static final class FlipContents extends AttributeValue {
-        
+
         private static int I_UNDEFINED = 0;
         private static int I_BACKGROUND = 1;
         private static int I_PRIOR = 2;
@@ -156,7 +156,7 @@ public class BufferCapabilities implements Cloneable {
 
         private static final String NAMES[] =
             { "undefined", "background", "prior", "copied" };
-            
+
         /**
          * When flip contents are <code>UNDEFINED</code>, the
          * contents of the back buffer are undefined after flipping.
@@ -207,11 +207,11 @@ public class BufferCapabilities implements Cloneable {
          */
         public static final FlipContents COPIED =
             new FlipContents(I_COPIED);
-        
+
         private FlipContents(int type) {
             super(type, NAMES);
         }
-        
+
     } // Inner class FlipContents
 
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -30,7 +30,7 @@ import javax.swing.event.TreeExpansionEvent;
 /**
  * Exception used to stop and expand/collapse from happening.
  * See <a
- href="http://java.sun.com/docs/books/tutorial/uiswing/events/treewillexpandlistener.html">How to Write a Tree-Will-Expand Listener</a>
+ href="http://docs.oracle.com/javase/tutorial/uiswing/events/treewillexpandlistener.html">How to Write a Tree-Will-Expand Listener</a>
  * in <em>The Java Tutorial</em>
  * for further information and examples.
  *
@@ -47,7 +47,7 @@ public class ExpandVetoException extends Exception {
      */
 
     public ExpandVetoException(TreeExpansionEvent event) {
-	this(event, null);
+        this(event, null);
     }
 
     /**
@@ -57,7 +57,7 @@ public class ExpandVetoException extends Exception {
      * @param message  a String containing the message
      */
     public ExpandVetoException(TreeExpansionEvent event, String message) {
-	super(message);
-	this.event = event;
+        super(message);
+        this.event = event;
     }
 }

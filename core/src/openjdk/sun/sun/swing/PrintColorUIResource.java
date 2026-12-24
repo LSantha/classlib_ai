@@ -34,7 +34,7 @@ import javax.swing.plaf.ColorUIResource;
  * may look poor in printed output.
  *
  * @author Shannon Hickey
- * 
+ *
  */
 public class PrintColorUIResource extends ColorUIResource {
 

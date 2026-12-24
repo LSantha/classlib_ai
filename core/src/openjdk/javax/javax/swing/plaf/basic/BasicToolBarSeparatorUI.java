@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -37,7 +37,7 @@ import javax.swing.plaf.basic.BasicSeparatorUI;
 
 
 /**
- * A Basic L&F implementation of ToolBarSeparatorUI.  This implementation 
+ * A Basic L&amp;F implementation of ToolBarSeparatorUI.  This implementation
  * is a "combined" view/controller.
  * <p>
  *
@@ -55,17 +55,17 @@ public class BasicToolBarSeparatorUI extends BasicSeparatorUI
     {
         Dimension size = ( (JToolBar.Separator)s ).getSeparatorSize();
 
-	if ( size == null || size instanceof UIResource )
-	{
-	    JToolBar.Separator sep = (JToolBar.Separator)s;
-	    size = (Dimension)(UIManager.get("ToolBar.separatorSize"));
-	    if (size != null) {
-		if (sep.getOrientation() == JSeparator.HORIZONTAL) {
-		    size = new Dimension(size.height, size.width);
-		}
-		sep.setSeparatorSize(size);
-	    }
-	}
+        if ( size == null || size instanceof UIResource )
+        {
+            JToolBar.Separator sep = (JToolBar.Separator)s;
+            size = (Dimension)(UIManager.get("ToolBar.separatorSize"));
+            if (size != null) {
+                if (sep.getOrientation() == JSeparator.HORIZONTAL) {
+                    size = new Dimension(size.height, size.width);
+                }
+                sep.setSeparatorSize(size);
+            }
+        }
     }
 
     public void paint( Graphics g, JComponent c )
@@ -76,13 +76,13 @@ public class BasicToolBarSeparatorUI extends BasicSeparatorUI
     {
         Dimension size = ( (JToolBar.Separator)c ).getSeparatorSize();
 
-	if ( size != null )
-	{
-	    return size.getSize();
-	}
-	else
-	{
-	    return null;
-	}
+        if ( size != null )
+        {
+            return size.getSize();
+        }
+        else
+        {
+            return null;
+        }
     }
 }

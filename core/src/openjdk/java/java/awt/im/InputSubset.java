@@ -38,7 +38,7 @@ package java.awt.im;
 public final class InputSubset extends Character.Subset {
 
     private InputSubset(String name) {
-	super(name);
+        super(name);
     }
 
     /**

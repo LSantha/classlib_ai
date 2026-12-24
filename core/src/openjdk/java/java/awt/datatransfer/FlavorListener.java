@@ -44,7 +44,7 @@ public interface FlavorListener extends EventListener {
      * For example, if the clipboard subsystem supposes that
      * the system clipboard's contents has been changed but it
      * can't ascertain whether its DataFlavors have been changed
-     * because of some exceptional condition when accessing the 
+     * because of some exceptional condition when accessing the
      * clipboard, the notification is sent to ensure from omitting
      * a significant notification. Ordinarily, those redundant
      * notifications should be occasional.

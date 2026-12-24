@@ -51,11 +51,11 @@ public class MotifPopupMenuSeparatorUI extends MotifSeparatorUI
     {
         Dimension s = c.getSize();
 
-	g.setColor( c.getForeground() );
-	g.drawLine( 0, 0, s.width, 0 );
+        g.setColor( c.getForeground() );
+        g.drawLine( 0, 0, s.width, 0 );
 
-	g.setColor( c.getBackground() );
-	g.drawLine( 0, 1, s.width, 1 );
+        g.setColor( c.getBackground() );
+        g.drawLine( 0, 1, s.width, 1 );
     }
 
     public Dimension getPreferredSize( JComponent c )

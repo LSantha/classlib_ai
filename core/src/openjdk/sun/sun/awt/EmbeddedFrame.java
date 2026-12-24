@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,12 +29,6 @@ import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.*;
 import java.awt.peer.*;
-import java.security.AccessController;
-import java.security.PrivilegedAction;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Modifier;
-import java.lang.reflect.Field;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeEvent;
 import java.util.Set;
@@ -57,32 +51,33 @@ import sun.applet.AppletPanel;
  *   handle should be of the appropriate native type for a specific
  *   platform, as stored in the pData field of the ComponentPeer.
  *
- * @author 	Thomas Ball
+ * @author      Thomas Ball
  */
-public abstract class EmbeddedFrame extends Frame 
+public abstract class EmbeddedFrame extends Frame
                           implements KeyEventDispatcher, PropertyChangeListener {
 
     private boolean isCursorAllowed = true;
-    private static Field fieldPeer;
-    private static Field currentCycleRoot;
     private boolean supportsXEmbed = false;
     private KeyboardFocusManager appletKFM;
     // JDK 1.1 compatibility
     private static final long serialVersionUID = 2967042741780317130L;
 
-    // Use these in traverseOut method to determine directions
+    /*
+     * The constants define focus traversal directions.
+     * Use them in {@code traverseIn}, {@code traverseOut} methods.
+     */
     protected static final boolean FORWARD = true;
     protected static final boolean BACKWARD = false;
 
     public boolean supportsXEmbed() {
         return supportsXEmbed && SunToolkit.needsXEmbed();
     }
-    
+
     protected EmbeddedFrame(boolean supportsXEmbed) {
         this((long)0, supportsXEmbed);
     }
-    
-    
+
+
     protected EmbeddedFrame() {
         this((long)0);
     }
@@ -127,10 +122,10 @@ public abstract class EmbeddedFrame extends Frame
             return;
         }
 
-	// should be the same as appletKFM
-        removeTraversingOutListeners((KeyboardFocusManager)evt.getSource()); 
+        // should be the same as appletKFM
+        removeTraversingOutListeners((KeyboardFocusManager)evt.getSource());
 
-	appletKFM = KeyboardFocusManager.getCurrentKeyboardFocusManager();
+        appletKFM = KeyboardFocusManager.getCurrentKeyboardFocusManager();
         if (isVisible()) {
             addTraversingOutListeners(appletKFM);
         }
@@ -158,7 +153,7 @@ public abstract class EmbeddedFrame extends Frame
      * the correct KeyboardFocusManager to attach to as KeyEventDispatcher.
      * Those who want to use the functionality of traversing out of the EmbeddedFrame
      * must call this method on the Applet's AppContext. After that, all the changes
-     * can be handled automatically, including possible replacement of 
+     * can be handled automatically, including possible replacement of
      * KeyboardFocusManager.
      */
     public void registerListeners() {
@@ -177,6 +172,7 @@ public abstract class EmbeddedFrame extends Frame
      * reference to our EmbeddedFrame forever if the Frame is no longer in use, so we
      * add listeners in show() and remove them in hide().
      */
+    @SuppressWarnings("deprecation")
     public void show() {
         if (appletKFM != null) {
             addTraversingOutListeners(appletKFM);
@@ -190,6 +186,7 @@ public abstract class EmbeddedFrame extends Frame
      * reference to our EmbeddedFrame forever if the Frame is no longer in use, so we
      * add listeners in show() and remove them in hide().
      */
+    @SuppressWarnings("deprecation")
     public void hide() {
         if (appletKFM != null) {
             removeTraversingOutListeners(appletKFM);
@@ -205,39 +202,8 @@ public abstract class EmbeddedFrame extends Frame
      */
     public boolean dispatchKeyEvent(KeyEvent e) {
 
-        // We can't guarantee that this is called on the same AppContext as EmbeddedFrame
-        // belongs to. That's why we can't use public methods to find current focus cycle
-        // root. Instead, we access KFM's private field directly.
-        if (currentCycleRoot == null) {
-            currentCycleRoot = (Field)AccessController.doPrivileged(new PrivilegedAction() {
-	        public Object run() {
-                    try {
-                        Field unaccessibleRoot = KeyboardFocusManager.class.
-                                                     getDeclaredField("currentFocusCycleRoot");
-                        if (unaccessibleRoot != null) {
-                            unaccessibleRoot.setAccessible(true);
-                        }
-                        return unaccessibleRoot;
-                    } catch (NoSuchFieldException e1) {
-                        assert false;
-                    } catch (SecurityException e2) {
-                        assert false;
-                    }
-                    return null;
-                }
-            });
-        }
-
-        Container currentRoot = null;
-        if (currentCycleRoot != null) {
-            try {
-                // The field is static, so we can pass null to Field.get() as the argument.
-                currentRoot = (Container)currentCycleRoot.get(null);
-            } catch (IllegalAccessException e3) {
-                // This is impossible: currentCycleRoot would be null if setAccessible failed.
-                assert false;
-            }
-        }
+        Container currentRoot = AWTAccessor.getKeyboardFocusManagerAccessor()
+                                    .getCurrentFocusCycleRoot();
 
         // if we are not in EmbeddedFrame's cycle, we should not try to leave.
         if (this != currentRoot) {
@@ -254,27 +220,68 @@ public abstract class EmbeddedFrame extends Frame
         }
 
         AWTKeyStroke stroke = AWTKeyStroke.getAWTKeyStrokeForEvent(e);
-        Set toTest;
+        Set<AWTKeyStroke> toTest;
         Component currentFocused = e.getComponent();
 
-        Component last = getFocusTraversalPolicy().getLastComponent(this);
         toTest = getFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS);
-        if (toTest.contains(stroke) && (currentFocused == last || last == null)) { 
-            if (traverseOut(FORWARD)) {
-                e.consume();
-                return true;
-            } 
+        if (toTest.contains(stroke)) {
+            // 6581899: performance improvement for SortingFocusTraversalPolicy
+            Component last = getFocusTraversalPolicy().getLastComponent(this);
+            if (currentFocused == last || last == null) {
+                if (traverseOut(FORWARD)) {
+                    e.consume();
+                    return true;
+                }
+            }
         }
 
-        Component first = getFocusTraversalPolicy().getFirstComponent(this);
         toTest = getFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS);
-        if (toTest.contains(stroke) && (currentFocused == first || first == null)) {
-            if (traverseOut(BACKWARD)) {
-                e.consume();
-                return true;
+        if (toTest.contains(stroke)) {
+            // 6581899: performance improvement for SortingFocusTraversalPolicy
+            Component first = getFocusTraversalPolicy().getFirstComponent(this);
+            if (currentFocused == first || first == null) {
+                if (traverseOut(BACKWARD)) {
+                    e.consume();
+                    return true;
+                }
             }
         }
         return false;
+    }
+
+    /**
+     * This method is called by the embedder when we should receive focus as element
+     * of the traversal chain.  The method requests focus on:
+     * 1. the first Component of this EmbeddedFrame if user moves focus forward
+     *    in the focus traversal cycle.
+     * 2. the last Component of this EmbeddedFrame if user moves focus backward
+     *    in the focus traversal cycle.
+     *
+     * The direction parameter specifies which of the two mentioned cases is
+     * happening. Use FORWARD and BACKWARD constants defined in the EmbeddedFrame class
+     * to avoid confusing boolean values.
+     *
+     * A concrete implementation of this method is defined in the platform-dependent
+     * subclasses.
+     *
+     * @param direction FORWARD or BACKWARD
+     * @return true, if the EmbeddedFrame wants to get focus, false otherwise.
+     */
+    public boolean traverseIn(boolean direction) {
+        Component comp = null;
+
+        if (direction == FORWARD) {
+            comp = getFocusTraversalPolicy().getFirstComponent(this);
+        } else {
+            comp = getFocusTraversalPolicy().getLastComponent(this);
+        }
+        if (comp != null) {
+            // comp.requestFocus(); - Leads to a hung.
+
+            AWTAccessor.getKeyboardFocusManagerAccessor().setMostRecentFocusOwner(this, comp);
+            synthesizeWindowActivation(true);
+        }
+        return (null != comp);
     }
 
     /**
@@ -283,15 +290,15 @@ public abstract class EmbeddedFrame extends Frame
      *    about to transfer the focus backward.
      * 2. The focus in on the last Component of this EmbeddedFrame and we are
      *    about to transfer the focus forward.
-     * This is needed to give the opportuity for keyboard focus to leave the 
+     * This is needed to give the opportuity for keyboard focus to leave the
      * EmbeddedFrame. Override this method, initiate focus transfer in it and
      * return true if you want the focus to leave EmbeddedFrame's cycle.
-     * The direction parameter specifies which of the two mentioned cases is 
+     * The direction parameter specifies which of the two mentioned cases is
      * happening. Use FORWARD and BACKWARD constants defined in EmbeddedFrame
      * to avoid confusing boolean values.
      *
      * @param direction FORWARD or BACKWARD
-     * @return true, if EmbeddedFrame wants the focus to leave it, 
+     * @return true, if EmbeddedFrame wants the focus to leave it,
      *         false otherwise.
      */
     protected boolean traverseOut(boolean direction) {
@@ -310,59 +317,38 @@ public abstract class EmbeddedFrame extends Frame
     public void remove(MenuComponent m) {}
 
     public boolean isResizable() {
-	return true;
+        return true;
     }
 
+    @SuppressWarnings("deprecation")
     public void addNotify() {
         synchronized (getTreeLock()) {
-	    if (getPeer() == null) {
-	        setPeer(new NullEmbeddedFramePeer());
-	    }
-	    super.addNotify();
-	}
+            if (getPeer() == null) {
+                setPeer(new NullEmbeddedFramePeer());
+            }
+            super.addNotify();
+        }
     }
 
     // These three functions consitute RFE 4100710. Do not remove.
+    @SuppressWarnings("deprecation")
     public void setCursorAllowed(boolean isCursorAllowed) {
         this.isCursorAllowed = isCursorAllowed;
-	getPeer().updateCursorImmediately();
+        getPeer().updateCursorImmediately();
     }
     public boolean isCursorAllowed() {
         return isCursorAllowed;
     }
     public Cursor getCursor() {
         return (isCursorAllowed)
-	    ? super.getCursor()
-	    : Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR);
+            ? super.getCursor()
+            : Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR);
     }
 
-    protected  void setPeer(final ComponentPeer p){
-        if (fieldPeer == null) {
-            fieldPeer = (Field)AccessController.doPrivileged(new PrivilegedAction() {
-                    public Object run() {
-                        try {
-                            Field lnkPeer = Component.class.getDeclaredField("peer");
-                            if (lnkPeer != null) {                 
-                                lnkPeer.setAccessible(true);
-                            }
-                            return lnkPeer;
-                        } catch (NoSuchFieldException e) {
-                            assert false;
-                        } catch (SecurityException e) {
-                            assert false;
-                        }
-                        return null;
-                    }//run
-                });
-        }
-        try{
-            if (fieldPeer !=null){
-                fieldPeer.set(EmbeddedFrame.this, p);
-            }
-        } catch (IllegalAccessException e) {
-            assert false;
-        }
-    };  //setPeer method ends
+    @SuppressWarnings("deprecation")
+    protected void setPeer(final ComponentPeer p){
+        AWTAccessor.getComponentAccessor().setPeer(EmbeddedFrame.this, p);
+    };
 
     /**
      * Synthesize native message to activate or deactivate EmbeddedFrame window
@@ -437,7 +423,7 @@ public abstract class EmbeddedFrame extends Frame
     /**
      * Moves and resizes this embedded frame. The new location of the top-left
      * corner is specified by <code>x</code> and <code>y</code> parameters
-     * relative to the native parent component. The new size is specified by 
+     * relative to the native parent component. The new size is specified by
      * <code>width</code> and <code>height</code>.
      * <p>
      * setLocation() and setBounds() for EmbeddedFrame really don't move it
@@ -463,6 +449,7 @@ public abstract class EmbeddedFrame extends Frame
      * @see #getBoundsPrivate
      * @since 1.5
      */
+    @SuppressWarnings("deprecation")
     protected void setBoundsPrivate(int x, int y, int width, int height) {
         final FramePeer peer = (FramePeer)getPeer();
         if (peer != null) {
@@ -494,6 +481,7 @@ public abstract class EmbeddedFrame extends Frame
      * @see #setBoundsPrivate
      * @since 1.6
      */
+    @SuppressWarnings("deprecation")
     protected Rectangle getBoundsPrivate() {
         final FramePeer peer = (FramePeer)getPeer();
         if (peer != null) {
@@ -514,7 +502,7 @@ public abstract class EmbeddedFrame extends Frame
      * Checks if the component is in an EmbeddedFrame. If so,
      * returns the applet found in the hierarchy or null if
      * not found.
-     * @return the parent applet or {@ null} 
+     * @return the parent applet or {@ null}
      * @since 1.6
      */
     public static Applet getAppletIfAncestorOf(Component comp) {
@@ -536,54 +524,9 @@ public abstract class EmbeddedFrame extends Frame
      */
     public void notifyModalBlocked(Dialog blocker, boolean blocked) {
     }
-    
+
     private static class NullEmbeddedFramePeer
         extends NullComponentPeer implements FramePeer {
-    /**
-     * jnode: 7 addition to WindowPeer (via FramePeer). Embedded frames paint
-     * through Swing and have no native translucency, so opacity is ignored.
-     */
-    public void setOpaque(boolean isOpaque) {}
-
-    /**
-     * jnode: 7 addition to WindowPeer. Embedded frames have no native
-     * translucency, so opacity is ignored.
-     */
-    public void setOpacity(float opacity) {}
-
-    /**
-     * jnode: 7 additions to WindowPeer. Embedded frames have no native
-     * security warning, so both are no-ops.
-     */
-    public void updateWindow() {}
-
-    public void repositionSecurityWarning() {}
-
-
-        //jnode todo remove these methods after java.awt.peer integration
-        public void requestFocus() {
-            //To change body of implemented methods use File | Settings | File Templates.
-        }
-
-        public boolean requestFocus(Component request, boolean temporary, boolean allowWindowFocus, long time) {
-            return false;  //To change body of implemented methods use File | Settings | File Templates.
-        }
-
-        public void setBounds(int x, int y, int width, int height) {
-            //To change body of implemented methods use File | Settings | File Templates.
-        }
-
-        public void setEventMask(long mask) {
-            //To change body of implemented methods use File | Settings | File Templates.
-        }
-
-        public void cancelPendingPaint(int x, int y, int width, int height) {
-            //To change body of implemented methods use File | Settings | File Templates.
-        }
-
-        //jnode
-
-
         public void setTitle(String title) {}
         public void setIconImage(Image im) {}
         public void updateIconImages() {}
@@ -591,14 +534,14 @@ public abstract class EmbeddedFrame extends Frame
         public void setResizable(boolean resizeable) {}
         public void setState(int state) {}
         public int getState() { return Frame.NORMAL; }
-	public void setMaximizedBounds(Rectangle b) {}
+        public void setMaximizedBounds(Rectangle b) {}
         public void toFront() {}
         public void toBack() {}
         public void updateFocusableWindowState() {}
         public void updateAlwaysOnTop() {}
-        public void setAlwaysOnTop(boolean alwaysOnTop) {}
+        public void updateAlwaysOnTopState() {}
         public Component getGlobalHeavyweightFocusOwner() { return null; }
-        public void setBoundsPrivate(int x, int y, int width, int height) {            
+        public void setBoundsPrivate(int x, int y, int width, int height) {
             setBounds(x, y, width, height, SET_BOUNDS);
         }
         public Rectangle getBoundsPrivate() {
@@ -612,17 +555,32 @@ public abstract class EmbeddedFrame extends Frame
         public void restack() {
             throw new UnsupportedOperationException();
         }
-        
+
         /**
          * @see java.awt.peer.ContainerPeer#isRestackSupported
          */
         public boolean isRestackSupported() {
             return false;
         }
-        public boolean requestWindowFocus() {            
+        public boolean requestWindowFocus() {
             return false;
         }
         public void updateMinimumSize() {
+        }
+
+        public void setOpacity(float opacity) {
+        }
+
+        public void setOpaque(boolean isOpaque) {
+        }
+
+        public void updateWindow() {
+        }
+
+        public void repositionSecurityWarning() {
+        }
+
+        public void emulateActivation(boolean activate) {
         }
     }
 } // class EmbeddedFrame

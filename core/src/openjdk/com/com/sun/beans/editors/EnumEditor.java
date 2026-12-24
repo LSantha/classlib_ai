@@ -94,7 +94,7 @@ public final class EnumEditor implements PropertyEditor {
     public String getAsText() {
         return ( this.value != null )
                 ? ( ( Enum )this.value ).name()
-                : "null";
+                : null;
     }
 
     public void setAsText( String text ) {
@@ -108,8 +108,9 @@ public final class EnumEditor implements PropertyEditor {
     }
 
     public String getJavaInitializationString() {
-        return ( this.value != null )
-                ? this.type.getName() + '.' + ( ( Enum )this.value ).name()
+        String name = getAsText();
+        return ( name != null )
+                ? this.type.getName() + '.' + name
                 : "null";
     }
 

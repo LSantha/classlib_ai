@@ -44,7 +44,7 @@ import java.util.EventListener;
  * @author Kara Kytle
  */
 public interface ControllerEventListener extends EventListener {
-    
+
     /**
      * Invoked when a <code>Sequencer</code> has encountered and processed
      * a control-change event of interest to this listener.  The event passed

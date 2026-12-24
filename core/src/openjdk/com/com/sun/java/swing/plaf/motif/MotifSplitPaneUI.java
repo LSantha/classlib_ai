@@ -46,21 +46,21 @@ import java.awt.*;
 public class MotifSplitPaneUI extends BasicSplitPaneUI
 {
     public MotifSplitPaneUI() {
-	super();
+        super();
     }
 
     /**
       * Creates a new MotifSplitPaneUI instance
       */
     public static ComponentUI createUI(JComponent x) {
-	return new MotifSplitPaneUI();
+        return new MotifSplitPaneUI();
     }
 
     /**
       * Creates the default divider.
       */
     public BasicSplitPaneDivider createDefaultDivider() {
-	return new MotifSplitPaneDivider(this);
+        return new MotifSplitPaneDivider(this);
     }
 
 }

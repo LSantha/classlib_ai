@@ -62,7 +62,7 @@ public class MotifTextFieldUI extends BasicTextFieldUI {
      * @return the caret object
      */
     protected Caret createCaret() {
-	return MotifTextUI.createCaret();
+        return MotifTextUI.createCaret();
     }
 
 }

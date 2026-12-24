@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,14 +25,13 @@
 package javax.swing.text.html;
 
 import javax.swing.*;
-import javax.swing.event.*;
 import java.io.Serializable;
 
 
 /**
  * OptionComboBoxModel extends the capabilities of the DefaultComboBoxModel,
  * to store the Option that is initially marked as selected.
- * This is stored, in order to enable an accurate reset of the 
+ * This is stored, in order to enable an accurate reset of the
  * ComboBox that represents the SELECT form element when the
  * user requests a clear/reset.  Given that a combobox only allow
  * for one item to be selected, the last OPTION that has the
@@ -41,7 +40,7 @@ import java.io.Serializable;
   @author Sunita Mani
  */
 
-class OptionComboBoxModel extends DefaultComboBoxModel implements Serializable {
+class OptionComboBoxModel<E> extends DefaultComboBoxModel<E> implements Serializable {
 
     private Option selectedOption = null;
 
@@ -50,7 +49,7 @@ class OptionComboBoxModel extends DefaultComboBoxModel implements Serializable {
      * selected attribute set.
      */
     public void setInitialSelection(Option option) {
-	selectedOption = option;
+        selectedOption = option;
     }
 
     /**
@@ -58,6 +57,6 @@ class OptionComboBoxModel extends DefaultComboBoxModel implements Serializable {
      * initially set to a selected state.
      */
     public Option getInitialSelection() {
-	return selectedOption;
+        return selectedOption;
     }
 }

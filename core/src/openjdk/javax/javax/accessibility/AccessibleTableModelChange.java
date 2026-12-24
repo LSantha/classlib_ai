@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -50,52 +50,56 @@ package javax.accessibility;
  * @see AccessibleContext
  * @see AccessibleContext#getAccessibleTable
  *
- * @author	Lynn Monsanto
+ * @author      Lynn Monsanto
  * @since 1.3
  */
 public interface AccessibleTableModelChange {
 
-    /** 
-     * Identifies the insertion of new rows and/or columns. 
+    /**
+     * Identifies the insertion of new rows and/or columns.
      */
     public static final int INSERT =  1;
 
-    /** 
-     * Identifies a change to existing data. 
+    /**
+     * Identifies a change to existing data.
      */
     public static final int UPDATE =  0;
 
-    /** 
-     * Identifies the deletion of rows and/or columns. 
+    /**
+     * Identifies the deletion of rows and/or columns.
      */
     public static final int DELETE = -1;
-    
+
     /**
-     *  Returns the type of event
-     *
+     *  Returns the type of event.
+     *  @return the type of event
      *  @see #INSERT
      *  @see #UPDATE
      *  @see #DELETE
      */
     public int getType();
 
-    /** 
+    /**
      * Returns the first row that changed.
+     * @return the first row that changed
      */
     public int getFirstRow();
-    
-    /** 
-     * Returns the last row that changed. 
+
+    /**
+     * Returns the last row that changed.
+     * @return the last row that changed
      */
     public int getLastRow();
-    
-    /** 
+
+    /**
      * Returns the first column that changed.
+     * @return the first column that changed
      */
     public int getFirstColumn();
-    
-    /** 
-     * Returns the last column that changed. 
+
+    /**
+     * Returns the last column that changed.
+     * @return the last column that changed
      */
     public int getLastColumn();
 }

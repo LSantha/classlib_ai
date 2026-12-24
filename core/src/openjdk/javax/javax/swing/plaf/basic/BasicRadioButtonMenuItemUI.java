@@ -22,7 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
- 
+
 package javax.swing.plaf.basic;
 
 import javax.swing.*;
@@ -44,9 +44,9 @@ public class BasicRadioButtonMenuItemUI extends BasicMenuItemUI
     }
 
     protected String getPropertyPrefix() {
-	return "RadioButtonMenuItem";
+        return "RadioButtonMenuItem";
     }
-    
+
     public void processMouseEvent(JMenuItem item,MouseEvent e,MenuElement path[],MenuSelectionManager manager) {
         Point p = e.getPoint();
         if(p.x >= 0 && p.x < item.getWidth() &&

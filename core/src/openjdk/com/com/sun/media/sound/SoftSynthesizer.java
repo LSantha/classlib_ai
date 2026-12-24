@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2008, 2010, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2008, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -66,14 +66,14 @@ import javax.sound.sampled.SourceDataLine;
  *
  * @author Karl Helgason
  */
-public class SoftSynthesizer implements AudioSynthesizer,
+public final class SoftSynthesizer implements AudioSynthesizer,
         ReferenceCountingDevice {
-    
-    protected static class WeakAudioStream extends InputStream 
+
+    protected static final class WeakAudioStream extends InputStream
     {
         private volatile AudioInputStream stream;
         public SoftAudioPusher pusher = null;
-        public AudioInputStream jitter_stream = null;       
+        public AudioInputStream jitter_stream = null;
         public SourceDataLine sourceDataLine = null;
         public volatile long silent_samples = 0;
         private int framesize = 0;
@@ -81,12 +81,12 @@ public class SoftSynthesizer implements AudioSynthesizer,
         private AudioFloatConverter converter;
         private float[] silentbuffer = null;
         private int samplesize;
-        
+
         public void setInputStream(AudioInputStream stream)
         {
             this.stream = stream;
         }
-            
+
         public int available() throws IOException {
             AudioInputStream local_stream = stream;
             if(local_stream != null)
@@ -100,7 +100,7 @@ public class SoftSynthesizer implements AudioSynthesizer,
                   return -1;
              return b[0] & 0xFF;
         }
-            
+
         public int read(byte[] b, int off, int len) throws IOException {
              AudioInputStream local_stream = stream;
              if(local_stream != null)
@@ -111,7 +111,7 @@ public class SoftSynthesizer implements AudioSynthesizer,
                  if(silentbuffer == null || silentbuffer.length < flen)
                      silentbuffer = new float[flen];
                  converter.toByteArray(silentbuffer, flen, b, off);
-                 
+
                  silent_samples += (long)((len / framesize));
 
                  if(pusher != null)
@@ -130,7 +130,7 @@ public class SoftSynthesizer implements AudioSynthesizer,
                                     _jitter_stream.close();
                                 } catch (IOException e) {
                                     e.printStackTrace();
-                                } 
+                                }
                              if(_sourceDataLine != null)
                                  _sourceDataLine.close();
                          }
@@ -142,21 +142,21 @@ public class SoftSynthesizer implements AudioSynthesizer,
                  }
                  return len;
              }
-        }            
-            
+        }
+
         public WeakAudioStream(AudioInputStream stream) {
             this.stream = stream;
             weak_stream_link = new WeakReference<AudioInputStream>(stream);
             converter = AudioFloatConverter.getConverter(stream.getFormat());
-            samplesize = stream.getFormat().getFrameSize() / stream.getFormat().getChannels();             
+            samplesize = stream.getFormat().getFrameSize() / stream.getFormat().getChannels();
             framesize = stream.getFormat().getFrameSize();
-        }        
-        
+        }
+
         public AudioInputStream getAudioInputStream()
         {
             return new AudioInputStream(this, stream.getFormat(), AudioSystem.NOT_SPECIFIED);
         }
-        
+
         public void close() throws IOException
         {
             AudioInputStream astream  = weak_stream_link.get();
@@ -166,39 +166,39 @@ public class SoftSynthesizer implements AudioSynthesizer,
     }
 
     private static class Info extends MidiDevice.Info {
-        public Info() {
+        Info() {
             super(INFO_NAME, INFO_VENDOR, INFO_DESCRIPTION, INFO_VERSION);
         }
     }
 
-    protected static final String INFO_NAME = "Gervill";
-    protected static final String INFO_VENDOR = "OpenJDK";
-    protected static final String INFO_DESCRIPTION = "Software MIDI Synthesizer";
-    protected static final String INFO_VERSION = "1.0";
-    protected final static MidiDevice.Info info = new Info();
-    
+    static final String INFO_NAME = "Gervill";
+    static final String INFO_VENDOR = "OpenJDK";
+    static final String INFO_DESCRIPTION = "Software MIDI Synthesizer";
+    static final String INFO_VERSION = "1.0";
+    final static MidiDevice.Info info = new Info();
+
     private static SourceDataLine testline = null;
 
     private static Soundbank defaultSoundBank = null;
 
-    protected WeakAudioStream weakstream = null;
-    
-    protected Object control_mutex = this;
+    WeakAudioStream weakstream = null;
 
-    protected int voiceIDCounter = 0;
+    final Object control_mutex = this;
+
+    int voiceIDCounter = 0;
 
     // 0: default
     // 1: DLS Voice Allocation
-    protected int voice_allocation_mode = 0;
+    int voice_allocation_mode = 0;
 
-    protected boolean load_default_soundbank = false;
-    protected boolean reverb_light = true;
-    protected boolean reverb_on = true;
-    protected boolean chorus_on = true;
-    protected boolean agc_on = true;
+    boolean load_default_soundbank = false;
+    boolean reverb_light = true;
+    boolean reverb_on = true;
+    boolean chorus_on = true;
+    boolean agc_on = true;
 
-    protected SoftChannel[] channels;
-    protected SoftChannelProxy[] external_channels = null;
+    SoftChannel[] channels;
+    SoftChannelProxy[] external_channels = null;
 
     private boolean largemode = false;
 
@@ -299,7 +299,7 @@ public class SoftSynthesizer implements AudioSynthesizer,
         return true;
     }
 
-    private void processPropertyInfo(Map<String, Object> info)	{
+    private void processPropertyInfo(Map<String, Object> info) {
         AudioSynthesizerPropertyInfo[] items = getPropertyInfo(info);
 
         String resamplerType = (String)items[0].value;
@@ -371,7 +371,7 @@ public class SoftSynthesizer implements AudioSynthesizer,
         this.format = format;
     }
 
-    protected void removeReceiver(Receiver recv) {
+    void removeReceiver(Receiver recv) {
         boolean perform_close = false;
         synchronized (control_mutex) {
             if (recvslist.remove(recv)) {
@@ -383,13 +383,13 @@ public class SoftSynthesizer implements AudioSynthesizer,
             close();
     }
 
-    protected SoftMainMixer getMainMixer() {
+    SoftMainMixer getMainMixer() {
         if (!isOpen())
             return null;
         return mainmixer;
     }
 
-    protected SoftInstrument findInstrument(int program, int bank, int channel) {
+    SoftInstrument findInstrument(int program, int bank, int channel) {
 
         // Add support for GM2 banks 0x78 and 0x79
         // as specified in DLS 2.2 in Section 1.4.6
@@ -450,31 +450,31 @@ public class SoftSynthesizer implements AudioSynthesizer,
         return null;
     }
 
-    protected int getVoiceAllocationMode() {
+    int getVoiceAllocationMode() {
         return voice_allocation_mode;
     }
 
-    protected int getGeneralMidiMode() {
+    int getGeneralMidiMode() {
         return gmmode;
     }
 
-    protected void setGeneralMidiMode(int gmmode) {
+    void setGeneralMidiMode(int gmmode) {
         this.gmmode = gmmode;
     }
 
-    protected int getDeviceID() {
+    int getDeviceID() {
         return deviceid;
     }
 
-    protected float getControlRate() {
+    float getControlRate() {
         return controlrate;
     }
 
-    protected SoftVoice[] getVoices() {
+    SoftVoice[] getVoices() {
         return voices;
     }
 
-    protected SoftTuning getTuning(Patch patch) {
+    SoftTuning getTuning(Patch patch) {
         String t_id = patchToString(patch);
         SoftTuning tuning = tunings.get(t_id);
         if (tuning == null) {
@@ -635,60 +635,60 @@ public class SoftSynthesizer implements AudioSynthesizer,
                     File javahome = new File(System.getProperties()
                             .getProperty("java.home"));
                     File libaudio = new File(new File(javahome, "lib"), "audio");
-                if (libaudio.exists()) {
-                    File foundfile = null;
-                    File[] files = libaudio.listFiles();
-                    if (files != null) {
-                        for (int i = 0; i < files.length; i++) {
-                            File file = files[i];
-                            if (file.isFile()) {
-                                String lname = file.getName().toLowerCase();
+                    if (libaudio.exists()) {
+                        File foundfile = null;
+                        File[] files = libaudio.listFiles();
+                        if (files != null) {
+                            for (int i = 0; i < files.length; i++) {
+                                File file = files[i];
+                                if (file.isFile()) {
+                                    String lname = file.getName().toLowerCase();
                                     if (lname.endsWith(".sf2")
                                             || lname.endsWith(".dls")) {
                                         if (foundfile == null
                                                 || (file.length() > foundfile
                                                         .length())) {
-                                        foundfile = file;
+                                            foundfile = file;
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                    if (foundfile != null) {
-                        try {
+                        if (foundfile != null) {
+                            try {
                                 return new FileInputStream(foundfile);
                             } catch (IOException e) {
+                            }
                         }
                     }
-                }
                     return null;
                 }
             });
 
             actions.add(new PrivilegedAction<InputStream>() {
                 public InputStream run() {
-                if (System.getProperties().getProperty("os.name")
-                        .startsWith("Windows")) {
-                    File gm_dls = new File(System.getenv("SystemRoot")
-                            + "\\system32\\drivers\\gm.dls");
-                    if (gm_dls.exists()) {
-                        try {
+                    if (System.getProperties().getProperty("os.name")
+                            .startsWith("Windows")) {
+                        File gm_dls = new File(System.getenv("SystemRoot")
+                                + "\\system32\\drivers\\gm.dls");
+                        if (gm_dls.exists()) {
+                            try {
                                 return new FileInputStream(gm_dls);
                             } catch (IOException e) {
+                            }
                         }
                     }
-                }
                     return null;
-            }
+                }
             });
 
             actions.add(new PrivilegedAction<InputStream>() {
                 public InputStream run() {
-            /*
-             *  Try to load saved generated soundbank 
-             */                
+                    /*
+                     * Try to load saved generated soundbank
+                     */
                     File userhome = new File(System.getProperty("user.home"),
-                     ".gervill");
+                            ".gervill");
                     File emg_soundbank_file = new File(userhome,
                             "soundbank-emg.sf2");
                     if (emg_soundbank_file.exists()) {
@@ -712,24 +712,24 @@ public class SoftSynthesizer implements AudioSynthesizer,
                         is.close();
                     }
                     if (sbk != null) {
-                defaultSoundBank = sbk;
-                return defaultSoundBank;                
+                        defaultSoundBank = sbk;
+                        return defaultSoundBank;
                     }
-            } catch (Exception e) {
+                } catch (Exception e) {
                 }
             }
-            
+
             try {
                 /*
-                 *  Generate emergency soundbank 
+                 * Generate emergency soundbank
                  */
                 defaultSoundBank = EmergencySoundbank.createSoundbank();
             } catch (Exception e) {
             }
-                
+
             if (defaultSoundBank != null) {
                 /*
-                 *  Save generated soundbank to disk for faster future use. 
+                 * Save generated soundbank to disk for faster future use.
                  */
                 OutputStream out = AccessController
                         .doPrivileged(new PrivilegedAction<OutputStream>() {
@@ -765,13 +765,13 @@ public class SoftSynthesizer implements AudioSynthesizer,
     }
 
     public Instrument[] getAvailableInstruments() {
-            Soundbank defsbk = getDefaultSoundbank();
-            if (defsbk == null)
-                return new Instrument[0];
+        Soundbank defsbk = getDefaultSoundbank();
+        if (defsbk == null)
+            return new Instrument[0];
         Instrument[] inslist_array = defsbk.getInstruments();
-            Arrays.sort(inslist_array, new ModelInstrumentComparator());
-            return inslist_array;
-        }
+        Arrays.sort(inslist_array, new ModelInstrumentComparator());
+        return inslist_array;
+    }
 
     public Instrument[] getLoadedInstruments() {
         if (!isOpen())
@@ -874,7 +874,7 @@ public class SoftSynthesizer implements AudioSynthesizer,
                 new ArrayList<AudioSynthesizerPropertyInfo>();
 
         AudioSynthesizerPropertyInfo item;
-        
+
         // If info != null or synthesizer is closed
         //   we return how the synthesizer will be set on next open
         // If info == null and synthesizer is open
@@ -935,23 +935,23 @@ public class SoftSynthesizer implements AudioSynthesizer,
         item = new AudioSynthesizerPropertyInfo("light reverb", o?reverb_light:true);
         item.description = "Turn light reverb mode on or off";
         list.add(item);
-        
+
         item = new AudioSynthesizerPropertyInfo("load default soundbank", o?load_default_soundbank:true);
         item.description = "Enabled/disable loading default soundbank";
         list.add(item);
-        
+
         AudioSynthesizerPropertyInfo[] items;
         items = list.toArray(new AudioSynthesizerPropertyInfo[list.size()]);
 
         Properties storedProperties = getStoredProperties();
-        
+
         for (AudioSynthesizerPropertyInfo item2 : items) {
             Object v = (info == null) ? null : info.get(item2.name);
             v = (v != null) ? v : storedProperties.getProperty(item2.name);
             if (v != null) {
                 Class c = (item2.valueClass);
-                    if (c.isInstance(v))
-                        item2.value = v;
+                if (c.isInstance(v))
+                    item2.value = v;
                 else if (v instanceof String) {
                     String s = (String) v;
                     if (c == Boolean.class) {
@@ -1021,7 +1021,7 @@ public class SoftSynthesizer implements AudioSynthesizer,
                         item2.value = Double.valueOf(n.doubleValue());
                 }
             }
-            }
+        }
 
         return items;
     }
@@ -1052,7 +1052,7 @@ public class SoftSynthesizer implements AudioSynthesizer,
                 }
 
                 AudioInputStream ais = openStream(getFormat(), info);
-                
+
                 weakstream = new WeakAudioStream(ais);
                 ais = weakstream.getAudioInputStream();
 
@@ -1064,7 +1064,7 @@ public class SoftSynthesizer implements AudioSynthesizer,
                         // can throw LineUnavailableException,
                         // IllegalArgumentException, SecurityException
                         line = AudioSystem.getSourceDataLine(getFormat());
-                }                    
+                    }
                 }
 
                 double latency = this.latency;
@@ -1116,7 +1116,7 @@ public class SoftSynthesizer implements AudioSynthesizer,
                     weakstream.pusher = pusher;
                     weakstream.sourceDataLine = sourceDataLine;
                 }
-                
+
             } catch (LineUnavailableException e) {
                 causeException = e;
             } catch (IllegalArgumentException e) {
@@ -1150,18 +1150,18 @@ public class SoftSynthesizer implements AudioSynthesizer,
             voice_allocation_mode = 0;
 
             processPropertyInfo(info);
-            
+
             open = true;
             implicitOpen = false;
-            
+
             if (targetFormat != null)
                 setFormat(targetFormat);
 
             if (load_default_soundbank)
             {
-            Soundbank defbank = getDefaultSoundbank();
-            if (defbank != null) {
-                loadAllInstruments(defbank);
+                Soundbank defbank = getDefaultSoundbank();
+                if (defbank != null) {
+                    loadAllInstruments(defbank);
                 }
             }
 

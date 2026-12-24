@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2001, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -31,9 +31,9 @@ package java.awt;
  * @since 1.4
  */
 public class ImageCapabilities implements Cloneable {
-    
+
     private boolean accelerated = false;
-    
+
     /**
      * Creates a new object for specifying image capabilities.
      * @param accelerated whether or not an accelerated image is desired
@@ -41,11 +41,11 @@ public class ImageCapabilities implements Cloneable {
     public ImageCapabilities(boolean accelerated) {
         this.accelerated = accelerated;
     }
-    
+
     /**
      * Returns <code>true</code> if the object whose capabilities are
      * encapsulated in this <code>ImageCapabilities</code> can be or is
-     * accelerated. 
+     * accelerated.
      * @return whether or not an image can be, or is, accelerated.  There are
      * various platform-specific ways to accelerate an image, including
      * pixmaps, VRAM, AGP.  This is the general acceleration method (as
@@ -54,7 +54,7 @@ public class ImageCapabilities implements Cloneable {
     public boolean isAccelerated() {
         return accelerated;
     }
-    
+
     /**
      * Returns <code>true</code> if the <code>VolatileImage</code>
      * described by this <code>ImageCapabilities</code> can lose
@@ -74,7 +74,7 @@ public class ImageCapabilities implements Cloneable {
             return super.clone();
         } catch (CloneNotSupportedException e) {
             // Since we implement Cloneable, this should never happen
-            throw new InternalError();
+            throw new InternalError(e);
         }
     }
 

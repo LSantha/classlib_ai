@@ -52,6 +52,6 @@ public class BasicFormattedTextFieldUI extends BasicTextFieldUI {
      * @return the name "FormattedTextField"
      */
     protected String getPropertyPrefix() {
-	return "FormattedTextField";
+        return "FormattedTextField";
     }
 }

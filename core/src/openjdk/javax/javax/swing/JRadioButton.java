@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -51,16 +51,16 @@ import java.io.IOException;
  * components.
  * </blockquote>
  * <p>
- * Buttons can be configured, and to some degree controlled, by 
+ * Buttons can be configured, and to some degree controlled, by
  * <code><a href="Action.html">Action</a></code>s.  Using an
  * <code>Action</code> with a button has many benefits beyond directly
  * configuring a button.  Refer to <a href="Action.html#buttonActions">
  * Swing Components Supporting <code>Action</code></a> for more
  * details, and you can find more information in <a
- * href="http://java.sun.com/docs/books/tutorial/uiswing/misc/action.html">How
+ * href="http://docs.oracle.com/javase/tutorial/uiswing/misc/action.html">How
  * to Use Actions</a>, a section in <em>The Java Tutorial</em>.
  * <p>
- * See <a href="http://java.sun.com/docs/books/tutorial/uiswing/components/button.html">How to Use Buttons, Check Boxes, and Radio Buttons</a>
+ * See <a href="http://docs.oracle.com/javase/tutorial/uiswing/components/button.html">How to Use Buttons, Check Boxes, and Radio Buttons</a>
  * in <em>The Java Tutorial</em>
  * for further documentation.
  * <p>
@@ -74,10 +74,10 @@ import java.io.IOException;
  * future Swing releases. The current serialization support is
  * appropriate for short term storage or RMI between applications running
  * the same version of Swing.  As of 1.4, support for long term storage
- * of all JavaBeans<sup><font size="-2">TM</font></sup>
+ * of all JavaBeans&trade;
  * has been added to the <code>java.beans</code> package.
  * Please see {@link java.beans.XMLEncoder}.
- * 
+ *
  * @beaninfo
  *   attribute: isContainer false
  * description: A component which can display it's state as selected or deselected.
@@ -102,7 +102,7 @@ public class JRadioButton extends JToggleButton implements Accessible {
     public JRadioButton () {
         this(null, null, false);
     }
-     
+
     /**
      * Creates an initially unselected radio button
      * with the specified image but no text.
@@ -114,20 +114,20 @@ public class JRadioButton extends JToggleButton implements Accessible {
     }
 
     /**
-     * Creates a radiobutton where properties are taken from the 
+     * Creates a radiobutton where properties are taken from the
      * Action supplied.
      *
      * @since 1.3
      */
     public JRadioButton(Action a) {
         this();
-	setAction(a);
+        setAction(a);
     }
 
     /**
      * Creates a radio button with the specified image
      * and selection state, but no text.
-     *   
+     *
      * @param icon  the image that the button should display
      * @param selected  if true, the button is initially selected;
      *                  otherwise, the button is initially unselected
@@ -135,10 +135,10 @@ public class JRadioButton extends JToggleButton implements Accessible {
     public JRadioButton(Icon icon, boolean selected) {
         this(null, icon, selected);
     }
-    
+
     /**
      * Creates an unselected radio button with the specified text.
-     * 
+     *
      * @param text  the string displayed on the radio button
      */
     public JRadioButton (String text) {
@@ -148,7 +148,7 @@ public class JRadioButton extends JToggleButton implements Accessible {
     /**
      * Creates a radio button with the specified text
      * and selection state.
-     * 
+     *
      * @param text  the string displayed on the radio button
      * @param selected  if true, the button is initially selected;
      *                  otherwise, the button is initially unselected
@@ -161,7 +161,7 @@ public class JRadioButton extends JToggleButton implements Accessible {
      * Creates a radio button that has the specified text and image,
      * and that is initially unselected.
      *
-     * @param text  the string displayed on the radio button 
+     * @param text  the string displayed on the radio button
      * @param icon  the image that the button should display
      */
     public JRadioButton(String text, Icon icon) {
@@ -172,7 +172,7 @@ public class JRadioButton extends JToggleButton implements Accessible {
      * Creates a radio button that has the specified text, image,
      * and selection state.
      *
-     * @param text  the string displayed on the radio button 
+     * @param text  the string displayed on the radio button
      * @param icon  the image that the button should display
      */
     public JRadioButton (String text, Icon icon, boolean selected) {
@@ -190,10 +190,10 @@ public class JRadioButton extends JToggleButton implements Accessible {
     public void updateUI() {
         setUI((ButtonUI)UIManager.getUI(this));
     }
-    
+
 
     /**
-     * Returns the name of the L&F class
+     * Returns the name of the L&amp;F class
      * that renders this component.
      *
      * @return String "RadioButtonUI"
@@ -201,7 +201,7 @@ public class JRadioButton extends JToggleButton implements Accessible {
      * @see UIDefaults#getUI
      * @beaninfo
      *        expert: true
-     *   description: A string that specifies the name of the L&F class.
+     *   description: A string that specifies the name of the L&amp;F class.
      */
     public String getUIClassID() {
         return uiClassID;
@@ -215,8 +215,8 @@ public class JRadioButton extends JToggleButton implements Accessible {
     void setIconFromAction(Action a) {
     }
 
-    /** 
-     * See readObject() and writeObject() in JComponent for more 
+    /**
+     * See readObject() and writeObject() in JComponent for more
      * information about serialization in Swing.
      */
     private void writeObject(ObjectOutputStream s) throws IOException {
@@ -232,16 +232,16 @@ public class JRadioButton extends JToggleButton implements Accessible {
 
 
     /**
-     * Returns a string representation of this JRadioButton. This method 
-     * is intended to be used only for debugging purposes, and the 
-     * content and format of the returned string may vary between      
-     * implementations. The returned string may be empty but may not 
+     * Returns a string representation of this JRadioButton. This method
+     * is intended to be used only for debugging purposes, and the
+     * content and format of the returned string may vary between
+     * implementations. The returned string may be empty but may not
      * be <code>null</code>.
-     * 
+     *
      * @return  a string representation of this JRadioButton.
      */
     protected String paramString() {
-	return super.paramString();
+        return super.paramString();
     }
 
 
@@ -251,12 +251,12 @@ public class JRadioButton extends JToggleButton implements Accessible {
 
 
     /**
-     * Gets the AccessibleContext associated with this JRadioButton. 
-     * For JRadioButtons, the AccessibleContext takes the form of an 
-     * AccessibleJRadioButton. 
+     * Gets the AccessibleContext associated with this JRadioButton.
+     * For JRadioButtons, the AccessibleContext takes the form of an
+     * AccessibleJRadioButton.
      * A new AccessibleJRadioButton instance is created if necessary.
      *
-     * @return an AccessibleJRadioButton that serves as the 
+     * @return an AccessibleJRadioButton that serves as the
      *         AccessibleContext of this JRadioButton
      * @beaninfo
      *       expert: true
@@ -270,9 +270,9 @@ public class JRadioButton extends JToggleButton implements Accessible {
     }
 
     /**
-     * This class implements accessibility support for the 
-     * <code>JRadioButton</code> class.  It provides an implementation of the 
-     * Java Accessibility API appropriate to radio button 
+     * This class implements accessibility support for the
+     * <code>JRadioButton</code> class.  It provides an implementation of the
+     * Java Accessibility API appropriate to radio button
      * user-interface elements.
      * <p>
      * <strong>Warning:</strong>
@@ -280,7 +280,7 @@ public class JRadioButton extends JToggleButton implements Accessible {
      * future Swing releases. The current serialization support is
      * appropriate for short term storage or RMI between applications running
      * the same version of Swing.  As of 1.4, support for long term storage
-     * of all JavaBeans<sup><font size="-2">TM</font></sup>
+     * of all JavaBeans&trade;
      * has been added to the <code>java.beans</code> package.
      * Please see {@link java.beans.XMLEncoder}.
      */

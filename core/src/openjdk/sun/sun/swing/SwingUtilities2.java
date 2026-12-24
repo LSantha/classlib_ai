@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002, 2009, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2002, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,28 +27,38 @@ package sun.swing;
 
 import java.security.*;
 import java.lang.reflect.*;
-import java.lang.ref.SoftReference;
 import java.awt.*;
 import static java.awt.RenderingHints.*;
 import java.awt.event.*;
 import java.awt.font.*;
+import java.awt.geom.*;
 import java.awt.print.PrinterGraphics;
+import java.text.CharacterIterator;
 import java.text.AttributedCharacterIterator;
 import java.text.AttributedString;
 
 import javax.swing.*;
-import javax.swing.table.TableColumnModel;
+import javax.swing.event.TreeModelEvent;
 import javax.swing.text.Highlighter;
 import javax.swing.text.JTextComponent;
 import javax.swing.text.DefaultHighlighter;
 import javax.swing.text.DefaultCaret;
 import javax.swing.table.TableCellRenderer;
+import javax.swing.table.TableColumnModel;
+import javax.swing.tree.TreeModel;
+import javax.swing.tree.TreePath;
+
+import sun.swing.PrintColorUIResource;
+import sun.swing.ImageIconUIResource;
 import sun.print.ProxyPrintGraphics;
 import sun.awt.*;
+import sun.security.action.GetPropertyAction;
+import sun.security.util.SecurityConstants;
 import java.io.*;
 import java.util.*;
 import sun.font.FontDesignMetrics;
-import sun.font.FontManager;
+import sun.font.FontUtilities;
+import sun.java2d.SunGraphicsEnvironment;
 
 import java.util.concurrent.Callable;
 import java.util.concurrent.Future;
@@ -68,35 +78,50 @@ public class SwingUtilities2 {
      * The <code>AppContext</code> key for our one <code>LAFState</code>
      * instance.
      */
-    public static final Object LAF_STATE_KEY = new Object(); // LookAndFeel State
+    public static final Object LAF_STATE_KEY =
+            new StringBuffer("LookAndFeel State");
 
-    // Most of applications use 10 or less fonts simultaneously
-    private static final int STRONG_BEARING_CACHE_SIZE = 10;
-    // Strong cache for the left and right side bearings 
-    // for STRONG_BEARING_CACHE_SIZE most recently used fonts.
-    private static BearingCacheEntry[] strongBearingCache = 
-            new BearingCacheEntry[STRONG_BEARING_CACHE_SIZE];
-    // Next index to insert an entry into the strong bearing cache
-    private static int strongBearingCacheNextIndex = 0;
-    // Soft cache for the left and right side bearings 
-    private static Set<SoftReference<BearingCacheEntry>> softBearingCache = 
-            new HashSet<SoftReference<BearingCacheEntry>>();
+    // Maintain a cache of CACHE_SIZE fonts and the left side bearing
+     // of the characters falling into the range MIN_CHAR_INDEX to
+     // MAX_CHAR_INDEX. The values in fontCache are created as needed.
+     private static LSBCacheEntry[] fontCache;
+     // Windows defines 6 font desktop properties, we will therefore only
+     // cache the metrics for 6 fonts.
+     private static final int CACHE_SIZE = 6;
+     // nextIndex in fontCache to insert a font into.
+     private static int nextIndex;
+     // LSBCacheEntry used to search in fontCache to see if we already
+     // have an entry for a particular font
+     private static LSBCacheEntry searchKey;
+
+     // getLeftSideBearing will consult all characters that fall in the
+     // range MIN_CHAR_INDEX to MAX_CHAR_INDEX.
+     private static final int MIN_CHAR_INDEX = (int)'W';
+     private static final int MAX_CHAR_INDEX = (int)'W' + 1;
 
     public static final FontRenderContext DEFAULT_FRC =
-	new FontRenderContext(null, false, false);
+        new FontRenderContext(null, false, false);
 
     /**
      * A JComponent client property is used to determine text aa settings.
      * To avoid having this property persist between look and feels changes
      * the value of the property is set to null in JComponent.setUI
      */
-    public static final Object AA_TEXT_PROPERTY_KEY = new Object(); // AATextInfoPropertyKey
+    public static final Object AA_TEXT_PROPERTY_KEY =
+                          new StringBuffer("AATextInfoPropertyKey");
+
+    /**
+     * Attribute key for the content elements.  If it is set on an element, the
+     * element is considered to be a line break.
+     */
+    public static final String IMPLIED_CR = "CR";
 
     /**
      * Used to tell a text component, being used as an editor for table
      * or tree, how many clicks it took to start editing.
      */
-    private static final Object SKIP_CLICK_COUNT = new Object(); // skipClickCount
+    private static final StringBuilder SKIP_CLICK_COUNT =
+        new StringBuilder("skipClickCount");
 
     /* Presently this class assumes default fractional metrics.
      * This may need to change to emulate future platform L&Fs.
@@ -104,7 +129,7 @@ public class SwingUtilities2 {
     public static class AATextInfo {
 
         private static AATextInfo getAATextInfoFromMap(Map hints) {
-        
+
             Object aaHint   = hints.get(KEY_TEXT_ANTIALIASING);
             Object contHint = hints.get(KEY_TEXT_LCD_CONTRAST);
 
@@ -128,43 +153,44 @@ public class SwingUtilities2 {
             }
         }
 
-	Object aaHint;
-	Integer lcdContrastHint;
-	FontRenderContext frc;
+        Object aaHint;
+        Integer lcdContrastHint;
+        FontRenderContext frc;
 
-	/* These are rarely constructed objects, and only when a complete
-	 * UI is being updated, so the cost of the tests here is minimal
-	 * and saves tests elsewhere.
-	 * We test that the values are ones we support/expect.
-	 */
-	public AATextInfo(Object aaHint, Integer lcdContrastHint) {
-	    if (aaHint == null) {
-		throw new InternalError("null not allowed here");
-	    }
-	    if (aaHint == VALUE_TEXT_ANTIALIAS_OFF ||
-		aaHint == VALUE_TEXT_ANTIALIAS_DEFAULT) {
-		throw new InternalError("AA must be on");
-	    }
-	    this.aaHint = aaHint;
-	    this.lcdContrastHint = lcdContrastHint;
-	    this.frc = new FontRenderContext(null, aaHint,
-					     VALUE_FRACTIONALMETRICS_DEFAULT);
-	}
+        /* These are rarely constructed objects, and only when a complete
+         * UI is being updated, so the cost of the tests here is minimal
+         * and saves tests elsewhere.
+         * We test that the values are ones we support/expect.
+         */
+        public AATextInfo(Object aaHint, Integer lcdContrastHint) {
+            if (aaHint == null) {
+                throw new InternalError("null not allowed here");
+            }
+            if (aaHint == VALUE_TEXT_ANTIALIAS_OFF ||
+                aaHint == VALUE_TEXT_ANTIALIAS_DEFAULT) {
+                throw new InternalError("AA must be on");
+            }
+            this.aaHint = aaHint;
+            this.lcdContrastHint = lcdContrastHint;
+            this.frc = new FontRenderContext(null, aaHint,
+                                             VALUE_FRACTIONALMETRICS_DEFAULT);
+        }
     }
 
     /**
      * Key used in client properties used to indicate that the
      * <code>ComponentUI</code> of the JComponent instance should be returned.
      */
-    public static final Object COMPONENT_UI_PROPERTY_KEY = new Object(); // ComponentUIPropertyKey
-    
+    public static final Object COMPONENT_UI_PROPERTY_KEY =
+                            new StringBuffer("ComponentUIPropertyKey");
+
     /** Client Property key for the text maximal offsets for BasicMenuItemUI */
     public static final StringUIClientPropertyKey BASICMENUITEMUI_MAX_TEXT_OFFSET =
         new StringUIClientPropertyKey ("maxTextOffset");
 
     // security stuff
     private static Field inputEvent_CanAccessSystemClipboard_Field = null;
-    private static final String UntrustedClipboardAccess = 
+    private static final String UntrustedClipboardAccess =
         "UNTRUSTED_CLIPBOARD_ACCESS_KEY";
 
     //all access to  charsBuffer is to be synchronized on charsBufferLock
@@ -172,23 +198,39 @@ public class SwingUtilities2 {
     private static final Object charsBufferLock = new Object();
     private static char[] charsBuffer = new char[CHAR_BUFFER_SIZE];
 
+    static {
+        fontCache = new LSBCacheEntry[CACHE_SIZE];
+    }
+
+    /**
+     * Fill the character buffer cache.  Return the buffer length.
+     */
+    private static int syncCharsBuffer(String s) {
+        int length = s.length();
+        if ((charsBuffer == null) || (charsBuffer.length < length)) {
+            charsBuffer = s.toCharArray();
+        } else {
+            s.getChars(0, length, charsBuffer, 0);
+        }
+        return length;
+    }
+
     /**
      * checks whether TextLayout is required to handle characters.
-     * 
+     *
      * @param text characters to be tested
      * @param start start
      * @param limit limit
      * @return <tt>true</tt>  if TextLayout is required
-     *         <tt>false</tt> if TextLayout is not required               
+     *         <tt>false</tt> if TextLayout is not required
      */
     public static final boolean isComplexLayout(char[] text, int start, int limit) {
-        //jnode return FontManager.isComplexText(text, start, limit);
-        return false;
+        return FontUtilities.isComplexText(text, start, limit);
     }
 
     //
     // WARNING WARNING WARNING WARNING WARNING WARNING
-    // Many of the following methods are invoked from older API. 
+    // Many of the following methods are invoked from older API.
     // As this older API was not passed a Component, a null Component may
     // now be passsed in.  For example, SwingUtilities.computeStringWidth
     // is implemented to call SwingUtilities2.stringWidth, the
@@ -206,21 +248,27 @@ public class SwingUtilities2 {
      *         specified component.
      */
     public static AATextInfo drawTextAntialiased(JComponent c) {
-	if (c != null) {
-	    /* a non-null property implies some form of AA requested */
-	    return (AATextInfo)c.getClientProperty(AA_TEXT_PROPERTY_KEY);
-	}
-	// No component, assume aa is off
-	return null;
+        if (c != null) {
+            /* a non-null property implies some form of AA requested */
+            return (AATextInfo)c.getClientProperty(AA_TEXT_PROPERTY_KEY);
+        }
+        // No component, assume aa is off
+        return null;
     }
 
     /**
      * Returns the left side bearing of the first character of string. The
-     * left side bearing is calculated from the passed in FontMetrics.
+     * left side bearing is calculated from the passed in
+     * FontMetrics.  If the passed in String is less than one
+     * character {@code 0} is returned.
      *
      * @param c JComponent that will display the string
      * @param fm FontMetrics used to measure the String width
      * @param string String to get the left side bearing for.
+     * @throws NullPointerException if {@code string} is {@code null}
+     *
+     * @return the left side bearing of the first character of string
+     * or {@code 0} if the string is empty
      */
     public static int getLeftSideBearing(JComponent c, FontMetrics fm,
                                          String string) {
@@ -231,7 +279,7 @@ public class SwingUtilities2 {
     }
 
     /**
-     * Returns the left side bearing of the specified character. The
+     * Returns the left side bearing of the first character of string. The
      * left side bearing is calculated from the passed in FontMetrics.
      *
      * @param c JComponent that will display the string
@@ -240,110 +288,39 @@ public class SwingUtilities2 {
      */
     public static int getLeftSideBearing(JComponent c, FontMetrics fm,
                                          char firstChar) {
-        return getBearing(c, fm, firstChar, true);
-    }
-    
-    /**
-     * Returns the right side bearing of the last character of string. The
-     * right side bearing is calculated from the passed in FontMetrics. 
-     *
-     * @param c JComponent that will display the string
-     * @param fm FontMetrics used to measure the String width
-     * @param string String to get the right side bearing for.
-     */
-    public static int getRightSideBearing(JComponent c, FontMetrics fm,
-                                          String string) {
-        if ((string == null) || (string.length() == 0)) {
-            return 0;
-        }
-        return getRightSideBearing(c, fm, string.charAt(string.length() - 1));
-    }
+        int charIndex = (int) firstChar;
+        if (charIndex < MAX_CHAR_INDEX && charIndex >= MIN_CHAR_INDEX) {
+            byte[] lsbs = null;
 
-    /**
-     * Returns the right side bearing of the specified character. The
-     * right side bearing is calculated from the passed in FontMetrics.
-     *
-     * @param c JComponent that will display the string
-     * @param fm FontMetrics used to measure the String width
-     * @param lastChar Character to get the right side bearing for.
-     */
-    public static int getRightSideBearing(JComponent c, FontMetrics fm,
-                                         char lastChar) {
-        return getBearing(c, fm, lastChar, false);
-    }
-
-    /* Calculates the left and right side bearing for a character. 
-     * Strongly caches bearings for STRONG_BEARING_CACHE_SIZE 
-     * most recently used Fonts and softly caches as many as GC allows.
-     */
-    private static int getBearing(JComponent comp, FontMetrics fm, char c,
-                                  boolean isLeftBearing) {
-        //jnode
-        if(true) return 1;
-
-        if (fm == null) {
-            if (comp == null) {
-                return 0;
-            } else {
-                fm = comp.getFontMetrics(comp.getFont());
-            }
-        }
-        synchronized (SwingUtilities2.class) {
-            BearingCacheEntry entry = null;
-            BearingCacheEntry searchKey = new BearingCacheEntry(fm);
-            // See if we already have an entry in the strong cache
-            for (BearingCacheEntry cacheEntry : strongBearingCache) {
-                if (searchKey.equals(cacheEntry)) {
-                    entry = cacheEntry;
-                    break;
+            FontRenderContext frc = getFontRenderContext(c, fm);
+            Font font = fm.getFont();
+            synchronized (SwingUtilities2.class) {
+                LSBCacheEntry entry = null;
+                if (searchKey == null) {
+                    searchKey = new LSBCacheEntry(frc, font);
+                } else {
+                    searchKey.reset(frc, font);
                 }
-            }
-            // See if we already have an entry in the soft cache
-            if (entry == null) {
-                Iterator<SoftReference<BearingCacheEntry>> iter = 
-                        softBearingCache.iterator();
-                while (iter.hasNext()) {
-                    BearingCacheEntry cacheEntry = iter.next().get();
-                    if (cacheEntry == null) {
-                        // Remove discarded soft reference from the cache
-                        iter.remove();
-                        continue;
-                    }
+                // See if we already have an entry for this pair
+                for (LSBCacheEntry cacheEntry : fontCache) {
                     if (searchKey.equals(cacheEntry)) {
                         entry = cacheEntry;
-                        putEntryInStrongCache(entry);
                         break;
                     }
                 }
+                if (entry == null) {
+                    // No entry for this pair, add it.
+                    entry = searchKey;
+                    fontCache[nextIndex] = searchKey;
+                    searchKey = null;
+                    nextIndex = (nextIndex + 1) % CACHE_SIZE;
+                }
+                return entry.getLeftSideBearing(firstChar);
             }
-            if (entry == null) {
-                // No entry, add it
-                entry = searchKey;
-                cacheEntry(entry);
-            }
-            return (isLeftBearing)
-                    ? entry.getLeftSideBearing(c)
-                    : entry.getRightSideBearing(c);
         }
+        return 0;
     }
-    
-    private synchronized static void cacheEntry(BearingCacheEntry entry) {
-        // Move the oldest entry from the strong cache into the soft cache  
-        BearingCacheEntry oldestEntry = 
-                strongBearingCache[strongBearingCacheNextIndex];
-        if (oldestEntry != null) {
-            softBearingCache.add(new SoftReference<BearingCacheEntry>(oldestEntry));
-        }
-        // Put entry in the strong cache
-        putEntryInStrongCache(entry);
-    }
-    
-    private synchronized static void putEntryInStrongCache(BearingCacheEntry entry) {
-        strongBearingCache[strongBearingCacheNextIndex] = entry;
-        strongBearingCacheNextIndex = (strongBearingCacheNextIndex + 1)
-                % STRONG_BEARING_CACHE_SIZE;
-    }
-    
+
     /**
      * Returns the FontMetrics for the current Font of the passed
      * in Graphics.  This method is used when a Graphics
@@ -406,7 +383,21 @@ public class SwingUtilities2 {
         if (string == null || string.equals("")) {
             return 0;
         }
-        return fm.stringWidth(string);
+        boolean needsTextLayout = ((c != null) &&
+                (c.getClientProperty(TextAttribute.NUMERIC_SHAPING) != null));
+        if (needsTextLayout) {
+            synchronized(charsBufferLock) {
+                int length = syncCharsBuffer(string);
+                needsTextLayout = isComplexLayout(charsBuffer, 0, length);
+            }
+        }
+        if (needsTextLayout) {
+            TextLayout layout = createTextLayout(c, string,
+                                    fm.getFont(), fm.getFontRenderContext());
+            return (int) layout.getAdvance();
+        } else {
+            return fm.stringWidth(string);
+        }
     }
 
 
@@ -447,22 +438,16 @@ public class SwingUtilities2 {
                                     String string, int availTextWidth) {
         // c may be null here.
         String clipString = "...";
-        int stringLength = string.length();
         availTextWidth -= SwingUtilities2.stringWidth(c, fm, clipString);
         if (availTextWidth <= 0) {
             //can not fit any characters
             return clipString;
         }
 
-        boolean needsTextLayout = false;
-
+        boolean needsTextLayout;
         synchronized (charsBufferLock) {
-            if (charsBuffer == null || charsBuffer.length < stringLength) {
-                charsBuffer  = string.toCharArray();
-            } else {
-                string.getChars(0, stringLength, charsBuffer, 0);
-            }
-            needsTextLayout = 
+            int stringLength = syncCharsBuffer(string);
+            needsTextLayout =
                 isComplexLayout(charsBuffer, 0, stringLength);
             if (!needsTextLayout) {
                 int width = 0;
@@ -478,11 +463,15 @@ public class SwingUtilities2 {
         if (needsTextLayout) {
             FontRenderContext frc = getFontRenderContext(c, fm);
             AttributedString aString = new AttributedString(string);
-            LineBreakMeasurer measurer = 
+            if (c != null) {
+                aString.addAttribute(TextAttribute.NUMERIC_SHAPING,
+                        c.getClientProperty(TextAttribute.NUMERIC_SHAPING));
+            }
+            LineBreakMeasurer measurer =
                 new LineBreakMeasurer(aString.getIterator(), frc);
             int nChars = measurer.nextOffset(availTextWidth);
             string = string.substring(0, nChars);
-            
+
         }
         return string + clipString;
     }
@@ -516,62 +505,90 @@ public class SwingUtilities2 {
                  * it to fit in the screen width. This distributes the spacing
                  * more evenly than directly laying out to the screen advances.
                  */
-                float screenWidth = (float)
-                   g2d.getFont().getStringBounds(text, DEFAULT_FRC).getWidth();
-                TextLayout layout = new TextLayout(text, g2d.getFont(),
-                                                   g2d.getFontRenderContext());
+                String trimmedText = trimTrailingSpaces(text);
+                if (!trimmedText.isEmpty()) {
+                    float screenWidth = (float) g2d.getFont().getStringBounds
+                            (trimmedText, DEFAULT_FRC).getWidth();
+                    TextLayout layout = createTextLayout(c, text, g2d.getFont(),
+                                                       g2d.getFontRenderContext());
 
-                layout = layout.getJustifiedLayout(screenWidth);
-                /* Use alternate print color if specified */
-                Color col = g2d.getColor();
-                if (col instanceof PrintColorUIResource) {
-                    g2d.setColor(((PrintColorUIResource)col).getPrintColor());
+                    layout = layout.getJustifiedLayout(screenWidth);
+                    /* Use alternate print color if specified */
+                    Color col = g2d.getColor();
+                    if (col instanceof PrintColorUIResource) {
+                        g2d.setColor(((PrintColorUIResource)col).getPrintColor());
+                    }
+
+                    layout.draw(g2d, x, y);
+
+                    g2d.setColor(col);
                 }
-
-                layout.draw(g2d, x, y);
-                
-                g2d.setColor(col);
 
                 return;
             }
-        } 
+        }
 
         // If we get here we're not printing
-	AATextInfo info = drawTextAntialiased(c);
-        if (info != null && (g instanceof Graphics2D)) {
+        if (g instanceof Graphics2D) {
+            AATextInfo info = drawTextAntialiased(c);
             Graphics2D g2 = (Graphics2D)g;
 
-	    Object oldContrast = null;
-            Object oldAAValue = g2.getRenderingHint(KEY_TEXT_ANTIALIASING);
-	    if (info.aaHint != oldAAValue) {
-		g2.setRenderingHint(KEY_TEXT_ANTIALIASING, info.aaHint);
-	    } else {
-		oldAAValue = null;
-	    }
-            if (info.lcdContrastHint != null) {
-                oldContrast = g2.getRenderingHint(KEY_TEXT_LCD_CONTRAST);
-                if (info.lcdContrastHint.equals(oldContrast)) {
-		    oldContrast = null;
-                } else {
-                    g2.setRenderingHint(KEY_TEXT_LCD_CONTRAST,
-					info.lcdContrastHint);
+            boolean needsTextLayout = ((c != null) &&
+                (c.getClientProperty(TextAttribute.NUMERIC_SHAPING) != null));
+
+            if (needsTextLayout) {
+                synchronized(charsBufferLock) {
+                    int length = syncCharsBuffer(text);
+                    needsTextLayout = isComplexLayout(charsBuffer, 0, length);
                 }
             }
 
-            g.drawString(text, x, y);
+            if (info != null) {
+                Object oldContrast = null;
+                Object oldAAValue = g2.getRenderingHint(KEY_TEXT_ANTIALIASING);
+                if (info.aaHint != oldAAValue) {
+                    g2.setRenderingHint(KEY_TEXT_ANTIALIASING, info.aaHint);
+                } else {
+                    oldAAValue = null;
+                }
+                if (info.lcdContrastHint != null) {
+                    oldContrast = g2.getRenderingHint(KEY_TEXT_LCD_CONTRAST);
+                    if (info.lcdContrastHint.equals(oldContrast)) {
+                        oldContrast = null;
+                    } else {
+                        g2.setRenderingHint(KEY_TEXT_LCD_CONTRAST,
+                                            info.lcdContrastHint);
+                    }
+                }
 
-	    if (oldAAValue != null) {
-		g2.setRenderingHint(KEY_TEXT_ANTIALIASING, oldAAValue);
-	    }
-	    if (oldContrast != null) {
-                g2.setRenderingHint(KEY_TEXT_LCD_CONTRAST, oldContrast);
+                if (needsTextLayout) {
+                    TextLayout layout = createTextLayout(c, text, g2.getFont(),
+                                                    g2.getFontRenderContext());
+                    layout.draw(g2, x, y);
+                } else {
+                    g.drawString(text, x, y);
+                }
+
+                if (oldAAValue != null) {
+                    g2.setRenderingHint(KEY_TEXT_ANTIALIASING, oldAAValue);
+                }
+                if (oldContrast != null) {
+                    g2.setRenderingHint(KEY_TEXT_LCD_CONTRAST, oldContrast);
+                }
+
+                return;
+            }
+
+            if (needsTextLayout){
+                TextLayout layout = createTextLayout(c, text, g2.getFont(),
+                                                    g2.getFontRenderContext());
+                layout.draw(g2, x, y);
+                return;
             }
         }
-        else {
-            g.drawString(text, x, y);
-        }
-    }
 
+        g.drawString(text, x, y);
+    }
 
     /**
      * Draws the string at the specified location underlining the specified
@@ -600,38 +617,34 @@ public class SwingUtilities2 {
             boolean needsTextLayout = isPrinting;
             if (!needsTextLayout) {
                 synchronized (charsBufferLock) {
-                    if (charsBuffer == null || charsBuffer.length < textLength) {
-                        charsBuffer = text.toCharArray();
-                    } else {
-                        text.getChars(0, textLength, charsBuffer, 0);
-                    }
-                    needsTextLayout = 
+                    syncCharsBuffer(text);
+                    needsTextLayout =
                         isComplexLayout(charsBuffer, 0, textLength);
                 }
-            } 
+            }
             if (!needsTextLayout) {
                 FontMetrics fm = g.getFontMetrics();
-                underlineRectX = x + 
-                    SwingUtilities2.stringWidth(c,fm, 
+                underlineRectX = x +
+                    SwingUtilities2.stringWidth(c,fm,
                                         text.substring(0,underlinedIndex));
                 underlineRectWidth = fm.charWidth(text.
                                                   charAt(underlinedIndex));
             } else {
                 Graphics2D g2d = getGraphics2D(g);
                 if (g2d != null) {
-                    TextLayout layout = 
-                        new TextLayout(text, g2d.getFont(),
+                    TextLayout layout =
+                        createTextLayout(c, text, g2d.getFont(),
                                        g2d.getFontRenderContext());
                     if (isPrinting) {
                         float screenWidth = (float)g2d.getFont().
                             getStringBounds(text, DEFAULT_FRC).getWidth();
                         layout = layout.getJustifiedLayout(screenWidth);
                     }
-                    TextHitInfo leading = 
+                    TextHitInfo leading =
                         TextHitInfo.leading(underlinedIndex);
-                    TextHitInfo trailing = 
+                    TextHitInfo trailing =
                         TextHitInfo.trailing(underlinedIndex);
-                    Shape shape = 
+                    Shape shape =
                         layout.getVisualHighlightShape(leading, trailing);
                     Rectangle rect = shape.getBounds();
                     underlineRectX = x + rect.x;
@@ -677,12 +690,12 @@ public class SwingUtilities2 {
                           value, index, false, false);
         Dimension itemSize = item.getPreferredSize();
         Rectangle cellBounds = list.getCellBounds(index, index);
-	if (!item.getComponentOrientation().isLeftToRight()) {
-	    cellBounds.x += (cellBounds.width - itemSize.width);
-	}
+        if (!item.getComponentOrientation().isLeftToRight()) {
+            cellBounds.x += (cellBounds.width - itemSize.width);
+        }
         cellBounds.width = itemSize.width;
 
-	return cellBounds.contains(point);
+        return cellBounds.contains(point);
     }
 
 
@@ -709,11 +722,8 @@ public class SwingUtilities2 {
         // See if coords are inside
         // ASSUME: mouse x,y will never be < cell's x,y
         assert (p.x >= cellBounds.x && p.y >= cellBounds.y);
-        if (p.x > cellBounds.x + cellBounds.width ||
-                p.y > cellBounds.y + cellBounds.height) {
-            return true;
-        }
-        return false;
+        return p.x > cellBounds.x + cellBounds.width ||
+                p.y > cellBounds.y + cellBounds.height;
     }
 
     /**
@@ -760,8 +770,8 @@ public class SwingUtilities2 {
 
     /**
      * The following draw functions have the same semantic as the
-     * Graphics methods with the same names. 
-     * 
+     * Graphics methods with the same names.
+     *
      * this is used for printing
      */
     public static int drawChars(JComponent c, Graphics g,
@@ -769,7 +779,7 @@ public class SwingUtilities2 {
                                  int offset,
                                  int length,
                                  int x,
-                                 int y) { 
+                                 int y) {
         if ( length <= 0 ) { //no need to paint empty strings
             return x;
         }
@@ -779,62 +789,64 @@ public class SwingUtilities2 {
             if (g2d != null) {
                 FontRenderContext deviceFontRenderContext = g2d.
                     getFontRenderContext();
-                FontRenderContext frc = getFontRenderContext(c);        
+                FontRenderContext frc = getFontRenderContext(c);
                 if (frc != null &&
                     !isFontRenderContextPrintCompatible
                     (deviceFontRenderContext, frc)) {
-                    TextLayout layout = 
-                        new TextLayout(new String(data,offset,length),
-                                       g2d.getFont(),
-                                       deviceFontRenderContext);
-                    float screenWidth = (float)g2d.getFont().
-                        getStringBounds(data, offset, offset + length, frc).
-                        getWidth();
-                    layout = layout.getJustifiedLayout(screenWidth);
 
-                    /* Use alternate print color if specified */
-                    Color col = g2d.getColor();
-                    if (col instanceof PrintColorUIResource) {
-                        g2d.setColor(((PrintColorUIResource)col).getPrintColor());
+                    String text = new String(data, offset, length);
+                    TextLayout layout = new TextLayout(text, g2d.getFont(),
+                                    deviceFontRenderContext);
+                    String trimmedText = trimTrailingSpaces(text);
+                    if (!trimmedText.isEmpty()) {
+                        float screenWidth = (float)g2d.getFont().
+                            getStringBounds(trimmedText, frc).getWidth();
+                        layout = layout.getJustifiedLayout(screenWidth);
+
+                        /* Use alternate print color if specified */
+                        Color col = g2d.getColor();
+                        if (col instanceof PrintColorUIResource) {
+                            g2d.setColor(((PrintColorUIResource)col).getPrintColor());
+                        }
+
+                        layout.draw(g2d,x,y);
+
+                        g2d.setColor(col);
                     }
 
-                    layout.draw(g2d,x,y);
-
-                    g2d.setColor(col);
-
                     return nextX;
-                }  
+                }
             }
-        } 
+        }
         // Assume we're not printing if we get here, or that we are invoked
         // via Swing text printing which is laid out for the printer.
-	AATextInfo info = drawTextAntialiased(c);
+        AATextInfo info = drawTextAntialiased(c);
         if (info != null && (g instanceof Graphics2D)) {
             Graphics2D g2 = (Graphics2D)g;
 
-	    Object oldContrast = null;
+            Object oldContrast = null;
             Object oldAAValue = g2.getRenderingHint(KEY_TEXT_ANTIALIASING);
-	    if (info.aaHint != null && info.aaHint != oldAAValue) {
-		g2.setRenderingHint(KEY_TEXT_ANTIALIASING, info.aaHint);
-	    } else {
-		oldAAValue = null;
-	    }
+            if (info.aaHint != null && info.aaHint != oldAAValue) {
+                g2.setRenderingHint(KEY_TEXT_ANTIALIASING, info.aaHint);
+            } else {
+                oldAAValue = null;
+            }
             if (info.lcdContrastHint != null) {
                 oldContrast = g2.getRenderingHint(KEY_TEXT_LCD_CONTRAST);
                 if (info.lcdContrastHint.equals(oldContrast)) {
-		    oldContrast = null;
+                    oldContrast = null;
                 } else {
                     g2.setRenderingHint(KEY_TEXT_LCD_CONTRAST,
-					info.lcdContrastHint);
+                                        info.lcdContrastHint);
                 }
             }
 
             g.drawChars(data, offset, length, x, y);
 
-	    if (oldAAValue != null) {
-		g2.setRenderingHint(KEY_TEXT_ANTIALIASING, oldAAValue);
-	    }
-	    if (oldContrast != null) {
+            if (oldAAValue != null) {
+                g2.setRenderingHint(KEY_TEXT_ANTIALIASING, oldAAValue);
+            }
+            if (oldContrast != null) {
                 g2.setRenderingHint(KEY_TEXT_LCD_CONTRAST, oldContrast);
             }
         }
@@ -844,7 +856,7 @@ public class SwingUtilities2 {
         return nextX;
     }
 
-    /* 
+    /*
      * see documentation for drawChars
      * returns the advance
      */
@@ -868,7 +880,7 @@ public class SwingUtilities2 {
         if (g2d == null) {
             g.drawString(iterator,x,y); //for the cases where advance
                                         //matters it should not happen
-            retVal = x;                   
+            retVal = x;
 
         } else {
             FontRenderContext frc;
@@ -878,18 +890,27 @@ public class SwingUtilities2 {
                     frc = new FontRenderContext(frc.getTransform(), false, false);
                 }
             } else if ((frc = getFRCProperty(c)) != null) {
-		/* frc = frc; ! */
+                /* frc = frc; ! */
             } else {
                 frc = g2d.getFontRenderContext();
             }
-            TextLayout layout = new TextLayout(iterator, frc);
+            TextLayout layout;
             if (isPrinting) {
                 FontRenderContext deviceFRC = g2d.getFontRenderContext();
                 if (!isFontRenderContextPrintCompatible(frc, deviceFRC)) {
-                    float screenWidth = layout.getAdvance();
                     layout = new TextLayout(iterator, deviceFRC);
-                    layout = layout.getJustifiedLayout(screenWidth);
+                    AttributedCharacterIterator trimmedIt =
+                            getTrimmedTrailingSpacesIterator(iterator);
+                    if (trimmedIt != null) {
+                        float screenWidth = new TextLayout(trimmedIt, frc).
+                                getAdvance();
+                        layout = layout.getJustifiedLayout(screenWidth);
+                    }
+                } else {
+                    layout = new TextLayout(iterator, frc);
                 }
+            } else {
+                layout = new TextLayout(iterator, frc);
             }
             layout.draw(g2d, x, y);
             retVal = layout.getAdvance();
@@ -900,6 +921,20 @@ public class SwingUtilities2 {
         }
 
         return retVal;
+    }
+
+    private static TextLayout createTextLayout(JComponent c, String s,
+                                            Font f, FontRenderContext frc) {
+        Object shaper = (c == null ?
+                    null : c.getClientProperty(TextAttribute.NUMERIC_SHAPING));
+        if (shaper == null) {
+            return new TextLayout(s, f, frc);
+        } else {
+            Map<TextAttribute, Object> a = new HashMap<TextAttribute, Object>();
+            a.put(TextAttribute.FONT, f);
+            a.put(TextAttribute.NUMERIC_SHAPING, shaper);
+            return new TextLayout(s, a, frc);
+        }
     }
 
     /*
@@ -947,8 +982,8 @@ public class SwingUtilities2 {
             mat1[2] == mat2[2] &&
             mat1[3] == mat2[3];
     }
-    
-    /* 
+
+    /*
      * Tries it best to get Graphics2D out of the given Graphics
      * returns null if can not derive it.
      */
@@ -965,12 +1000,12 @@ public class SwingUtilities2 {
     /*
      * Returns FontRenderContext associated with Component.
      * FontRenderContext from Component.getFontMetrics is associated
-     * with the component. 
+     * with the component.
      *
      * Uses Component.getFontMetrics to get the FontRenderContext from.
-     * see JComponent.getFontMetrics and TextLayoutStrategy.java 
-     */ 
-    public static FontRenderContext getFontRenderContext(Component c) { 
+     * see JComponent.getFontMetrics and TextLayoutStrategy.java
+     */
+    public static FontRenderContext getFontRenderContext(Component c) {
         assert c != null;
         if (c == null) {
             return DEFAULT_FRC;
@@ -986,7 +1021,7 @@ public class SwingUtilities2 {
      */
     private static FontRenderContext getFontRenderContext(Component c, FontMetrics fm) {
         assert fm != null || c!= null;
-        return (fm != null) ? fm.getFontRenderContext() 
+        return (fm != null) ? fm.getFontRenderContext()
             : getFontRenderContext(c);
     }
 
@@ -994,32 +1029,29 @@ public class SwingUtilities2 {
      * This method is to be used only for JComponent.getFontMetrics.
      * In all other places to get FontMetrics we need to use
      * JComponent.getFontMetrics.
-     * 
+     *
      */
     public static FontMetrics getFontMetrics(JComponent c, Font font) {
-        /*jnode
         FontRenderContext  frc = getFRCProperty(c);
         if (frc == null) {
             frc = DEFAULT_FRC;
         }
         return FontDesignMetrics.getMetrics(font, frc);
-        */
-        return c.getToolkit().getFontMetrics(font);
     }
-    
+
 
     /* Get any FontRenderContext associated with a JComponent
      * - may return null
      */
     private static FontRenderContext getFRCProperty(JComponent c) {
-	if (c != null) {
-	    AATextInfo info =
-		(AATextInfo)c.getClientProperty(AA_TEXT_PROPERTY_KEY);
-	    if (info != null) {
-		return info.frc;
-	    }
-	}
-	return null;
+        if (c != null) {
+            AATextInfo info =
+                (AATextInfo)c.getClientProperty(AA_TEXT_PROPERTY_KEY);
+            if (info != null) {
+                return info.frc;
+            }
+        }
+        return null;
     }
 
     /*
@@ -1028,6 +1060,39 @@ public class SwingUtilities2 {
      */
     static boolean isPrinting(Graphics g) {
         return (g instanceof PrinterGraphics || g instanceof PrintGraphics);
+    }
+
+    private static String trimTrailingSpaces(String s) {
+        int i = s.length() - 1;
+        while(i >= 0 && Character.isWhitespace(s.charAt(i))) {
+            i--;
+        }
+        return s.substring(0, i + 1);
+    }
+
+    private static AttributedCharacterIterator getTrimmedTrailingSpacesIterator
+            (AttributedCharacterIterator iterator) {
+        int curIdx = iterator.getIndex();
+
+        char c = iterator.last();
+        while(c != CharacterIterator.DONE && Character.isWhitespace(c)) {
+            c = iterator.previous();
+        }
+
+        if (c != CharacterIterator.DONE) {
+            int endIdx = iterator.getIndex();
+
+            if (endIdx == iterator.getEndIndex() - 1) {
+                iterator.setIndex(curIdx);
+                return iterator;
+            } else {
+                AttributedString trimmedText = new AttributedString(iterator,
+                        iterator.getBeginIndex(), endIdx + 1);
+                return trimmedText.getIterator();
+            }
+        } else {
+            return null;
+        }
     }
 
     /**
@@ -1062,99 +1127,72 @@ public class SwingUtilities2 {
     }
 
     /**
-     * BearingCacheEntry is used to cache left and right character bearings
-     * for a particular <code>Font</code> and <code>FontRenderContext</code>.
+     * LSBCacheEntry is used to cache the left side bearing (lsb) for
+     * a particular <code>Font</code> and <code>FontRenderContext</code>.
+     * This only caches characters that fall in the range
+     * <code>MIN_CHAR_INDEX</code> to <code>MAX_CHAR_INDEX</code>.
      */
-    private static class BearingCacheEntry {
-        private FontMetrics fontMetrics;
-        private Font font;
-        private FontRenderContext frc;
-        private Map<Character, Short> cache; 
-        // Used for the creation of a GlyphVector
+    private static class LSBCacheEntry {
+        // Used to indicate a particular entry in lsb has not been set.
+        private static final byte UNSET = Byte.MAX_VALUE;
+        // Used in creating a GlyphVector to get the lsb
         private static final char[] oneChar = new char[1];
 
-        public BearingCacheEntry(FontMetrics fontMetrics) {
-            this.fontMetrics = fontMetrics;
-            this.font = fontMetrics.getFont();
-            this.frc = fontMetrics.getFontRenderContext();
-            this.cache = new HashMap<Character, Short>();
-            assert (font != null && frc != null);
+        private byte[] lsbCache;
+        private Font font;
+        private FontRenderContext frc;
+
+
+        public LSBCacheEntry(FontRenderContext frc, Font font) {
+            lsbCache = new byte[MAX_CHAR_INDEX - MIN_CHAR_INDEX];
+            reset(frc, font);
+
+        }
+
+        public void reset(FontRenderContext frc, Font font) {
+            this.font = font;
+            this.frc = frc;
+            for (int counter = lsbCache.length - 1; counter >= 0; counter--) {
+                lsbCache[counter] = UNSET;
+            }
         }
 
         public int getLeftSideBearing(char aChar) {
-            Short bearing = cache.get(aChar);
-            if (bearing == null) {
-                bearing = calcBearing(aChar); 
-                cache.put(aChar, bearing);
+            int index = aChar - MIN_CHAR_INDEX;
+            assert (index >= 0 && index < (MAX_CHAR_INDEX - MIN_CHAR_INDEX));
+            byte lsb = lsbCache[index];
+            if (lsb == UNSET) {
+                oneChar[0] = aChar;
+                GlyphVector gv = font.createGlyphVector(frc, oneChar);
+                lsb = (byte) gv.getGlyphPixelBounds(0, frc, 0f, 0f).x;
+                if (lsb < 0) {
+                    /* HRGB/HBGR LCD glyph images will always have a pixel
+                     * on the left used in colour fringe reduction.
+                     * Text rendering positions this correctly but here
+                     * we are using the glyph image to adjust that position
+                     * so must account for it.
+                     */
+                    Object aaHint = frc.getAntiAliasingHint();
+                    if (aaHint == VALUE_TEXT_ANTIALIAS_LCD_HRGB ||
+                            aaHint == VALUE_TEXT_ANTIALIAS_LCD_HBGR) {
+                        lsb++;
+                    }
+                }
+                lsbCache[index] = lsb;
             }
-            return ((0xFF00 & bearing) >>> 8) - 127;
-        }
-        
-        public int getRightSideBearing(char aChar) {
-            Short bearing = cache.get(aChar);
-            if (bearing == null) {
-                bearing = calcBearing(aChar); 
-                cache.put(aChar, bearing);
-            }
-            return (0xFF & bearing) - 127;
-        }
-        
-        /* Calculates left and right side bearings for a character.
-         * Makes an assumption that bearing is a value between -127 and +127.
-         * Stores LSB and RSB as single two-byte number (short):
-         * LSB is the high byte, RSB is the low byte.
-         */
-        private short calcBearing(char aChar) {
-            oneChar[0] = aChar;
-            GlyphVector gv = font.createGlyphVector(frc, oneChar);
-            Rectangle pixelBounds = gv.getGlyphPixelBounds(0, frc, 0f, 0f);
-            
-            // Get bearings
-            int lsb = pixelBounds.x;
-            int rsb = pixelBounds.width - fontMetrics.charWidth(aChar);
+            return lsb;
 
-            /* HRGB/HBGR LCD glyph images will always have a pixel
-             * on the left and a pixel on the right 
-             * used in colour fringe reduction.
-             * Text rendering positions this correctly but here
-             * we are using the glyph image to adjust that position
-             * so must account for it.
-             */
-            if (lsb < 0) {
-                 Object aaHint = frc.getAntiAliasingHint();
-                 if (aaHint == VALUE_TEXT_ANTIALIAS_LCD_HRGB ||
-                     aaHint == VALUE_TEXT_ANTIALIAS_LCD_HBGR) {
-                     lsb++;
-                 }
-            }
-            if (rsb > 0) {
-                 Object aaHint = frc.getAntiAliasingHint();
-                 if (aaHint == VALUE_TEXT_ANTIALIAS_LCD_HRGB ||
-                     aaHint == VALUE_TEXT_ANTIALIAS_LCD_HBGR) {
-                     rsb--;
-                 }
-            }
-            
-            // Make sure that LSB and RSB are valid (see 6472972)
-            if (lsb < -127 || lsb > 127) {
-                lsb = 0;
-            }
-            if (rsb < -127 || rsb > 127) {
-                rsb = 0;
-            }
-            
-            int bearing = ((lsb + 127) << 8) + (rsb + 127); 
-            return (short)bearing;
+
         }
 
         public boolean equals(Object entry) {
             if (entry == this) {
                 return true;
             }
-            if (!(entry instanceof BearingCacheEntry)) {
+            if (!(entry instanceof LSBCacheEntry)) {
                 return false;
             }
-            BearingCacheEntry oEntry = (BearingCacheEntry)entry;
+            LSBCacheEntry oEntry = (LSBCacheEntry) entry;
             return (font.equals(oEntry.font) &&
                     frc.equals(oEntry.frc));
         }
@@ -1171,77 +1209,73 @@ public class SwingUtilities2 {
         }
     }
 
-
     /*
      * here goes the fix for 4856343 [Problem with applet interaction
      * with system selection clipboard]
-     * 
+     *
      * NOTE. In case isTrustedContext() no checking
      * are to be performed
      */
 
-
     /**
-     * checks the security permissions for accessing system clipboard
-     * 
-     * for untrusted context (see isTrustedContext) checks the
-     * permissions for the current event being handled
-     *
-     */
-    public static boolean canAccessSystemClipboard() {
-        boolean canAccess = false;
-        if (!GraphicsEnvironment.isHeadless()) {
-            SecurityManager sm = System.getSecurityManager();
-            if (sm == null) {
-                canAccess = true;
-            } else {
-                try {
-                    sm.checkSystemClipboardAccess();
-                    canAccess = true;  
-                } catch (SecurityException e) {
-                }
-                if (canAccess && ! isTrustedContext()) {
-                    canAccess = canCurrentEventAccessSystemClipboard(true);
-                }
-            }
-        }
-        return canAccess;
-    }
-
+    * checks the security permissions for accessing system clipboard
+    *
+    * for untrusted context (see isTrustedContext) checks the
+    * permissions for the current event being handled
+    *
+    */
+   public static boolean canAccessSystemClipboard() {
+       boolean canAccess = false;
+       if (!GraphicsEnvironment.isHeadless()) {
+           SecurityManager sm = System.getSecurityManager();
+           if (sm == null) {
+               canAccess = true;
+           } else {
+               try {
+                   sm.checkPermission(SecurityConstants.AWT.ACCESS_CLIPBOARD_PERMISSION);
+                   canAccess = true;
+               } catch (SecurityException e) {
+               }
+               if (canAccess && ! isTrustedContext()) {
+                   canAccess = canCurrentEventAccessSystemClipboard(true);
+               }
+           }
+       }
+       return canAccess;
+   }
     /**
-     * Returns true if EventQueue.getCurrentEvent() has the permissions to
+    * Returns true if EventQueue.getCurrentEvent() has the permissions to
      * access the system clipboard
      */
     public static boolean canCurrentEventAccessSystemClipboard() {
         return  isTrustedContext()
             || canCurrentEventAccessSystemClipboard(false);
     }
-    
+
     /**
      * Returns true if the given event has permissions to access the
      * system clipboard
-     * 
+     *
      * @param e AWTEvent to check
      */
     public static boolean canEventAccessSystemClipboard(AWTEvent e) {
-        return isTrustedContext() 
+        return isTrustedContext()
             || canEventAccessSystemClipboard(e, false);
     }
-    
+
     /**
      * returns canAccessSystemClipboard field from InputEvent
      *
-     * @param ie InputEvent to get the field from 
+     * @param ie InputEvent to get the field from
      */
     private static synchronized boolean inputEvent_canAccessSystemClipboard(InputEvent ie) {
-        if (inputEvent_CanAccessSystemClipboard_Field == null) { 
+        if (inputEvent_CanAccessSystemClipboard_Field == null) {
             inputEvent_CanAccessSystemClipboard_Field =
-                (Field)AccessController.doPrivileged(
-                    new java.security.PrivilegedAction() {
-                        public Object run() {
-                            Field field = null;
+                AccessController.doPrivileged(
+                    new java.security.PrivilegedAction<Field>() {
+                        public Field run() {
                             try {
-                                field = InputEvent.class.
+                                Field field = InputEvent.class.
                                     getDeclaredField("canAccessSystemClipboard");
                                 field.setAccessible(true);
                                 return field;
@@ -1252,7 +1286,7 @@ public class SwingUtilities2 {
                         }
                     });
         }
-        if (inputEvent_CanAccessSystemClipboard_Field == null) { 
+        if (inputEvent_CanAccessSystemClipboard_Field == null) {
             return false;
         }
         boolean ret = false;
@@ -1260,14 +1294,14 @@ public class SwingUtilities2 {
             ret = inputEvent_CanAccessSystemClipboard_Field.
                 getBoolean(ie);
         } catch(IllegalAccessException e) {
-        } 
+        }
         return ret;
     }
 
     /**
      * Returns true if the given event is corrent gesture for
      * accessing clipboard
-     * 
+     *
      * @param ie InputEvent to check
      */
 
@@ -1296,7 +1330,7 @@ public class SwingUtilities2 {
                 allowedGesture = ( keyModifiers == InputEvent.SHIFT_MASK);
                 break;
             }
-        } 
+        }
         return allowedGesture;
     }
 
@@ -1308,17 +1342,17 @@ public class SwingUtilities2 {
      * @param e AWTEvent to check
      * @param checkGesture boolean
      */
-    private static boolean canEventAccessSystemClipboard(AWTEvent e, 
+    private static boolean canEventAccessSystemClipboard(AWTEvent e,
                                                         boolean checkGesture) {
-        if (EventQueue.isDispatchThread()) { 
+        if (EventQueue.isDispatchThread()) {
             /*
              * Checking event permissions makes sense only for event
-             * dispathing thread 
+             * dispathing thread
              */
-            if (e instanceof InputEvent 
+            if (e instanceof InputEvent
                 && (! checkGesture || isAccessClipboardGesture((InputEvent)e))) {
                 return inputEvent_canAccessSystemClipboard((InputEvent)e);
-            } else { 
+            } else {
                 return false;
             }
         } else {
@@ -1327,13 +1361,26 @@ public class SwingUtilities2 {
     }
 
     /**
+     * Utility method that throws SecurityException if SecurityManager is set
+     * and modifiers are not public
+     *
+     * @param modifiers a set of modifiers
+     */
+    public static void checkAccess(int modifiers) {
+        if (System.getSecurityManager() != null
+                && !Modifier.isPublic(modifiers)) {
+            throw new SecurityException("Resource is not accessible");
+        }
+    }
+
+    /**
      * Returns true if EventQueue.getCurrentEvent() has the permissions to
      * access the system clipboard and if it is allowed gesture (if
      * checkGesture true)
-     * 
-     * @param checkGesture boolean 
+     *
+     * @param checkGesture boolean
      */
-    private static boolean canCurrentEventAccessSystemClipboard(boolean 
+    private static boolean canCurrentEventAccessSystemClipboard(boolean
                                                                checkGesture) {
         AWTEvent event = EventQueue.getCurrentEvent();
         return canEventAccessSystemClipboard(event, checkGesture);
@@ -1343,9 +1390,9 @@ public class SwingUtilities2 {
      * see RFE 5012841 [Per AppContect security permissions] for the
      * details
      *
-     */ 
+     */
     private static boolean isTrustedContext() {
-        return (System.getSecurityManager() == null) 
+        return (System.getSecurityManager() == null)
             || (AppContext.getAppContext().
                 get(UntrustedClipboardAccess) == null);
     }
@@ -1416,10 +1463,10 @@ public class SwingUtilities2 {
                  * Class.getResourceAsStream just returns raw
                  * bytes, which we can convert to an image.
                  */
-                byte[] buffer = (byte[])
+                byte[] buffer =
                     java.security.AccessController.doPrivileged(
-                        new java.security.PrivilegedAction() {
-                    public Object run() {
+                        new java.security.PrivilegedAction<byte[]>() {
+                    public byte[] run() {
                         try {
                             InputStream resource = null;
                             Class<?> srchClass = baseClass;
@@ -1435,12 +1482,12 @@ public class SwingUtilities2 {
                             }
 
                             if (resource == null) {
-                                return null; 
+                                return null;
                             }
 
-                            BufferedInputStream in = 
+                            BufferedInputStream in =
                                 new BufferedInputStream(resource);
-                            ByteArrayOutputStream out = 
+                            ByteArrayOutputStream out =
                                 new ByteArrayOutputStream(1024);
                             byte[] buffer = new byte[1024];
                             int n;
@@ -1461,7 +1508,7 @@ public class SwingUtilities2 {
                     return null;
                 }
                 if (buffer.length == 0) {
-                    System.err.println("warning: " + imageFile + 
+                    System.err.println("warning: " + imageFile +
                                        " is zero-length");
                     return null;
                 }
@@ -1479,22 +1526,14 @@ public class SwingUtilities2 {
      * appear capable of performing gamma correction needed for LCD text.
      */
     public static boolean isLocalDisplay() {
-        try {
-            // On Windows just return true. Permission to read os.name
-            // is granted to all code but wrapped in try to be safe.
-            if (OSInfo.getOSType() == OSInfo.OSType.WINDOWS) {
-                return true;
-            }
-            // Else probably Solaris or Linux in which case may be remote X11
-            Class x11Class = Class.forName("sun.awt.X11GraphicsEnvironment");
-            Method isDisplayLocalMethod = x11Class.getMethod(
-                      "isDisplayLocal", new Class[0]);
-            return (Boolean)isDisplayLocalMethod.invoke(null, (Object[])null);
-        } catch (Throwable t) {
+        boolean isLocal;
+        GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
+        if (ge instanceof SunGraphicsEnvironment) {
+            isLocal = ((SunGraphicsEnvironment) ge).isDisplayLocal();
+        } else {
+            isLocal = true;
         }
-        // If we get here we're most likely being run on some other O/S
-        // or we didn't properly detect Windows.
-        return true;
+        return isLocal;
     }
 
     /**
@@ -1508,7 +1547,7 @@ public class SwingUtilities2 {
     public static int getUIDefaultsInt(Object key) {
         return getUIDefaultsInt(key, 0);
     }
-    
+
     /**
      * Returns an integer from the defaults table that is appropriate
      * for the given locale. If <code>key</code> does not map to a valid
@@ -1555,7 +1594,7 @@ public class SwingUtilities2 {
      */
     public static int getUIDefaultsInt(Object key, Locale l, int defaultValue) {
         Object value = UIManager.get(key, l);
-    
+
         if (value instanceof Integer) {
             return ((Integer)value).intValue();
         }
@@ -1584,7 +1623,7 @@ public class SwingUtilities2 {
             if (rootAncestor!=null) {
                 FocusTraversalPolicy policy = rootAncestor.getFocusTraversalPolicy();
                 Component comp = policy.getComponentAfter(rootAncestor, container);
-                
+
                 if (comp!=null && SwingUtilities.isDescendingFrom(comp, container)) {
                     comp.requestFocus();
                     return comp;
@@ -1654,7 +1693,7 @@ public class SwingUtilities2 {
         execute(future);
         return future;
     }
-    
+
     /**
      * Sends a Runnable to the EDT for the execution.
      */
@@ -1707,14 +1746,14 @@ public class SwingUtilities2 {
      * @see #liesIn
      */
     public enum Section {
-        
+
         /** The leading section */
         LEADING,
-        
+
         /** The middle section */
         MIDDLE,
 
-        /** The trailing section */ 
+        /** The trailing section */
         TRAILING
     }
 
@@ -1793,7 +1832,7 @@ public class SwingUtilities2 {
            } else if (pComp >= p0 + length - boundary) {
                return forward ? Section.TRAILING : Section.LEADING;
            }
-               
+
            return Section.MIDDLE;
         } else {
             int middle = p0 + length / 2;
@@ -1854,20 +1893,18 @@ public class SwingUtilities2 {
     }
 
     /**
-     * Attribute key for the implied carriage return.
-     *
-     * jnode: OpenJDK 7 addition; DefaultStyledDocument, HTMLDocument and
-     * GlyphView static-import it from this class. Value verbatim.
-     */
-    public static final String IMPLIED_CR = "CR";
-    /**
-     * Maps the index of the column in the {@code cm} at
+     * Maps the index of the column in the view at
      * {@code viewColumnIndex} to the index of the column
-     * in the model.
+     * in the table model.  Returns the index of the corresponding
+     * column in the model.  If {@code viewColumnIndex}
+     * is less than zero, returns {@code viewColumnIndex}.
      *
-     * jnode: OpenJDK 7 addition, verbatim; the 7-level JTable and
-     * javax.swing.plaf.basic.BasicTableHeaderUI both call it (JTable's own
-     * instance method delegates here).
+     * @param cm the table model
+     * @param   viewColumnIndex     the index of the column in the view
+     * @return  the index of the corresponding column in the model
+     *
+     * @see JTable#convertColumnIndexToModel(int)
+     * @see javax.swing.plaf.basic.BasicTableHeaderUI
      */
     public static int convertColumnIndexToModel(TableColumnModel cm,
                                                 int viewColumnIndex) {
@@ -1879,9 +1916,18 @@ public class SwingUtilities2 {
 
     /**
      * Maps the index of the column in the {@code cm} at
-     * {@code modelColumnIndex} to the index of the column in the view.
+     * {@code modelColumnIndex} to the index of the column
+     * in the view.  Returns the index of the
+     * corresponding column in the view; returns {@code -1} if this column
+     * is not being displayed. If {@code modelColumnIndex} is less than zero,
+     * returns {@code modelColumnIndex}.
      *
-     * jnode: OpenJDK 7 addition, verbatim.
+     * @param cm the table model
+     * @param modelColumnIndex the index of the column in the model
+     * @return the index of the corresponding column in the view
+     *
+     * @see JTable#convertColumnIndexToView(int)
+     * @see javax.swing.plaf.basic.BasicTableHeaderUI
      */
     public static int convertColumnIndexToView(TableColumnModel cm,
                                         int modelColumnIndex) {
@@ -1896,4 +1942,29 @@ public class SwingUtilities2 {
         return -1;
     }
 
+    public static int getSystemMnemonicKeyMask() {
+        Toolkit toolkit = Toolkit.getDefaultToolkit();
+        if (toolkit instanceof SunToolkit) {
+            return ((SunToolkit) toolkit).getFocusAcceleratorKeyMask();
+        }
+        return InputEvent.ALT_MASK;
+    }
+
+    /**
+     * Returns the {@link TreePath} that identifies the changed nodes.
+     *
+     * @param event  changes in a tree model
+     * @param model  corresponing tree model
+     * @return  the path to the changed nodes
+     */
+    public static TreePath getTreePath(TreeModelEvent event, TreeModel model) {
+        TreePath path = event.getTreePath();
+        if ((path == null) && (model != null)) {
+            Object root = model.getRoot();
+            if (root != null) {
+                path = new TreePath(root);
+            }
+        }
+        return path;
+    }
 }

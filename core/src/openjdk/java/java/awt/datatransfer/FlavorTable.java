@@ -71,7 +71,7 @@ public interface FlavorTable extends FlavorMap {
      *
      * @param nat the native whose corresponding <code>DataFlavor</code>s
      *        should be returned. If <code>null</code> is specified, all
-     *        <code>DataFlavor</code>s currently known to this 
+     *        <code>DataFlavor</code>s currently known to this
      *        <code>FlavorTable</code> are returned in a non-deterministic
      *        order.
      * @return a <code>java.util.List</code> of <code>DataFlavor</code>
