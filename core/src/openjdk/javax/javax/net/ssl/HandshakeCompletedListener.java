@@ -48,7 +48,7 @@ public interface HandshakeCompletedListener extends EventListener
      * when a SSL handshake is completed.
      *
      * @param event the event identifying when the SSL Handshake
-     *		completed on a given SSL connection
+     *          completed on a given SSL connection
      */
     void handshakeCompleted(HandshakeCompletedEvent event);
 }

@@ -36,8 +36,8 @@ import java.security.spec.ECParameterSpec;
 public interface ECKey {
     /**
      * Returns the domain parameters associated
-     * with this key. The domain parameters are 
-     * either explicitly specified or implicitly 
+     * with this key. The domain parameters are
+     * either explicitly specified or implicitly
      * created during key generation.
      * @return the associated domain parameters.
      */

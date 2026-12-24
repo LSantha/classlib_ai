@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -55,7 +55,7 @@ public class RSAPrivateCrtKeySpec extends RSAPrivateKeySpec {
 
 
    /**
-    * Creates a new <code>RSAPrivateCrtKeySpec</code>
+    * Creates a new {@code RSAPrivateCrtKeySpec}
     * given the modulus, publicExponent, privateExponent,
     * primeP, primeQ, primeExponentP, primeExponentQ, and
     * crtCoefficient as defined in PKCS#1.
@@ -71,20 +71,20 @@ public class RSAPrivateCrtKeySpec extends RSAPrivateKeySpec {
     * coefficient q-1 mod p
     */
     public RSAPrivateCrtKeySpec(BigInteger modulus,
-				BigInteger publicExponent,
-				BigInteger privateExponent,
-				BigInteger primeP,
-				BigInteger primeQ,
-				BigInteger primeExponentP,
-				BigInteger primeExponentQ,
-				BigInteger crtCoefficient) {
-	super(modulus, privateExponent);
-	this.publicExponent = publicExponent;
-	this.primeP = primeP;
-	this.primeQ = primeQ;
-	this.primeExponentP = primeExponentP;
-	this.primeExponentQ = primeExponentQ;
-	this.crtCoefficient = crtCoefficient;
+                                BigInteger publicExponent,
+                                BigInteger privateExponent,
+                                BigInteger primeP,
+                                BigInteger primeQ,
+                                BigInteger primeExponentP,
+                                BigInteger primeExponentQ,
+                                BigInteger crtCoefficient) {
+        super(modulus, privateExponent);
+        this.publicExponent = publicExponent;
+        this.primeP = primeP;
+        this.primeQ = primeQ;
+        this.primeExponentP = primeExponentP;
+        this.primeExponentQ = primeExponentQ;
+        this.crtCoefficient = crtCoefficient;
     }
 
     /**
@@ -93,7 +93,7 @@ public class RSAPrivateCrtKeySpec extends RSAPrivateKeySpec {
      * @return the public exponent
      */
     public BigInteger getPublicExponent() {
-	return this.publicExponent;
+        return this.publicExponent;
     }
 
     /**
@@ -102,7 +102,7 @@ public class RSAPrivateCrtKeySpec extends RSAPrivateKeySpec {
      * @return the primeP
      */
     public BigInteger getPrimeP() {
-	return this.primeP;
+        return this.primeP;
     }
 
     /**
@@ -111,7 +111,7 @@ public class RSAPrivateCrtKeySpec extends RSAPrivateKeySpec {
      * @return the primeQ
      */
     public BigInteger getPrimeQ() {
-	return this.primeQ;
+        return this.primeQ;
     }
 
     /**
@@ -120,7 +120,7 @@ public class RSAPrivateCrtKeySpec extends RSAPrivateKeySpec {
      * @return the primeExponentP
      */
     public BigInteger getPrimeExponentP() {
-	return this.primeExponentP;
+        return this.primeExponentP;
     }
 
     /**
@@ -129,7 +129,7 @@ public class RSAPrivateCrtKeySpec extends RSAPrivateKeySpec {
      * @return the primeExponentQ
      */
     public BigInteger getPrimeExponentQ() {
-	return this.primeExponentQ;
+        return this.primeExponentQ;
     }
 
     /**
@@ -138,6 +138,6 @@ public class RSAPrivateCrtKeySpec extends RSAPrivateKeySpec {
      * @return the crtCoefficient
      */
     public BigInteger getCrtCoefficient() {
-	return this.crtCoefficient;
+        return this.crtCoefficient;
     }
 }

@@ -37,7 +37,7 @@ package sun.security.action;
  *
  * <pre>
  * boolean b = java.security.AccessController.doPrivileged
- *		(new GetBooleanAction("prop")).booleanValue();
+ *              (new GetBooleanAction("prop")).booleanValue();
  * </pre>
  *
  * @author Roland Schemers
@@ -47,7 +47,7 @@ package sun.security.action;
  */
 
 public class GetBooleanAction
-	implements java.security.PrivilegedAction<Boolean> {
+        implements java.security.PrivilegedAction<Boolean> {
     private String theProp;
 
     /**
@@ -57,7 +57,7 @@ public class GetBooleanAction
      * @param theProp the name of the system property.
      */
     public GetBooleanAction(String theProp) {
-	this.theProp = theProp;
+        this.theProp = theProp;
     }
 
     /**
@@ -67,6 +67,6 @@ public class GetBooleanAction
      * @return the <code>Boolean</code> value of the system property.
      */
     public Boolean run() {
-	return Boolean.getBoolean(theProp);
+        return Boolean.getBoolean(theProp);
     }
 }

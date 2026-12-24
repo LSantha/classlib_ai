@@ -22,7 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
- 
+
 package java.security.interfaces;
 
 import java.math.BigInteger;
@@ -42,7 +42,7 @@ public interface RSAKey {
 
     /**
      * Returns the modulus.
-     *		
+     *
      * @return the modulus
      */
     public BigInteger getModulus();

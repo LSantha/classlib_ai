@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2000, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -39,7 +39,7 @@ package com.sun.security.auth;
  * Another example application of this method would be for
  * "role" object to imply a particular <code>Subject</code>
  * if that <code>Subject</code> is currently acting in that role.
- * 
+ *
  * <p> Although classes that implement this interface typically
  * also implement the <code>java.security.Principal</code> interface,
  * it is not required.  In other words, classes may implement the
@@ -50,6 +50,7 @@ package com.sun.security.auth;
  * @see java.security.Principal
  * @see javax.security.auth.Subject
  */
+@jdk.Exported
 public interface PrincipalComparator {
     /**
      * Check if the specified <code>Subject</code> is implied by
@@ -58,7 +59,7 @@ public interface PrincipalComparator {
      * <p>
      *
      * @return true if the specified <code>Subject</code> is implied by
-     *		this object, or false otherwise.
+     *          this object, or false otherwise.
      */
     boolean implies(javax.security.auth.Subject subject);
 }

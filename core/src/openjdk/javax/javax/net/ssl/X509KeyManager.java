@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,7 +25,6 @@
 
 package javax.net.ssl;
 
-import java.security.KeyManagementException;
 import java.security.PrivateKey;
 import java.security.Principal;
 import java.security.cert.X509Certificate;
@@ -39,11 +38,11 @@ import java.net.Socket;
  * During secure socket negotiations, implentations
  * call methods in this interface to:
  * <UL>
- * <LI>	determine the set of aliases that are available for negotiations
- *	based on the criteria presented,
- * <LI>	select the <ITALIC> best alias </ITALIC> based on
- *	the criteria presented, and
- * <LI>	obtain the corresponding key material for given aliases.
+ * <LI> determine the set of aliases that are available for negotiations
+ *      based on the criteria presented,
+ * <LI> select the <i> best alias</i> based on
+ *      the criteria presented, and
+ * <LI> obtain the corresponding key material for given aliases.
  * </UL>
  * <P>
  * Note: the X509ExtendedKeyManager should be used in favor of this
@@ -59,9 +58,9 @@ public interface X509KeyManager extends KeyManager {
      *
      * @param keyType the key algorithm type name
      * @param issuers the list of acceptable CA issuer subject names,
-     *		or null if it does not matter which issuers are used.
+     *          or null if it does not matter which issuers are used.
      * @return an array of the matching alias names, or null if there
-     *		were no matches.
+     *          were no matches.
      */
     public String[] getClientAliases(String keyType, Principal[] issuers);
 
@@ -71,18 +70,18 @@ public interface X509KeyManager extends KeyManager {
      * certificate issuer authorities recognized by the peer (if any).
      *
      * @param keyType the key algorithm type name(s), ordered
-     *		with the most-preferred key type first.
+     *          with the most-preferred key type first.
      * @param issuers the list of acceptable CA issuer subject names
-     *		 or null if it does not matter which issuers are used.
+     *           or null if it does not matter which issuers are used.
      * @param socket the socket to be used for this connection.  This
-     *		parameter can be null, which indicates that
-     *		implementations are free to select an alias applicable
-     *		to any socket.
+     *          parameter can be null, which indicates that
+     *          implementations are free to select an alias applicable
+     *          to any socket.
      * @return the alias name for the desired key, or null if there
-     *		are no matches.
+     *          are no matches.
      */
     public String chooseClientAlias(String[] keyType, Principal[] issuers,
-	Socket socket);
+        Socket socket);
 
     /**
      * Get the matching aliases for authenticating the server side of a secure
@@ -91,9 +90,9 @@ public interface X509KeyManager extends KeyManager {
      *
      * @param keyType the key algorithm type name
      * @param issuers the list of acceptable CA issuer subject names
-     *		or null if it does not matter which issuers are used.
+     *          or null if it does not matter which issuers are used.
      * @return an array of the matching alias names, or null
-     *		if there were no matches.
+     *          if there were no matches.
      */
     public String[] getServerAliases(String keyType, Principal[] issuers);
 
@@ -104,24 +103,24 @@ public interface X509KeyManager extends KeyManager {
      *
      * @param keyType the key algorithm type name.
      * @param issuers the list of acceptable CA issuer subject names
-     *		or null if it does not matter which issuers are used.
+     *          or null if it does not matter which issuers are used.
      * @param socket the socket to be used for this connection.  This
-     *		parameter can be null, which indicates that
-     *		implementations are free to select an alias applicable
-     *		to any socket.
+     *          parameter can be null, which indicates that
+     *          implementations are free to select an alias applicable
+     *          to any socket.
      * @return the alias name for the desired key, or null if there
-     *		are no matches.
+     *          are no matches.
      */
     public String chooseServerAlias(String keyType, Principal[] issuers,
-	Socket socket);
+        Socket socket);
 
     /**
      * Returns the certificate chain associated with the given alias.
      *
      * @param alias the alias name
      * @return the certificate chain (ordered with the user's certificate first
-     *		and the root certificate authority last), or null
-     *		if the alias can't be found.
+     *          and the root certificate authority last), or null
+     *          if the alias can't be found.
      */
     public X509Certificate[] getCertificateChain(String alias);
 

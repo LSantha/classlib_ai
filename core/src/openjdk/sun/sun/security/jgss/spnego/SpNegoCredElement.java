@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -44,12 +44,12 @@ public class SpNegoCredElement implements GSSCredentialSpi {
 
     private GSSCredentialSpi cred = null;
 
-    SpNegoCredElement(GSSCredentialSpi cred) throws GSSException {
-	this.cred = cred;
+    public SpNegoCredElement(GSSCredentialSpi cred) throws GSSException {
+        this.cred = cred;
     }
 
     Oid getInternalMech() {
-	return cred.getMechanism();
+        return cred.getMechanism();
     }
 
     // Used by GSSUtil.populateCredentials()
@@ -58,34 +58,39 @@ public class SpNegoCredElement implements GSSCredentialSpi {
     }
 
     public Provider getProvider() {
-	return SpNegoMechFactory.PROVIDER;
+        return SpNegoMechFactory.PROVIDER;
     }
 
     public void dispose() throws GSSException {
-	cred.dispose();
+        cred.dispose();
     }
 
     public GSSNameSpi getName() throws GSSException {
-	return cred.getName();
+        return cred.getName();
     }
 
     public int getInitLifetime() throws GSSException {
-	return cred.getInitLifetime();
+        return cred.getInitLifetime();
     }
 
     public int getAcceptLifetime() throws GSSException {
-	return cred.getAcceptLifetime();
+        return cred.getAcceptLifetime();
     }
 
     public boolean isInitiatorCredential() throws GSSException {
-	return cred.isInitiatorCredential();
+        return cred.isInitiatorCredential();
     }
 
     public boolean isAcceptorCredential() throws GSSException {
-	return cred.isAcceptorCredential();
+        return cred.isAcceptorCredential();
     }
 
     public Oid getMechanism() {
-	return GSSUtil.GSS_SPNEGO_MECH_OID;
+        return GSSUtil.GSS_SPNEGO_MECH_OID;
+    }
+
+    @Override
+    public GSSCredentialSpi impersonate(GSSNameSpi name) throws GSSException {
+        return cred.impersonate(name);
     }
 }

@@ -40,7 +40,7 @@ public class UnrecoverableEntryException extends GeneralSecurityException {
      * Constructs an UnrecoverableEntryException with no detail message.
      */
     public UnrecoverableEntryException() {
-	super();
+        super();
     }
 
     /**

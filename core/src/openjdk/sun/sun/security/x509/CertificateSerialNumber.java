@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -52,7 +52,7 @@ public class CertificateSerialNumber implements CertAttrSet<String> {
     public static final String NAME = "serialNumber";
     public static final String NUMBER = "number";
 
-    private SerialNumber	serial;
+    private SerialNumber        serial;
 
     /**
      * Default constructor for the certificate attribute.
@@ -141,7 +141,7 @@ public class CertificateSerialNumber implements CertAttrSet<String> {
     /**
      * Get the attribute value.
      */
-    public Object get(String name) throws IOException {
+    public SerialNumber get(String name) throws IOException {
         if (name.equalsIgnoreCase(NUMBER)) {
             return (serial);
         } else {
@@ -169,10 +169,10 @@ public class CertificateSerialNumber implements CertAttrSet<String> {
     public Enumeration<String> getElements() {
         AttributeNameEnumeration elements = new AttributeNameEnumeration();
         elements.addElement(NUMBER);
- 
+
         return (elements.elements());
     }
- 
+
     /**
      * Return the name of this attribute.
      */

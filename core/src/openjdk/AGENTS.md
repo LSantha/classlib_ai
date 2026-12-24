@@ -16,6 +16,11 @@ Imported so far:
   with `provider`, `sun.util.spi`, `sun.util.cldr`, the reorganized
   `sun.util.resources`/`sun.text.resources`, locale/calendar/currency/
   formatter callers, `Math`/`StrictMath` exact ops)
+- `java.io`, `java.nio`, `sun.nio`, `com.sun.nio.sctp`, `jdk.Exported`
+  (Phase D; generated buffer classes and charset mapping data included)
+- `java.security`, `javax.crypto`, `javax.net`, `javax.security`,
+  `com.sun.security`, `com.sun.crypto`, `com.sun.net`, `com.sun.jarsigner`,
+  `org.ietf.jgss`, `sun.security` (Phase E; JSSE/TLS 1.2 and JCE)
 - `langtools` (OpenJDK 8 javac 1.8.0; see the langtools section below)
 
 ## Provenance
@@ -121,7 +126,18 @@ Anything else needed for 1.7 lives in the Java 7 tree, not here:
     constants private, which AWT/Swing still use).
 11. `java/lang/Math.java`, `java/lang/StrictMath.java` — pristine 8 copies
     (required by `java.time`); no local edits.
-12. JDK 7 leftovers removed when their JDK 8 replacements moved:
+12. `sun/nio/fs/DefaultFileSystemProvider.java` — keeps the JNode
+    `setJNodeProvider(FileSystemProvider)` hook: the default file system
+    provider is supplied by the JNode file system service rather than the
+    platform providers.
+13. `sun/security/provider/SeedGenerator.java` — `getSystemEntropy()` lists
+    the temporary directory with `File.list()` instead of the NIO.2
+    `DirectoryStream` (JNode has no default `java.nio.file` filesystem).
+14. `javax/crypto/JceSecurity.java` — when the JCE jurisdiction policy jars
+    are absent from `java.home/lib/security`, treat the environment as having
+    unlimited crypto (`defaultPolicy` implies `CryptoAllPermission`); JNode
+    does not ship those jars.
+15. JDK 7 leftovers removed when their JDK 8 replacements moved:
     `java/text/{BreakDictionary,DictionaryBasedBreakIterator,
     RuleBasedBreakIterator,CollationRules}.java`,
     `sun/util/{TimeZoneNameUtility,LocaleServiceProviderPool}.java`.

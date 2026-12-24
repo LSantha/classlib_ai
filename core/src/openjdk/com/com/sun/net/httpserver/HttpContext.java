@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -40,6 +40,7 @@ import java.util.*;
  * context can be pre- and post-processed by each Filter in the chain.
  * @since 1.6
  */
+@jdk.Exported
 public abstract class HttpContext {
 
     protected HttpContext () {
@@ -74,7 +75,7 @@ public abstract class HttpContext {
     /**
      * returns a mutable Map, which can be used to pass
      * configuration and other data to Filter modules
-     * and to the context's exchange handler. 
+     * and to the context's exchange handler.
      * <p>
      * Every attribute stored in this Map will be visible to
      * every HttpExchange processed by this context

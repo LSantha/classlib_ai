@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -28,8 +28,6 @@ package sun.security.x509;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.*;
-
-import java.security.cert.CertificateException;
 
 import sun.security.util.*;
 
@@ -76,10 +74,10 @@ implements CertAttrSet<String> {
         }
         DerOutputStream os = new DerOutputStream();
         DerOutputStream tmp = new DerOutputStream();
-	
-	for (CertificatePolicyMap map : maps) {
-	    map.encode(tmp);
-	}
+
+        for (CertificatePolicyMap map : maps) {
+            map.encode(tmp);
+        }
 
         os.write(DerValue.tag_Sequence, tmp);
         this.extensionValue = os.toByteArray();
@@ -90,8 +88,8 @@ implements CertAttrSet<String> {
      *
      * @param maps the List of CertificatePolicyMap.
      */
-    public PolicyMappingsExtension(List<CertificatePolicyMap> map) 
-	    throws IOException {
+    public PolicyMappingsExtension(List<CertificatePolicyMap> map)
+            throws IOException {
         this.maps = map;
         this.extensionId = PKIXExtensions.PolicyMappings_Id;
         this.critical = false;
@@ -159,48 +157,49 @@ implements CertAttrSet<String> {
             encodeThis();
         }
         super.encode(tmp);
-	out.write(tmp.toByteArray());
+        out.write(tmp.toByteArray());
     }
 
     /**
      * Set the attribute value.
      */
+    @SuppressWarnings("unchecked") // Checked with instanceof
     public void set(String name, Object obj) throws IOException {
-	if (name.equalsIgnoreCase(MAP)) {
-	    if (!(obj instanceof List)) {
-	      throw new IOException("Attribute value should be of" +
+        if (name.equalsIgnoreCase(MAP)) {
+            if (!(obj instanceof List)) {
+              throw new IOException("Attribute value should be of" +
                                     " type List.");
-	    }
-	    maps = (List<CertificatePolicyMap>)obj;
-	} else {
-	  throw new IOException("Attribute name not recognized by " +
-			"CertAttrSet:PolicyMappingsExtension.");
-	}
+            }
+            maps = (List<CertificatePolicyMap>)obj;
+        } else {
+          throw new IOException("Attribute name not recognized by " +
+                        "CertAttrSet:PolicyMappingsExtension.");
+        }
         encodeThis();
     }
 
     /**
      * Get the attribute value.
      */
-    public Object get(String name) throws IOException {
-	if (name.equalsIgnoreCase(MAP)) {
-	    return (maps);
-	} else {
-	  throw new IOException("Attribute name not recognized by " +
-			"CertAttrSet:PolicyMappingsExtension.");
-	}
+    public List<CertificatePolicyMap> get(String name) throws IOException {
+        if (name.equalsIgnoreCase(MAP)) {
+            return (maps);
+        } else {
+          throw new IOException("Attribute name not recognized by " +
+                        "CertAttrSet:PolicyMappingsExtension.");
+        }
     }
 
     /**
      * Delete the attribute value.
      */
     public void delete(String name) throws IOException {
-	if (name.equalsIgnoreCase(MAP)) {
-	    maps = null;
-	} else {
-	  throw new IOException("Attribute name not recognized by " +
-			"CertAttrSet:PolicyMappingsExtension.");
-	}
+        if (name.equalsIgnoreCase(MAP)) {
+            maps = null;
+        } else {
+          throw new IOException("Attribute name not recognized by " +
+                        "CertAttrSet:PolicyMappingsExtension.");
+        }
         encodeThis();
     }
 
@@ -212,7 +211,7 @@ implements CertAttrSet<String> {
         AttributeNameEnumeration elements = new AttributeNameEnumeration();
         elements.addElement(MAP);
 
-	return elements.elements();
+        return elements.elements();
     }
 
     /**

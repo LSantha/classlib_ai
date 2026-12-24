@@ -65,8 +65,8 @@ extends EventObject
      */
     public SSLSessionBindingEvent(SSLSession session, String name)
     {
-	super(session);
-	this.name = name;
+        super(session);
+        this.name = name;
     }
 
     /**
@@ -77,7 +77,7 @@ extends EventObject
      */
     public String getName()
     {
-	return name;
+        return name;
     }
 
     /**
@@ -88,6 +88,6 @@ extends EventObject
      */
     public SSLSession getSession()
     {
-	return (SSLSession) getSource();
+        return (SSLSession) getSource();
     }
 }

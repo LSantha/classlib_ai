@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2001, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2001, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -30,7 +30,7 @@ import java.security.spec.MGF1ParameterSpec;
 
 /**
  * This class specifies a parameter spec for RSA-PSS signature scheme,
- * as defined in the 
+ * as defined in the
  * <a href="http://www.ietf.org/rfc/rfc3447.txt">PKCS#1 v2.1</a>
  * standard.
  *
@@ -47,6 +47,7 @@ import java.security.spec.MGF1ParameterSpec;
  * <pre>
  * OAEP-PSSDigestAlgorithms    ALGORITHM-IDENTIFIER ::= {
  *   { OID id-sha1 PARAMETERS NULL   }|
+ *   { OID id-sha224 PARAMETERS NULL   }|
  *   { OID id-sha256 PARAMETERS NULL }|
  *   { OID id-sha384 PARAMETERS NULL }|
  *   { OID id-sha512 PARAMETERS NULL },
@@ -90,75 +91,75 @@ public class PSSParameterSpec implements AlgorithmParameterSpec {
     public static final PSSParameterSpec DEFAULT = new PSSParameterSpec();
 
     /**
-     * Constructs a new <code>PSSParameterSpec</code> as defined in
+     * Constructs a new {@code PSSParameterSpec} as defined in
      * the PKCS #1 standard using the default values.
      */
     private PSSParameterSpec() {
     }
 
     /**
-     * Creates a new <code>PSSParameterSpec</code> as defined in
+     * Creates a new {@code PSSParameterSpec} as defined in
      * the PKCS #1 standard using the specified message digest,
-     * mask generation function, parameters for mask generation 
+     * mask generation function, parameters for mask generation
      * function, salt length, and trailer field values.
      *
      * @param mdName the algorithm name of the hash function.
-     * @param mgfName the algorithm name of the mask generation 
+     * @param mgfName the algorithm name of the mask generation
      * function.
-     * @param mgfSpec the parameters for the mask generation 
-     * function. If null is specified, null will be returned by 
+     * @param mgfSpec the parameters for the mask generation
+     * function. If null is specified, null will be returned by
      * getMGFParameters().
      * @param saltLen the length of salt.
      * @param trailerField the value of the trailer field.
-     * @exception NullPointerException if <code>mdName</code>, 
-     * or <code>mgfName</code> is null.
-     * @exception IllegalArgumentException if <code>saltLen</code>
-     * or <code>trailerField</code> is less than 0.
+     * @exception NullPointerException if {@code mdName},
+     * or {@code mgfName} is null.
+     * @exception IllegalArgumentException if {@code saltLen}
+     * or {@code trailerField} is less than 0.
      * @since 1.5
      */
-    public PSSParameterSpec(String mdName, String mgfName, 
-			    AlgorithmParameterSpec mgfSpec, 
-			    int saltLen, int trailerField) {
-	if (mdName == null) {
-	    throw new NullPointerException("digest algorithm is null");
-	}
-	if (mgfName == null) {
-	    throw new NullPointerException("mask generation function " +
-					   "algorithm is null");
-	}
-	if (saltLen < 0) {
-	    throw new IllegalArgumentException("negative saltLen value: " + 
-					       saltLen);
-	}
-	if (trailerField < 0) {
-	    throw new IllegalArgumentException("negative trailerField: " +
-					       trailerField);
-	}
+    public PSSParameterSpec(String mdName, String mgfName,
+                            AlgorithmParameterSpec mgfSpec,
+                            int saltLen, int trailerField) {
+        if (mdName == null) {
+            throw new NullPointerException("digest algorithm is null");
+        }
+        if (mgfName == null) {
+            throw new NullPointerException("mask generation function " +
+                                           "algorithm is null");
+        }
+        if (saltLen < 0) {
+            throw new IllegalArgumentException("negative saltLen value: " +
+                                               saltLen);
+        }
+        if (trailerField < 0) {
+            throw new IllegalArgumentException("negative trailerField: " +
+                                               trailerField);
+        }
         this.mdName = mdName;
         this.mgfName = mgfName;
         this.mgfSpec = mgfSpec;
-	this.saltLen = saltLen;
-	this.trailerField = trailerField;
+        this.saltLen = saltLen;
+        this.trailerField = trailerField;
     }
 
     /**
-     * Creates a new <code>PSSParameterSpec</code>
-     * using the specified salt length and other default values as 
+     * Creates a new {@code PSSParameterSpec}
+     * using the specified salt length and other default values as
      * defined in PKCS#1.
      *
-     * @param saltLen the length of salt in bits to be used in PKCS#1 
+     * @param saltLen the length of salt in bits to be used in PKCS#1
      * PSS encoding.
-     * @exception IllegalArgumentException if <code>saltLen</code> is
+     * @exception IllegalArgumentException if {@code saltLen} is
      * less than 0.
      */
     public PSSParameterSpec(int saltLen) {
-	if (saltLen < 0) {
-	    throw new IllegalArgumentException("negative saltLen value: " + 
-					       saltLen);
-	}
-	this.saltLen = saltLen;
+        if (saltLen < 0) {
+            throw new IllegalArgumentException("negative saltLen value: " +
+                                               saltLen);
+        }
+        this.saltLen = saltLen;
     }
-    
+
     /**
      * Returns the message digest algorithm name.
      *
@@ -196,7 +197,7 @@ public class PSSParameterSpec implements AlgorithmParameterSpec {
      * @return the salt length.
      */
     public int getSaltLength() {
-	return saltLen;
+        return saltLen;
     }
 
     /**
@@ -206,6 +207,6 @@ public class PSSParameterSpec implements AlgorithmParameterSpec {
      * @since 1.5
      */
     public int getTrailerField() {
-	return trailerField;
+        return trailerField;
     }
 }

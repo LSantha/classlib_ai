@@ -22,7 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-  
+
 package sun.security.jgss.krb5;
 
 import org.ietf.jgss.*;
@@ -36,6 +36,6 @@ import java.security.Provider;
  * @author Mayank Upadhyay
  * @since 1.4
  */
-interface Krb5CredElement 
+interface Krb5CredElement
     extends GSSCredentialSpi {
 }

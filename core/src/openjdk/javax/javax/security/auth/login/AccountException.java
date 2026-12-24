@@ -39,7 +39,7 @@ public class AccountException extends LoginException {
      * message is a String that describes this particular exception.
      */
     public AccountException() {
-	super();
+        super();
     }
 
     /**
@@ -52,6 +52,6 @@ public class AccountException extends LoginException {
      * @param msg the detail message.
      */
     public AccountException(String msg) {
-	super(msg);
+        super(msg);
     }
 }

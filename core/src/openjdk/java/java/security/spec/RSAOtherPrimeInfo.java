@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2001, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2001, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,9 +29,9 @@ import java.math.BigInteger;
 
 /**
  * This class represents the triplet (prime, exponent, and coefficient)
- * inside RSA's OtherPrimeInfo structure, as defined in the PKCS#1 v2.1. 
- * The ASN.1 syntax of RSA's OtherPrimeInfo is as follows: 
- * 
+ * inside RSA's OtherPrimeInfo structure, as defined in the PKCS#1 v2.1.
+ * The ASN.1 syntax of RSA's OtherPrimeInfo is as follows:
+ *
  * <pre>
  * OtherPrimeInfo ::= SEQUENCE {
  *   prime INTEGER,
@@ -58,7 +58,7 @@ public class RSAOtherPrimeInfo {
 
 
    /**
-    * Creates a new <code>RSAOtherPrimeInfo</code>
+    * Creates a new {@code RSAOtherPrimeInfo}
     * given the prime, primeExponent, and
     * crtCoefficient as defined in PKCS#1.
     *
@@ -66,29 +66,29 @@ public class RSAOtherPrimeInfo {
     * @param primeExponent the exponent.
     * @param crtCoefficient the Chinese Remainder Theorem
     * coefficient.
-    * @exception NullPointerException if any of the parameters, i.e. 
-    * <code>prime</code>, <code>primeExponent</code>, 
-    * <code>crtCoefficient</code>, is null.
-    * 
+    * @exception NullPointerException if any of the parameters, i.e.
+    * {@code prime}, {@code primeExponent},
+    * {@code crtCoefficient}, is null.
+    *
     */
     public RSAOtherPrimeInfo(BigInteger prime,
-			  BigInteger primeExponent,
-			  BigInteger crtCoefficient) {
-	if (prime == null) {
-	    throw new NullPointerException("the prime parameter must be " +
-					    "non-null");
-	}
-	if (primeExponent == null) {
-	    throw new NullPointerException("the primeExponent parameter " +
-					    "must be non-null");
-	}
-	if (crtCoefficient == null) {
-	    throw new NullPointerException("the crtCoefficient parameter " +
-					    "must be non-null");
-	}	
-	this.prime = prime;
-	this.primeExponent = primeExponent;
-	this.crtCoefficient = crtCoefficient;
+                          BigInteger primeExponent,
+                          BigInteger crtCoefficient) {
+        if (prime == null) {
+            throw new NullPointerException("the prime parameter must be " +
+                                            "non-null");
+        }
+        if (primeExponent == null) {
+            throw new NullPointerException("the primeExponent parameter " +
+                                            "must be non-null");
+        }
+        if (crtCoefficient == null) {
+            throw new NullPointerException("the crtCoefficient parameter " +
+                                            "must be non-null");
+        }
+        this.prime = prime;
+        this.primeExponent = primeExponent;
+        this.crtCoefficient = crtCoefficient;
     }
 
     /**
@@ -97,7 +97,7 @@ public class RSAOtherPrimeInfo {
      * @return the prime.
      */
     public final BigInteger getPrime() {
-	return this.prime;
+        return this.prime;
     }
 
     /**
@@ -106,7 +106,7 @@ public class RSAOtherPrimeInfo {
      * @return the primeExponent.
      */
     public final BigInteger getExponent() {
-	return this.primeExponent;
+        return this.primeExponent;
     }
 
     /**
@@ -115,6 +115,6 @@ public class RSAOtherPrimeInfo {
      * @return the crtCoefficient.
      */
     public final BigInteger getCrtCoefficient() {
-	return this.crtCoefficient;
+        return this.crtCoefficient;
     }
 }

@@ -60,13 +60,13 @@ public class EncryptedPrivateKeyInfo {
      * its encoding.
      */
     public EncryptedPrivateKeyInfo(byte[] encoded)
-	throws IOException
+        throws IOException
     {
-	if (encoded == null) {
-	    throw new IllegalArgumentException("encoding must not be null");
-	}
+        if (encoded == null) {
+            throw new IllegalArgumentException("encoding must not be null");
+        }
 
-	DerValue val = new DerValue(encoded);
+        DerValue val = new DerValue(encoded);
 
         DerValue[] seq = new DerValue[2];
 
@@ -94,7 +94,7 @@ public class EncryptedPrivateKeyInfo {
      * encryption algorithm and the encrypted data.
      */
     public EncryptedPrivateKeyInfo(AlgorithmId algid, byte[] encryptedData) {
-	this.algid = algid;
+        this.algid = algid;
         this.encryptedData = encryptedData.clone();
     }
 
@@ -102,7 +102,7 @@ public class EncryptedPrivateKeyInfo {
      * Returns the encryption algorithm.
      */
     public AlgorithmId getAlgorithm() {
-	return this.algid;
+        return this.algid;
     }
 
     /**
@@ -116,22 +116,22 @@ public class EncryptedPrivateKeyInfo {
      * Returns the ASN.1 encoding of this class.
      */
     public byte[] getEncoded()
-	throws IOException
+        throws IOException
     {
         if (this.encoded != null) return this.encoded.clone();
 
-	DerOutputStream out = new DerOutputStream();
-	DerOutputStream tmp = new DerOutputStream();
+        DerOutputStream out = new DerOutputStream();
+        DerOutputStream tmp = new DerOutputStream();
 
-	// encode encryption algorithm
-	algid.encode(tmp);
+        // encode encryption algorithm
+        algid.encode(tmp);
 
-	// encode encrypted data
-	tmp.putOctetString(encryptedData);
+        // encode encrypted data
+        tmp.putOctetString(encryptedData);
 
-	// wrap everything into a SEQUENCE
-	out.write(DerValue.tag_Sequence, tmp);
-	this.encoded = out.toByteArray();
+        // wrap everything into a SEQUENCE
+        out.write(DerValue.tag_Sequence, tmp);
+        this.encoded = out.toByteArray();
 
         return this.encoded.clone();
     }
@@ -144,7 +144,7 @@ public class EncryptedPrivateKeyInfo {
         try {
             byte[] thisEncrInfo = this.getEncoded();
             byte[] otherEncrInfo
-		= ((EncryptedPrivateKeyInfo)other).getEncoded();
+                = ((EncryptedPrivateKeyInfo)other).getEncoded();
 
             if (thisEncrInfo.length != otherEncrInfo.length)
                 return false;
@@ -153,7 +153,7 @@ public class EncryptedPrivateKeyInfo {
                      return false;
             return true;
         } catch (IOException e) {
-	    return false;
+            return false;
         }
     }
 
@@ -163,10 +163,10 @@ public class EncryptedPrivateKeyInfo {
      * @return a hashcode for this EncryptedPrivateKeyInfo.
      */
     public int hashCode() {
-	int retval = 0;
+        int retval = 0;
 
-	for (int i = 0; i < this.encryptedData.length; i++)
-	    retval += this.encryptedData[i] * i;
-	return retval;
+        for (int i = 0; i < this.encryptedData.length; i++)
+            retval += this.encryptedData[i] * i;
+        return retval;
     }
 }

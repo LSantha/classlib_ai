@@ -40,7 +40,7 @@ public class UnrecoverableKeyException extends UnrecoverableEntryException {
      * Constructs an UnrecoverableKeyException with no detail message.
      */
     public UnrecoverableKeyException() {
-	super();
+        super();
     }
 
     /**

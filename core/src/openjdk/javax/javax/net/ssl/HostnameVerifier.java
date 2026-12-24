@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2001, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2001, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,7 +29,7 @@ package javax.net.ssl;
  * This class is the base interface for hostname verification.
  * <P>
  * During handshaking, if the URL's hostname and
- * the server's identification hostname mismatch, the 
+ * the server's identification hostname mismatch, the
  * verification mechanism can call back to implementers of this
  * interface to determine if this connection should be allowed.
  * <P>

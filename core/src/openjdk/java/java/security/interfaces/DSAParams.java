@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 1998, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,43 +22,43 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
- 
+
 package java.security.interfaces;
 
 import java.math.BigInteger;
 
 /**
- * Interface to a DSA-specific set of key parameters, which defines a 
- * DSA <em>key family</em>. DSA (Digital Signature Algorithm) is defined 
+ * Interface to a DSA-specific set of key parameters, which defines a
+ * DSA <em>key family</em>. DSA (Digital Signature Algorithm) is defined
  * in NIST's FIPS-186.
  *
  * @see DSAKey
  * @see java.security.Key
  * @see java.security.Signature
- * 
- * @author Benjamin Renaud 
- * @author Josh Bloch 
+ *
+ * @author Benjamin Renaud
+ * @author Josh Bloch
  */
 public interface DSAParams {
 
     /**
-     * Returns the prime, <code>p</code>.
+     * Returns the prime, {@code p}.
      *
-     * @return the prime, <code>p</code>. 
+     * @return the prime, {@code p}.
      */
     public BigInteger getP();
 
     /**
-     * Returns the subprime, <code>q</code>.
-     * 
-     * @return the subprime, <code>q</code>. 
+     * Returns the subprime, {@code q}.
+     *
+     * @return the subprime, {@code q}.
      */
     public BigInteger getQ();
 
     /**
-     * Returns the base, <code>g</code>.
-     * 
-     * @return the base, <code>g</code>. 
+     * Returns the base, {@code g}.
+     *
+     * @return the base, {@code g}.
      */
     public BigInteger getG();
 }

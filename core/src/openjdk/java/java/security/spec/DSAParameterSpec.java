@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,7 +29,7 @@ import java.math.BigInteger;
 
 /**
  * This class specifies the set of parameters used with the DSA algorithm.
- * 
+ *
  * @author Jan Luehe
  *
  *
@@ -47,43 +47,43 @@ java.security.interfaces.DSAParams {
 
     /**
      * Creates a new DSAParameterSpec with the specified parameter values.
-     * 
+     *
      * @param p the prime.
-     * 
+     *
      * @param q the sub-prime.
-     * 
+     *
      * @param g the base.
      */
     public DSAParameterSpec(BigInteger p, BigInteger q, BigInteger g) {
-	this.p = p;
-	this.q = q;
-	this.g = g;
+        this.p = p;
+        this.q = q;
+        this.g = g;
     }
 
     /**
-     * Returns the prime <code>p</code>.
+     * Returns the prime {@code p}.
      *
-     * @return the prime <code>p</code>.
+     * @return the prime {@code p}.
      */
     public BigInteger getP() {
-	return this.p;
+        return this.p;
     }
 
     /**
-     * Returns the sub-prime <code>q</code>.
+     * Returns the sub-prime {@code q}.
      *
-     * @return the sub-prime <code>q</code>.
+     * @return the sub-prime {@code q}.
      */
     public BigInteger getQ() {
-	return this.q;
+        return this.q;
     }
 
     /**
-     * Returns the base <code>g</code>.
+     * Returns the base {@code g}.
      *
-     * @return the base <code>g</code>.
+     * @return the base {@code g}.
      */
     public BigInteger getG() {
-	return this.g;
-    }    
+        return this.g;
+    }
 }

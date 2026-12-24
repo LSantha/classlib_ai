@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,11 +26,6 @@
 package javax.net.ssl;
 
 import java.security.*;
-import java.util.Enumeration;
-import java.util.Hashtable;
-import java.util.StringTokenizer;
-import java.security.Permissions;
-import java.lang.SecurityManager;
 
 /**
  * This class is for various network permissions.
@@ -42,13 +37,12 @@ import java.lang.SecurityManager;
  * convention follows the  hierarchical property naming convention.
  * Also, an asterisk
  * may appear at the end of the name, following a ".", or by itself, to
- * signify a wildcard match. For example: "foo.*" or "*" is valid,
- * "*foo" or "a*b" is not valid.
+ * signify a wildcard match. For example: "foo.*" and "*" signify a wildcard
+ * match, while "*foo" and "a*b" do not.
  * <P>
  * The following table lists all the possible SSLPermission target names,
  * and for each provides a description of what the permission allows
  * and a discussion of the risks of granting code the permission.
- * <P>
  *
  * <table border=1 cellpadding=5
  *  summary="permission name, what it allows, and associated risks">
@@ -85,7 +79,7 @@ import java.lang.SecurityManager;
  *   <td>setDefaultSSLContext</td>
  *   <td>The ability to set the default SSL context
  * </td>
- *   <td>Malicious code can set a context that monitors the opening of 
+ *   <td>Malicious code can set a context that monitors the opening of
  * connections or the plaintext data that is transmitted.
  * </td>
  * </tr>
@@ -122,13 +116,13 @@ public final class SSLPermission extends BasicPermission {
 
     public SSLPermission(String name)
     {
-	super(name);
+        super(name);
     }
 
     /**
      * Creates a new SSLPermission object with the specified name.
      * The name is the symbolic name of the SSLPermission, and the
-     * actions String is currently unused and should be null. 
+     * actions String is currently unused and should be null.
      *
      * @param name the name of the SSLPermission.
      * @param actions ignored.
@@ -139,6 +133,6 @@ public final class SSLPermission extends BasicPermission {
 
     public SSLPermission(String name, String actions)
     {
-	super(name, actions);
+        super(name, actions);
     }
 }

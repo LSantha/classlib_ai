@@ -39,7 +39,7 @@ public class CredentialException extends LoginException {
      * message is a String that describes this particular exception.
      */
     public CredentialException() {
-	super();
+        super();
     }
 
     /**
@@ -52,6 +52,6 @@ public class CredentialException extends LoginException {
      * @param msg the detail message.
      */
     public CredentialException(String msg) {
-	super(msg);
+        super(msg);
     }
 }

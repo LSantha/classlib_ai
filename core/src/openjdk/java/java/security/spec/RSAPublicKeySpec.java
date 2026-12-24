@@ -53,8 +53,8 @@ public class RSAPublicKeySpec implements KeySpec {
      * @param publicExponent the public exponent
      */
     public RSAPublicKeySpec(BigInteger modulus, BigInteger publicExponent) {
-	this.modulus = modulus;
-	this.publicExponent = publicExponent;
+        this.modulus = modulus;
+        this.publicExponent = publicExponent;
     }
 
     /**
@@ -63,7 +63,7 @@ public class RSAPublicKeySpec implements KeySpec {
      * @return the modulus
      */
     public BigInteger getModulus() {
-	return this.modulus;
+        return this.modulus;
     }
 
     /**
@@ -72,6 +72,6 @@ public class RSAPublicKeySpec implements KeySpec {
      * @return the public exponent
      */
     public BigInteger getPublicExponent() {
-	return this.publicExponent;
+        return this.publicExponent;
     }
 }

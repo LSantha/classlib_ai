@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -28,7 +28,7 @@ import java.math.BigInteger;
 import java.util.Arrays;
 
 /**
- * This immutable class defines an elliptic curve (EC) prime 
+ * This immutable class defines an elliptic curve (EC) prime
  * finite field.
  *
  * @see ECField
@@ -42,18 +42,18 @@ public class ECFieldFp implements ECField {
     private BigInteger p;
 
     /**
-     * Creates an elliptic curve prime finite field 
-     * with the specified prime <code>p</code>.
+     * Creates an elliptic curve prime finite field
+     * with the specified prime {@code p}.
      * @param p the prime.
-     * @exception NullPointerException if <code>p</code> is null.
-     * @exception IllegalArgumentException if <code>p</code>
+     * @exception NullPointerException if {@code p} is null.
+     * @exception IllegalArgumentException if {@code p}
      * is not positive.
-     */ 
+     */
     public ECFieldFp(BigInteger p) {
-	if (p.signum() != 1) {
-	    throw new IllegalArgumentException("p is not positive");
-	}
-	this.p = p;
+        if (p.signum() != 1) {
+            throw new IllegalArgumentException("p is not positive");
+        }
+        this.p = p;
     }
 
     /**
@@ -62,37 +62,37 @@ public class ECFieldFp implements ECField {
      * @return the field size in bits.
      */
     public int getFieldSize() {
-	return p.bitLength();
+        return p.bitLength();
     };
 
     /**
-     * Returns the prime <code>p</code> of this prime finite field.
+     * Returns the prime {@code p} of this prime finite field.
      * @return the prime.
-     */     
+     */
     public BigInteger getP() {
-	return p;
+        return p;
     }
-	
+
     /**
      * Compares this prime finite field for equality with the
-     * specified object. 
+     * specified object.
      * @param obj the object to be compared.
-     * @return true if <code>obj</code> is an instance
+     * @return true if {@code obj} is an instance
      * of ECFieldFp and the prime value match, false otherwise.
      */
     public boolean equals(Object obj) {
-	if (this == obj)  return true;
-	if (obj instanceof ECFieldFp) {
-	    return (p.equals(((ECFieldFp)obj).p));
-	} 
-	return false;
+        if (this == obj)  return true;
+        if (obj instanceof ECFieldFp) {
+            return (p.equals(((ECFieldFp)obj).p));
+        }
+        return false;
     }
-	 
+
     /**
      * Returns a hash code value for this prime finite field.
      * @return a hash code value.
      */
     public int hashCode() {
-	return p.hashCode();
+        return p.hashCode();
     }
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2001, 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2001, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,13 +29,13 @@ import java.math.BigInteger;
 import java.security.spec.RSAOtherPrimeInfo;
 
 /**
- * The interface to an RSA multi-prime private key, as defined in the 
- * PKCS#1 v2.1, using the <i>Chinese Remainder Theorem</i> 
+ * The interface to an RSA multi-prime private key, as defined in the
+ * PKCS#1 v2.1, using the <i>Chinese Remainder Theorem</i>
  * (CRT) information values.
  *
  * @author Valerie Peng
  *
- * 
+ *
  * @see java.security.spec.RSAPrivateKeySpec
  * @see java.security.spec.RSAMultiPrimePrivateCrtKeySpec
  * @see RSAPrivateKey
@@ -46,6 +46,11 @@ import java.security.spec.RSAOtherPrimeInfo;
 
 public interface RSAMultiPrimePrivateCrtKey extends RSAPrivateKey {
 
+    /**
+     * The type fingerprint that is set to indicate
+     * serialization compatibility with a previous
+     * version of the type.
+     */
     static final long serialVersionUID = 618058533534628008L;
 
     /**
@@ -91,7 +96,7 @@ public interface RSAMultiPrimePrivateCrtKey extends RSAPrivateKey {
     public BigInteger getCrtCoefficient();
 
     /**
-     * Returns the otherPrimeInfo or null if there are only 
+     * Returns the otherPrimeInfo or null if there are only
      * two prime factors (p and q).
      *
      * @return the otherPrimeInfo.
