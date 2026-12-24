@@ -17,7 +17,6 @@
 	<pathelement location="${my-build.dir}/gen-src"/>
 	<pathelement location="${my-src.dir}/classpath/gnu"/>
 	<pathelement location="${my-src.dir}/classpath/java"/>
-	<pathelement location="${my-src.dir}/classpath/javax"/>
 	<pathelement location="${my-src.dir}/classpath/tools"/>
 	<pathelement location="${my-src.dir}/openjdk/java"/>
 	<pathelement location="${my-src.dir}/openjdk/javax"/>
@@ -112,7 +111,6 @@
     <copy todir="${my-classes.dir}">
 	    <fileset dir="${my-src.dir}/classpath/gnu" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/classpath/java" excludes="${my-non-resources}"/>
-	    <fileset dir="${my-src.dir}/classpath/javax" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/classpath/tools" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/openjdk/java" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/openjdk/javax" excludes="${my-non-resources}"/>
