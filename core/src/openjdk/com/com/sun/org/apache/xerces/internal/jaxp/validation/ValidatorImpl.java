@@ -4,13 +4,13 @@
  */
 /*
  * Copyright 2005 The Apache Software Foundation.
- * 
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * 
+ *
  *      http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -34,6 +34,7 @@ import javax.xml.validation.Validator;
 
 import com.sun.org.apache.xerces.internal.impl.Constants;
 import com.sun.org.apache.xerces.internal.util.SAXMessageFormatter;
+import com.sun.org.apache.xerces.internal.util.Status;
 import com.sun.org.apache.xerces.internal.xni.parser.XMLConfigurationException;
 import com.sun.org.apache.xerces.internal.xs.AttributePSVI;
 import com.sun.org.apache.xerces.internal.xs.ElementPSVI;
@@ -50,41 +51,41 @@ import org.xml.sax.SAXNotSupportedException;
  * @author <a href="mailto:Kohsuke.Kawaguchi@Sun.com">Kohsuke Kawaguchi</a>
  * @author Michael Glavassevich, IBM
  * @author <a href="mailto:Sunitha.Reddy@Sun.com">Sunitha Reddy</a>
- * @version $Id: ValidatorImpl.java,v 1.3 2005/09/26 13:02:52 sunithareddy Exp $
+ * @version $Id: ValidatorImpl.java,v 1.10 2010-11-01 04:40:08 joehw Exp $
  */
 final class ValidatorImpl extends Validator implements PSVIProvider {
-    
+
     //
     // Data
     //
-    
+
     /** Component manager. **/
     private XMLSchemaValidatorComponentManager fComponentManager;
-    
+
     /** SAX validator helper. **/
     private ValidatorHandlerImpl fSAXValidatorHelper;
-    
+
     /** DOM validator helper. **/
     private DOMValidatorHelper fDOMValidatorHelper;
-    
+
     /** Stream validator helper. **/
     private StreamValidatorHelper fStreamValidatorHelper;
-    
+
     /** StAX validator helper. **/
     private StAXValidatorHelper fStaxValidatorHelper;
-    
+
     /** Flag for tracking whether features/properties changed since last reset. */
     private boolean fConfigurationChanged = false;
-    
+
     /** Flag for tracking whether the error handler changed since last reset. */
     private boolean fErrorHandlerChanged = false;
-    
+
     /** Flag for tracking whether the resource resolver changed since last reset. */
     private boolean fResourceResolverChanged = false;
-    
+
     /** Support current-element-node property */
     private static final String CURRENT_ELEMENT_NODE = Constants.XERCES_PROPERTY_PREFIX + Constants.CURRENT_ELEMENT_NODE_PROPERTY;
-    
+
     public ValidatorImpl(XSGrammarPoolContainer grammarContainer) {
         fComponentManager = new XMLSchemaValidatorComponentManager(grammarContainer);
         setErrorHandler(null);
@@ -150,8 +151,8 @@ final class ValidatorImpl extends Validator implements PSVIProvider {
     public LSResourceResolver getResourceResolver() {
         return fComponentManager.getResourceResolver();
     }
-    
-    public boolean getFeature(String name) 
+
+    public boolean getFeature(String name)
         throws SAXNotRecognizedException, SAXNotSupportedException {
         if (name == null) {
             throw new NullPointerException();
@@ -161,14 +162,14 @@ final class ValidatorImpl extends Validator implements PSVIProvider {
         }
         catch (XMLConfigurationException e) {
             final String identifier = e.getIdentifier();
-            final String key = e.getType() == XMLConfigurationException.NOT_RECOGNIZED ?
+            final String key = e.getType() == Status.NOT_RECOGNIZED ?
                     "feature-not-recognized" : "feature-not-supported";
             throw new SAXNotRecognizedException(
                     SAXMessageFormatter.formatMessage(fComponentManager.getLocale(),
                     key, new Object [] {identifier}));
         }
     }
-    
+
     public void setFeature(String name, boolean value)
         throws SAXNotRecognizedException, SAXNotSupportedException {
         if (name == null) {
@@ -179,14 +180,13 @@ final class ValidatorImpl extends Validator implements PSVIProvider {
         }
         catch (XMLConfigurationException e) {
             final String identifier = e.getIdentifier();
-            final short type = e.getType();
             final String key;
-            if (type == XMLConfigurationException.NOT_ALLOWED) {
+            if (e.getType() == Status.NOT_ALLOWED) {
                 //for now, the identifier can only be (XMLConstants.FEATURE_SECURE_PROCESSING)
                 throw new SAXNotSupportedException(
                     SAXMessageFormatter.formatMessage(fComponentManager.getLocale(),
-                    "jaxp-secureprocessing-feature", null));                    
-            } else if (type == XMLConfigurationException.NOT_RECOGNIZED) {
+                    "jaxp-secureprocessing-feature", null));
+            } else if (e.getType() == Status.NOT_RECOGNIZED) {
                 key = "feature-not-recognized";
             } else {
                 key = "feature-not-supported";
@@ -197,29 +197,29 @@ final class ValidatorImpl extends Validator implements PSVIProvider {
         }
         fConfigurationChanged = true;
     }
-    
+
     public Object getProperty(String name)
         throws SAXNotRecognizedException, SAXNotSupportedException {
         if (name == null) {
             throw new NullPointerException();
         }
         //Support current-element-node; return current node if DOMSource is used.
-        if (CURRENT_ELEMENT_NODE.equals(name)) { 
-            return (fDOMValidatorHelper != null) ? fDOMValidatorHelper.getCurrentElement() : null; 
-        } 
+        if (CURRENT_ELEMENT_NODE.equals(name)) {
+            return (fDOMValidatorHelper != null) ? fDOMValidatorHelper.getCurrentElement() : null;
+        }
         try {
             return fComponentManager.getProperty(name);
         }
         catch (XMLConfigurationException e) {
             final String identifier = e.getIdentifier();
-            final String key = e.getType() == XMLConfigurationException.NOT_RECOGNIZED ?
+            final String key = e.getType() == Status.NOT_RECOGNIZED ?
                     "property-not-recognized" : "property-not-supported";
             throw new SAXNotRecognizedException(
                     SAXMessageFormatter.formatMessage(fComponentManager.getLocale(),
                     key, new Object [] {identifier}));
         }
     }
-    
+
     public void setProperty(String name, Object object)
         throws SAXNotRecognizedException, SAXNotSupportedException {
         if (name == null) {
@@ -230,7 +230,7 @@ final class ValidatorImpl extends Validator implements PSVIProvider {
         }
         catch (XMLConfigurationException e) {
             final String identifier = e.getIdentifier();
-            final String key = e.getType() == XMLConfigurationException.NOT_RECOGNIZED ?
+            final String key = e.getType() == Status.NOT_RECOGNIZED ?
                     "property-not-recognized" : "property-not-supported";
             throw new SAXNotRecognizedException(
                     SAXMessageFormatter.formatMessage(fComponentManager.getLocale(),
@@ -238,7 +238,7 @@ final class ValidatorImpl extends Validator implements PSVIProvider {
         }
         fConfigurationChanged = true;
     }
-    
+
     public void reset() {
         // avoid resetting features and properties if the state the validator
         // is currently in, is the same as it will be after reset.
@@ -261,21 +261,21 @@ final class ValidatorImpl extends Validator implements PSVIProvider {
             }
         }
     }
-    
+
     /*
      * PSVIProvider methods
      */
-    
+
     public ElementPSVI getElementPSVI() {
         return (fSAXValidatorHelper != null) ? fSAXValidatorHelper.getElementPSVI() : null;
     }
-    
+
     public AttributePSVI getAttributePSVI(int index) {
         return (fSAXValidatorHelper != null) ? fSAXValidatorHelper.getAttributePSVI(index) : null;
     }
-    
+
     public AttributePSVI getAttributePSVIByName(String uri, String localname) {
         return (fSAXValidatorHelper != null) ? fSAXValidatorHelper.getAttributePSVIByName(uri, localname) : null;
     }
-    
+
 } // ValidatorImpl

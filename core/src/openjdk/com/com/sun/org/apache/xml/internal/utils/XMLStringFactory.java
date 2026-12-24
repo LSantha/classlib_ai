@@ -48,7 +48,7 @@ public abstract class XMLStringFactory
    *
    * @return An XMLString object that wraps the FastStringBuffer reference.
    */
-  public abstract XMLString newstr(FastStringBuffer string, int start, 
+  public abstract XMLString newstr(FastStringBuffer string, int start,
                                    int length);
 
   /**
@@ -61,12 +61,12 @@ public abstract class XMLStringFactory
    *
    * @return An XMLString object that wraps the FastStringBuffer reference.
    */
-  public abstract XMLString newstr(char[] string, int start, 
+  public abstract XMLString newstr(char[] string, int start,
                                    int length);
-                                   
+
   /**
    * Get a cheap representation of an empty string.
-   * 
+   *
    * @return An non-null reference to an XMLString that represents "".
    */
   public abstract XMLString emptystr();

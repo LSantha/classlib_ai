@@ -4,13 +4,13 @@
  */
 /*
  * Copyright 2002,2004 The Apache Software Foundation.
- * 
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * 
+ *
  *      http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -22,19 +22,18 @@ package com.sun.org.apache.xerces.internal.util;
 
 /**
  * All internalized xml symbols. They can be compared using "==".
- * 
+ *
  * @author Sandy Gao, IBM
- * @version $Id: XMLSymbols.java,v 1.2.6.1 2005/09/05 09:00:13 neerajbj Exp $
  */
 public class XMLSymbols {
-    
+
     // public constructor.
     public XMLSymbols(){}
-    
+
     //==========================
     // Commonly used strings
     //==========================
-    
+
     /**
      * The empty string.
      */
@@ -43,7 +42,7 @@ public class XMLSymbols {
     //==========================
     // Namespace prefixes/uris
     //==========================
-    
+
     /**
      * The internalized "xml" prefix.
      */
@@ -57,7 +56,7 @@ public class XMLSymbols {
     //==========================
     // DTD symbols
     //==========================
-    
+
     /** Symbol: "ANY". */
     public static final String fANYSymbol = "ANY".intern();
 
@@ -99,6 +98,6 @@ public class XMLSymbols {
 
     /** Symbol: "#FIXED". */
     public static final String fFIXEDSymbol = "#FIXED".intern();
-    
-    
+
+
 }

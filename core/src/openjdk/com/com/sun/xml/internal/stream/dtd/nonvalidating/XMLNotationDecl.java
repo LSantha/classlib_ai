@@ -21,30 +21,29 @@
 package com.sun.xml.internal.stream.dtd.nonvalidating;
 
 /**
- * @version $Id: XMLNotationDecl.java,v 1.2 2005/11/03 17:16:39 jeffsuttor Exp $
  */
 public class XMLNotationDecl {
-    
+
     //
     // Data
     //
-    
+
     /** name */
     public String name;
-    
+
     /** publicId */
     public String publicId;
-    
+
     /** systemId */
     public String systemId;
-    
+
     /** base systemId */
     public String baseSystemId;
-    
+
     //
     // Methods
     //
-    
+
     /**
      * setValues
      *
@@ -58,7 +57,7 @@ public class XMLNotationDecl {
         this.systemId = systemId;
         this.baseSystemId = baseSystemId;
     } // setValues
-    
+
     /**
      * clear
      */
@@ -68,5 +67,5 @@ public class XMLNotationDecl {
         this.systemId = null;
         this.baseSystemId = null;
     } // clear
-    
+
 } // class XMLNotationDecl

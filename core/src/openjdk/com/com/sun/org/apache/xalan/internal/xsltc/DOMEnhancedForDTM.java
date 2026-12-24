@@ -30,7 +30,7 @@ package com.sun.org.apache.xalan.internal.xsltc;
  * and introducing bugs where that multipathing had not been
  * done.  This makes it easier to provide other DOM/DOMEnhancedForDTM
  * implementations, rather than hard-wiring XSLTC to SAXImpl.
- * 
+ *
  * @author Joseph Kesselman
  *
  */
@@ -40,8 +40,8 @@ public interface DOMEnhancedForDTM extends DOM {
     public short[] getNamespaceMapping(String[] namespaces);
     public short[] getReverseNamespaceMapping(String[] namespaces);
     public String getDocumentURI();
-    public void setDocumentURI(String uri);    
+    public void setDocumentURI(String uri);
     public int getExpandedTypeID2(int nodeHandle);
     public boolean hasDOMSource();
-    public int getElementById(String idString);    
+    public int getElementById(String idString);
 }

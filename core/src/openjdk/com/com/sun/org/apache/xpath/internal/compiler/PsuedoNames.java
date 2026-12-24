@@ -23,7 +23,7 @@
 package com.sun.org.apache.xpath.internal.compiler;
 
 /**
- * This is used to represent names of nodes that may not be named, like a 
+ * This is used to represent names of nodes that may not be named, like a
  * comment node.
  */
 public class PsuedoNames

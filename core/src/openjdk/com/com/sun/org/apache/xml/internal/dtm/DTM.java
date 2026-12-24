@@ -95,7 +95,7 @@ public interface DTM
    * The node is a <code>Root</code>.
    */
   public static final short ROOT_NODE = 0;
-  
+
   /**
    * The node is an <code>Element</code>.
    */
@@ -161,7 +161,7 @@ public interface DTM
    * currently a node type defined by the DOM API.
    */
   public static final short NAMESPACE_NODE = 13;
-  
+
   /**
    * The number of valid nodetypes.
    */
@@ -351,8 +351,8 @@ public interface DTM
   public int getParent(int nodeHandle);
 
   /**
-   * Given a DTM which contains only a single document, 
-   * find the Node Handle of the  Document node. Note 
+   * Given a DTM which contains only a single document,
+   * find the Node Handle of the  Document node. Note
    * that if the DTM is configured so it can contain multiple
    * documents, this call will return the Document currently
    * under construction -- but may return null if it's between

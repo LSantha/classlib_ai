@@ -47,7 +47,7 @@ public class Neg extends UnaryOperation
   {
     return new XNumber(-right.num());
   }
-  
+
   /**
    * Evaluate this operation directly to a double.
    *

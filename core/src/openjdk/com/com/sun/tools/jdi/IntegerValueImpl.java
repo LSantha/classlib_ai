@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -54,8 +54,8 @@ public class IntegerValueImpl extends PrimitiveValueImpl
     }
 
     public int compareTo(IntegerValue obj) {
-	int other = obj.value();
-	return (value()<other ? -1 : (value()==other ? 0 : 1));
+        int other = obj.value();
+        return (value()<other ? -1 : (value()==other ? 0 : 1));
     }
 
     public Type type() {
@@ -83,7 +83,7 @@ public class IntegerValueImpl extends PrimitiveValueImpl
     }
 
     public int intValue() {
-        return(int)value;
+        return value;
     }
 
     public long longValue() {

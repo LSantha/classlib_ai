@@ -47,7 +47,7 @@ import org.xml.sax.ext.Locator2;
  */
 public class SAX2StAXEventWriter extends SAX2StAXBaseWriter {
 
-  
+
     private XMLEventWriter writer;
 
 
@@ -55,10 +55,10 @@ public class SAX2StAXEventWriter extends SAX2StAXBaseWriter {
 
 
     private List namespaceStack = new ArrayList();
-    
-    
+
+
     private boolean needToCallStartDocument = false;
-   
+
 
     public SAX2StAXEventWriter() {
 
@@ -66,7 +66,7 @@ public class SAX2StAXEventWriter extends SAX2StAXBaseWriter {
 
     }
 
- 
+
     public SAX2StAXEventWriter(XMLEventWriter writer) {
 
         this.writer = writer;
@@ -103,7 +103,7 @@ public class SAX2StAXEventWriter extends SAX2StAXBaseWriter {
 
     }
 
- 
+
     public XMLEventFactory getEventFactory() {
 
         return eventFactory;
@@ -124,13 +124,13 @@ public class SAX2StAXEventWriter extends SAX2StAXBaseWriter {
         namespaceStack.clear();
 
         eventFactory.setLocation(getCurrentLocation());
-        
-        // Encoding and version info will be available only after startElement 
+
+        // Encoding and version info will be available only after startElement
         // is called for first time. So, defer START_DOCUMENT event of StAX till
         // that point of time.
         needToCallStartDocument = true;
     }
-        
+
     private void writeStartDocument() throws SAXException {
         try {
             if (docLocator == null)
@@ -170,11 +170,11 @@ public class SAX2StAXEventWriter extends SAX2StAXBaseWriter {
     }
 
     public void startElement(String uri, String localName, String qName, Attributes attributes) throws SAXException {
-                
+
         if (needToCallStartDocument) {
             writeStartDocument();
         }
-        
+
         // set document location
         eventFactory.setLocation(getCurrentLocation());
 
@@ -336,7 +336,7 @@ public class SAX2StAXEventWriter extends SAX2StAXBaseWriter {
         // create namespaces
         if (namespaces != null) {
             final int nDecls = namespaces.size();
-                for (int i = 0; i < nDecls; i++) {
+            for (int i = 0; i < nDecls; i++) {
                 final String prefix = (String) namespaces.elementAt(i++);
                 String uri = (String) namespaces.elementAt(i);
                 Namespace ns = createNamespace(prefix, uri);
@@ -364,9 +364,9 @@ public class SAX2StAXEventWriter extends SAX2StAXBaseWriter {
                 // namespace declaration disguised as an attribute. If the
                 // namespace has already been declared, skip it, otherwise
                 // write it as an namespace
-                    if (nsMap == null) {
-                        nsMap = new HashMap();
-                    }
+                if (nsMap == null) {
+                    nsMap = new HashMap();
+                }
 
                 if (!nsMap.containsKey(attrLocal)) {
                     Namespace ns = createNamespace(attrLocal, attrValue);

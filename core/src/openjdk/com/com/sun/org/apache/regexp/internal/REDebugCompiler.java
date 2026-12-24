@@ -28,7 +28,6 @@ import java.util.Hashtable;
  * for debugging purposes.
  *
  * @author <a href="mailto:jonl@muppetlabs.com">Jonathan Locke</a>
- * @version $Id: REDebugCompiler.java,v 1.1.2.1 2005/08/01 00:02:59 jeffsuttor Exp $
  */
 public class REDebugCompiler extends RECompiler
 {

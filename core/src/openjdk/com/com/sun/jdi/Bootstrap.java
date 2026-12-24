@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,21 +26,22 @@
 package com.sun.jdi;
 
 /**
- * Initial class that provides access to the default implementation 
- * of JDI interfaces. A debugger application uses this class to access the 
+ * Initial class that provides access to the default implementation
+ * of JDI interfaces. A debugger application uses this class to access the
  * single instance of the {@link VirtualMachineManager} interface.
  *
  * @author Gordon Hirsch
  * @since  1.3
  */
 
+@jdk.Exported
 public class Bootstrap extends Object {
 
     /**
-     * Returns the virtual machine manager. 
+     * Returns the virtual machine manager.
      *
      * <p> May throw an unspecified error if initialization of the
-     * {@link com.sun.jdi.VirtualMachineManager} fails or if 
+     * {@link com.sun.jdi.VirtualMachineManager} fails or if
      * the virtual machine manager is unable to locate or create
      * any {@link com.sun.jdi.connect.Connector Connectors}. </p>
      * <p>

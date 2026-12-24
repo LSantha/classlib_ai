@@ -1,39 +1,31 @@
 /*
- * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS HEADER.
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
- * Copyright 2010 Oracle and/or its affiliates. All rights reserved.
+ * This code is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License version 2 only, as
+ * published by the Free Software Foundation.  Oracle designates this
+ * particular file as subject to the "Classpath" exception as provided
+ * by Oracle in the LICENSE file that accompanied this code.
  *
- * The contents of this file are subject to the terms of either the GNU
- * General Public License Version 2 only ("GPL") or the Common Development
- * and Distribution License("CDDL") (collectively, the "License").  You
- * may not use this file except in compliance with the License. You can obtain
- * a copy of the License at https://glassfish.dev.java.net/public/CDDL+GPL.html
- * or glassfish/bootstrap/legal/LICENSE.txt.  See the License for the specific
- * language governing permissions and limitations under the License.
+ * This code is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+ * version 2 for more details (a copy is included in the LICENSE file that
+ * accompanied this code).
  *
- * When distributing the software, include this License Header Notice in each
- * file and include the License file at glassfish/bootstrap/legal/LICENSE.txt.
- * Oracle designates this particular file as subject to the "Classpath" exception
- * as provided by Oracle in the GPL Version 2 section of the License file that
- * accompanied this code.  If applicable, add the following below the License
- * Header, with the fields enclosed by brackets [] replaced by your own
- * identifying information: "Portions Copyrighted [year]
- * [name of copyright owner]"
+ * You should have received a copy of the GNU General Public License version
+ * 2 along with this work; if not, write to the Free Software Foundation,
+ * Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA.
  *
- * Contributor(s):
- *
- * If you wish your version of this file to be governed by only the CDDL or
- * only the GPL Version 2, indicate your decision by adding "[Contributor]
- * elects to include this software in this distribution under the [CDDL or GPL
- * Version 2] license."  If you don't indicate a single choice of license, a
- * recipient has the option to distribute your version of this file under
- * either the CDDL, the GPL Version 2 or to extend the choice of license to
- * its licensees as provided above.  However, if you add GPL Version 2 code
- * and therefore, elected the GPL Version 2 license, then the option applies
- * only if the new code is made subject to such option by the copyright
- * holder.
- *
+ * Please contact Oracle, 500 Oracle Parkway, Redwood Shores, CA 94065 USA
+ * or visit www.oracle.com if you need additional information or have any
+ * questions.
  */
+
+/*
+ * Copyright (c) 2009 by Oracle Corporation. All Rights Reserved.
+ */
+
 package com.sun.org.apache.xerces.internal.jaxp.datatype;
 
 
@@ -60,56 +52,56 @@ import javax.xml.datatype.DatatypeConstants;
  */
 
 class DurationDayTimeImpl
-	extends DurationImpl {
+        extends DurationImpl {
 
     public DurationDayTimeImpl(
-	boolean isPositive,
-	BigInteger days,
-	BigInteger hours,
-	BigInteger minutes,
-	BigDecimal seconds) {
+        boolean isPositive,
+        BigInteger days,
+        BigInteger hours,
+        BigInteger minutes,
+        BigDecimal seconds) {
 
-	super(isPositive, null, null, days, hours, minutes, seconds);
-	convertToCanonicalDayTime();
+        super(isPositive, null, null, days, hours, minutes, seconds);
+        convertToCanonicalDayTime();
     }
 
     public DurationDayTimeImpl(
-	boolean isPositive,
-	int days,
-	int hours,
-	int minutes,
-	int seconds) {
+        boolean isPositive,
+        int days,
+        int hours,
+        int minutes,
+        int seconds) {
 
-	this(
-	    isPositive,
-	    wrap(days),
-	    wrap(hours),
-	    wrap(minutes),
-	    (seconds != DatatypeConstants.FIELD_UNDEFINED ? new BigDecimal(String.valueOf(seconds)) : null));
+        this(
+            isPositive,
+            wrap(days),
+            wrap(hours),
+            wrap(minutes),
+            (seconds != DatatypeConstants.FIELD_UNDEFINED ? new BigDecimal(String.valueOf(seconds)) : null));
     }
 
-	/**
-	 * <p>Construct a <code>Duration</code> of type <code>xdt:dayTimeDuration</code> by parsing its <code>String</code> representation,
-	 * "<em>PnDTnHnMnS</em>", <a href="http://www.w3.org/TR/xpath-datamodel#dayTimeDuration">
-	 *   XQuery 1.0 and XPath 2.0 Data Model, xdt:dayTimeDuration</a>.</p>
-	 *
-	 * <p>The datatype <code>xdt:dayTimeDuration</code> is a subtype of <code>xs:duration</code>
-	 * whose lexical representation contains only day, hour, minute, and second components.
-	 * This datatype resides in the namespace <code>http://www.w3.org/2003/11/xpath-datatypes</code>.</p>
-	 *
+        /**
+         * <p>Construct a <code>Duration</code> of type <code>xdt:dayTimeDuration</code> by parsing its <code>String</code> representation,
+         * "<em>PnDTnHnMnS</em>", <a href="http://www.w3.org/TR/xpath-datamodel#dayTimeDuration">
+         *   XQuery 1.0 and XPath 2.0 Data Model, xdt:dayTimeDuration</a>.</p>
+         *
+         * <p>The datatype <code>xdt:dayTimeDuration</code> is a subtype of <code>xs:duration</code>
+         * whose lexical representation contains only day, hour, minute, and second components.
+         * This datatype resides in the namespace <code>http://www.w3.org/2003/11/xpath-datatypes</code>.</p>
+         *
      * <p>All four values are set and availabe from the created {@link Duration}</p>
-	 *
+         *
      * <p>The XML Schema specification states that values can be of an arbitrary size.
      * Implementations may chose not to or be incapable of supporting arbitrarily large and/or small values.
      * An {@link UnsupportedOperationException} will be thrown with a message indicating implementation limits
      * if implementation capacities are exceeded.</p>
      *
-	 * @param lexicalRepresentation Lexical representation of a duration.
-	 *
-	 * @throws IllegalArgumentException If <code>lexicalRepresentation</code> is not a valid representation of a <code>Duration</code> expressed only in terms of days and time.
-	 * @throws UnsupportedOperationException If implementation cannot support requested values.
-	 * @throws NullPointerException If <code>lexicalRepresentation</code> is <code>null</code>.
-	 */
+         * @param lexicalRepresentation Lexical representation of a duration.
+         *
+         * @throws IllegalArgumentException If <code>lexicalRepresentation</code> is not a valid representation of a <code>Duration</code> expressed only in terms of days and time.
+         * @throws UnsupportedOperationException If implementation cannot support requested values.
+         * @throws NullPointerException If <code>lexicalRepresentation</code> is <code>null</code>.
+         */
     protected DurationDayTimeImpl(String lexicalRepresentation) {
         super(lexicalRepresentation);
 
@@ -122,15 +114,15 @@ class DurationDayTimeImpl
 
         convertToCanonicalDayTime();
     }
-	/**
-	 * <p>Create a <code>Duration</code> of type <code>xdt:dayTimeDuration</code> using the specified milliseconds as defined in
-	 * <a href="http://www.w3.org/TR/xpath-datamodel#dayTimeDuration">
-	 *   XQuery 1.0 and XPath 2.0 Data Model, xdt:dayTimeDuration</a>.</p>
-	 *
-	 * <p>The datatype <code>xdt:dayTimeDuration</code> is a subtype of <code>xs:duration</code>
-	 * whose lexical representation contains only day, hour, minute, and second components.
-	 * This datatype resides in the namespace <code>http://www.w3.org/2003/11/xpath-datatypes</code>.</p>
-	 *
+        /**
+         * <p>Create a <code>Duration</code> of type <code>xdt:dayTimeDuration</code> using the specified milliseconds as defined in
+         * <a href="http://www.w3.org/TR/xpath-datamodel#dayTimeDuration">
+         *   XQuery 1.0 and XPath 2.0 Data Model, xdt:dayTimeDuration</a>.</p>
+         *
+         * <p>The datatype <code>xdt:dayTimeDuration</code> is a subtype of <code>xs:duration</code>
+         * whose lexical representation contains only day, hour, minute, and second components.
+         * This datatype resides in the namespace <code>http://www.w3.org/2003/11/xpath-datatypes</code>.</p>
+         *
      * <p>All four values are set by computing their values from the specified milliseconds
      * and are availabe using the <code>get</code> methods of  the created {@link Duration}.
      * The values conform to and are defined by:</p>
@@ -141,15 +133,15 @@ class DurationDayTimeImpl
      *   </li>
      *   <li>{@link XMLGregorianCalendar}  Date/Time Datatype Field Mapping Between XML Schema 1.0 and Java Representation</li>
      * </ul>
-	 *
-	 * <p>The default start instance is defined by {@link GregorianCalendar}'s use of the start of the epoch: i.e.,
-	 * {@link java.util.Calendar#YEAR} = 1970,
-	 * {@link java.util.Calendar#MONTH} = {@link java.util.Calendar#JANUARY},
-	 * {@link java.util.Calendar#DATE} = 1, etc.
-	 * This is important as there are variations in the Gregorian Calendar,
-	 * e.g. leap years have different days in the month = {@link java.util.Calendar#FEBRUARY}
-	 * so the result of {@link Duration#getDays()} can be influenced.</p>
-	 *
+         *
+         * <p>The default start instance is defined by {@link GregorianCalendar}'s use of the start of the epoch: i.e.,
+         * {@link java.util.Calendar#YEAR} = 1970,
+         * {@link java.util.Calendar#MONTH} = {@link java.util.Calendar#JANUARY},
+         * {@link java.util.Calendar#DATE} = 1, etc.
+         * This is important as there are variations in the Gregorian Calendar,
+         * e.g. leap years have different days in the month = {@link java.util.Calendar#FEBRUARY}
+         * so the result of {@link Duration#getDays()} can be influenced.</p>
+         *
      * <p>Any remaining milliseconds after determining the day, hour, minute and second are discarded.</p>
      *
      * @param durationInMilliseconds Milliseconds of <code>Duration</code> to create.
@@ -174,10 +166,10 @@ class DurationDayTimeImpl
      */
     public float getValue() {
         float sec = (seconds==null)?0:seconds.floatValue();
-	return (((((getDays() * 24) +
-		    getHours()) * 60) +
-		    getMinutes())*60) +
-		    sec;
+        return (((((getDays() * 24) +
+                    getHours()) * 60) +
+                    getMinutes())*60) +
+                    sec;
     }
 
     private void convertToCanonicalDayTime() {

@@ -4,13 +4,13 @@
  */
 /*
  * Copyright 1999-2002,2004 The Apache Software Foundation.
- * 
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * 
+ *
  *      http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -31,10 +31,9 @@ import org.w3c.dom.Node;
  *
  * @xerces.internal
  *
- * @version $Id: DeferredElementDefinitionImpl.java,v 1.2.6.1 2005/08/31 10:33:04 sunithareddy Exp $
  */
-public class DeferredElementDefinitionImpl 
-    extends ElementDefinitionImpl 
+public class DeferredElementDefinitionImpl
+    extends ElementDefinitionImpl
     implements DeferredNode {
 
     //
@@ -43,7 +42,7 @@ public class DeferredElementDefinitionImpl
 
     /** Serialization version. */
     static final long serialVersionUID = 6703238199538041591L;
-    
+
     //
     // Data
     //
@@ -62,7 +61,7 @@ public class DeferredElementDefinitionImpl
     DeferredElementDefinitionImpl(DeferredDocumentImpl ownerDocument,
                                   int nodeIndex) {
         super(ownerDocument, null);
-        
+
         fNodeIndex = nodeIndex;
         needsSyncData(true);
         needsSyncChildren(true);

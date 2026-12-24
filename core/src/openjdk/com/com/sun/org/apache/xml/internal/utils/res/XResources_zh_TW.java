@@ -32,15 +32,7 @@ package com.sun.org.apache.xml.internal.utils.res;
  */
 public class XResources_zh_TW extends XResourceBundle
 {
-
-  /**
-   * Get the association list.
-   *
-   * @return The association list.
-   */
-  public Object[][] getContents()
-  {
-    return new Object[][]
+  private static final Object[][] _contents = new Object[][]
   {
     { "ui_language", "zh" }, { "help_language", "zh" }, { "language", "zh" },
     { "alphabet", new CharArrayWrapper(
@@ -53,23 +45,23 @@ public class XResources_zh_TW extends XResourceBundle
                   'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X',
                   'Y', 'Z' }) },
 
-    //language orientation 
+    //language orientation
     { "orientation", "LeftToRight" },
 
-    //language numbering    
+    //language numbering
     { "numbering", "multiplicative-additive" },
     { "multiplierOrder", "follows" },
 
     // largest numerical value
     //{"MaxNumericalValue", new Integer(100000000)},
-    //These would not be used for EN. Only used for traditional numbering   
+    //These would not be used for EN. Only used for traditional numbering
     { "numberGroups", new IntArrayWrapper(new int[]{ 1 }) },
 
-    // simplified chinese 
+    // simplified chinese
     { "zero", new CharArrayWrapper(new char[]{ 0x96f6 }) },
 
-    //These only used for mutiplicative-additive numbering 
-    { "multiplier", new LongArrayWrapper(new long[]{ 100000000, 10000, 1000, 
+    //These only used for mutiplicative-additive numbering
+    { "multiplier", new LongArrayWrapper(new long[]{ 100000000, 10000, 1000,
         100, 10 }) },
     { "multiplierChar", new CharArrayWrapper(
       new char[]{ 0x5104, 0x842c, 0x4edf, 0x4f70, 0x62fe }) },
@@ -78,5 +70,14 @@ public class XResources_zh_TW extends XResourceBundle
                   0x634c, 0x7396 }) }, { "tables", new StringArrayWrapper(
                       new String[]{ "digits" }) }
   };
+
+  /**
+   * Get the association list.
+   *
+   * @return The association list.
+   */
+  public Object[][] getContents()
+  {
+    return _contents;
   }
 }

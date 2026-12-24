@@ -32,5 +32,5 @@ import org.xml.sax.ext.LexicalHandler;
  */
 public interface ExtendedSAX extends ContentHandler, LexicalHandler, DTDHandler,
                                      DeclHandler
-{ 
+{
 }

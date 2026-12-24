@@ -43,10 +43,10 @@ class Utils
     }
     /**
      * Load the class by name.
-     * 
+     *
      * This implementation, for performance reasons,
      * caches all classes loaded by name and
-     * returns the cached Class object if it can previously 
+     * returns the cached Class object if it can previously
      * loaded classes that were load by name.  If not previously loaded
      * an attempt is made to load with Class.forName(classname)
      * @param classname the name of the class to be loaded
@@ -67,7 +67,7 @@ class Utils
             c = Class.forName(classname);
             // if the class is not found we will have thrown a
             // ClassNotFoundException on the statement above
-            
+
             // if we get here c is not null
             CacheHolder.cache.put(classname, c);
         }

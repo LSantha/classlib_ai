@@ -24,7 +24,6 @@ package com.sun.org.apache.regexp.internal;
  * Encapsulates char[] as CharacterIterator
  *
  * @author <a href="mailto:ales.novak@netbeans.com">Ales Novak</a>
- * @version CVS $Id: CharacterArrayCharacterIterator.java,v 1.1.2.1 2005/08/01 00:02:57 jeffsuttor Exp $
  */
 public final class CharacterArrayCharacterIterator implements CharacterIterator
 {

@@ -49,7 +49,7 @@ public interface StartDocument extends XMLEvent {
   public String getCharacterEncodingScheme();
 
   /**
-   * Returns true if CharacterEncodingScheme was set in 
+   * Returns true if CharacterEncodingScheme was set in
    * the encoding declaration of the document
    */
   public boolean encodingSet();
@@ -61,7 +61,7 @@ public interface StartDocument extends XMLEvent {
   public boolean isStandalone();
 
   /**
-   * Returns true if the standalone attribute was set in 
+   * Returns true if the standalone attribute was set in
    * the encoding declaration of the document.
    */
   public boolean standaloneSet();

@@ -4,13 +4,13 @@
  */
 /*
  * Copyright 1999-2004 The Apache Software Foundation.
- * 
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * 
+ *
  *      http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -20,6 +20,7 @@
 
 package com.sun.org.apache.xerces.internal.impl.xpath.regex;
 
+import com.sun.org.apache.xerces.internal.utils.SecuritySupport;
 import java.util.Locale;
 import java.util.MissingResourceException;
 import java.util.ResourceBundle;
@@ -27,10 +28,10 @@ import java.util.Vector;
 
 /**
  * A Regular Expression Parser.
- * 
+ *
  * @xerces.internal
  *
- * @version $Id: RegexParser.java,v 1.2.6.1 2005/09/06 11:46:34 neerajbj Exp $
+ * @version $Id: RegexParser.java,v 1.8 2010-11-01 04:39:54 joehw Exp $
  */
 class RegexParser {
     static final int T_CHAR = 0;
@@ -83,6 +84,7 @@ class RegexParser {
     int parennumber = 1;
     boolean hasBackReferences;
     Vector references = null;
+    int parenCount = 0;
 
     public RegexParser() {
         this.setLocale(Locale.getDefault());
@@ -94,10 +96,10 @@ class RegexParser {
     public void setLocale(Locale locale) {
         try {
             if (locale != null) {
-            this.resources = ResourceBundle.getBundle("com.sun.org.apache.xerces.internal.impl.xpath.regex.message", locale);
+                this.resources = SecuritySupport.getResourceBundle("com.sun.org.apache.xerces.internal.impl.xpath.regex.message", locale);
             }
             else {
-                this.resources = ResourceBundle.getBundle("com.sun.org.apache.xerces.internal.impl.xpath.regex.message");
+                this.resources = SecuritySupport.getResourceBundle("com.sun.org.apache.xerces.internal.impl.xpath.regex.message");
             }
         }
         catch (MissingResourceException mre) {
@@ -131,6 +133,8 @@ class RegexParser {
         Token ret = this.parseRegex();
         if (this.offset != this.regexlen)
             throw ex("parser.parse.1", this.offset);
+        if (parenCount < 0)
+            throw ex("parser.factor.0", this.offset);
         if (this.references != null) {
             for (int i = 0;  i < this.references.size();  i ++) {
                 ReferencePosition position = (ReferencePosition)this.references.elementAt(i);
@@ -236,6 +240,7 @@ class RegexParser {
               break;
           case '(':
             ret = T_LPAREN;
+            parenCount++;
             if (this.offset >= this.regexlen)
                 break;
             if (this.regex.charAt(this.offset) != '?')
@@ -281,7 +286,7 @@ class RegexParser {
                 throw ex("parser.next.2", this.offset-2);
             }
             break;
-            
+
           case '\\':
             ret = T_BACKSOLIDUS;
             if (this.offset >= this.regexlen)
@@ -302,7 +307,7 @@ class RegexParser {
      *            | atom (('*' | '+' | '?' | minmax ) '?'? )?)
      *            | '(?=' regex ')'  | '(?!' regex ')'  | '(?&lt;=' regex ')'  | '(?&lt;!' regex ')'
      * atom ::= char | '.' | range | '(' regex ')' | '(?:' regex ')' | '\' [0-9]
-     *          | '\w' | '\W' | '\d' | '\D' | '\s' | '\S' | category-block 
+     *          | '\w' | '\W' | '\d' | '\D' | '\s' | '\S' | category-block
      */
     Token parseRegex() throws ParseException {
         Token tok = this.parseTerm();
@@ -324,10 +329,11 @@ class RegexParser {
      */
     Token parseTerm() throws ParseException {
         int ch = this.read();
+        Token tok = null;
         if (ch == T_OR || ch == T_RPAREN || ch == T_EOF) {
-            return Token.createEmpty();
+            tok = Token.createEmpty();
         } else {
-            Token tok = this.parseFactor();
+            tok = this.parseFactor();
             Token concat = null;
             while ((ch = this.read()) != T_OR && ch != T_RPAREN && ch != T_EOF) {
                 if (concat == null) {
@@ -338,8 +344,11 @@ class RegexParser {
                 concat.addChild(this.parseFactor());
                 //tok = Token.createConcat(tok, this.parseFactor());
             }
-            return tok;
         }
+        if (ch == T_RPAREN) {
+            parenCount--;
+        }
+        return tok;
     }
 
     // ----------------------------------------------------------------
@@ -642,7 +651,7 @@ class RegexParser {
      * min ::= [0-9]+
      * max ::= [0-9]+
      */
-    Token parseFactor() throws ParseException {        
+    Token parseFactor() throws ParseException {
         int ch = this.read();
         Token tok;
         switch (ch) {
@@ -701,7 +710,7 @@ class RegexParser {
                    if (off >= this.regexlen) {
                        throw ex("parser.quantifier.3", this.offset);
                    }
-                   else if ((ch = this.regex.charAt(off++)) >= '0' && ch <= '9') {                       
+                   else if ((ch = this.regex.charAt(off++)) >= '0' && ch <= '9') {
 
                         max = ch -'0';       // {min,max}
                         while (off < this.regexlen
@@ -716,7 +725,7 @@ class RegexParser {
                             throw ex("parser.quantifier.4", this.offset);
                    }
                    else { // assume {min,}
-                        max = -1;           
+                        max = -1;
                     }
                 }
 
@@ -907,7 +916,7 @@ class RegexParser {
                     c = this.processCIinCharacterClass(tok, c);
                     if (c < 0)  end = true;
                     break;
-                    
+
                   case 'p':
                   case 'P':
                     int pstart = this.offset;
@@ -962,7 +971,7 @@ class RegexParser {
             if (!end) {                         // if not shorthands...
                 if (this.read() != T_CHAR || this.chardata != '-') { // Here is no '-'.
                     if (!this.isSet(RegularExpression.IGNORE_CASE) || c > 0xffff) {
-                    tok.addRange(c, c);
+                        tok.addRange(c, c);
                     }
                     else {
                         addCaseInsensitiveChar(tok, c);
@@ -976,7 +985,7 @@ class RegexParser {
                     if ((type = this.read()) == T_EOF)  throw this.ex("parser.cc.2", this.offset);
                     if (type == T_CHAR && this.chardata == ']') {
                         if (!this.isSet(RegularExpression.IGNORE_CASE) || c > 0xffff) {
-                        tok.addRange(c, c);
+                            tok.addRange(c, c);
                         }
                         else {
                             addCaseInsensitiveChar(tok, c);
@@ -993,8 +1002,8 @@ class RegexParser {
                         }
                         if (!this.isSet(RegularExpression.IGNORE_CASE) ||
                                 (c > 0xffff && rangeend > 0xffff)) {
-                        tok.addRange(c, rangeend);
-                    }
+                            tok.addRange(c, rangeend);
+                        }
                         else {
                             addCaseInsensitiveCharRange(tok, c, rangeend);
                         }
@@ -1004,7 +1013,7 @@ class RegexParser {
             if (this.isSet(RegularExpression.SPECIAL_COMMA)
                 && this.read() == T_CHAR && this.chardata == ',') {
                 this.next();
-        }
+            }
             firstloop = false;
         }
         if (this.read() == T_EOF) {

@@ -40,7 +40,6 @@ import java.io.IOException;
  * @author <a href="mailto:jonl@muppetlabs.com">Jonathan Locke</a>
  * @author <a href="mailto:jon@latchkey.com">Jon S. Stevens</a>
  * @author <a href="mailto:gholam@xtra.co.nz">Michael McCallum</a>
- * @version $Id: RETest.java,v 1.1.2.1 2005/08/01 00:02:57 jeffsuttor Exp $
  */
 public class RETest
 {

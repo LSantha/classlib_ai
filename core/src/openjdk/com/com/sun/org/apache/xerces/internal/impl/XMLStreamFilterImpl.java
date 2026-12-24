@@ -36,33 +36,33 @@ import javax.xml.stream.events.XMLEvent;
 
 /**
  *
- * @author Joe Wang: 
- * This is a rewrite of the original class. The focus is on removing caching, and make the filtered 
- * stream reader more compatible with those in other implementations. Note however, that this version 
- * will not solve all the issues related to the undefined condition in the spec. The priority is 
- * to pass the TCK. Issues arising due to the requirement, that is, (1) should it initiate at BEGIN_DOCUMENT 
+ * @author Joe Wang:
+ * This is a rewrite of the original class. The focus is on removing caching, and make the filtered
+ * stream reader more compatible with those in other implementations. Note however, that this version
+ * will not solve all the issues related to the undefined condition in the spec. The priority is
+ * to pass the TCK. Issues arising due to the requirement, that is, (1) should it initiate at BEGIN_DOCUMENT
  * or an accepted event; (2) should hasNext() advance the underlining stream in order to find an acceptable
  * event, would have to wait until 1.1 of StAX in which the filtered stream reader would be defined more clearly.
  */
 
 public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
-    
+
     private StreamFilter fStreamFilter = null;
     private XMLStreamReader fStreamReader = null;
     private int fCurrentEvent;
     private boolean fEventAccepted = false;
-    
-    /**the very issue around a long discussion. but since we must pass the TCK, we have to allow 
+
+    /**the very issue around a long discussion. but since we must pass the TCK, we have to allow
      * hasNext() to advance the underlining stream in order to find the next acceptable event
      */
     private boolean fStreamAdvancedByHasNext = false;
     /** Creates a new instance of XMLStreamFilterImpl */
-    
+
     public XMLStreamFilterImpl(XMLStreamReader reader,StreamFilter filter){
         fStreamReader = reader;
         this.fStreamFilter = filter;
-            
-        //this is debatable to initiate at an acceptable event, 
+
+        //this is debatable to initiate at an acceptable event,
         //but it's neccessary in order to pass the TCK and yet avoid skipping element
         try {
             if (fStreamFilter.accept(fStreamReader)) {
@@ -74,7 +74,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
             System.err.println("Error while creating a stream Filter"+xs);
         }
     }
-    
+
     /**
      *
      * @param sf
@@ -82,7 +82,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     protected void setStreamFilter(StreamFilter sf){
         this.fStreamFilter = sf;
     }
-    
+
     /**
      *
      * @return
@@ -97,7 +97,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
         if (event != -1) {
             return event;
         }
-        
+
         throw new IllegalStateException("The stream reader has reached the end of the document, or there are no more "+
                                     " items to return");
     }
@@ -107,12 +107,12 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
      * @return
      */
     public int nextTag() throws XMLStreamException {
-        if (fStreamAdvancedByHasNext && fEventAccepted && 
+        if (fStreamAdvancedByHasNext && fEventAccepted &&
                 (fCurrentEvent == XMLEvent.START_ELEMENT || fCurrentEvent == XMLEvent.START_ELEMENT)) {
             fStreamAdvancedByHasNext = false;
             return fCurrentEvent;
         }
-            
+
         int event = findNextTag();
         if (event != -1) {
             return event;
@@ -120,7 +120,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
         throw new IllegalStateException("The stream reader has reached the end of the document, or there are no more "+
                                     " items to return");
     }
-    
+
     /**
      *
      * @throws XMLStreamException
@@ -150,7 +150,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
             }
         }
         //although it seems that IllegalStateException should be thrown when next() is called
-        //on a stream that has no more items, we have to assume END_DOCUMENT is always accepted 
+        //on a stream that has no more items, we have to assume END_DOCUMENT is always accepted
         //in order to pass the TCK
         if (fCurrentEvent == XMLEvent.END_DOCUMENT)
             return fCurrentEvent;
@@ -178,7 +178,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public void close() throws XMLStreamException {
         fStreamReader.close();
     }
-    
+
     /**
      *
      * @return
@@ -186,7 +186,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public int getAttributeCount() {
         return fStreamReader.getAttributeCount();
     }
-    
+
     /**
      *
      * @param index
@@ -195,43 +195,43 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public QName getAttributeName(int index) {
         return fStreamReader.getAttributeName(index);
     }
-    
+
     /**
      *
      * @param index
      * @return
      */
     public String getAttributeNamespace(int index) {
-            return fStreamReader.getAttributeNamespace(index);
+        return fStreamReader.getAttributeNamespace(index);
     }
-    
+
     /**
      *
      * @param index
      * @return
      */
     public String getAttributePrefix(int index) {
-            return fStreamReader.getAttributePrefix(index);
+        return fStreamReader.getAttributePrefix(index);
     }
-    
+
     /**
      *
      * @param index
      * @return
      */
     public String getAttributeType(int index) {
-            return fStreamReader.getAttributeType(index);
+        return fStreamReader.getAttributeType(index);
     }
-    
+
     /**
      *
      * @param index
      * @return
      */
     public String getAttributeValue(int index) {
-            return fStreamReader.getAttributeValue(index);
+        return fStreamReader.getAttributeValue(index);
     }
-    
+
     /**
      *
      * @param namespaceURI
@@ -239,26 +239,26 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
      * @return
      */
     public String getAttributeValue(String namespaceURI, String localName) {
-            return fStreamReader.getAttributeValue(namespaceURI,localName);
+        return fStreamReader.getAttributeValue(namespaceURI,localName);
     }
-    
+
     /**
      *
      * @return
      */
     public String getCharacterEncodingScheme() {
-            return fStreamReader.getCharacterEncodingScheme();
+        return fStreamReader.getCharacterEncodingScheme();
     }
-    
+
     /**
      *
      * @throws XMLStreamException
      * @return
      */
     public String getElementText() throws XMLStreamException {
-            return fStreamReader.getElementText();
+        return fStreamReader.getElementText();
     }
-    
+
     /**
      *
      * @return
@@ -266,72 +266,72 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public String getEncoding() {
         return fStreamReader.getEncoding();
     }
-    
+
     /**
      *
      * @return
      */
     public int getEventType() {
-            return fStreamReader.getEventType();
+        return fStreamReader.getEventType();
     }
-    
+
     /**
      *
      * @return
      */
     public String getLocalName() {
-            return fStreamReader.getLocalName();
+        return fStreamReader.getLocalName();
     }
-    
+
     /**
      *
      * @return
      */
     public javax.xml.stream.Location getLocation() {
-            return fStreamReader.getLocation();
+        return fStreamReader.getLocation();
     }
-    
+
     /**
      *
      * @return
      */
     public javax.xml.namespace.QName getName() {
-            return fStreamReader.getName();
+        return fStreamReader.getName();
     }
-    
+
     /**
      *
      * @return
      */
     public javax.xml.namespace.NamespaceContext getNamespaceContext() {
-            return fStreamReader.getNamespaceContext();
+        return fStreamReader.getNamespaceContext();
     }
-    
+
     /**
      *
      * @return
      */
     public int getNamespaceCount() {
-            return fStreamReader.getNamespaceCount();
+        return fStreamReader.getNamespaceCount();
     }
-    
+
     /**
      *
      * @param index
      * @return
      */
     public String getNamespacePrefix(int index) {
-            return fStreamReader.getNamespacePrefix(index);
+        return fStreamReader.getNamespacePrefix(index);
     }
-    
+
     /**
      *
      * @return
      */
     public String getNamespaceURI() {
-            return fStreamReader.getNamespaceURI();
+        return fStreamReader.getNamespaceURI();
     }
-    
+
     /**
      *
      * @param index
@@ -340,7 +340,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public String getNamespaceURI(int index) {
         return fStreamReader.getNamespaceURI(index);
     }
-    
+
     /**
      *
      * @param prefix
@@ -349,7 +349,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public String getNamespaceURI(String prefix) {
         return fStreamReader.getNamespaceURI(prefix);
     }
-    
+
     /**
      *
      * @return
@@ -357,7 +357,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public String getPIData() {
         return fStreamReader.getPIData();
     }
-    
+
     /**
      *
      * @return
@@ -365,7 +365,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public String getPITarget() {
         return fStreamReader.getPITarget();
     }
-    
+
     /**
      *
      * @return
@@ -373,7 +373,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public String getPrefix() {
         return fStreamReader.getPrefix();
     }
-    
+
     /**
      *
      * @param name
@@ -383,23 +383,23 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public Object getProperty(java.lang.String name) throws java.lang.IllegalArgumentException {
         return fStreamReader.getProperty(name);
     }
-    
+
     /**
      *
      * @return
      */
     public String getText() {
-            return fStreamReader.getText();
+        return fStreamReader.getText();
     }
-    
+
     /**
      *
      * @return
      */
     public char[] getTextCharacters() {
-            return fStreamReader.getTextCharacters();
+        return fStreamReader.getTextCharacters();
     }
-    
+
     /**
      *
      * @param sourceStart
@@ -412,7 +412,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public int getTextCharacters(int sourceStart, char[] target, int targetStart, int length) throws XMLStreamException {
         return fStreamReader.getTextCharacters(sourceStart, target,targetStart,length);
     }
-    
+
     /**
      *
      * @return
@@ -420,7 +420,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public int getTextLength() {
         return fStreamReader.getTextLength();
     }
-    
+
     /**
      *
      * @return
@@ -428,15 +428,15 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public int getTextStart() {
         return fStreamReader.getTextStart();
     }
-    
+
     /**
      *
      * @return
      */
     public String getVersion() {
-            return fStreamReader.getVersion();
+        return fStreamReader.getVersion();
     }
-    
+
     /**
      *
      * @return
@@ -444,7 +444,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public boolean hasName() {
         return fStreamReader.hasName();
     }
-    
+
     /**
      *
      * @return
@@ -452,7 +452,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public boolean hasText() {
         return fStreamReader.hasText();
     }
-    
+
     /**
      *
      * @return
@@ -461,7 +461,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public boolean isAttributeSpecified(int index) {
         return fStreamReader.isAttributeSpecified(index);
     }
-    
+
     /**
      *
      * @return
@@ -469,7 +469,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public boolean isCharacters() {
         return fStreamReader.isCharacters();
     }
-    
+
     /**
      *
      * @return
@@ -477,7 +477,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public boolean isEndElement() {
         return fStreamReader.isEndElement();
     }
-    
+
     /**
      *
      * @return
@@ -485,7 +485,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public boolean isStandalone() {
         return fStreamReader.isStandalone();
     }
-    
+
     /**
      *
      * @return
@@ -493,7 +493,7 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public boolean isStartElement() {
         return fStreamReader.isStartElement();
     }
-    
+
     /**
      *
      * @return
@@ -501,8 +501,8 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
     public boolean isWhiteSpace() {
         return fStreamReader.isWhiteSpace();
     }
-    
-    
+
+
     /**
      *
      * @param type
@@ -511,23 +511,23 @@ public class XMLStreamFilterImpl implements javax.xml.stream.XMLStreamReader {
      * @throws XMLStreamException
      */
     public void require(int type, String namespaceURI, String localName) throws XMLStreamException {
-            fStreamReader.require(type,namespaceURI,localName);
+        fStreamReader.require(type,namespaceURI,localName);
     }
-    
+
     /**
      *
      * @return
      */
     public boolean standaloneSet() {
-            return fStreamReader.standaloneSet();
+        return fStreamReader.standaloneSet();
     }
-    
+
     /**
      *
      * @param index
      * @return
      */
     public String getAttributeLocalName(int index){
-            return fStreamReader.getAttributeLocalName(index);
+        return fStreamReader.getAttributeLocalName(index);
     }
 }

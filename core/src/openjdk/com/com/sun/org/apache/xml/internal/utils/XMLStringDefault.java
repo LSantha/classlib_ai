@@ -32,7 +32,7 @@ public class XMLStringDefault implements XMLString
 {
 
   private String m_str;
-  
+
   /**
    * Create a XMLStringDefault object from a String
    */
@@ -40,7 +40,7 @@ public class XMLStringDefault implements XMLString
   {
     m_str = str;
   }
-  
+
   /**
    * Directly call the
    * characters method on the passed ContentHandler for the
@@ -70,7 +70,7 @@ public class XMLStringDefault implements XMLString
     throws org.xml.sax.SAXException
   {
   }
-    
+
   /**
    * Conditionally trim all leading and trailing whitespace in the specified String.
    * All strings of white space are
@@ -79,7 +79,7 @@ public class XMLStringDefault implements XMLString
    * This function may be useful to a formatter, but to get first class
    * results, the formatter should probably do it's own white space handling
    * based on the semantics of the formatting object.
-   * 
+   *
    * @param   trimHead    Trim leading whitespace?
    * @param   trimTail    Trim trailing whitespace?
    * @param   doublePunctuationSpaces    Use double spaces for punctuation?
@@ -151,7 +151,23 @@ public class XMLStringDefault implements XMLString
       dst[destIndex++] = m_str.charAt(i);
     }
   }
-                                
+
+   /**
+   * Compares this string to the specified <code>String</code>.
+   * The result is <code>true</code> if and only if the argument is not
+   * <code>null</code> and is a <code>String</code> object that represents
+   * the same sequence of characters as this object.
+   *
+   * @param   obj2   the object to compare this <code>String</code> against.
+   * @return  <code>true</code> if the <code>String</code>s are equal;
+   *          <code>false</code> otherwise.
+   * @see     java.lang.String#compareTo(java.lang.String)
+   * @see     java.lang.String#equalsIgnoreCase(java.lang.String)
+   */
+  public boolean equals(String obj2) {
+      return m_str.equals(obj2);
+  }
+
   /**
    * Compares this string to the specified object.
    * The result is <code>true</code> if and only if the argument is not
@@ -773,22 +789,22 @@ public class XMLStringDefault implements XMLString
   {
     return m_str;
   }
-  
+
   /**
    * Tell if this object contains a java String object.
-   * 
+   *
    * @return true if this XMLString can return a string without creating one.
    */
   public boolean hasString()
   {
     return true;
   }
-  
+
   /**
    * Convert a string to a double -- Allowed input is in fixed
    * notation ddd.fff.
    *
-   * @return A double value representation of the string, or return Double.NaN 
+   * @return A double value representation of the string, or return Double.NaN
    * if the string can not be converted.
    */
   public double toDouble()

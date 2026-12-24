@@ -77,7 +77,7 @@ public final class BoolStack implements Cloneable
    */
   public final void clear()
   {
-  	m_index = -1;
+        m_index = -1;
   }
 
   /**
@@ -124,7 +124,7 @@ public final class BoolStack implements Cloneable
   }
 
   /**
-   * Set the item at the top of this stack  
+   * Set the item at the top of this stack
    *
    *
    * @param b Object to set at the top of this stack
@@ -194,8 +194,8 @@ public final class BoolStack implements Cloneable
 
     m_values = newVector;
   }
-  
-  public Object clone() 
+
+  public Object clone()
     throws CloneNotSupportedException
   {
     return super.clone();

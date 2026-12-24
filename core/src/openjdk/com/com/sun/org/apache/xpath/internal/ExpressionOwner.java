@@ -23,7 +23,7 @@
 package com.sun.org.apache.xpath.internal;
 
 /**
- * Classes that implement this interface own an expression, which 
+ * Classes that implement this interface own an expression, which
  * can be rewritten.
  */
 public interface ExpressionOwner

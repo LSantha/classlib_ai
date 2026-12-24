@@ -314,7 +314,7 @@ public class OpCodes
    */
   public static final int OP_LITERAL = 21;
 
-  /** The low opcode for nodesets, needed by getFirstPredicateOpPos and 
+  /** The low opcode for nodesets, needed by getFirstPredicateOpPos and
    *  getNextStepPos.          */
   static final int FIRST_NODESET_OP = 22;
 

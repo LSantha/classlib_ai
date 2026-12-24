@@ -30,10 +30,10 @@ import org.w3c.dom.Node;
  * TransformState, but which as only the setters which have non Xalan
  * specific types in their signature, so that there are no dependancies
  * of the serializer on Xalan.
- * 
+ *
  * This interface is not a public API, it is only public because it is
  * used by Xalan.
- * 
+ *
  * @see com.sun.org.apache.xalan.internal.transformer.TransformState
  * @xsl.usage internal
  */

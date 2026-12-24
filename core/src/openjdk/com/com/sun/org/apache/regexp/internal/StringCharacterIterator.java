@@ -24,7 +24,6 @@ package com.sun.org.apache.regexp.internal;
  * Encapsulates String as CharacterIterator.
  *
  * @author <a href="mailto:ales.novak@netbeans.com">Ales Novak</a>
- * @version CVS $Id: StringCharacterIterator.java,v 1.1.2.1 2005/08/01 00:03:00 jeffsuttor Exp $
  */
 public final class StringCharacterIterator implements CharacterIterator
 {

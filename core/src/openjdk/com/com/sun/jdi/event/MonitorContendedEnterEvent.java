@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -30,7 +30,7 @@ import com.sun.jdi.*;
 /**
  *
  *  Notification that a thread in the target VM is attempting
- *  to enter a monitor that is already acquired by another thread. 
+ *  to enter a monitor that is already acquired by another thread.
  * <P>
  *
  * @see EventQueue
@@ -40,14 +40,15 @@ import com.sun.jdi.*;
  * @author Swamy Venkataramanappa
  * @since  1.6
  */
+@jdk.Exported
 public interface MonitorContendedEnterEvent extends LocatableEvent {
 
     /**
-     * Returns the thread in which this event has occurred. 
+     * Returns the thread in which this event has occurred.
      * <p>
      *
-     * @return a {@link ThreadReference} which mirrors the event's thread in 
-     * the target VM. 
+     * @return a {@link ThreadReference} which mirrors the event's thread in
+     * the target VM.
      */
     public ThreadReference thread();
 

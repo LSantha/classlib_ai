@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,12 +29,6 @@
 // $Id: ParserFactory.java,v 1.2 2004/11/03 22:53:09 jsuttor Exp $
 
 package org.xml.sax.helpers;
-
-import java.lang.ClassNotFoundException;
-import java.lang.IllegalAccessException;
-import java.lang.InstantiationException;
-import java.lang.SecurityException;
-import java.lang.ClassCastException;
 
 import org.xml.sax.Parser;
 
@@ -69,18 +63,19 @@ import org.xml.sax.Parser;
  *             interface.
  * @since SAX 1.0
  * @author David Megginson
+ * @version 2.0.1 (sax2r2)
  */
 public class ParserFactory {
-    
-    
+    private static SecuritySupport ss = new SecuritySupport();
+
     /**
      * Private null constructor.
      */
     private ParserFactory ()
     {
     }
-    
-    
+
+
     /**
      * Create a new SAX parser using the `org.xml.sax.parser' system property.
      *
@@ -103,21 +98,21 @@ public class ParserFactory {
      * @see org.xml.sax.Parser
      */
     public static Parser makeParser ()
-	throws ClassNotFoundException,
-	IllegalAccessException, 
-	InstantiationException,
-	NullPointerException,
-	ClassCastException
+        throws ClassNotFoundException,
+        IllegalAccessException,
+        InstantiationException,
+        NullPointerException,
+        ClassCastException
     {
-	String className = System.getProperty("org.xml.sax.parser");
-	if (className == null) {
-	    throw new NullPointerException("No value for sax.parser property");
-	} else {
-	    return makeParser(className);
-	}
+        String className = ss.getSystemProperty("org.xml.sax.parser");
+        if (className == null) {
+            throw new NullPointerException("No value for sax.parser property");
+        } else {
+            return makeParser(className);
+        }
     }
-    
-    
+
+
     /**
      * Create a new SAX parser object using the class name provided.
      *
@@ -140,13 +135,13 @@ public class ParserFactory {
      * @see org.xml.sax.Parser
      */
     public static Parser makeParser (String className)
-	throws ClassNotFoundException,
-	IllegalAccessException, 
-	InstantiationException,
-	ClassCastException
+        throws ClassNotFoundException,
+        IllegalAccessException,
+        InstantiationException,
+        ClassCastException
     {
-	return (Parser) NewInstance.newInstance (
-		NewInstance.getClassLoader (), className);
+        return (Parser) NewInstance.newInstance (
+                ss.getContextClassLoader(), className);
     }
-    
+
 }

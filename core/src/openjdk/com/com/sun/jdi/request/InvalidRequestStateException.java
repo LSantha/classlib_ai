@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2002, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,7 +27,7 @@ package com.sun.jdi.request;
 
 /**
  * Thrown to indicate that the requested event cannot be modified
- * because it is enabled. Filters can be added only to disabled 
+ * because it is enabled. Filters can be added only to disabled
  * event requests.
  * Also thrown if an operation is attempted on a deleted request.
  * See {@link EventRequestManager#deleteEventRequest(EventRequest)}
@@ -35,14 +35,16 @@ package com.sun.jdi.request;
  * @author Robert Field
  * @since  1.3
  */
+@jdk.Exported
 public class InvalidRequestStateException extends RuntimeException {
+    private static final long serialVersionUID = -3774632428543322148L;
     public InvalidRequestStateException()
     {
-	super();
+        super();
     }
 
     public InvalidRequestStateException(String s)
     {
-	super(s);
+        super(s);
     }
 }

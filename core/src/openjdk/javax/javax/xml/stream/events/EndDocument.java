@@ -37,6 +37,6 @@ package javax.xml.stream.events;
  */
 public interface EndDocument extends XMLEvent {
   /**
-   * No methods are defined in this interface.  
+   * No methods are defined in this interface.
    */
 }

@@ -58,7 +58,7 @@ public interface XMLString
    */
   public abstract void dispatchAsComment(org.xml.sax.ext.LexicalHandler lh)
     throws org.xml.sax.SAXException;
-    
+
   /**
    * Conditionally trim all leading and trailing whitespace in the specified String.
    * All strings of white space are
@@ -67,7 +67,7 @@ public interface XMLString
    * This function may be useful to a formatter, but to get first class
    * results, the formatter should probably do it's own white space handling
    * based on the semantics of the formatting object.
-   * 
+   *
    * @param   trimHead    Trim leading whitespace?
    * @param   trimTail    Trim trailing whitespace?
    * @param   doublePunctuationSpaces    Use double spaces for punctuation?
@@ -123,11 +123,11 @@ public interface XMLString
    */
   public abstract void getChars(int srcBegin, int srcEnd, char dst[],
                                 int dstBegin);
-                                
+
   /**
    * Compares this string to the specified object.
    * The result is <code>true</code> if and only if the argument is not
-   * <code>null</code> and is a <code>String</code> object that represents
+   * <code>null</code> and is an <code>XMLString</code> object that represents
    * the same sequence of characters as this object.
    *
    * @param   anObject   the object to compare this <code>String</code>
@@ -139,6 +139,20 @@ public interface XMLString
    */
   public abstract boolean equals(XMLString anObject);
 
+  /**
+   * Compares this string to the specified <code>String</code>.
+   * The result is <code>true</code> if and only if the argument is not
+   * <code>null</code> and is a <code>String</code> object that represents
+   * the same sequence of characters as this object.
+   *
+   * @param   anotherString   the object to compare this <code>String</code>
+   *                          against.
+   * @return  <code>true</code> if the <code>String</code>s are equal;
+   *          <code>false</code> otherwise.
+   * @see     java.lang.String#compareTo(java.lang.String)
+   * @see     java.lang.String#equalsIgnoreCase(java.lang.String)
+   */
+  public abstract boolean equals(String anotherString);
 
   /**
    * Compares this string to the specified object.
@@ -658,19 +672,19 @@ public interface XMLString
    * @return  the string itself.
    */
   public abstract String toString();
-  
+
   /**
    * Tell if this object contains a java String object.
-   * 
+   *
    * @return true if this XMLString can return a string without creating one.
    */
   public abstract boolean hasString();
-  
+
   /**
    * Convert a string to a double -- Allowed input is in fixed
    * notation ddd.fff.
    *
-   * @return A double value representation of the string, or return Double.NaN 
+   * @return A double value representation of the string, or return Double.NaN
    * if the string can not be converted.
    */
   public double toDouble();

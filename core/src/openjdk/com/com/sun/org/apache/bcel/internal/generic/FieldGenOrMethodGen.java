@@ -66,7 +66,6 @@ import java.util.ArrayList;
  * Super class for FieldGen and MethodGen objects, since they have
  * some methods in common!
  *
- * @version $Id: FieldGenOrMethodGen.java,v 1.1.2.1 2005/07/31 23:44:49 jeffsuttor Exp $
  * @author  <A HREF="mailto:markus.dahm@berlin.de">M. Dahm</A>
  */
 public abstract class FieldGenOrMethodGen extends AccessFlags
@@ -93,7 +92,7 @@ public abstract class FieldGenOrMethodGen extends AccessFlags
   public void            setName(String name) { this.name = name; }
 
   public ConstantPoolGen getConstantPool()                   { return cp; }
-  public void            setConstantPool(ConstantPoolGen cp) { this.cp = cp; }    
+  public void            setConstantPool(ConstantPoolGen cp) { this.cp = cp; }
 
   /**
    * Add an attribute to this method. Currently, the JVM knows about
@@ -114,7 +113,7 @@ public abstract class FieldGenOrMethodGen extends AccessFlags
    * Remove all attributes.
    */
   public void removeAttributes() { attribute_vec.clear(); }
-   
+
   /**
    * @return all attributes of this method.
    */

@@ -47,14 +47,14 @@ package org.w3c.dom.html;
  */
 public interface HTMLFrameSetElement extends HTMLElement {
     /**
-     *  The number of columns of frames in the frameset. See the  cols 
+     *  The number of columns of frames in the frameset. See the  cols
      * attribute definition in HTML 4.0.
      */
     public String getCols();
     public void setCols(String cols);
 
     /**
-     *  The number of rows of frames in the frameset. See the  rows attribute 
+     *  The number of rows of frames in the frameset. See the  rows attribute
      * definition in HTML 4.0.
      */
     public String getRows();

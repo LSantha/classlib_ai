@@ -47,7 +47,7 @@ package org.w3c.dom.html;
  */
 public interface HTMLHeadElement extends HTMLElement {
     /**
-     *  URI designating a metadata profile. See the  profile attribute 
+     *  URI designating a metadata profile. See the  profile attribute
      * definition in HTML 4.0.
      */
     public String getProfile();

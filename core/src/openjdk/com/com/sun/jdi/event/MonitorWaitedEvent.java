@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,7 +29,7 @@ import com.sun.jdi.*;
 
 /**
  * Notification that a thread in the target VM has finished
- * waiting on an monitor object. 
+ * waiting on an monitor object.
  * <P>
  *
  * @see EventQueue
@@ -38,13 +38,14 @@ import com.sun.jdi.*;
  * @author Swamy Venkataramanappa
  * @since  1.6
  */
+@jdk.Exported
 public interface MonitorWaitedEvent extends LocatableEvent {
 
     /**
-     * Returns the thread in which this event has occurred. 
+     * Returns the thread in which this event has occurred.
      * <p>
      *
-     * @return a {@link ThreadReference} which mirrors the event's thread in 
+     * @return a {@link ThreadReference} which mirrors the event's thread in
      * the target VM.
      */
     public ThreadReference thread();
@@ -62,6 +63,6 @@ public interface MonitorWaitedEvent extends LocatableEvent {
      * @return <code>true</code> if the wait is timed out.
      */
     public boolean  timedout();
-    
-    
+
+
 }

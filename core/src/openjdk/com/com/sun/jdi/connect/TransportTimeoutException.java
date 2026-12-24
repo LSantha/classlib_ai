@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -36,15 +36,15 @@ package com.sun.jdi.connect;
  * {@link Connector.Argument connector argument}. Similiarly,
  * when waiting to accept a connection from a target VM,
  * using {@link ListeningConnector#accept accept} this
- * exception may be thrown if the connector supports a 
+ * exception may be thrown if the connector supports a
  * timeout connector argument when accepting.
  *
  * <p> In addition, for developers creating {@link
  * com.sun.jdi.connect.spi.TransportService TransportService}
- * implementations this exception is thrown when 
+ * implementations this exception is thrown when
  * {@link com.sun.jdi.connect.spi.TransportService#attach attach}
  * times out when establishing a connection to a target VM,
- * or {@link com.sun.jdi.connect.spi.TransportService#accept 
+ * or {@link com.sun.jdi.connect.spi.TransportService#accept
  * accept} times out while waiting for a target VM to connect. </p>
  *
  * @see AttachingConnector#attach
@@ -54,18 +54,19 @@ package com.sun.jdi.connect;
  *
  * @since 1.5
  */
+@jdk.Exported
 public class TransportTimeoutException extends java.io.IOException {
-
+    private static final long serialVersionUID = 4107035242623365074L;
     /**
      * Constructs a <tt>TransportTimeoutException</tt> with no detail
      * message.
      */
     public TransportTimeoutException() {
     }
- 
+
 
     /**
-     * Constructs a <tt>TransportTimeoutException</tt> with the 
+     * Constructs a <tt>TransportTimeoutException</tt> with the
      * specified detail message.
      *
      * @param message the detail message pertaining to this exception.

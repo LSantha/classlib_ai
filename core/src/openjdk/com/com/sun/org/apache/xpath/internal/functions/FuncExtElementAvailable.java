@@ -76,9 +76,9 @@ public class FuncExtElementAvailable extends FunctionOneArg
 
     if (namespace.equals(Constants.S_XSLNAMESPACEURL)
     ||  namespace.equals(Constants.S_BUILTIN_EXTENSIONS_URL)) {
-      
+
         // J2SE does not support Xalan interpretive
-    	/*
+        /*
       try {
         TransformerImpl transformer = (TransformerImpl) xctxt.getOwnerObject();
         return transformer.getStylesheet().getAvailableElements().containsKey(
@@ -88,7 +88,7 @@ public class FuncExtElementAvailable extends FunctionOneArg
         return XBoolean.S_FALSE;
       }
       */
-        return XBoolean.S_FALSE;      
+        return XBoolean.S_FALSE;
     } else {
       //dml
       ExtensionsProvider extProvider = (ExtensionsProvider)xctxt.getOwnerObject();

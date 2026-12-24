@@ -48,7 +48,7 @@ final class StartsWithCall extends FunctionCall {
      * Create a starts-with() call - two arguments, both strings
      */
     public StartsWithCall(QName fname, Vector arguments) {
-	super(fname, arguments);
+        super(fname, arguments);
     }
 
     /**
@@ -56,38 +56,38 @@ final class StartsWithCall extends FunctionCall {
      */
     public Type typeCheck(SymbolTable stable) throws TypeCheckError {
 
-	// Check that the function was passed exactly two arguments
-	if (argumentCount() != 2) {
-	    ErrorMsg err = new ErrorMsg(ErrorMsg.ILLEGAL_ARG_ERR,
-					getName(), this);
-	    throw new TypeCheckError(err);
-	}
+        // Check that the function was passed exactly two arguments
+        if (argumentCount() != 2) {
+            ErrorMsg err = new ErrorMsg(ErrorMsg.ILLEGAL_ARG_ERR,
+                                        getName(), this);
+            throw new TypeCheckError(err);
+        }
 
-	// The first argument must be a String, or cast to a String
-	_base = argument(0);
-	Type baseType = _base.typeCheck(stable);	
-	if (baseType != Type.String)
-	    _base = new CastExpr(_base, Type.String);
+        // The first argument must be a String, or cast to a String
+        _base = argument(0);
+        Type baseType = _base.typeCheck(stable);
+        if (baseType != Type.String)
+            _base = new CastExpr(_base, Type.String);
 
-	// The second argument must also be a String, or cast to a String
-	_token = argument(1);
-	Type tokenType = _token.typeCheck(stable);	
-	if (tokenType != Type.String)
-	    _token = new CastExpr(_token, Type.String);
+        // The second argument must also be a String, or cast to a String
+        _token = argument(1);
+        Type tokenType = _token.typeCheck(stable);
+        if (tokenType != Type.String)
+            _token = new CastExpr(_token, Type.String);
 
-	return _type = Type.Boolean;
+        return _type = Type.Boolean;
     }
 
     /**
      * Compile the expression - leave boolean expression on stack
      */
     public void translate(ClassGenerator classGen, MethodGenerator methodGen) {
-	final ConstantPoolGen cpg = classGen.getConstantPool();
-	final InstructionList il = methodGen.getInstructionList();
-	_base.translate(classGen, methodGen);
-	_token.translate(classGen, methodGen);
-	il.append(new INVOKEVIRTUAL(cpg.addMethodref(STRING_CLASS,
-						     "startsWith", 
-						     "("+STRING_SIG+")Z")));
+        final ConstantPoolGen cpg = classGen.getConstantPool();
+        final InstructionList il = methodGen.getInstructionList();
+        _base.translate(classGen, methodGen);
+        _token.translate(classGen, methodGen);
+        il.append(new INVOKEVIRTUAL(cpg.addMethodref(STRING_CLASS,
+                                                     "startsWith",
+                                                     "("+STRING_SIG+")Z")));
     }
 }

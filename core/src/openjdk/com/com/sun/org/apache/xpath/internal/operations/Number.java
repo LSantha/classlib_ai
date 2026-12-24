@@ -51,7 +51,7 @@ public class Number extends UnaryOperation
     else
       return new XNumber(right.num());
   }
-  
+
   /**
    * Evaluate this operation directly to a double.
    *

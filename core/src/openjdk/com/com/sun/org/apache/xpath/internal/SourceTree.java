@@ -35,7 +35,7 @@ public class SourceTree
    * Constructor SourceTree
    *
    *
-   * @param root The root of the source tree, which may or may not be a 
+   * @param root The root of the source tree, which may or may not be a
    * {@link org.w3c.dom.Document} node.
    * @param url The URI of the source tree.
    */
@@ -48,7 +48,7 @@ public class SourceTree
   /** The URI of the source tree.   */
   public String m_url;
 
-  /** The root of the source tree, which may or may not be a 
+  /** The root of the source tree, which may or may not be a
    * {@link org.w3c.dom.Document} node.  */
   public int m_root;
 }

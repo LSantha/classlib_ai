@@ -53,7 +53,7 @@ public class FuncCurrent extends Function
    */
   public XObject execute(XPathContext xctxt) throws javax.xml.transform.TransformerException
   {
-   
+
     SubContextList subContextList = xctxt.getCurrentNodeList();
     int currentNode = DTM.NULL;
 
@@ -72,7 +72,7 @@ public class FuncCurrent extends Function
     }
     return new XNodeSet(currentNode, xctxt.getDTMManager());
   }
-  
+
   /**
    * No arguments to process, so this does nothing.
    */

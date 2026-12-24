@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2000, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,18 +26,20 @@
 package com.sun.jdi;
 
 /**
- * Thrown to indicate that the requested operation cannot be 
+ * Thrown to indicate that the requested operation cannot be
  * completed because the target VM has run out of memory.
  *
  * @author Gordon Hirsch
  * @since  1.3
  */
+@jdk.Exported
 public class VMOutOfMemoryException extends RuntimeException {
+    private static final long serialVersionUID = 71504228548910686L;
     public VMOutOfMemoryException() {
-	super();
+        super();
     }
 
     public VMOutOfMemoryException(String s) {
-	super(s);
+        super(s);
     }
 }

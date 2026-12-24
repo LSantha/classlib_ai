@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -77,41 +77,41 @@ import org.xml.sax.helpers.DefaultHandler;
  * @author <a href="mailto:Jeff.Suttor@Sun.com">Jeff Suttor</a>
  */
 public abstract class SAXParser {
-        
+
     /**
      * <p>Protected constructor to prevent instaniation.
      * Use {@link javax.xml.parsers.SAXParserFactory#newSAXParser()}.</p>
      */
     protected SAXParser () {
-    
+
     }
 
-	/**
-	 * <p>Reset this <code>SAXParser</code> to its original configuration.</p>
-	 * 
-	 * <p><code>SAXParser</code> is reset to the same state as when it was created with
-	 * {@link SAXParserFactory#newSAXParser()}.
-	 * <code>reset()</code> is designed to allow the reuse of existing <code>SAXParser</code>s
-	 * thus saving resources associated with the creation of new <code>SAXParser</code>s.</p>
-	 * 
-	 * <p>The reset <code>SAXParser</code> is not guaranteed to have the same {@link Schema}
-	 * <code>Object</code>, e.g. {@link Object#equals(Object obj)}.  It is guaranteed to have a functionally equal
-	 * <code>Schema</code>.</p>
+        /**
+         * <p>Reset this <code>SAXParser</code> to its original configuration.</p>
+         *
+         * <p><code>SAXParser</code> is reset to the same state as when it was created with
+         * {@link SAXParserFactory#newSAXParser()}.
+         * <code>reset()</code> is designed to allow the reuse of existing <code>SAXParser</code>s
+         * thus saving resources associated with the creation of new <code>SAXParser</code>s.</p>
+         *
+         * <p>The reset <code>SAXParser</code> is not guaranteed to have the same {@link Schema}
+         * <code>Object</code>, e.g. {@link Object#equals(Object obj)}.  It is guaranteed to have a functionally equal
+         * <code>Schema</code>.</p>
      *
      * @throws UnsupportedOperationException When Implementations do not
      *   override this method
-	 * 
-	 * @since 1.5
-	 */
-	public void reset() {
+         *
+         * @since 1.5
+         */
+        public void reset() {
 
-		// implementors should override this method
-		throw new UnsupportedOperationException(
-			"This SAXParser, \"" + this.getClass().getName() + "\", does not support the reset functionality."
-			+ "  Specification \"" + this.getClass().getPackage().getSpecificationTitle() + "\""
-			+ " version \"" + this.getClass().getPackage().getSpecificationVersion() + "\""
-			);
-	}
+                // implementors should override this method
+                throw new UnsupportedOperationException(
+                        "This SAXParser, \"" + this.getClass().getName() + "\", does not support the reset functionality."
+                        + "  Specification \"" + this.getClass().getPackage().getSpecificationTitle() + "\""
+                        + " version \"" + this.getClass().getPackage().getSpecificationVersion() + "\""
+                        );
+        }
 
     /**
      * <p>Parse the content of the given {@link java.io.InputStream}
@@ -121,14 +121,14 @@ public abstract class SAXParser {
      *
      * @param is InputStream containing the content to be parsed.
      * @param hb The SAX HandlerBase to use.
-     * 
+     *
      * @throws IllegalArgumentException If the given InputStream is null.
      * @throws SAXException If parse produces a SAX error.
      * @throws IOException If an IO error occurs interacting with the
      *   <code>InputStream</code>.
-     * 
+     *
      * @see org.xml.sax.DocumentHandler
-     */    
+     */
     public void parse(InputStream is, HandlerBase hb)
         throws SAXException, IOException {
         if (is == null) {
@@ -148,13 +148,13 @@ public abstract class SAXParser {
      * @param is InputStream containing the content to be parsed.
      * @param hb The SAX HandlerBase to use.
      * @param systemId The systemId which is needed for resolving relative URIs.
-     * 
+     *
      * @throws IllegalArgumentException If the given <code>InputStream</code> is
      *   <code>null</code>.
      * @throws IOException If any IO error occurs interacting with the
      *   <code>InputStream</code>.
      * @throws SAXException If any SAX errors occur during processing.
-     * 
+     *
      * @see org.xml.sax.DocumentHandler version of this method instead.
      */
     public void parse(
@@ -170,7 +170,7 @@ public abstract class SAXParser {
         input.setSystemId(systemId);
         this.parse(input, hb);
     }
-   
+
     /**
      * Parse the content of the given {@link java.io.InputStream}
      * instance as XML using the specified
@@ -178,11 +178,11 @@ public abstract class SAXParser {
      *
      * @param is InputStream containing the content to be parsed.
      * @param dh The SAX DefaultHandler to use.
-     * 
+     *
      * @throws IllegalArgumentException If the given InputStream is null.
      * @throws IOException If any IO errors occur.
      * @throws SAXException If any SAX errors occur during processing.
-     * 
+     *
      * @see org.xml.sax.DocumentHandler
      */
     public void parse(InputStream is, DefaultHandler dh)
@@ -203,11 +203,11 @@ public abstract class SAXParser {
      * @param is InputStream containing the content to be parsed.
      * @param dh The SAX DefaultHandler to use.
      * @param systemId The systemId which is needed for resolving relative URIs.
-     * 
+     *
      * @throws IllegalArgumentException If the given InputStream is null.
      * @throws IOException If any IO errors occur.
      * @throws SAXException If any SAX errors occur during processing.
-     * 
+     *
      * @see org.xml.sax.DocumentHandler version of this method instead.
      */
     public void parse(
@@ -233,11 +233,11 @@ public abstract class SAXParser {
      *
      * @param uri The location of the content to be parsed.
      * @param hb The SAX HandlerBase to use.
-     * 
+     *
      * @throws IllegalArgumentException If the uri is null.
      * @throws IOException If any IO errors occur.
      * @throws SAXException If any SAX errors occur during processing.
-     * 
+     *
      * @see org.xml.sax.DocumentHandler
      */
     public void parse(String uri, HandlerBase hb)
@@ -249,7 +249,7 @@ public abstract class SAXParser {
         InputSource input = new InputSource(uri);
         this.parse(input, hb);
     }
-  
+
     /**
      * Parse the content described by the giving Uniform Resource
      * Identifier (URI) as XML using the specified
@@ -257,13 +257,13 @@ public abstract class SAXParser {
      *
      * @param uri The location of the content to be parsed.
      * @param dh The SAX DefaultHandler to use.
-     * 
+     *
      * @throws IllegalArgumentException If the uri is null.
      * @throws IOException If any IO errors occur.
      * @throws SAXException If any SAX errors occur during processing.
-     * 
+     *
      * @see org.xml.sax.DocumentHandler
-     */   
+     */
     public void parse(String uri, DefaultHandler dh)
         throws SAXException, IOException {
         if (uri == null) {
@@ -273,7 +273,7 @@ public abstract class SAXParser {
         InputSource input = new InputSource(uri);
         this.parse(input, dh);
     }
-    
+
     /**
      * Parse the content of the file specified as XML using the
      * specified {@link org.xml.sax.HandlerBase}.
@@ -282,11 +282,11 @@ public abstract class SAXParser {
      *
      * @param f The file containing the XML to parse
      * @param hb The SAX HandlerBase to use.
-     * 
+     *
      * @throws IllegalArgumentException If the File object is null.
      * @throws IOException If any IO errors occur.
      * @throws SAXException If any SAX errors occur during processing.
-     * 
+     *
      * @see org.xml.sax.DocumentHandler
      */
     public void parse(File f, HandlerBase hb)
@@ -295,24 +295,24 @@ public abstract class SAXParser {
             throw new IllegalArgumentException("File cannot be null");
         }
 
-        //convert file to appropriate URI, f.toURI().toASCIIString() 
+        //convert file to appropriate URI, f.toURI().toASCIIString()
         //converts the URI to string as per rule specified in
         //RFC 2396,
-        InputSource input = new InputSource(f.toURI().toASCIIString());   
+        InputSource input = new InputSource(f.toURI().toASCIIString());
         this.parse(input, hb);
     }
-    
+
     /**
      * Parse the content of the file specified as XML using the
      * specified {@link org.xml.sax.helpers.DefaultHandler}.
      *
      * @param f The file containing the XML to parse
      * @param dh The SAX DefaultHandler to use.
-     * 
+     *
      * @throws IllegalArgumentException If the File object is null.
      * @throws IOException If any IO errors occur.
      * @throws SAXException If any SAX errors occur during processing.
-     * 
+     *
      * @see org.xml.sax.DocumentHandler
      */
     public void parse(File f, DefaultHandler dh)
@@ -321,13 +321,13 @@ public abstract class SAXParser {
             throw new IllegalArgumentException("File cannot be null");
         }
 
-        //convert file to appropriate URI, f.toURI().toASCIIString() 
+        //convert file to appropriate URI, f.toURI().toASCIIString()
         //converts the URI to string as per rule specified in
         //RFC 2396,
-        InputSource input = new InputSource(f.toURI().toASCIIString());   
+        InputSource input = new InputSource(f.toURI().toASCIIString());
         this.parse(input, dh);
     }
-    
+
     /**
      * Parse the content given {@link org.xml.sax.InputSource}
      * as XML using the specified
@@ -337,12 +337,12 @@ public abstract class SAXParser {
      *
      * @param is The InputSource containing the content to be parsed.
      * @param hb The SAX HandlerBase to use.
-     * 
+     *
      * @throws IllegalArgumentException If the <code>InputSource</code> object
      *   is <code>null</code>.
      * @throws IOException If any IO errors occur.
      * @throws SAXException If any SAX errors occur during processing.
-     * 
+     *
      * @see org.xml.sax.DocumentHandler
      */
     public void parse(InputSource is, HandlerBase hb)
@@ -360,7 +360,7 @@ public abstract class SAXParser {
         }
         parser.parse(is);
     }
-    
+
     /**
      * Parse the content given {@link org.xml.sax.InputSource}
      * as XML using the specified
@@ -368,12 +368,12 @@ public abstract class SAXParser {
      *
      * @param is The InputSource containing the content to be parsed.
      * @param dh The SAX DefaultHandler to use.
-     * 
+     *
      * @throws IllegalArgumentException If the <code>InputSource</code> object
      *   is <code>null</code>.
      * @throws IOException If any IO errors occur.
      * @throws SAXException If any SAX errors occur during processing.
-     * 
+     *
      * @see org.xml.sax.DocumentHandler
      */
     public void parse(InputSource is, DefaultHandler dh)
@@ -391,14 +391,14 @@ public abstract class SAXParser {
         }
         reader.parse(is);
     }
-    
+
     /**
      * Returns the SAX parser that is encapsultated by the
      * implementation of this class.
      *
      * @return The SAX parser that is encapsultated by the
      *         implementation of this class.
-     * 
+     *
      * @throws SAXException If any SAX errors occur during processing.
      */
     public abstract org.xml.sax.Parser getParser() throws SAXException;
@@ -409,12 +409,12 @@ public abstract class SAXParser {
      *
      * @return The XMLReader that is encapsulated by the
      *         implementation of this class.
-     * 
+     *
      * @throws SAXException If any SAX errors occur during processing.
      */
 
     public abstract org.xml.sax.XMLReader getXMLReader() throws SAXException;
-    
+
     /**
      * Indicates whether or not this parser is configured to
      * understand namespaces.
@@ -422,7 +422,7 @@ public abstract class SAXParser {
      * @return true if this parser is configured to
      *         understand namespaces; false otherwise.
      */
-    
+
     public abstract boolean isNamespaceAware();
 
     /**
@@ -432,7 +432,7 @@ public abstract class SAXParser {
      * @return true if this parser is configured to
      *         validate XML documents; false otherwise.
      */
-    
+
     public abstract boolean isValidating();
 
     /**
@@ -441,10 +441,33 @@ public abstract class SAXParser {
      * A list of the core features and properties can be found at
      * <a href="http://sax.sourceforge.net/?selected=get-set">
      * http://sax.sourceforge.net/?selected=get-set</a>.</p>
+     * <p>
+     * All implementations that implement JAXP 1.5 or newer are required to
+     * support the {@link javax.xml.XMLConstants#ACCESS_EXTERNAL_DTD} and
+     * {@link javax.xml.XMLConstants#ACCESS_EXTERNAL_SCHEMA} properties.
+     * </p>
+     * <ul>
+     *   <li>
+     *      <p>
+     *      Setting the {@link javax.xml.XMLConstants#ACCESS_EXTERNAL_DTD} property
+     *      restricts the access to external DTDs, external Entity References to
+     *      the protocols specified by the property.  If access is denied during parsing
+     *      due to the restriction of this property, {@link org.xml.sax.SAXException}
+     *      will be thrown by the parse methods defined by {@link javax.xml.parsers.SAXParser}.
+     *      </p>
+     *      <p>
+     *      Setting the {@link javax.xml.XMLConstants#ACCESS_EXTERNAL_SCHEMA} property
+     *      restricts the access to external Schema set by the schemaLocation attribute to
+     *      the protocols specified by the property.  If access is denied during parsing
+     *      due to the restriction of this property, {@link org.xml.sax.SAXException}
+     *      will be thrown by the parse methods defined by the {@link javax.xml.parsers.SAXParser}.
+     *      </p>
+     *   </li>
+     * </ul>
      *
      * @param name The name of the property to be set.
      * @param value The value of the property to be set.
-     * 
+     *
      * @throws SAXNotRecognizedException When the underlying XMLReader does
      *   not recognize the property name.
      * @throws SAXNotSupportedException When the underlying XMLReader
@@ -479,7 +502,7 @@ public abstract class SAXParser {
     /*
     public boolean getCanonicalization() {
         return canonicalState;
-    }    
+    }
     */
 
     /** <p>Get a reference to the the {@link Schema} being used by
@@ -489,10 +512,10 @@ public abstract class SAXParser {
      *
      * @return {@link Schema} being used or <code>null</code>
      *  if none in use
-     * 
+     *
      * @throws UnsupportedOperationException When implementation does not
      *   override this method
-     * 
+     *
      * @since 1.5
      */
     public Schema getSchema() {
@@ -504,20 +527,20 @@ public abstract class SAXParser {
             + "\""
             );
     }
-    
+
     /**
      * <p>Get the XInclude processing mode for this parser.</p>
-     * 
+     *
      * @return
      *      the return value of
      *      the {@link SAXParserFactory#isXIncludeAware()}
      *      when this parser was created from factory.
-     * 
+     *
      * @throws UnsupportedOperationException When implementation does not
      *   override this method
-     * 
+     *
      * @since 1.5
-     * 
+     *
      * @see SAXParserFactory#setXIncludeAware(boolean)
      */
     public boolean isXIncludeAware() {

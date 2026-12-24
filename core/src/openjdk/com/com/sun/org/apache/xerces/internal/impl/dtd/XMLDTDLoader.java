@@ -6,7 +6,7 @@
  * The Apache Software License, Version 1.1
  *
  *
- * Copyright (c) 1999-2003 The Apache Software Foundation.  
+ * Copyright (c) 1999-2003 The Apache Software Foundation.
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -14,7 +14,7 @@
  * are met:
  *
  * 1. Redistributions of source code must retain the above copyright
- *    notice, this list of conditions and the following disclaimer. 
+ *    notice, this list of conditions and the following disclaimer.
  *
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in
@@ -22,7 +22,7 @@
  *    distribution.
  *
  * 3. The end-user documentation included with the redistribution,
- *    if any, must include the following acknowledgment:  
+ *    if any, must include the following acknowledgment:
  *       "This product includes software developed by the
  *        Apache Software Foundation (http://www.apache.org/)."
  *    Alternately, this acknowledgment may appear in the software itself,
@@ -30,7 +30,7 @@
  *
  * 4. The names "Xerces" and "Apache Software Foundation" must
  *    not be used to endorse or promote products derived from this
- *    software without prior written permission. For written 
+ *    software without prior written permission. For written
  *    permission, please contact apache@apache.org.
  *
  * 5. Products derived from this software may not be called "Apache",
@@ -72,6 +72,7 @@ import com.sun.org.apache.xerces.internal.impl.XMLErrorReporter;
 import com.sun.org.apache.xerces.internal.impl.XMLEntityManager;
 import com.sun.org.apache.xerces.internal.impl.msg.XMLMessageFormatter;
 
+import com.sun.org.apache.xerces.internal.util.Status;
 import com.sun.org.apache.xerces.internal.util.SymbolTable;
 import com.sun.org.apache.xerces.internal.util.DefaultErrorHandler;
 
@@ -101,16 +102,16 @@ import com.sun.org.apache.xerces.internal.xni.parser.XMLInputSource;
  *  <li>http://apache.org/xml/properties/internal/grammar-pool</li>
  *  <li>http://apache.org/xml/properties/internal/datatype-validator-factory</li>
  * </ul>
- * 
+ *
  * @xerces.internal
  *
  * @author Neil Graham, IBM
  * @author Michael Glavassevich, IBM
  *
- * @version $Id: XMLDTDLoader.java,v 1.5 2010/08/11 07:18:37 joehw Exp $
+ * @version $Id: XMLDTDLoader.java,v 1.6 2010-11-01 04:39:42 joehw Exp $
  */
 public class XMLDTDLoader
-        extends XMLDTDProcessor 
+        extends XMLDTDProcessor
         implements XMLGrammarLoader {
 
     //
@@ -153,11 +154,11 @@ public class XMLDTDLoader
 
     /** Recognized properties. */
     private static final String[] LOADER_RECOGNIZED_PROPERTIES = {
-        SYMBOL_TABLE,       
+        SYMBOL_TABLE,
         ERROR_REPORTER,
         ERROR_HANDLER,
         ENTITY_RESOLVER,
-        GRAMMAR_POOL,       
+        GRAMMAR_POOL,
         DTD_VALIDATOR,
         LOCALE
     };
@@ -174,7 +175,7 @@ public class XMLDTDLoader
     // the scanner we use to actually read the DTD
     protected XMLDTDScannerImpl fDTDScanner;
 
-    // the entity manager the scanner needs.  
+    // the entity manager the scanner needs.
     protected XMLEntityManager fEntityManager;
 
     // what's our Locale?
@@ -199,7 +200,7 @@ public class XMLDTDLoader
     } // init(SymbolTable, XMLGrammarPool)
 
     XMLDTDLoader(SymbolTable symbolTable,
-                XMLGrammarPool grammarPool, XMLErrorReporter errorReporter, 
+                XMLGrammarPool grammarPool, XMLErrorReporter errorReporter,
                 XMLEntityResolver entityResolver) {
         fSymbolTable = symbolTable;
         fGrammarPool = grammarPool;
@@ -240,11 +241,11 @@ public class XMLDTDLoader
 
     /**
      * Sets the state of a feature. This method is called by the component
-     * manager any time after reset when a feature changes state. 
+     * manager any time after reset when a feature changes state.
      * <p>
      * <strong>Note:</strong> Components should silently ignore features
      * that do not affect the operation of the component.
-     * 
+     *
      * @param featureId The feature identifier.
      * @param state     The state of the feature.
      *
@@ -274,7 +275,7 @@ public class XMLDTDLoader
             fBalanceSyntaxTrees = state;
         }
         else {
-            throw new XMLConfigurationException(XMLConfigurationException.NOT_RECOGNIZED, featureId);
+            throw new XMLConfigurationException(Status.NOT_RECOGNIZED, featureId);
         }
     } // setFeature(String,boolean)
 
@@ -289,12 +290,12 @@ public class XMLDTDLoader
 
     /**
      * Returns the state of a property.
-     * 
+     *
      * @param propertyId The property identifier.
-     * 
+     *
      * @throws XMLConfigurationException Thrown on configuration error.
      */
-    public Object getProperty(String propertyId) 
+    public Object getProperty(String propertyId)
             throws XMLConfigurationException {
         if (propertyId.equals(SYMBOL_TABLE)) {
             return fSymbolTable;
@@ -316,17 +317,17 @@ public class XMLDTDLoader
         }
         else if (propertyId.equals(DTD_VALIDATOR)) {
             return fValidator;
-        } 
-        throw new XMLConfigurationException(XMLConfigurationException.NOT_RECOGNIZED, propertyId);
+        }
+        throw new XMLConfigurationException(Status.NOT_RECOGNIZED, propertyId);
     } // getProperty(String):  Object
 
     /**
      * Sets the value of a property. This method is called by the component
-     * manager any time after reset when a property changes value. 
+     * manager any time after reset when a property changes value.
      * <p>
      * <strong>Note:</strong> Components should silently ignore properties
      * that do not affect the operation of the component.
-     * 
+     *
      * @param propertyId The property identifier.
      * @param value      The value of the property.
      *
@@ -367,18 +368,18 @@ public class XMLDTDLoader
             fGrammarPool = (XMLGrammarPool)value;
         }
         else {
-            throw new XMLConfigurationException(XMLConfigurationException.NOT_RECOGNIZED, propertyId);
+            throw new XMLConfigurationException(Status.NOT_RECOGNIZED, propertyId);
         }
     } // setProperty(String,Object)
 
     /**
      * Returns the state of a feature.
-     * 
+     *
      * @param featureId The feature identifier.
-     * 
+     *
      * @throws XMLConfigurationException Thrown on configuration error.
      */
-    public boolean getFeature(String featureId) 
+    public boolean getFeature(String featureId)
             throws XMLConfigurationException {
         if (featureId.equals(VALIDATION)) {
             return fValidation;
@@ -398,7 +399,7 @@ public class XMLDTDLoader
         else if (featureId.equals(BALANCE_SYNTAX_TREES)) {
             return fBalanceSyntaxTrees;
         }
-        throw new XMLConfigurationException(XMLConfigurationException.NOT_RECOGNIZED, featureId);
+        throw new XMLConfigurationException(Status.NOT_RECOGNIZED, featureId);
     } //getFeature(String):  boolean
 
     /**
@@ -473,7 +474,7 @@ public class XMLDTDLoader
         }
         fGrammarBucket = new DTDGrammarBucket();
         fGrammarBucket.setStandalone(false);
-        fGrammarBucket.setActiveGrammar(fDTDGrammar); 
+        fGrammarBucket.setActiveGrammar(fDTDGrammar);
         // no reason to use grammar bucket's "put" method--we
         // know which grammar it is, and we don't know the root name anyway...
 

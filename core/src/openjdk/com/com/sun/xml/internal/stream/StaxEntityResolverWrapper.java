@@ -39,22 +39,22 @@ import com.sun.org.apache.xerces.internal.xni.parser.XMLInputSource;
  * @author  Neeraj Bajaj
  */
 public class StaxEntityResolverWrapper {
-    
+
     XMLResolver fStaxResolver ;
-    
+
     /** Creates a new instance of StaxEntityResolverWrapper */
     public StaxEntityResolverWrapper(XMLResolver resolver) {
         fStaxResolver = resolver ;
     }
-    
+
     public void setStaxEntityResolver(XMLResolver resolver ){
         fStaxResolver = resolver ;
     }
-    
+
     public XMLResolver getStaxEntityResolver(){
         return fStaxResolver ;
     }
-    
+
     public StaxXMLInputSource resolveEntity(XMLResourceIdentifier resourceIdentifier)
     throws XNIException, java.io.IOException {
         Object object = null ;
@@ -66,10 +66,10 @@ public class StaxEntityResolverWrapper {
             throw new XNIException(streamException) ;
         }
     }
-    
+
     StaxXMLInputSource getStaxInputSource(Object object){
         if(object == null) return null ;
-        
+
         if(object  instanceof java.io.InputStream){
             return new StaxXMLInputSource(new XMLInputSource(null, null, null, (InputStream)object, null));
         }
@@ -78,7 +78,7 @@ public class StaxEntityResolverWrapper {
         }else if(object instanceof XMLEventReader){
             return new StaxXMLInputSource((XMLEventReader)object) ;
         }
-        
+
         return null ;
     }
 }//class StaxEntityResolverWrapper

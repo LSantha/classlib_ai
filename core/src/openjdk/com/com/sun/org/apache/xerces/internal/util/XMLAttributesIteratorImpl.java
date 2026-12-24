@@ -48,20 +48,20 @@ import com.sun.org.apache.xerces.internal.util.XMLAttributesImpl ;
  */
 
 public class XMLAttributesIteratorImpl extends XMLAttributesImpl implements Iterator {
-    
+
     //pointer to current position.
     protected int fCurrent = 0 ;
-    
+
     protected XMLAttributesImpl.Attribute fLastReturnedItem ;
-    
+
     /** Creates a new instance of XMLAttributesIteratorImpl */
     public XMLAttributesIteratorImpl() {
     }
-    
+
     public boolean hasNext() {
         return fCurrent < getLength() ? true : false ;
     }//hasNext()
-    
+
     public Object next() {
         if(hasNext()){
             // should this be of type javax.xml.stream.Attribute ?
@@ -71,7 +71,7 @@ public class XMLAttributesIteratorImpl extends XMLAttributesImpl implements Iter
             throw new NoSuchElementException() ;
         }
     }//next
-    
+
     public void remove() {
         //make sure that only last returned item can be removed.
         if(fLastReturnedItem == fAttributes[fCurrent - 1]){
@@ -84,7 +84,7 @@ public class XMLAttributesIteratorImpl extends XMLAttributesImpl implements Iter
             throw new IllegalStateException();
         }
     }//remove
-    
+
     public void removeAllAttributes() {
         super.removeAllAttributes() ;
         fCurrent = 0 ;
@@ -95,8 +95,8 @@ public class XMLAttributesIteratorImpl extends XMLAttributesImpl implements Iter
      */
     /*
     class AttributeImpl extends com.sun.org.apache.xerces.internal.util.XMLAttributesImpl.Attribute implements javax.xml.stream.events.Attribute{
-     
+
     }
      */
-    
+
 } //XMLAttributesIteratorImpl

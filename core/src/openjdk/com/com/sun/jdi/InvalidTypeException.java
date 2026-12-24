@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -32,15 +32,15 @@ package com.sun.jdi;
  * @author James McIlree
  * @since  1.3
  */
-public class InvalidTypeException extends Exception
-{
-    public InvalidTypeException()
-    {
-	super();
+@jdk.Exported
+public class InvalidTypeException extends Exception {
+    private static final long serialVersionUID = 2256667231949650806L;
+
+    public InvalidTypeException() {
+        super();
     }
 
-    public InvalidTypeException(String s)
-    {
-	super(s);
+    public InvalidTypeException(String s) {
+        super(s);
     }
 }

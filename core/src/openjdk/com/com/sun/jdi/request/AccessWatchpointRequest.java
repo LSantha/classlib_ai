@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2001, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -38,13 +38,13 @@ import com.sun.jdi.*;
  * Access by JDI does not trigger this event.
  * When an enabled AccessWatchpointRequest is satisfied, an
  * {@link com.sun.jdi.event.EventSet event set} containing an
- * {@link com.sun.jdi.event.AccessWatchpointEvent AccessWatchpointEvent} will be placed 
+ * {@link com.sun.jdi.event.AccessWatchpointEvent AccessWatchpointEvent} will be placed
  * on the {@link com.sun.jdi.event.EventQueue EventQueue}.
- * The collection of existing ExceptionRequests is 
+ * The collection of existing ExceptionRequests is
  * managed by the {@link EventRequestManager}
  * The collection of existing
- * watchpoints is 
- * managed by the {@link EventRequestManager}.  
+ * watchpoints is
+ * managed by the {@link EventRequestManager}.
  * <p>
  * Note that the modification
  * of a Field is not considered an access.
@@ -56,5 +56,6 @@ import com.sun.jdi.*;
  * @author Robert Field
  * @since  1.3
  */
+@jdk.Exported
 public interface AccessWatchpointRequest extends WatchpointRequest {
 }

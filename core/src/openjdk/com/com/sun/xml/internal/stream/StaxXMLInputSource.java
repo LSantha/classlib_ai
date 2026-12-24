@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -38,38 +38,51 @@ import com.sun.org.apache.xerces.internal.xni.parser.XMLInputSource;
  * was called.
  */
 public class StaxXMLInputSource {
-    
+
     XMLStreamReader fStreamReader ;
     XMLEventReader fEventReader ;
     XMLInputSource fInputSource ;
-    
+
+    //indicate if the source is resolved by a resolver
+    boolean fHasResolver = false;
+
     /** Creates a new instance of StaxXMLInputSource */
     public StaxXMLInputSource(XMLStreamReader streamReader) {
         fStreamReader = streamReader ;
     }
-    
+
     /** Creates a new instance of StaxXMLInputSource */
     public StaxXMLInputSource(XMLEventReader eventReader) {
         fEventReader = eventReader ;
     }
-    
+
     public StaxXMLInputSource(XMLInputSource inputSource){
         fInputSource = inputSource ;
-        
+
     }
+
+    public StaxXMLInputSource(XMLInputSource inputSource, boolean hasResolver){
+        fInputSource = inputSource ;
+        fHasResolver = hasResolver;
+    }
+
     public XMLStreamReader getXMLStreamReader(){
         return fStreamReader ;
     }
-    
+
     public XMLEventReader getXMLEventReader(){
         return fEventReader ;
     }
-    
+
     public XMLInputSource getXMLInputSource(){
         return fInputSource ;
     }
-    
+
     public boolean hasXMLStreamOrXMLEventReader(){
         return (fStreamReader == null) && (fEventReader == null) ? false : true ;
+    }
+
+    public boolean hasResolver() {
+        return fHasResolver;
     }
 }

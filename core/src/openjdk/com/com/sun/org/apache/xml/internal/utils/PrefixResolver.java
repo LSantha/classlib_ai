@@ -58,7 +58,7 @@ public interface PrefixResolver
   /**
    * Return the base identifier.
    *
-   * @return The base identifier from where relative URIs should be absolutized, or null 
+   * @return The base identifier from where relative URIs should be absolutized, or null
    * if the base ID is unknown.
    * <p>
    * CAVEAT: Note that the base URI in an XML document may vary with where
@@ -69,6 +69,6 @@ public interface PrefixResolver
    * may not accurately reflect that context information.
    */
   public String getBaseIdentifier();
-  
+
   public boolean handlesNullPrefixes();
 }

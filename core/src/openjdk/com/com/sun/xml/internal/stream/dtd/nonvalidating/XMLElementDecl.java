@@ -22,39 +22,38 @@ package com.sun.xml.internal.stream.dtd.nonvalidating;
 
 import com.sun.org.apache.xerces.internal.xni.QName;
 /**
- * @version $Id: XMLElementDecl.java,v 1.3 2005/11/03 17:16:39 jeffsuttor Exp $
  */
 public class XMLElementDecl {
-    
+
     /** TYPE_ANY */
     public static final short TYPE_ANY = 0;
-    
+
     /** TYPE_EMPTY */
     public static final short TYPE_EMPTY = 1;
-    
+
     /** TYPE_MIXED */
     public static final short TYPE_MIXED = 2;
-    
+
     /** TYPE_CHILDREN */
     public static final short TYPE_CHILDREN = 3;
-    
+
     /** TYPE_SIMPLE */
     public static final short TYPE_SIMPLE = 4;
-    
-    
+
+
     /** name */
     public final QName name = new QName();
-    
+
     /** scope */
     public int scope = -1;
-    
+
     /** type */
     public short type = -1;
-    
-    
+
+
     /** simpleType */
     public final XMLSimpleType simpleType = new XMLSimpleType();
-    
+
     /**
      * setValues
      *
@@ -70,7 +69,7 @@ public class XMLElementDecl {
         this.type                  = type;
         this.simpleType.setValues(simpleType);
     } // setValues
-    
+
     /**
      * clear
      */
@@ -80,5 +79,5 @@ public class XMLElementDecl {
         this.scope         = -1;
         this.simpleType.clear();
     } // clear
-    
+
 } // class XMLElementDecl

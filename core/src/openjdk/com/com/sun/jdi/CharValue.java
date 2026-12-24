@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,7 +26,7 @@
 package com.sun.jdi;
 
 /**
- * Provides access to a primitive <code>char</code> value in 
+ * Provides access to a primitive <code>char</code> value in
  * the target VM.
  *
  * @author Robert Field
@@ -34,15 +34,16 @@ package com.sun.jdi;
  * @author James McIlree
  * @since  1.3
  */
-public interface CharValue extends PrimitiveValue, Comparable<CharValue>
-{
+@jdk.Exported
+public interface CharValue extends PrimitiveValue, Comparable<CharValue> {
+
     /**
      * Returns this CharValue as a <code>char</code>.
-     * 
+     *
      * @return the <code>char</code> mirrored by this object.
      */
     char value();
-    
+
     /**
      * Compares the specified Object with this CharValue for equality.
      *

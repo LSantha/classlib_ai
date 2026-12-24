@@ -67,10 +67,10 @@ public class StAXEvent2SAX implements XMLReader, Locator {
 
     //private final static String EMPTYSTRING = "";
     //private static final String XMLNS_PREFIX = "xmlns";
-  
+
     // StAX event source
     private final XMLEventReader staxEventReader;
-    
+
     //private Node _dom = null;
     private ContentHandler _sax = null;
     private LexicalHandler _lex = null;
@@ -78,30 +78,30 @@ public class StAXEvent2SAX implements XMLReader, Locator {
     //private Hashtable _nsPrefixes = new Hashtable();
     private String version = null;
     private String encoding = null;
-        
+
 
     public StAXEvent2SAX(XMLEventReader staxCore) {
-	staxEventReader = staxCore;
+        staxEventReader = staxCore;
     }
 
-    public ContentHandler getContentHandler() { 
-	return _sax;
+    public ContentHandler getContentHandler() {
+        return _sax;
     }
 
-    public void setContentHandler(ContentHandler handler) throws 
-	NullPointerException 
+    public void setContentHandler(ContentHandler handler) throws
+        NullPointerException
     {
-	_sax = handler;
-	if (handler instanceof LexicalHandler) {
-	    _lex = (LexicalHandler) handler;
-	}
-	
-	if (handler instanceof SAXImpl) {
-	    _saxImpl = (SAXImpl)handler;
-	}
+        _sax = handler;
+        if (handler instanceof LexicalHandler) {
+            _lex = (LexicalHandler) handler;
+        }
+
+        if (handler instanceof SAXImpl) {
+            _saxImpl = (SAXImpl)handler;
+        }
     }
 
-    
+
     public void parse(InputSource unused) throws IOException, SAXException {
        try {
             bridge();
@@ -116,24 +116,24 @@ public class StAXEvent2SAX implements XMLReader, Locator {
         bridge();
     }
 
-    
-    /*  public void parse() throws IOException, SAXException {
-	if (_dom != null) {
-	    boolean isIncomplete = 
-		(_dom.getNodeType() != org.w3c.dom.Node.DOCUMENT_NODE);
 
-	    if (isIncomplete) {
-		_sax.startDocument();
-		parse(_dom);
-		_sax.endDocument();
-	    }
-	    else {
-		parse(_dom);
-	    }
-	}
+    /*  public void parse() throws IOException, SAXException {
+        if (_dom != null) {
+            boolean isIncomplete =
+                (_dom.getNodeType() != org.w3c.dom.Node.DOCUMENT_NODE);
+
+            if (isIncomplete) {
+                _sax.startDocument();
+                parse(_dom);
+                _sax.endDocument();
+            }
+            else {
+                parse(_dom);
+            }
+        }
     }
     */
-    
+
     /*
      * @see StAXReaderToContentHandler#bridge()
      */
@@ -150,15 +150,15 @@ public class StAXEvent2SAX implements XMLReader, Locator {
                 throw new IllegalStateException();
             }
 
-                if (event.getEventType() == XMLStreamConstants.START_DOCUMENT){
+            if (event.getEventType() == XMLStreamConstants.START_DOCUMENT){
                 startedAtDocument = true;
-                    version = ((StartDocument)event).getVersion();
-                    if (((StartDocument)event).encodingSet())
-                        encoding = ((StartDocument)event).getCharacterEncodingScheme();
+                version = ((StartDocument)event).getVersion();
+                if (((StartDocument)event).encodingSet())
+                    encoding = ((StartDocument)event).getCharacterEncodingScheme();
                 event=staxEventReader.nextEvent(); // that gets the one we peeked at
                 event=staxEventReader.nextEvent(); // that really gets the next one
             }
-           
+
             handleStartDocument(event);
 
             // Handle the prolog: http://www.w3.org/TR/REC-xml/#NT-prolog
@@ -268,7 +268,7 @@ public class StAXEvent2SAX implements XMLReader, Locator {
         }
     }
 
-    
+
     private void handleEndDocument() throws SAXException {
         _sax.endDocument();
     }
@@ -293,7 +293,7 @@ public class StAXEvent2SAX implements XMLReader, Locator {
             public String getEncoding(){
                 return encoding;
             }
-            
+
         });
         _sax.startDocument();
     }
@@ -322,20 +322,20 @@ public class StAXEvent2SAX implements XMLReader, Locator {
 
     private void handleEndElement(EndElement event) throws XMLStreamException {
         QName qName = event.getName();
-        
+
         //construct prefix:localName from qName
         String qname = "";
         if (qName.getPrefix() != null && qName.getPrefix().trim().length() != 0){
             qname = qName.getPrefix() + ":";
         }
         qname += qName.getLocalPart();
-        
+
         try {
             // fire endElement
             _sax.endElement(
                 qName.getNamespaceURI(),
                 qName.getLocalPart(),
-                qname); 
+                qname);
 
             // end namespace bindings
             for( Iterator i = event.getNamespaces(); i.hasNext();) {
@@ -373,7 +373,7 @@ public class StAXEvent2SAX implements XMLReader, Locator {
             } else {
                 rawname = prefix + ':' + qName.getLocalPart();
             }
-            
+
             Attributes saxAttrs = getAttributes(event);
             _sax.startElement(
                 qName.getNamespaceURI(),
@@ -397,7 +397,7 @@ public class StAXEvent2SAX implements XMLReader, Locator {
             throw new InternalError(
                 "getAttributes() attempting to process: " + event);
         }
-        
+
         // in SAX, namespace declarations are not part of attributes by default.
         // (there's a property to control that, but as far as we are concerned
         // we don't use it.) So don't add xmlns:* to attributes.
@@ -405,7 +405,7 @@ public class StAXEvent2SAX implements XMLReader, Locator {
         // gather non-namespace attrs
         for (Iterator i = event.getAttributes(); i.hasNext();) {
             Attribute staxAttr = (javax.xml.stream.events.Attribute)i.next();
-            
+
             String uri = staxAttr.getName().getNamespaceURI();
             if (uri == null) {
                 uri = "";
@@ -420,7 +420,7 @@ public class StAXEvent2SAX implements XMLReader, Locator {
             }
             String type = staxAttr.getDTDType();
             String value = staxAttr.getValue();
-            
+
             attrs.addAttribute(uri, localName, qName, type, value);
         }
 
@@ -471,131 +471,131 @@ public class StAXEvent2SAX implements XMLReader, Locator {
         // no-op ???
         // this event is listed in the javadoc, but not in the spec.
     }
-    
-    
+
+
     /**
-     * This class is only used internally so this method should never 
+     * This class is only used internally so this method should never
      * be called.
      */
-    public DTDHandler getDTDHandler() { 
-	return null;
+    public DTDHandler getDTDHandler() {
+        return null;
     }
 
     /**
-     * This class is only used internally so this method should never 
+     * This class is only used internally so this method should never
      * be called.
      */
     public ErrorHandler getErrorHandler() {
-	return null;
+        return null;
     }
 
     /**
-     * This class is only used internally so this method should never 
+     * This class is only used internally so this method should never
      * be called.
      */
     public boolean getFeature(String name) throws SAXNotRecognizedException,
-	SAXNotSupportedException
+        SAXNotSupportedException
     {
-	return false;
+        return false;
     }
 
     /**
-     * This class is only used internally so this method should never 
+     * This class is only used internally so this method should never
      * be called.
      */
-    public void setFeature(String name, boolean value) throws 
-	SAXNotRecognizedException, SAXNotSupportedException 
+    public void setFeature(String name, boolean value) throws
+        SAXNotRecognizedException, SAXNotSupportedException
     {
     }
 
     /**
-     * This class is only used internally so this method should never 
+     * This class is only used internally so this method should never
      * be called.
      */
     public void parse(String sysId) throws IOException, SAXException {
-	throw new IOException("This method is not yet implemented.");
+        throw new IOException("This method is not yet implemented.");
     }
 
     /**
-     * This class is only used internally so this method should never 
+     * This class is only used internally so this method should never
      * be called.
      */
     public void setDTDHandler(DTDHandler handler) throws NullPointerException {
     }
 
     /**
-     * This class is only used internally so this method should never 
+     * This class is only used internally so this method should never
      * be called.
      */
-    public void setEntityResolver(EntityResolver resolver) throws 
-	NullPointerException 
+    public void setEntityResolver(EntityResolver resolver) throws
+        NullPointerException
     {
     }
 
     /**
-     * This class is only used internally so this method should never 
+     * This class is only used internally so this method should never
      * be called.
      */
     public EntityResolver getEntityResolver() {
-	return null;
+        return null;
     }
 
     /**
-     * This class is only used internally so this method should never 
+     * This class is only used internally so this method should never
      * be called.
      */
-    public void setErrorHandler(ErrorHandler handler) throws 
-	NullPointerException
+    public void setErrorHandler(ErrorHandler handler) throws
+        NullPointerException
     {
     }
 
     /**
-     * This class is only used internally so this method should never 
+     * This class is only used internally so this method should never
      * be called.
      */
     public void setProperty(String name, Object value) throws
-	SAXNotRecognizedException, SAXNotSupportedException {
+        SAXNotRecognizedException, SAXNotSupportedException {
     }
 
     /**
-     * This class is only used internally so this method should never 
+     * This class is only used internally so this method should never
      * be called.
      */
     public Object getProperty(String name) throws SAXNotRecognizedException,
-	SAXNotSupportedException
+        SAXNotSupportedException
     {
-	return null;
-    }
-    
-    /**
-     * This class is only used internally so this method should never 
-     * be called.
-     */
-    public int getColumnNumber() { 
-	return 0; 
-    }
-    
-    /**
-     * This class is only used internally so this method should never 
-     * be called.
-     */
-    public int getLineNumber() { 
-	return 0; 
+        return null;
     }
 
     /**
-     * This class is only used internally so this method should never 
+     * This class is only used internally so this method should never
      * be called.
      */
-    public String getPublicId() { 
-	return null; 
+    public int getColumnNumber() {
+        return 0;
     }
 
     /**
-     * This class is only used internally so this method should never 
+     * This class is only used internally so this method should never
      * be called.
      */
-    public String getSystemId() { 
-	return null; 
+    public int getLineNumber() {
+        return 0;
+    }
+
+    /**
+     * This class is only used internally so this method should never
+     * be called.
+     */
+    public String getPublicId() {
+        return null;
+    }
+
+    /**
+     * This class is only used internally so this method should never
+     * be called.
+     */
+    public String getSystemId() {
+        return null;
     }
 }

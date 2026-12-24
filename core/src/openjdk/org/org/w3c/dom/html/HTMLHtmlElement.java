@@ -47,8 +47,8 @@ package org.w3c.dom.html;
  */
 public interface HTMLHtmlElement extends HTMLElement {
     /**
-     *  Version information about the document's DTD. See the  version 
-     * attribute definition in HTML 4.0. This attribute is deprecated in HTML 
+     *  Version information about the document's DTD. See the  version
+     * attribute definition in HTML 4.0. This attribute is deprecated in HTML
      * 4.0.
      */
     public String getVersion();

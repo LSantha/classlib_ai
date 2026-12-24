@@ -24,6 +24,10 @@ Imported so far:
 - `java.lang.reflect`, `java.lang.annotation`, `sun.reflect` and the
   Java 8 `java.lang.Class` (Phase F; Executable/Parameter, AnnotatedType and
   type annotations)
+- management/JMX/JDI/JAXP (`java.lang.management`, `javax.management`,
+  `com.sun.management`, `sun.management`, `com.sun.jmx`, `com.sun.jdi`,
+  `com.sun.tools.jdi`, `java.lang.instrument`, `javax.xml`, JAXP Xerces/
+  Xalan/XML-DSig) — Phase H; SNMP management support is permanently dropped
 - `langtools` (OpenJDK 8 javac 1.8.0; see the langtools section below)
 
 ## Provenance
@@ -144,7 +148,12 @@ Anything else needed for 1.7 lives in the Java 7 tree, not here:
     `Class(Object vmClass)` constructor used by `VmType.newClass()`.
 16. `java/lang/reflect/Field.java`, `Method.java`, `Constructor.java` —
     expose `public int getSlot()` for the JNode VM reflection helpers.
-17. JDK 7 leftovers removed when their JDK 8 replacements moved:
+17. Phase H removals: SNMP support (`com.sun.jmx.snmp`,
+    `sun.management.snmp`) and the JDK 8 JMX IIOP proxy implementation
+    classes (`IIOPProxyImpl`, `ProxyInputStream`) are not shipped; the
+    obsolete JNode `com.sun.management.UnixOperatingSystem` / `OSMBeanFactory`
+    were dropped in favour of JDK 8's `sun.management.OperatingSystemImpl`.
+18. JDK 7 leftovers removed when their JDK 8 replacements moved:
     `java/text/{BreakDictionary,DictionaryBasedBreakIterator,
     RuleBasedBreakIterator,CollationRules}.java`,
     `sun/util/{TimeZoneNameUtility,LocaleServiceProviderPool}.java`.

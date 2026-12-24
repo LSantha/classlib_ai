@@ -52,7 +52,7 @@ public class CustomStringPool extends DTMStringPool {
         {
                 super();
                 /*m_intToString=new Vector();
-                System.out.println("In constructor m_intToString is " + 
+                System.out.println("In constructor m_intToString is " +
                                                                                          ((null == m_intToString) ? "null" : "not null"));*/
                 //m_stringToInt=new Hashtable();
                 //removeAllElements();
@@ -61,7 +61,7 @@ public class CustomStringPool extends DTMStringPool {
         public void removeAllElements()
         {
                 m_intToString.removeAllElements();
-                if (m_stringToInt != null) 
+                if (m_stringToInt != null)
                         m_stringToInt.clear();
         }
 

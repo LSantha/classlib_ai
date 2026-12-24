@@ -36,7 +36,7 @@ import javax.xml.stream.Location;
 import javax.xml.stream.XMLStreamException;
 
 /**
- * This is the base class for deriving an XMLEventReader 
+ * This is the base class for deriving an XMLEventReader
  * filter.
  *
  * This class is designed to sit between an XMLEventReader and an
@@ -83,7 +83,7 @@ public class EventReaderDelegate implements XMLEventReader {
     return reader;
   }
 
-  public XMLEvent nextEvent() 
+  public XMLEvent nextEvent()
     throws XMLStreamException
   {
     return reader.nextEvent();
@@ -93,31 +93,31 @@ public class EventReaderDelegate implements XMLEventReader {
     return reader.next();
   }
 
-  public boolean hasNext() 
+  public boolean hasNext()
   {
     return reader.hasNext();
   }
 
-  public XMLEvent peek() 
-    throws XMLStreamException 
+  public XMLEvent peek()
+    throws XMLStreamException
   {
     return reader.peek();
   }
 
-  public void close() 
+  public void close()
     throws XMLStreamException
   {
     reader.close();
   }
-  
-  public String getElementText() 
+
+  public String getElementText()
     throws XMLStreamException
   {
     return reader.getElementText();
   }
 
-  public XMLEvent nextTag() 
-    throws XMLStreamException 
+  public XMLEvent nextTag()
+    throws XMLStreamException
   {
     return reader.nextTag();
   }

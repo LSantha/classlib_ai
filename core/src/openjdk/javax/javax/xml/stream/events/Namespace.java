@@ -46,14 +46,14 @@ public interface Namespace extends Attribute {
    * namespace declaration.
    */
   public String getPrefix();
-  
+
   /**
    * Gets the uri bound to the prefix of this namespace
    */
   public String getNamespaceURI();
 
   /**
-   * returns true if this attribute declares the default namespace 
+   * returns true if this attribute declares the default namespace
    */
   public boolean isDefaultNamespaceDeclaration();
 }

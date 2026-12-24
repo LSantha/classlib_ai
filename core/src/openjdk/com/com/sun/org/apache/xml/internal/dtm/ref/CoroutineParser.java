@@ -71,7 +71,7 @@ public interface CoroutineParser {
    *  Not all parsers support this...
    *
    * %REVIEW% Not called setLexicalHandler because Xalan uses that name
-   * internally, which causes subclassing nuisances. 
+   * internally, which causes subclassing nuisances.
    */
   public void setLexHandler(org.xml.sax.ext.LexicalHandler handler);
 

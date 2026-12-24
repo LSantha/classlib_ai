@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2008, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -62,7 +62,7 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
 
     // This is cached only while this one thread is suspended.  Each time
     // the thread is resumed, we abandon the current cache object and
-    // create a new intialized one.
+    // create a new initialized one.
     private static class LocalCache {
         JDWP.ThreadReference.Status status = null;
         List<StackFrame> frames = null;
@@ -112,7 +112,7 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
         return new Cache();
     }
 
-    // Listeners - synchronized on vm.state() 
+    // Listeners - synchronized on vm.state()
     private List<WeakReference<ThreadListener>> listeners = new ArrayList<WeakReference<ThreadListener>>();
 
 
@@ -132,10 +132,10 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
     public boolean vmNotSuspended(VMAction action) {
         if (action.resumingThread() == null) {
             // all threads are being resumed
-        synchronized (vm.state()) {
-            processThreadAction(new ThreadAction(this, 
-                                   ThreadAction.THREAD_RESUMABLE));
-        }
+            synchronized (vm.state()) {
+                processThreadAction(new ThreadAction(this,
+                                            ThreadAction.THREAD_RESUMABLE));
+            }
 
         }
 
@@ -183,7 +183,7 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
      */
     PacketStream sendResumingCommand(CommandSender sender) {
         synchronized (vm.state()) {
-            processThreadAction(new ThreadAction(this, 
+            processThreadAction(new ThreadAction(this,
                                         ThreadAction.THREAD_RESUMABLE));
             return sender.send();
         }
@@ -211,7 +211,7 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
 
         PacketStream stream;
         synchronized (vm.state()) {
-            processThreadAction(new ThreadAction(this, 
+            processThreadAction(new ThreadAction(this,
                                       ThreadAction.THREAD_RESUMABLE));
             stream = JDWP.ThreadReference.Resume.enqueueCommand(vm, this);
         }
@@ -240,15 +240,15 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
     public void stop(ObjectReference throwable) throws InvalidTypeException {
         validateMirror(throwable);
         // Verify that the given object is a Throwable instance
-        List list = vm.classesByName("java.lang.Throwable");
+        List<ReferenceType> list = vm.classesByName("java.lang.Throwable");
         ClassTypeImpl throwableClass = (ClassTypeImpl)list.get(0);
-        if ((throwable == null) || 
+        if ((throwable == null) ||
             !throwableClass.isAssignableFrom(throwable)) {
              throw new InvalidTypeException("Not an instance of Throwable");
         }
 
         try {
-            JDWP.ThreadReference.Stop.process(vm, this, 
+            JDWP.ThreadReference.Stop.process(vm, this,
                                          (ObjectReferenceImpl)throwable);
         } catch (JDWPException exc) {
             throw exc.toJDIException();
@@ -274,7 +274,7 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
                     snapshot.status = myStatus;
                 }
             }
-        } catch (JDWPException exc) {
+         } catch (JDWPException exc) {
             throw exc.toJDIException();
         }
         return myStatus;
@@ -296,10 +296,10 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
         try {
             StackFrame frame = frame(0);
             Location location = frame.location();
-            List requests = vm.eventRequestManager().breakpointRequests();
-            Iterator iter = requests.iterator();
+            List<BreakpointRequest> requests = vm.eventRequestManager().breakpointRequests();
+            Iterator<BreakpointRequest> iter = requests.iterator();
             while (iter.hasNext()) {
-                BreakpointRequest request = (BreakpointRequest)iter.next();
+                BreakpointRequest request = iter.next();
                 if (location.equals(request.location())) {
                     return true;
                 }
@@ -309,7 +309,7 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
             return false;  // no frames on stack => not at breakpoint
         } catch (IncompatibleThreadStateException itse) {
             // Per the javadoc, not suspended => return false
-            return false; 
+            return false;
         }
     }
 
@@ -352,8 +352,8 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
     }
 
     public StackFrame frame(int index) throws IncompatibleThreadStateException  {
-        List list = privateFrames(index, 1);
-        return (StackFrame)list.get(0);
+        List<StackFrame> list = privateFrames(index, 1);
+        return list.get(0);
     }
 
     /**
@@ -389,7 +389,7 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
     }
 
     /**
-     * Private version of frames() allows "-1" to specify all 
+     * Private version of frames() allows "-1" to specify all
      * remaining frames.
      */
     synchronized private List<StackFrame> privateFrames(int start, int length)
@@ -402,18 +402,18 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
             if (snapshot.frames == null || !isSubrange(snapshot, start, length)) {
                 JDWP.ThreadReference.Frames.Frame[] jdwpFrames
                     = JDWP.ThreadReference.Frames.
-                          process(vm, this, start, length).frames;
+                    process(vm, this, start, length).frames;
                 int count = jdwpFrames.length;
                 snapshot.frames = new ArrayList<StackFrame>(count);
 
-                    for (int i = 0; i<count; i++) {
-                        if (jdwpFrames[i].location == null) {
-                            throw new InternalException("Invalid frame location");
-                        }
-                        StackFrame frame = new StackFrameImpl(vm, this, 
-                                            jdwpFrames[i].frameID, 
-                                            jdwpFrames[i].location);
-                        // Add to the frame list
+                for (int i = 0; i<count; i++) {
+                    if (jdwpFrames[i].location == null) {
+                        throw new InternalException("Invalid frame location");
+                    }
+                    StackFrame frame = new StackFrameImpl(vm, this,
+                                                          jdwpFrames[i].frameID,
+                                                          jdwpFrames[i].location);
+                    // Add to the frame list
                     snapshot.frames.add(frame);
                 }
                 snapshot.framesStart = start;
@@ -447,9 +447,9 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
                 snapshot.ownedMonitors = Arrays.asList(
                                  (ObjectReference[])JDWP.ThreadReference.OwnedMonitors.
                                          process(vm, this).owned);
-                    if ((vm.traceFlags & vm.TRACE_OBJREFS) != 0) {
-                        vm.printTrace(description() + 
-                                      " temporarily caching owned monitors"+
+                if ((vm.traceFlags & VirtualMachine.TRACE_OBJREFS) != 0) {
+                    vm.printTrace(description() +
+                                  " temporarily caching owned monitors"+
                                   " (count = " + snapshot.ownedMonitors.size() + ")");
                 }
             }
@@ -465,7 +465,7 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
         return snapshot.ownedMonitors;
     }
 
-    public ObjectReference currentContendedMonitor() 
+    public ObjectReference currentContendedMonitor()
                               throws IncompatibleThreadStateException  {
         LocalCache snapshot = localCache;
         try {
@@ -475,9 +475,9 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
                     process(vm, this).monitor;
                 snapshot.triedCurrentContended = true;
                 if ((snapshot.contendedMonitor != null) &&
-                        ((vm.traceFlags & vm.TRACE_OBJREFS) != 0)) {
-                        vm.printTrace(description() + 
-                              " temporarily caching contended monitor"+
+                    ((vm.traceFlags & VirtualMachine.TRACE_OBJREFS) != 0)) {
+                    vm.printTrace(description() +
+                                  " temporarily caching contended monitor"+
                                   " (id = " + snapshot.contendedMonitor.uniqueID() + ")");
                 }
             }
@@ -508,14 +508,14 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
                     MonitorInfo mon = new MonitorInfoImpl(vm, minfo[i].monitor, this, minfo[i].stack_depth);
                     snapshot.ownedMonitorsInfo.add(mon);
                 }
-                
-                    if ((vm.traceFlags & vm.TRACE_OBJREFS) != 0) {
-                        vm.printTrace(description() + 
-                                      " temporarily caching owned monitors"+
+
+                if ((vm.traceFlags & VirtualMachine.TRACE_OBJREFS) != 0) {
+                    vm.printTrace(description() +
+                                  " temporarily caching owned monitors"+
                                   " (count = " + snapshot.ownedMonitorsInfo.size() + ")");
                     }
                 }
-                
+
         } catch (JDWPException exc) {
             switch (exc.errorCode()) {
             case JDWP.Error.THREAD_NOT_SUSPENDED:
@@ -543,7 +543,7 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
     }
 
     public void forceEarlyReturn(Value  returnValue) throws InvalidTypeException,
-                                             ClassNotLoadedException,
+                                                            ClassNotLoadedException,
                                              IncompatibleThreadStateException {
         if (!vm.canForceEarlyReturn()) {
             throw new UnsupportedOperationException(
@@ -560,9 +560,9 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
         }
         sf.validateStackFrame();
         MethodImpl meth = (MethodImpl)sf.location().method();
-        ValueImpl convertedValue  = ValueImpl.prepareForAssignment(returnValue, 
+        ValueImpl convertedValue  = ValueImpl.prepareForAssignment(returnValue,
                                                                    meth.getReturnValueContainer());
-            
+
         try {
             JDWP.ThreadReference.ForceEarlyReturn.process(vm, this, convertedValue);
         } catch (JDWPException exc) {
@@ -585,7 +585,7 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
     }
 
     public String toString() {
-        return "instance of " + referenceType().name() + 
+        return "instance of " + referenceType().name() +
                "(name='" + name() + "', " + "id=" + uniqueID() + ")";
     }
 
@@ -601,9 +601,9 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
 
     void removeListener(ThreadListener listener) {
         synchronized (vm.state()) {
-            Iterator iter = listeners.iterator();
+            Iterator<WeakReference<ThreadListener>> iter = listeners.iterator();
             while (iter.hasNext()) {
-                WeakReference ref = (WeakReference)iter.next();
+                WeakReference<ThreadListener> ref = iter.next();
                 if (listener.equals(ref.get())) {
                     iter.remove();
                     break;
@@ -619,10 +619,10 @@ public class ThreadReferenceImpl extends ObjectReferenceImpl
      */
     private void processThreadAction(ThreadAction action) {
         synchronized (vm.state()) {
-            Iterator iter = listeners.iterator();
+            Iterator<WeakReference<ThreadListener>> iter = listeners.iterator();
             while (iter.hasNext()) {
-                WeakReference ref = (WeakReference)iter.next();
-                ThreadListener listener = (ThreadListener)ref.get();
+                WeakReference<ThreadListener> ref = iter.next();
+                ThreadListener listener = ref.get();
                 if (listener != null) {
                     switch (action.id()) {
                         case ThreadAction.THREAD_RESUMABLE:

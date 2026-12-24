@@ -62,7 +62,7 @@ public class FuncSubstring extends Function3Args
       if (Double.isNaN(start))
       {
 
-        // Double.MIN_VALUE doesn't work with math below 
+        // Double.MIN_VALUE doesn't work with math below
         // so just use a big number and hope I never get caught.
         start = -1000000;
         startIndex = 0;
@@ -101,7 +101,7 @@ public class FuncSubstring extends Function3Args
   }
 
   /**
-   * Check that the number of arguments passed to this function is correct. 
+   * Check that the number of arguments passed to this function is correct.
    *
    *
    * @param argNum The number of arguments that is being passed to the function.

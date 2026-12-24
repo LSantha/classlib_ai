@@ -46,7 +46,7 @@ public class FuncTrue extends Function
   {
     return XBoolean.S_TRUE;
   }
-  
+
   /**
    * No arguments to process, so this does nothing.
    */

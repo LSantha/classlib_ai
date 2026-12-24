@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -32,7 +32,7 @@ import sun.management.MonitorInfoCompositeData;
  * Information about an object monitor lock.  An object monitor is locked
  * when entering a synchronization block or method on that object.
  *
- * <h4>MXBean Mapping</h4>
+ * <h3>MXBean Mapping</h3>
  * <tt>MonitorInfo</tt> is mapped to a {@link CompositeData CompositeData}
  * with attributes as specified in
  * the {@link #from from} method.
@@ -44,7 +44,7 @@ public class MonitorInfo extends LockInfo {
 
     private int    stackDepth;
     private StackTraceElement stackFrame;
-    
+
     /**
      * Construct a <tt>MonitorInfo</tt> object.
      *
@@ -54,7 +54,7 @@ public class MonitorInfo extends LockInfo {
      * @param stackDepth the depth in the stack trace where the object monitor
      *                   was locked.
      * @param stackFrame the stack frame that locked the object monitor.
-     * @throws IllegalArgumentException if 
+     * @throws IllegalArgumentException if
      *    <tt>stackDepth</tt> &ge; 0 but <tt>stackFrame</tt> is <tt>null</tt>,
      *    or <tt>stackDepth</tt> &lt; 0 but <tt>stackFrame</tt> is not
      *       <tt>null</tt>.
@@ -74,13 +74,13 @@ public class MonitorInfo extends LockInfo {
         }
         this.stackDepth = stackDepth;
         this.stackFrame = stackFrame;
-    } 
+    }
 
     /**
      * Returns the depth in the stack trace where the object monitor
      * was locked.  The depth is the index to the <tt>StackTraceElement</tt>
      * array returned in the {@link ThreadInfo#getStackTrace} method.
-     * 
+     *
      * @return the depth in the stack trace where the object monitor
      *         was locked, or a negative number if not available.
      */
@@ -102,18 +102,18 @@ public class MonitorInfo extends LockInfo {
      * Returns a <tt>MonitorInfo</tt> object represented by the
      * given <tt>CompositeData</tt>.
      * The given <tt>CompositeData</tt> must contain the following attributes
-     * as well as the attributes specified in the 
+     * as well as the attributes specified in the
      * <a href="LockInfo.html#MappedType">
-     * mapped type</a> for the {@link LockInfo} class: 
+     * mapped type</a> for the {@link LockInfo} class:
      * <blockquote>
-     * <table border>
+     * <table border summary="The attributes and their types the given CompositeData contains">
      * <tr>
      *   <th align=left>Attribute Name</th>
      *   <th align=left>Type</th>
      * </tr>
      * <tr>
      *   <td>lockedStackFrame</td>
-     *   <td><tt>CompositeData as specified in the 
+     *   <td><tt>CompositeData as specified in the
      *       <a href="ThreadInfo.html#StackTrace">stackTrace</a>
      *       attribute defined in the {@link ThreadInfo#from
      *       ThreadInfo.from} method.

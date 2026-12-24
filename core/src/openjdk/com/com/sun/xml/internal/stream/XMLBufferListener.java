@@ -33,18 +33,18 @@ package com.sun.xml.internal.stream;
  * @author Neeraj.bajaj@sun.com
  */
 public interface XMLBufferListener {
-    
+
     /**
      * Will be invoked by XMLEntityReader before it tries to resize,load new data
      * into current ScannedEntities buffer.
      */
     public void refresh();
-    
+
     /**
      * receives callbacks from {@link XMLEntityReader } when buffer
      * is being changed.
      * @param refreshPosition
      */
     public void refresh(int loadPosition);
-    
+
 }

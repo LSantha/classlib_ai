@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -38,7 +38,7 @@ import org.xml.sax.SAXNotSupportedException;
 
 /**
  * <p>A processor that checks an XML document against {@link Schema}.</p>
- * 
+ *
  * <p>
  * A validator object is not thread-safe and not reentrant.
  * In other words, it is the application's responsibility to make
@@ -47,7 +47,7 @@ import org.xml.sax.SAXNotSupportedException;
  * method is invoked, applications may not recursively call
  * the <code>validate</code> method.
  * <p>
- * 
+ *
  *
  * @author  <a href="mailto:Kohsuke.Kawaguchi@Sun.com">Kohsuke Kawaguchi</a>
  * @since 1.5
@@ -66,20 +66,20 @@ public abstract class Validator {
      */
     protected Validator() {
     }
-    
-	/**
-	 * <p>Reset this <code>Validator</code> to its original configuration.</p>
-	 * 
-	 * <p><code>Validator</code> is reset to the same state as when it was created with
-	 * {@link Schema#newValidator()}.
-	 * <code>reset()</code> is designed to allow the reuse of existing <code>Validator</code>s
-	 * thus saving resources associated with the creation of new <code>Validator</code>s.</p>
-	 * 
-	 * <p>The reset <code>Validator</code> is not guaranteed to have the same {@link LSResourceResolver} or {@link ErrorHandler}
-	 * <code>Object</code>s, e.g. {@link Object#equals(Object obj)}.  It is guaranteed to have a functionally equal
-	 * <code>LSResourceResolver</code> and <code>ErrorHandler</code>.</p>
-	 */
-	public abstract void reset();
+
+        /**
+         * <p>Reset this <code>Validator</code> to its original configuration.</p>
+         *
+         * <p><code>Validator</code> is reset to the same state as when it was created with
+         * {@link Schema#newValidator()}.
+         * <code>reset()</code> is designed to allow the reuse of existing <code>Validator</code>s
+         * thus saving resources associated with the creation of new <code>Validator</code>s.</p>
+         *
+         * <p>The reset <code>Validator</code> is not guaranteed to have the same {@link LSResourceResolver} or {@link ErrorHandler}
+         * <code>Object</code>s, e.g. {@link Object#equals(Object obj)}.  It is guaranteed to have a functionally equal
+         * <code>LSResourceResolver</code> and <code>ErrorHandler</code>.</p>
+         */
+        public abstract void reset();
 
     /**
      * Validates the specified input.
@@ -236,33 +236,33 @@ public abstract class Validator {
      */
     public abstract void validate(Source source, Result result)
         throws SAXException, IOException;
-    
+
     /**
      * Sets the {@link ErrorHandler} to receive errors encountered
      * during the <code>validate</code> method invocation.
-     * 
+     *
      * <p>
      * Error handler can be used to customize the error handling process
      * during a validation. When an {@link ErrorHandler} is set,
      * errors found during the validation will be first sent
      * to the {@link ErrorHandler}.
-     * 
+     *
      * <p>
      * The error handler can abort further validation immediately
      * by throwing {@link SAXException} from the handler. Or for example
      * it can print an error to the screen and try to continue the
-     * validation by returning normally from the {@link ErrorHandler} 
-     * 
+     * validation by returning normally from the {@link ErrorHandler}
+     *
      * <p>
      * If any {@link Throwable} is thrown from an {@link ErrorHandler},
      * the caller of the <code>validate</code> method will be thrown
      * the same {@link Throwable} object.
-     * 
+     *
      * <p>
      * {@link Validator} is not allowed to
      * throw {@link SAXException} without first reporting it to
      * {@link ErrorHandler}.
-     * 
+     *
      * <p>
      * When the {@link ErrorHandler} is null, the implementation will
      * behave as if the following {@link ErrorHandler} is set:
@@ -279,39 +279,39 @@ public abstract class Validator {
      *     }
      * }
      * </pre>
-     * 
+     *
      * <p>
      * When a new {@link Validator} object is created, initially
      * this field is set to null.
-     * 
+     *
      * @param   errorHandler
      *      A new error handler to be set. This parameter can be null.
      */
     public abstract void setErrorHandler(ErrorHandler errorHandler);
-    
+
     /**
      * Gets the current {@link ErrorHandler} set to this {@link Validator}.
-     * 
+     *
      * @return
      *      This method returns the object that was last set through
      *      the {@link #setErrorHandler(ErrorHandler)} method, or null
      *      if that method has never been called since this {@link Validator}
      *      has created.
-     * 
+     *
      * @see #setErrorHandler(ErrorHandler)
      */
     public abstract ErrorHandler getErrorHandler();
-    
+
     /**
      * Sets the {@link LSResourceResolver} to customize
      * resource resolution while in a validation episode.
-     * 
+     *
      * <p>
      * {@link Validator} uses a {@link LSResourceResolver}
      * when it needs to locate external resources while a validation,
      * although exactly what constitutes "locating external resources" is
      * up to each schema language.
-     * 
+     *
      * <p>
      * When the {@link LSResourceResolver} is null, the implementation will
      * behave as if the following {@link LSResourceResolver} is set:
@@ -319,43 +319,43 @@ public abstract class Validator {
      * class DumbLSResourceResolver implements {@link LSResourceResolver} {
      *     public {@link org.w3c.dom.ls.LSInput} resolveResource(
      *         String publicId, String systemId, String baseURI) {
-     *         
+     *
      *         return null; // always return null
      *     }
      * }
      * </pre>
-     * 
+     *
      * <p>
      * If a {@link LSResourceResolver} throws a {@link RuntimeException}
      *  (or instances of its derived classes),
-     * then the {@link Validator} will abort the parsing and  
+     * then the {@link Validator} will abort the parsing and
      * the caller of the <code>validate</code> method will receive
-     * the same {@link RuntimeException}. 
-     * 
+     * the same {@link RuntimeException}.
+     *
      * <p>
      * When a new {@link Validator} object is created, initially
      * this field is set to null.
-     * 
+     *
      * @param   resourceResolver
      *      A new resource resolver to be set. This parameter can be null.
      */
     public abstract void setResourceResolver(LSResourceResolver resourceResolver);
-    
+
     /**
      * Gets the current {@link LSResourceResolver} set to this {@link Validator}.
-     * 
+     *
      * @return
      *      This method returns the object that was last set through
      *      the {@link #setResourceResolver(LSResourceResolver)} method, or null
      *      if that method has never been called since this {@link Validator}
      *      has created.
-     * 
+     *
      * @see #setErrorHandler(ErrorHandler)
      */
     public abstract LSResourceResolver getResourceResolver();
-    
-    
-    
+
+
+
     /**
      * Look up the value of a feature flag.
      *
@@ -409,7 +409,7 @@ public abstract class Validator {
      *
      * @param name The feature name, which is a non-null fully-qualified URI.
      * @param value The requested value of the feature (true or false).
-     * 
+     *
      * @throws SAXNotRecognizedException If the feature
      *   value can't be assigned or retrieved.
      * @throws SAXNotSupportedException When the
@@ -440,8 +440,27 @@ public abstract class Validator {
      * in specific contexts, such as before, during, or after
      * a validation.</p>
      *
-     * <p>{@link Validator}s are not required to recognize setting
-     * any specific property names.</p>
+     * <p>
+     * All implementations that implement JAXP 1.5 or newer are required to
+     * support the {@link javax.xml.XMLConstants#ACCESS_EXTERNAL_DTD} and
+     * {@link javax.xml.XMLConstants#ACCESS_EXTERNAL_SCHEMA} properties.
+     * </p>
+     * <ul>
+     *   <li>
+     *      <p>Access to external DTDs in source or Schema file is restricted to
+     *      the protocols specified by the {@link javax.xml.XMLConstants#ACCESS_EXTERNAL_DTD}
+     *      property.  If access is denied during validation due to the restriction
+     *      of this property, {@link org.xml.sax.SAXException} will be thrown by the
+     *      {@link #validate(Source)} method.</p>
+     *
+     *      <p>Access to external reference set by the schemaLocation attribute is
+     *      restricted to the protocols specified by the
+     *      {@link javax.xml.XMLConstants#ACCESS_EXTERNAL_SCHEMA} property.
+     *      If access is denied during validation due to the restriction of this property,
+     *      {@link org.xml.sax.SAXException} will be thrown by the
+     *      {@link #validate(Source)} method.</p>
+     *   </li>
+     * </ul>
      *
      * @param name The property name, which is a non-null fully-qualified URI.
      * @param object The requested value for the property.

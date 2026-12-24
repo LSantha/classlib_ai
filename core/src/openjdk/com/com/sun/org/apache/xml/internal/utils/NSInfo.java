@@ -36,9 +36,9 @@ public class NSInfo
    *
    *
    * @param hasProcessedNS Flag indicating whether namespaces
-   * have been processed for this node 
+   * have been processed for this node
    * @param hasXMLNSAttrs Flag indicating whether this node
-   * has XMLNS attributes. 
+   * has XMLNS attributes.
    */
   public NSInfo(boolean hasProcessedNS, boolean hasXMLNSAttrs)
   {
@@ -56,9 +56,9 @@ public class NSInfo
    *
    *
    * @param hasProcessedNS Flag indicating whether namespaces
-   * have been processed for this node 
+   * have been processed for this node
    * @param hasXMLNSAttrs Flag indicating whether this node
-   * has XMLNS attributes. 
+   * has XMLNS attributes.
    * @param ancestorHasXMLNSAttrs Flag indicating whether one of this node's
    * ancestor has XMLNS attributes.
    */
@@ -76,7 +76,7 @@ public class NSInfo
    * Constructor NSInfo
    *
    *
-   * @param namespace The namespace URI 
+   * @param namespace The namespace URI
    * @param hasXMLNSAttrs Flag indicating whether this node
    * has XMLNS attributes.
    */

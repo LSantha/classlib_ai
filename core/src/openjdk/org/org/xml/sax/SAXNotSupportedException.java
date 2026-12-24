@@ -48,7 +48,7 @@ package org.xml.sax;
  *
  * @since SAX 2.0
  * @author David Megginson
- * @see org.xml.sax.SAXNotRecognizedException 
+ * @see org.xml.sax.SAXNotRecognizedException
  */
 public class SAXNotSupportedException extends SAXException
 {
@@ -58,7 +58,7 @@ public class SAXNotSupportedException extends SAXException
      */
     public SAXNotSupportedException ()
     {
-	super();
+        super();
     }
 
 
@@ -69,10 +69,10 @@ public class SAXNotSupportedException extends SAXException
      */
     public SAXNotSupportedException (String message)
     {
-	super(message);
+        super(message);
     }
 
-    // Added serialVersionUID to preserve binary compatibility 
+    // Added serialVersionUID to preserve binary compatibility
     static final long serialVersionUID = -1422818934641823846L;
 }
 

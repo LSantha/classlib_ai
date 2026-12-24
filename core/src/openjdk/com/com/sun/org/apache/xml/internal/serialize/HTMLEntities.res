@@ -1,6 +1,5 @@
 # $Id: HTMLEntities.res,v 1.3 2000/08/30 18:59:20 arkin Exp $
 #
-# @version $Revision: 1.3 $ $Date: 2000/08/30 18:59:20 $
 # @author <a href="mailto:arkin@intalio.com">Assaf Arkin</a>
 #
 # Character entity references for markup-significant

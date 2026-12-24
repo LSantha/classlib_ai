@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,10 +26,10 @@
 package com.sun.jdi;
 
 /**
- * The type associated with non-object values in a target VM. 
+ * The type associated with non-object values in a target VM.
  * Instances of one of the sub-interfaces of this interface will be
  * returned from {@link Value#type} for all {@link PrimitiveValue} objects.
- * 
+ *
  * @see PrimitiveValue
  *
  * @author Robert Field
@@ -37,5 +37,6 @@ package com.sun.jdi;
  * @author James McIlree
  * @since  1.3
  */
+@jdk.Exported
 public interface PrimitiveType extends Type {
 }

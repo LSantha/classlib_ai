@@ -4,13 +4,13 @@
  */
 /*
  * Copyright 2005 The Apache Software Foundation.
- * 
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * 
+ *
  *      http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -24,14 +24,15 @@ import java.util.MissingResourceException;
 import java.util.ResourceBundle;
 import java.util.PropertyResourceBundle;
 import com.sun.org.apache.xerces.internal.util.MessageFormatter;
+import com.sun.org.apache.xerces.internal.utils.SecuritySupport;
 
 /**
  * XPointerMessageFormatter provides error messages for the XPointer Framework
  * and element() Scheme Recommendations.
- * 
+ *
  * @xerces.internal
- * 
- * @version $Id: XPointerMessageFormatter.java,v 1.1.4.1 2005/09/08 05:25:45 sunithareddy Exp $
+ *
+ * @version $Id: XPointerMessageFormatter.java,v 1.5 2010-11-01 04:40:26 joehw Exp $
  */
 class XPointerMessageFormatter implements MessageFormatter {
 
@@ -45,7 +46,7 @@ class XPointerMessageFormatter implements MessageFormatter {
     /**
      * Formats a message with the specified arguments using the given locale
      * information.
-     * 
+     *
      * @param locale
      *            The locale of the message.
      * @param key
@@ -54,9 +55,9 @@ class XPointerMessageFormatter implements MessageFormatter {
      *            The message replacement text arguments. The order of the
      *            arguments must match that of the placeholders in the actual
      *            message.
-     * 
+     *
      * @return Returns the formatted message.
-     * 
+     *
      * @throws MissingResourceException
      *             Thrown if the message with the specified key cannot be found.
      */
@@ -65,14 +66,14 @@ class XPointerMessageFormatter implements MessageFormatter {
 
         if (fResourceBundle == null || locale != fLocale) {
             if (locale != null) {
-                fResourceBundle = PropertyResourceBundle.getBundle(
+                fResourceBundle = SecuritySupport.getResourceBundle(
                         "com.sun.org.apache.xerces.internal.impl.msg.XPointerMessages", locale);
                 // memorize the most-recent locale
                 fLocale = locale;
             }
             if (fResourceBundle == null)
-                fResourceBundle = PropertyResourceBundle
-                        .getBundle("com.sun.org.apache.xerces.internal.impl.msg.XPointerMessages");
+                fResourceBundle = SecuritySupport.getResourceBundle(
+                        "com.sun.org.apache.xerces.internal.impl.msg.XPointerMessages");
         }
 
         String msg = fResourceBundle.getString(key);

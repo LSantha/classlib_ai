@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -53,7 +53,7 @@ public class ClassLoaderReferenceImpl extends ObjectReferenceImpl
         ArrayList<ReferenceType> definedClasses = new ArrayList<ReferenceType>();
         for (ReferenceType type :  vm.allClasses()) {
             if (type.isPrepared() &&
-		equals(type.classLoader())) {
+                equals(type.classLoader())) {
                 definedClasses.add(type);
             }
         }
@@ -69,20 +69,20 @@ public class ClassLoaderReferenceImpl extends ObjectReferenceImpl
                 classes = local.visibleClasses;
             }
             if (classes == null) {
-                JDWP.ClassLoaderReference.VisibleClasses.ClassInfo[] 
+                JDWP.ClassLoaderReference.VisibleClasses.ClassInfo[]
                   jdwpClasses = JDWP.ClassLoaderReference.VisibleClasses.
                                             process(vm, this).classes;
                 classes = new ArrayList<ReferenceType>(jdwpClasses.length);
                 for (int i = 0; i < jdwpClasses.length; ++i) {
-                    classes.add(vm.referenceType(jdwpClasses[i].typeID, 
+                    classes.add(vm.referenceType(jdwpClasses[i].typeID,
                                                  jdwpClasses[i].refTypeTag));
                 }
                 classes = Collections.unmodifiableList(classes);
                 if (local != null) {
                     local.visibleClasses = classes;
-                    if ((vm.traceFlags & vm.TRACE_OBJREFS) != 0) {
-                        vm.printTrace(description() + 
-                           " temporarily caching visible classes (count = " + 
+                    if ((vm.traceFlags & VirtualMachine.TRACE_OBJREFS) != 0) {
+                        vm.printTrace(description() +
+                           " temporarily caching visible classes (count = " +
                                       classes.size() + ")");
                     }
                 }
@@ -95,12 +95,12 @@ public class ClassLoaderReferenceImpl extends ObjectReferenceImpl
 
     Type findType(String signature) throws ClassNotLoadedException {
         List<ReferenceType> types = visibleClasses();
-        Iterator iter = types.iterator();
+        Iterator<ReferenceType> iter = types.iterator();
         while (iter.hasNext()) {
-            ReferenceType type = (ReferenceType)iter.next();
+            ReferenceType type = iter.next();
             if (type.signature().equals(signature)) {
                 return type;
-            } 
+            }
         }
         JNITypeParser parser = new JNITypeParser(signature);
         throw new ClassNotLoadedException(parser.typeName(),

@@ -72,7 +72,7 @@ import java.lang.reflect.*;
  * <pre>java com.sun.org.apache.bcel.internal.util.JavaWrapper -Dbcel.classloader=foo.MyLoader &lt;real.class.name&gt; [arguments]</pre>
  * </p>
  *
- * @version $Id: JavaWrapper.java,v 1.1.2.1 2005/07/31 23:47:01 jeffsuttor Exp $
+ * @version $Id: JavaWrapper.java,v 1.3 2007-07-19 04:34:52 ofung Exp $
  * @author  <A HREF="mailto:markus.dahm@berlin.de">M. Dahm</A>
  * @see ClassLoader
  */
@@ -80,7 +80,7 @@ public class JavaWrapper {
   private java.lang.ClassLoader loader;
 
   private static java.lang.ClassLoader getClassLoader() {
-    String s = System.getProperty("bcel.classloader");
+    String s = SecuritySupport.getSystemProperty("bcel.classloader");
 
     if((s == null) || "".equals(s))
       s = "com.sun.org.apache.bcel.internal.util.ClassLoader";
@@ -91,7 +91,7 @@ public class JavaWrapper {
       throw new RuntimeException(e.toString());
     }
   }
-      
+
   public JavaWrapper(java.lang.ClassLoader loader) {
     this.loader = loader;
   }
@@ -112,21 +112,21 @@ public class JavaWrapper {
 
     try {
       method = cl.getMethod("_main",  new Class[] { argv.getClass() });
-      
+
       /* Method _main is sane ?
        */
       int   m = method.getModifiers();
       Class r = method.getReturnType();
-      
+
       if(!(Modifier.isPublic(m) && Modifier.isStatic(m)) ||
-	 Modifier.isAbstract(m) || (r != Void.TYPE))
-	throw new NoSuchMethodException();
+         Modifier.isAbstract(m) || (r != Void.TYPE))
+        throw new NoSuchMethodException();
     } catch(NoSuchMethodException no) {
       System.out.println("In class " + class_name +
-			 ": public static void _main(String[] argv) is not defined");
+                         ": public static void _main(String[] argv) is not defined");
       return;
     }
-    
+
     try {
       method.invoke(null, new Object[] { argv });
     } catch(Exception ex) {

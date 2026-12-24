@@ -63,7 +63,7 @@ public class WrappedRuntimeException extends RuntimeException
 
     m_exception = e;
   }
-  
+
   /**
    * Get the checked exception that this runtime exception wraps.
    *

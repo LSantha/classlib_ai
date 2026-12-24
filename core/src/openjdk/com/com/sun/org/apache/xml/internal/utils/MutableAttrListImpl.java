@@ -82,11 +82,11 @@ public MutableAttrListImpl()
     if (null == uri)
       uri = "";
 
-    // getIndex(qName) seems to be more reliable than getIndex(uri, localName), 
+    // getIndex(qName) seems to be more reliable than getIndex(uri, localName),
     // in the case of the xmlns attribute anyway.
     int index = this.getIndex(qName);
     // int index = this.getIndex(uri, localName);
-   
+
     // System.out.println("MutableAttrListImpl#addAttribute: "+uri+":"+localName+", "+index+", "+qName+", "+this);
 
     if (index >= 0)
@@ -128,7 +128,7 @@ public MutableAttrListImpl()
   /**
    * Return true if list contains the given (raw) attribute name.
    *
-   * @param name Raw name of attribute to look for 
+   * @param name Raw name of attribute to look for
    *
    * @return true if an attribute is found with this name
    */

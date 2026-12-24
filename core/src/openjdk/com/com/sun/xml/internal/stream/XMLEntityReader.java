@@ -38,18 +38,17 @@ import com.sun.org.apache.xerces.internal.xni.*;
  * @author Andy Clark, IBM
  * @author Neeraj Bajaj Sun Microsystems
  * @author K.Venugopal Sun Microsystems
- * @version $Id: XMLEntityReader.java,v 1.3 2005/11/03 17:02:21 jeffsuttor Exp $
  *
  * @see XMLEntityHandler
  * @see XMLEntityManager
  */
 public abstract class XMLEntityReader implements XMLLocator {
-    
+
     //
     // Public methods
     //
-    
-    
+
+
     /**
      * Sets the encoding of the scanner. This method is used by the
      * scanners if the XMLDecl or TextDecl line contains an encoding
@@ -72,20 +71,20 @@ public abstract class XMLEntityReader implements XMLLocator {
      */
     public abstract void setEncoding(String encoding)
     throws IOException;
-    
+
     public abstract String getEncoding() ;
-    
+
     public abstract int getCharacterOffset() ;
-    
+
     /** the version of the current entity being scanned or the version of the entity on which reader is operating */
     public abstract void setVersion(String version) ;
-    
+
     /** get the version of the entity on which reader is operating */
     public abstract String getVersion() ;
-    
+
     /** Returns true if the current entity being scanned is external. */
     public abstract boolean isExternal();
-    
+
     /**
      * Returns the next character on the input.
      * <p>
@@ -95,7 +94,7 @@ public abstract class XMLEntityReader implements XMLLocator {
      * @throws EOFException Thrown on end of file.
      */
     public abstract int peekChar() throws IOException;
-    
+
     /**
      * Returns the next character on the input.
      * <p>
@@ -105,7 +104,7 @@ public abstract class XMLEntityReader implements XMLLocator {
      * @throws EOFException Thrown on end of file.
      */
     public abstract int scanChar() throws IOException;
-    
+
     /**
      * Returns a string matching the NMTOKEN production appearing immediately
      * on the input as a symbol, or null if NMTOKEN Name string is present.
@@ -122,7 +121,7 @@ public abstract class XMLEntityReader implements XMLLocator {
      * @see com.sun.org.apache.xerces.internal.util.XMLChar#isName
      */
     public abstract String scanNmtoken() throws IOException;
-    
+
     /**
      * Returns a string matching the Name production appearing immediately
      * on the input as a symbol, or null if no Name string is present.
@@ -140,7 +139,7 @@ public abstract class XMLEntityReader implements XMLLocator {
      * @see com.sun.org.apache.xerces.internal.util.XMLChar#isNameStart
      */
     public abstract String scanName() throws IOException;
-    
+
     /**
      * Scans a qualified name from the input, setting the fields of the
      * QName structure appropriately.
@@ -164,7 +163,7 @@ public abstract class XMLEntityReader implements XMLLocator {
      * @see com.sun.org.apache.xerces.internal.util.XMLChar#isNameStart
      */
     public abstract boolean scanQName(QName qname) throws IOException;
-    
+
     /**
      * CHANGED:
      * Scans a range of parsed character data, This function appends the character data to
@@ -188,7 +187,7 @@ public abstract class XMLEntityReader implements XMLLocator {
      * @throws EOFException Thrown on end of file.
      */
     public abstract int scanContent(XMLString content) throws IOException;
-    
+
     /**
      * Scans a range of attribute value data, setting the fields of the
      * XMLString structure, appropriately.
@@ -219,7 +218,7 @@ public abstract class XMLEntityReader implements XMLLocator {
      */
     public abstract int scanLiteral(int quote, XMLString content)
     throws IOException;
-    
+
     /**
      * Scans a range of character data up to the specicied delimiter,
      * setting the fields of the XMLString structure, appropriately.
@@ -252,7 +251,7 @@ public abstract class XMLEntityReader implements XMLLocator {
      */
     public abstract boolean scanData(String delimiter, XMLStringBuffer data)
     throws IOException;
-    
+
     /**
      * Skips a character appearing immediately on the input.
      * <p>
@@ -267,7 +266,7 @@ public abstract class XMLEntityReader implements XMLLocator {
      * @throws EOFException Thrown on end of file.
      */
     public abstract boolean skipChar(int c) throws IOException;
-    
+
     /**
      * Skips space characters appearing immediately on the input.
      * <p>
@@ -282,7 +281,7 @@ public abstract class XMLEntityReader implements XMLLocator {
      * @see com.sun.org.apache.xerces.internal.util.XMLChar#isSpace
      */
     public abstract boolean skipSpaces() throws IOException;
-    
+
     /**
      * Skips the specified string appearing immediately on the input.
      * <p>
@@ -297,7 +296,7 @@ public abstract class XMLEntityReader implements XMLLocator {
      * @throws EOFException Thrown on end of file.
      */
     public abstract boolean skipString(String s) throws IOException;
-    
+
     public abstract void registerListener(XMLBufferListener listener);
-    
+
 } // class XMLEntityScanner

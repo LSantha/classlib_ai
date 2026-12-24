@@ -105,7 +105,7 @@ public class FactoryConfigurationError extends Error {
 
   /**
    * Report the message associated with this error
-   * 
+   *
    * @return the string value of the message
    */
   public String getMessage() {
@@ -117,9 +117,9 @@ public class FactoryConfigurationError extends Error {
       if(msg == null)
         msg = nested.getClass().toString();
     }
-    return msg;  
+    return msg;
   }
-  
 
-  
+
+
 }

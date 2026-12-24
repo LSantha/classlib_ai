@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -82,7 +82,7 @@ public class InterfaceTypeImpl extends ReferenceTypeImpl
 
     void addVisibleMethods(Map<String, Method> methodMap) {
         /*
-         * Add methods from 
+         * Add methods from
          * parent types first, so that the methods in this class will
          * overwrite them in the hash table
          */
@@ -96,9 +96,9 @@ public class InterfaceTypeImpl extends ReferenceTypeImpl
 
     public List<Method> allMethods() {
         ArrayList<Method> list = new ArrayList<Method>(methods());
-        
+
         /*
-         * It's more efficient if don't do this 
+         * It's more efficient if don't do this
          * recursively.
          */
         for (InterfaceType interfaze : allSuperinterfaces()) {
@@ -116,7 +116,7 @@ public class InterfaceTypeImpl extends ReferenceTypeImpl
 
     void addSuperinterfaces(List<InterfaceType> list) {
         /*
-         * This code is a little strange because it 
+         * This code is a little strange because it
          * builds the list with a more suitable order than the
          * depth-first approach a normal recursive solution would
          * take. Instead, all direct superinterfaces precede all
@@ -124,13 +124,13 @@ public class InterfaceTypeImpl extends ReferenceTypeImpl
          */
 
         /*
-         * Get a list of direct superinterfaces that's not already in the 
+         * Get a list of direct superinterfaces that's not already in the
          * list being built.
          */
         List<InterfaceType> immediate = new ArrayList<InterfaceType>(superinterfaces());
-        Iterator iter = immediate.iterator();
+        Iterator<InterfaceType> iter = immediate.iterator();
         while (iter.hasNext()) {
-            InterfaceType interfaze = (InterfaceType)iter.next();
+            InterfaceType interfaze = iter.next();
             if (list.contains(interfaze)) {
                 iter.remove();
             }
@@ -172,8 +172,8 @@ public class InterfaceTypeImpl extends ReferenceTypeImpl
         return superinterfaces();
     }
 
-    public boolean isInitialized() { 
-        return isPrepared(); 
+    public boolean isInitialized() {
+        return isPrepared();
     }
 
     public String toString() {

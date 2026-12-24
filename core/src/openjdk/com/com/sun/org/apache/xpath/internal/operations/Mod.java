@@ -49,7 +49,7 @@ public class Mod extends Operation
   {
     return new XNumber(left.num() % right.num());
   }
-  
+
   /**
    * Evaluate this operation directly to a double.
    *

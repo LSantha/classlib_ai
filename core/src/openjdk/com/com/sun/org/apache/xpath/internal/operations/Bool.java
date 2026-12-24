@@ -51,7 +51,7 @@ public class Bool extends UnaryOperation
     else
       return right.bool() ? XBoolean.S_TRUE : XBoolean.S_FALSE;
   }
-  
+
   /**
    * Evaluate this operation directly to a boolean.
    *

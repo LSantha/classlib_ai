@@ -48,7 +48,7 @@ public class StreamSource implements Source {
      */
     public static final String FEATURE =
         "http://javax.xml.transform.stream.StreamSource/feature";
-    
+
     /**
      * <p>Zero-argument default constructor.  If this constructor is used, and
      * no Stream source is set using
@@ -57,9 +57,9 @@ public class StreamSource implements Source {
      * <code>Transformer</code> will
      * create an empty source {@link java.io.InputStream} using
      * {@link java.io.InputStream#InputStream() new InputStream()}.</p>
-     * 
+     *
      * @see javax.xml.transform.Transformer#transform(Source xmlSource, Result outputTarget)
-     */    
+     */
     public StreamSource() { }
 
     /**
@@ -141,7 +141,7 @@ public class StreamSource implements Source {
      * @param f Must a non-null File reference.
      */
     public StreamSource(File f) {
-        //convert file to appropriate URI, f.toURI().toASCIIString() 
+        //convert file to appropriate URI, f.toURI().toASCIIString()
         //converts the URI to string as per rule specified in
         //RFC 2396,
         setSystemId(f.toURI().toASCIIString());
@@ -252,7 +252,7 @@ public class StreamSource implements Source {
      * @param f Must a non-null File reference.
      */
     public void setSystemId(File f) {
-        //convert file to appropriate URI, f.toURI().toASCIIString() 
+        //convert file to appropriate URI, f.toURI().toASCIIString()
         //converts the URI to string as per rule specified in
         //RFC 2396,
         this.systemId = f.toURI().toASCIIString();

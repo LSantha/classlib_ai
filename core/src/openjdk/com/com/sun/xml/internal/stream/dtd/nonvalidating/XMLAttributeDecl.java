@@ -23,21 +23,20 @@ package com.sun.xml.internal.stream.dtd.nonvalidating;
 import com.sun.org.apache.xerces.internal.xni.QName;
 
 /**
- * @version $Id: XMLAttributeDecl.java,v 1.3 2005/11/03 17:16:39 jeffsuttor Exp $
  */
 public class XMLAttributeDecl {
-    
-    
+
+
     /** name */
     public final QName name = new QName();
-    
+
     /** simpleType */
     public final XMLSimpleType simpleType = new XMLSimpleType();
-    
+
     /** optional */
     public boolean optional;
-    
-    
+
+
     /**
      * setValues
      *
@@ -50,7 +49,7 @@ public class XMLAttributeDecl {
         this.simpleType.setValues(simpleType);
         this.optional   = optional;
     }
-    
+
     /**
      * clear
      */
@@ -59,5 +58,5 @@ public class XMLAttributeDecl {
         this.simpleType.clear();
         this.optional   = false;
     }
-    
+
 }

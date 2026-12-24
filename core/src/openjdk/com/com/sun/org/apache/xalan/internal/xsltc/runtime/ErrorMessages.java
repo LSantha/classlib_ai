@@ -81,13 +81,13 @@ public class ErrorMessages extends ListResourceBundle {
  */
 
     // These message should be read from a locale-specific resource bundle
-    /** Get the lookup table for error messages.   
+    /** Get the lookup table for error messages.
      *
      * @return The message lookup table.
      */
     public Object[][] getContents()
     {
-      return new Object[][] {
+        return new Object[][] {
 
         /*
          * Note to translators:  the substitution text in the following message
@@ -275,7 +275,7 @@ public class ErrorMessages extends ListResourceBundle {
          */
         {BasisLibrary.INVALID_NCNAME_ERR,
         "An attribute whose value must be an NCName had the value ''{0}''"},
-        
+
         {BasisLibrary.UNALLOWED_EXTENSION_FUNCTION_ERR,
         "Use of the extension function ''{0}'' is not allowed when the secure processing feature is set to true."},
 

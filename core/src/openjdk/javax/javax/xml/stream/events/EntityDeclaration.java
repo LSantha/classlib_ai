@@ -48,7 +48,7 @@ public interface EntityDeclaration extends XMLEvent {
    * The entity's system identifier.
    * @return the system ID for this declaration or null
    */
-  String getSystemId(); 
+  String getSystemId();
 
   /**
    * The entity's name
@@ -68,7 +68,7 @@ public interface EntityDeclaration extends XMLEvent {
    * if this is an internal entity.
    * @return null or the replacment text
    */
-  String getReplacementText(); 
+  String getReplacementText();
 
   /**
    * Get the base URI for this reference

@@ -65,7 +65,7 @@ public class XNull extends XNodeSet
 
   /**
    * Cast result object to a number.
-   * 
+   *
    * @return 0.0
    */
 

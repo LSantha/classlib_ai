@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -40,7 +40,7 @@ import javax.management.ObjectName;
  *
  * <p>The notification type is one of the following:</p>
  *
- * <table>
+ * <table summary="JMXConnectionNotification Types">
  *
  * <tr>
  * <th align=left>Type</th>
@@ -99,7 +99,7 @@ public class JMXConnectionNotification extends Notification {
      * lost notifications.</p>
      */
     public static final String NOTIFS_LOST =
-	"jmx.remote.connection.notifs.lost";
+        "jmx.remote.connection.notifs.lost";
 
     /**
      * Constructs a new connection notification.  The {@link
@@ -135,10 +135,10 @@ public class JMXConnectionNotification extends Notification {
      * but not required that this number will be greater than any
      * previous <code>sequenceNumber</code> in a notification from
      * this source.
-     * 
+     *
      * @param message an unspecified text message, typically containing
      * a human-readable description of the event.  Can be null.
-     * 
+     *
      * @param userData an object whose type and meaning is defined by
      * the connector server.  Can be null.
      *
@@ -149,35 +149,35 @@ public class JMXConnectionNotification extends Notification {
      * <code>sequenceNumber</code> is negative.
      */
     public JMXConnectionNotification(String type,
-				     Object source,
-				     String connectionId,
-				     long sequenceNumber,
-				     String message,
-				     Object userData) {
-	/* We don't know whether the parent class (Notification) will
-	   throw an exception if the type or source is null, because
-	   JMX 1.2 doesn't specify that.  So we make sure it is not
-	   null, in case it would throw the wrong exception
-	   (e.g. IllegalArgumentException instead of
-	   NullPointerException).  Likewise for the sequence number.  */
-	super((String) nonNull(type),
-	      nonNull(source),
-	      Math.max(0, sequenceNumber),
-	      System.currentTimeMillis(),
-	      message);
-	if (type == null || source == null || connectionId == null)
-	    throw new NullPointerException("Illegal null argument");
-	if (sequenceNumber < 0)
-	    throw new IllegalArgumentException("Negative sequence number");
-	this.connectionId = connectionId;
-	setUserData(userData);
+                                     Object source,
+                                     String connectionId,
+                                     long sequenceNumber,
+                                     String message,
+                                     Object userData) {
+        /* We don't know whether the parent class (Notification) will
+           throw an exception if the type or source is null, because
+           JMX 1.2 doesn't specify that.  So we make sure it is not
+           null, in case it would throw the wrong exception
+           (e.g. IllegalArgumentException instead of
+           NullPointerException).  Likewise for the sequence number.  */
+        super((String) nonNull(type),
+              nonNull(source),
+              Math.max(0, sequenceNumber),
+              System.currentTimeMillis(),
+              message);
+        if (type == null || source == null || connectionId == null)
+            throw new NullPointerException("Illegal null argument");
+        if (sequenceNumber < 0)
+            throw new IllegalArgumentException("Negative sequence number");
+        this.connectionId = connectionId;
+        setUserData(userData);
     }
 
     private static Object nonNull(Object arg) {
-	if (arg == null)
-	    return "";
-	else
-	    return arg;
+        if (arg == null)
+            return "";
+        else
+            return arg;
     }
 
     /**
@@ -186,7 +186,7 @@ public class JMXConnectionNotification extends Notification {
      * @return the connection ID.
      */
     public String getConnectionId() {
-	return connectionId;
+        return connectionId;
     }
 
     /**

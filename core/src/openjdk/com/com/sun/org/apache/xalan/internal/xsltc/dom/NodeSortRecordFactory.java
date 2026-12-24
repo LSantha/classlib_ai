@@ -28,6 +28,7 @@ import com.sun.org.apache.xalan.internal.xsltc.Translet;
 import com.sun.org.apache.xalan.internal.xsltc.TransletException;
 import com.sun.org.apache.xalan.internal.xsltc.runtime.AbstractTranslet;
 import com.sun.org.apache.xml.internal.utils.LocaleUtility;
+import com.sun.org.apache.xalan.internal.utils.ObjectFactory;
 import java.util.Locale;
 import java.text.Collator;
 
@@ -82,9 +83,8 @@ public class NodeSortRecordFactory {
              _class = translet.getAuxiliaryClass(className);
              // This code is only run when the native API is used
              if (_class == null) {
-                 _class = ObjectFactory.findProviderClass(
-                      className, ObjectFactory.findClassLoader(), true);
-             } 
+                 _class = ObjectFactory.findProviderClass(className, true);
+             }
 
              int levels = order.length;
              int[] iOrder = new int[levels];
@@ -135,32 +135,32 @@ public class NodeSortRecordFactory {
             throw new TransletException(e);
         }
     }
-    
-    
+
+
 
     /**
      * Create an instance of a sub-class of NodeSortRecord. The name of this
      * sub-class is passed to us in the constructor.
      */
     public NodeSortRecord makeNodeSortRecord(int node, int last)
-	throws ExceptionInInitializerError,
-	       LinkageError,
-	       IllegalAccessException,
-	       InstantiationException,
-	       SecurityException,
-	       TransletException {
+        throws ExceptionInInitializerError,
+               LinkageError,
+               IllegalAccessException,
+               InstantiationException,
+               SecurityException,
+               TransletException {
 
-	final NodeSortRecord sortRecord =
-	    (NodeSortRecord)_class.newInstance();
-	sortRecord.initialize(node, last, _dom, _sortSettings);
-	return sortRecord;
+        final NodeSortRecord sortRecord =
+            (NodeSortRecord)_class.newInstance();
+        sortRecord.initialize(node, last, _dom, _sortSettings);
+        return sortRecord;
     }
 
     public String getClassName() {
-	return _className;
+        return _className;
     }
-    
+
    private final void setLang(final String lang[]){
-        
+
     }
 }

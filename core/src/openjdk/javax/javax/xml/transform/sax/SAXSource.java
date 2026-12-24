@@ -33,13 +33,13 @@ import org.xml.sax.XMLReader;
 
 /**
  * <p>Acts as an holder for SAX-style Source.</p>
- * 
+ *
  * <p>Note that XSLT requires namespace support. Attempting to transform an
  * input source that is not
  * generated with a namespace-aware parser may result in errors.
  * Parsers can be made namespace aware by calling the
  * {@link javax.xml.parsers.SAXParserFactory#setNamespaceAware(boolean awareness)} method.</p>
- * 
+ *
  * @author <a href="mailto:Jeff.Suttor@Sun.com">Jeff Suttor</a>
  */
 public class SAXSource implements Source {

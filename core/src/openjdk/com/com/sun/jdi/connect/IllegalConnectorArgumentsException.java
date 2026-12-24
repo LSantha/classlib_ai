@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -30,14 +30,16 @@ import java.util.ArrayList;
 import java.util.Collections;
 
 /**
- * Thrown to indicate an invalid argument or 
+ * Thrown to indicate an invalid argument or
  * inconsistent passed to a {@link Connector}.
  *
  * @author Gordon Hirsch
  * @since  1.3
  */
-public class IllegalConnectorArgumentsException extends Exception
-{
+@jdk.Exported
+public class IllegalConnectorArgumentsException extends Exception {
+
+    private static final long serialVersionUID = -3042212603611350941L;
     List<String> names;
 
     /**
@@ -46,7 +48,7 @@ public class IllegalConnectorArgumentsException extends Exception
      * which is invalid or inconsistent.
      * @param s the detailed message.
      * @param name the name of the invalid or inconsistent argument.
-     */    
+     */
     public IllegalConnectorArgumentsException(String s,
                                               String name) {
         super(s);

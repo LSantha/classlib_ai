@@ -35,14 +35,14 @@ public class Parameter {
     public boolean _isDefault;
 
     public Parameter(String name, Object value) {
-	_name = name;
-	_value = value;
-	_isDefault = true;
+        _name = name;
+        _value = value;
+        _isDefault = true;
     }
 
     public Parameter(String name, Object value, boolean isDefault) {
-	_name = name;
-	_value = value;
-	_isDefault = isDefault;
+        _name = name;
+        _value = value;
+        _isDefault = isDefault;
     }
 }

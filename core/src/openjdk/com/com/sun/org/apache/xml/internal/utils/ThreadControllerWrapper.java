@@ -28,23 +28,23 @@ package com.sun.org.apache.xml.internal.utils;
  */
 public class ThreadControllerWrapper
 {
-  
+
   /** The ThreadController pool   */
   private static ThreadController m_tpool = new ThreadController();
-  
+
   public static Thread runThread(Runnable runnable, int priority)
   {
     return m_tpool.run(runnable, priority);
   }
-  
+
   public static void waitThread(Thread worker, Runnable task)
     throws InterruptedException
   {
     m_tpool.waitThread(worker, task);
   }
-  
+
   /**
-   * Thread controller utility class for incremental SAX source. Must 
+   * Thread controller utility class for incremental SAX source. Must
    * be overriden with a derived class to support thread pooling.
    *
    * All thread-related stuff is in this class.
@@ -53,34 +53,34 @@ public class ThreadControllerWrapper
   {
 
     /**
-      * This class was introduced as a fix for CR 6607339.
-      */
-     final class SafeThread extends Thread {
-          private volatile boolean ran = false;
-                  
-          public SafeThread(Runnable target) {
-              super(target);
-          }
-                  
-          public final void run() {
-              if (Thread.currentThread() != this) {
-                  throw new IllegalStateException("The run() method in a"
-                      + " SafeThread cannot be called from another thread.");
-              }
-              synchronized (this) {
-                 if (!ran) {
-                     ran = true;
+     * This class was introduced as a fix for CR 6607339.
+     */
+    final class SafeThread extends Thread {
+         private volatile boolean ran = false;
+
+         public SafeThread(Runnable target) {
+             super(target);
+         }
+
+         public final void run() {
+             if (Thread.currentThread() != this) {
+                 throw new IllegalStateException("The run() method in a"
+                     + " SafeThread cannot be called from another thread.");
+             }
+             synchronized (this) {
+                if (!ran) {
+                    ran = true;
+                }
+                else {
+                 throw new IllegalStateException("The run() method in a"
+                     + " SafeThread cannot be called more than once.");
                  }
-                 else {
-                  throw new IllegalStateException("The run() method in a"
-                      + " SafeThread cannot be called more than once.");
-                 }                 
-              }             
-              super.run();
-          }
-     }
- 
-     /**
+             }
+             super.run();
+         }
+    }
+
+    /**
      * Will get a thread from the pool, execute the task
      *  and return the thread to the pool.
      *
@@ -122,5 +122,5 @@ public class ThreadControllerWrapper
       worker.join();
     }
   }
- 
+
 }

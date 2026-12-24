@@ -4,13 +4,13 @@
  */
 /*
  * Copyright 1999-2002,2004 The Apache Software Foundation.
- * 
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * 
+ *
  *      http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -29,13 +29,12 @@ package com.sun.org.apache.xerces.internal.dom;
 
 /**
  * DeferredAttrNSImpl is to AttrNSImpl, what DeferredAttrImpl is to
- * AttrImpl. 
- * 
+ * AttrImpl.
+ *
  * @xerces.internal
- * 
+ *
  * @author Andy Clark, IBM
  * @author Arnaud  Le Hors, IBM
- * @version $Id: DeferredAttrNSImpl.java,v 1.2.6.1 2005/08/31 10:18:53 sunithareddy Exp $
  * @see DeferredAttrImpl
  */
 public final class DeferredAttrNSImpl
@@ -94,14 +93,14 @@ public final class DeferredAttrNSImpl
 
         // fluff data
         DeferredDocumentImpl ownerDocument =
-	    (DeferredDocumentImpl) ownerDocument();
+            (DeferredDocumentImpl) ownerDocument();
         name = ownerDocument.getNodeName(fNodeIndex);
 
         // extract prefix and local part from QName
         int index = name.indexOf(':');
         if (index < 0) {
             localName = name;
-        } 
+        }
         else {
             localName = name.substring(index + 1);
         }
@@ -111,7 +110,7 @@ public final class DeferredAttrNSImpl
         isIdAttribute((extra & ID) != 0);
 
         namespaceURI = ownerDocument.getNodeURI(fNodeIndex);
-        
+
         int extraNode = ownerDocument.getLastChild(fNodeIndex);
         type = ownerDocument.getTypeInfo(extraNode);
     } // synchronizeData()

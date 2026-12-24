@@ -65,8 +65,7 @@ import java.util.Stack;
  * class supplies the traversal strategy, other classes can make use
  * of it.
  *
- * @version $Id: DescendingVisitor.java,v 1.1.2.1 2005/07/31 23:46:23 jeffsuttor Exp $
- * @author <A HREF="mailto:markus.dahm@berlin.de">M. Dahm</A> 
+ * @author <A HREF="mailto:markus.dahm@berlin.de">M. Dahm</A>
  */
 public class DescendingVisitor implements Visitor {
   private JavaClass clazz;
@@ -135,7 +134,7 @@ public class DescendingVisitor implements Visitor {
   public void visitField(Field field) {
     stack.push(field);
     field.accept(visitor);
-    
+
     Attribute[] attributes = field.getAttributes();
     for(int i=0; i < attributes.length; i++)
       attributes[i].accept(this);
@@ -151,7 +150,7 @@ public class DescendingVisitor implements Visitor {
   public void visitMethod(Method method) {
     stack.push(method);
     method.accept(visitor);
-    
+
     Attribute[] attributes = method.getAttributes();
     for(int i=0; i < attributes.length; i++)
       attributes[i].accept(this);
@@ -211,6 +210,12 @@ public class DescendingVisitor implements Visitor {
     stack.pop();
   }
 
+  public void visitLocalVariableTypeTable(LocalVariableTypeTable obj) {
+    stack.push(obj);
+    obj.accept(visitor);
+    stack.pop();
+  }
+
   public void visitStackMap(StackMap table) {
     stack.push(table);
     table.accept(visitor);
@@ -241,7 +246,7 @@ public class DescendingVisitor implements Visitor {
     Constant[] constants = cp.getConstantPool();
     for(int i=1; i < constants.length; i++) {
       if(constants[i] != null)
-	constants[i].accept(this);
+        constants[i].accept(this);
     }
 
     stack.pop();
@@ -291,7 +296,7 @@ public class DescendingVisitor implements Visitor {
 
   public void visitConstantMethodref(ConstantMethodref constant) {
     stack.push(constant);
-    constant.accept(visitor); 
+    constant.accept(visitor);
     stack.pop();
   }
 
@@ -340,7 +345,7 @@ public class DescendingVisitor implements Visitor {
     attribute.accept(visitor);
     stack.pop();
   }
-  
+
   public void visitSourceFile(SourceFile attribute) {
     stack.push(attribute);
     attribute.accept(visitor);

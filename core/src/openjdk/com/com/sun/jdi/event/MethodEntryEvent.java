@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2001, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -30,8 +30,8 @@ import com.sun.jdi.*;
 /**
  * Notification of a method invocation in the target VM. This event
  * occurs after entry into the invoked method and before any
- * code has executed. 
- * Method entry events are generated for both native and non-native 
+ * code has executed.
+ * Method entry events are generated for both native and non-native
  * methods.
  * <P>
  * In some VMs method entry events can occur for a particular thread
@@ -43,6 +43,7 @@ import com.sun.jdi.*;
  * @author Robert Field
  * @since  1.3
  */
+@jdk.Exported
 public interface MethodEntryEvent extends LocatableEvent {
 
     /**

@@ -45,7 +45,7 @@ abstract public class XResourceBundleBase extends ListResourceBundle
    * Get the warning string associated with the error code
    *
    * @param errorCode Error code
-   * 
+   *
    * @return warning string associated with the given error code
    */
   abstract public String getWarningKey(int errorCode);

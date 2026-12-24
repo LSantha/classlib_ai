@@ -54,7 +54,7 @@ final class UnparsedEntityUriCall extends FunctionCall {
         }
         return _type = Type.String;
     }
-    
+
     public void translate(ClassGenerator classGen, MethodGenerator methodGen) {
         final ConstantPoolGen cpg = classGen.getConstantPool();
         final InstructionList il = methodGen.getInstructionList();

@@ -45,27 +45,27 @@ public class LocationImpl implements Location{
         colNo = loc.getColumnNumber();
         charOffset = loc.getCharacterOffset();
     }
-    
+
     public int getCharacterOffset(){
         return charOffset;
     }
-    
+
     public int getColumnNumber() {
         return colNo;
     }
-    
+
     public int getLineNumber(){
         return lineNo;
     }
-    
+
     public String getPublicId(){
         return publicId;
     }
-    
+
     public String getSystemId(){
         return systemId;
     }
-    
+
     public String toString(){
         StringBuffer sbuffer = new StringBuffer() ;
         sbuffer.append("Line number = " + getLineNumber());
@@ -80,5 +80,5 @@ public class LocationImpl implements Location{
         sbuffer.append("\n") ;
         return sbuffer.toString();
     }
-    
+
 }

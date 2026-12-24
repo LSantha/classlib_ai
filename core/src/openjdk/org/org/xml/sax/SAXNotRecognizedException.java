@@ -58,7 +58,7 @@ public class SAXNotRecognizedException extends SAXException
      */
     public SAXNotRecognizedException ()
     {
-	super();
+        super();
     }
 
 
@@ -69,10 +69,10 @@ public class SAXNotRecognizedException extends SAXException
      */
     public SAXNotRecognizedException (String message)
     {
-	super(message);
+        super(message);
     }
 
-    // Added serialVersionUID to preserve binary compatibility 
+    // Added serialVersionUID to preserve binary compatibility
     static final long serialVersionUID = 5440506620509557213L;
 }
 

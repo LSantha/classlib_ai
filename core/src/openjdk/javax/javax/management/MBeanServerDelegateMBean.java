@@ -23,7 +23,7 @@
  * questions.
  */
 
-package javax.management; 
+package javax.management;
 
 
 /**

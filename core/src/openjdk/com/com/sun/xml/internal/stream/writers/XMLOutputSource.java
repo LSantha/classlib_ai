@@ -37,9 +37,9 @@ import java.io.Writer;
  * @author Neeraj Bajaj
  */
 public class XMLOutputSource {
-    
+
     /** Creates a new instance of XMLOutputSource */
     public XMLOutputSource() {
     }
-    
+
 }

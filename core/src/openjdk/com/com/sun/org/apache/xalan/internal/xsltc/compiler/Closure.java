@@ -40,7 +40,7 @@ public interface Closure {
     public Closure getParentClosure();
 
     /**
-     * Returns the name of the auxiliary class or null if this predicate 
+     * Returns the name of the auxiliary class or null if this predicate
      * is compiled inside the Translet.
      */
     public String getInnerClassName();

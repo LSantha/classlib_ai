@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2008, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -52,7 +52,7 @@ public class ClassTypeImpl extends ReferenceTypeImpl
             }
 
             /*
-             * If there is a superclass, cache its 
+             * If there is a superclass, cache its
              * ClassType here. Otherwise,
              * leave the cache reference null.
              */
@@ -61,7 +61,7 @@ public class ClassTypeImpl extends ReferenceTypeImpl
             }
             cachedSuperclass = true;
         }
-       
+
         return superclass;
     }
 
@@ -76,7 +76,7 @@ public class ClassTypeImpl extends ReferenceTypeImpl
         List<InterfaceType> immediate = interfaces();
         list.addAll(interfaces());
 
-        Iterator iter = immediate.iterator();
+        Iterator<InterfaceType> iter = immediate.iterator();
         while (iter.hasNext()) {
             InterfaceTypeImpl interfaze = (InterfaceTypeImpl)iter.next();
             interfaze.addSuperinterfaces(list);
@@ -118,7 +118,7 @@ public class ClassTypeImpl extends ReferenceTypeImpl
         return false;
     }
 
-    public void setValue(Field field, Value value) 
+    public void setValue(Field field, Value value)
         throws InvalidTypeException, ClassNotLoadedException {
 
         validateMirror(field);
@@ -128,17 +128,17 @@ public class ClassTypeImpl extends ReferenceTypeImpl
         // More validation specific to setting from a ClassType
         if(!field.isStatic()) {
             throw new IllegalArgumentException(
-			    "Must set non-static field through an instance");
+                            "Must set non-static field through an instance");
         }
 
         try {
-            JDWP.ClassType.SetValues.FieldValue[] values = 
+            JDWP.ClassType.SetValues.FieldValue[] values =
                           new JDWP.ClassType.SetValues.FieldValue[1];
             values[0] = new JDWP.ClassType.SetValues.FieldValue(
                     ((FieldImpl)field).ref(),
                     // validate and convert if necessary
                     ValueImpl.prepareForAssignment(value, (FieldImpl)field));
-    
+
             try {
                 JDWP.ClassType.SetValues.process(vm, this, values);
             } catch (JDWPException exc) {
@@ -150,7 +150,7 @@ public class ClassTypeImpl extends ReferenceTypeImpl
              * the field type must be a reference type. The value
              * we're trying to set is null, but if the field's
              * class has not yet been loaded through the enclosing
-             * class loader, then setting to null is essentially a 
+             * class loader, then setting to null is essentially a
              * no-op, and we should allow it without an exception.
              */
             if (value != null) {
@@ -160,14 +160,14 @@ public class ClassTypeImpl extends ReferenceTypeImpl
     }
 
     PacketStream sendInvokeCommand(final ThreadReferenceImpl thread,
-                                   final MethodImpl method, 
-                                   final ValueImpl[] args, 
+                                   final MethodImpl method,
+                                   final ValueImpl[] args,
                                    final int options) {
-        CommandSender sender = 
+        CommandSender sender =
             new CommandSender() {
                 public PacketStream send() {
                     return JDWP.ClassType.InvokeMethod.enqueueCommand(
-                                          vm, ClassTypeImpl.this, thread, 
+                                          vm, ClassTypeImpl.this, thread,
                                           method.ref(), args, options);
                 }
         };
@@ -182,14 +182,14 @@ public class ClassTypeImpl extends ReferenceTypeImpl
     }
 
     PacketStream sendNewInstanceCommand(final ThreadReferenceImpl thread,
-                                   final MethodImpl method, 
-                                   final ValueImpl[] args, 
+                                   final MethodImpl method,
+                                   final ValueImpl[] args,
                                    final int options) {
-        CommandSender sender = 
+        CommandSender sender =
             new CommandSender() {
                 public PacketStream send() {
                     return JDWP.ClassType.NewInstance.enqueueCommand(
-                                          vm, ClassTypeImpl.this, thread, 
+                                          vm, ClassTypeImpl.this, thread,
                                           method.ref(), args, options);
                 }
         };
@@ -213,7 +213,7 @@ public class ClassTypeImpl extends ReferenceTypeImpl
         validateMirror(methodIntf);
         validateMirrorsOrNulls(origArguments);
 
-	MethodImpl method = (MethodImpl)methodIntf;
+        MethodImpl method = (MethodImpl)methodIntf;
         ThreadReferenceImpl thread = (ThreadReferenceImpl)threadIntf;
 
         validateMethodInvocation(method);
@@ -221,18 +221,18 @@ public class ClassTypeImpl extends ReferenceTypeImpl
         List<? extends Value> arguments = method.validateAndPrepareArgumentsForInvoke(origArguments);
 
         ValueImpl[] args = arguments.toArray(new ValueImpl[0]);
-	JDWP.ClassType.InvokeMethod ret;
-	try {
-            PacketStream stream = 
+        JDWP.ClassType.InvokeMethod ret;
+        try {
+            PacketStream stream =
                 sendInvokeCommand(thread, method, args, options);
             ret = JDWP.ClassType.InvokeMethod.waitForReply(vm, stream);
-	} catch (JDWPException exc) {
+        } catch (JDWPException exc) {
             if (exc.errorCode() == JDWP.Error.INVALID_THREAD) {
                 throw new IncompatibleThreadStateException();
             } else {
                 throw exc.toJDIException();
             }
-	}
+        }
 
         /*
          * There is an implict VM-wide suspend at the conclusion
@@ -249,10 +249,10 @@ public class ClassTypeImpl extends ReferenceTypeImpl
         }
     }
 
-    public ObjectReference newInstance(ThreadReference threadIntf, 
-                                       Method methodIntf, 
+    public ObjectReference newInstance(ThreadReference threadIntf,
+                                       Method methodIntf,
                                        List<? extends Value> origArguments,
-				       int options)
+                                       int options)
                                    throws InvalidTypeException,
                                           ClassNotLoadedException,
                                           IncompatibleThreadStateException,
@@ -260,7 +260,7 @@ public class ClassTypeImpl extends ReferenceTypeImpl
         validateMirror(threadIntf);
         validateMirror(methodIntf);
         validateMirrorsOrNulls(origArguments);
-	
+
         MethodImpl method = (MethodImpl)methodIntf;
         ThreadReferenceImpl thread = (ThreadReferenceImpl)threadIntf;
 
@@ -269,18 +269,18 @@ public class ClassTypeImpl extends ReferenceTypeImpl
         List<Value> arguments = method.validateAndPrepareArgumentsForInvoke(
                                                        origArguments);
         ValueImpl[] args = arguments.toArray(new ValueImpl[0]);
-	JDWP.ClassType.NewInstance ret = null;
-	try {
-            PacketStream stream = 
+        JDWP.ClassType.NewInstance ret = null;
+        try {
+            PacketStream stream =
                 sendNewInstanceCommand(thread, method, args, options);
             ret = JDWP.ClassType.NewInstance.waitForReply(vm, stream);
-	} catch (JDWPException exc) {
+        } catch (JDWPException exc) {
             if (exc.errorCode() == JDWP.Error.INVALID_THREAD) {
                 throw new IncompatibleThreadStateException();
             } else {
                 throw exc.toJDIException();
             }
-	}
+        }
 
         /*
          * There is an implict VM-wide suspend at the conclusion
@@ -310,7 +310,7 @@ public class ClassTypeImpl extends ReferenceTypeImpl
        }
        return method;
    }
-   
+
    public List<Method> allMethods() {
         ArrayList<Method> list = new ArrayList<Method>(methods());
 
@@ -321,12 +321,12 @@ public class ClassTypeImpl extends ReferenceTypeImpl
         }
 
         /*
-         * Avoid duplicate checking on each method by iterating through 
+         * Avoid duplicate checking on each method by iterating through
          * duplicate-free allInterfaces() rather than recursing
          */
         for (InterfaceType interfaze : allInterfaces()) {
             list.addAll(interfaze.methods());
-        } 
+        }
 
         return list;
     }
@@ -342,7 +342,7 @@ public class ClassTypeImpl extends ReferenceTypeImpl
         return inherited;
     }
 
-    void validateMethodInvocation(Method method) 
+    void validateMethodInvocation(Method method)
                                    throws InvalidTypeException,
                                           InvocationException {
         /*
@@ -363,7 +363,7 @@ public class ClassTypeImpl extends ReferenceTypeImpl
         }
     }
 
-    void validateConstructorInvocation(Method method) 
+    void validateConstructorInvocation(Method method)
                                    throws InvalidTypeException,
                                           InvocationException {
         /*
@@ -379,17 +379,17 @@ public class ClassTypeImpl extends ReferenceTypeImpl
          */
         if (!method.isConstructor()) {
             throw new IllegalArgumentException("Cannot create instance with non-constructor");
-        } 
+        }
     }
 
     void addVisibleMethods(Map<String, Method> methodMap) {
         /*
-         * Add methods from 
+         * Add methods from
          * parent types first, so that the methods in this class will
          * overwrite them in the hash table
          */
 
-        Iterator iter = interfaces().iterator();
+        Iterator<InterfaceType> iter = interfaces().iterator();
         while (iter.hasNext()) {
             InterfaceTypeImpl interfaze = (InterfaceTypeImpl)iter.next();
             interfaze.addVisibleMethods(methodMap);
@@ -411,7 +411,7 @@ public class ClassTypeImpl extends ReferenceTypeImpl
             return true;
         } else {
             List<InterfaceType> interfaces = interfaces();
-            Iterator iter = interfaces.iterator();
+            Iterator<InterfaceType> iter = interfaces.iterator();
             while (iter.hasNext()) {
                 InterfaceTypeImpl interfaze = (InterfaceTypeImpl)iter.next();
                 if (interfaze.isAssignableTo(type)) {

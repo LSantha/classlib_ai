@@ -29,7 +29,7 @@ import java.util.Properties;
  * @author Morten Jorgensen
  */
 public final class OutputSettings {
-    
+
     private String _cdata_section_elements = null;
     private String _doctype_public = null;
     private String _encoding = null;
@@ -41,9 +41,9 @@ public final class OutputSettings {
     private String _version = null;
 
     public Properties getProperties() {
-	Properties properties = new Properties();
-	return(properties);
+        Properties properties = new Properties();
+        return(properties);
     }
 
-    
+
 }

@@ -4,13 +4,13 @@
  */
 /*
  * Copyright 2001, 2002,2004 The Apache Software Foundation.
- * 
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * 
+ *
  *      http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -28,12 +28,12 @@ import com.sun.org.apache.xerces.internal.impl.dv.util.HexBin;
 /**
  * Represent the schema type "hexBinary"
  *
- * @xerces.internal 
+ * @xerces.internal
  *
  * @author Neeraj Bajaj, Sun Microsystems, inc.
  * @author Sandy Gao, IBM
  *
- * @version $Id: HexBinaryDV.java,v 1.2.6.1 2005/09/06 11:43:06 neerajbj Exp $
+ * @version $Id: HexBinaryDV.java,v 1.7 2010-11-01 04:39:47 joehw Exp $
  */
 public class HexBinaryDV extends TypeValidator {
 
@@ -65,7 +65,7 @@ public class HexBinaryDV extends TypeValidator {
             }
             return canonical;
         }
-        
+
         public boolean equals(Object obj) {
             if (!(obj instanceof XHex))
                 return false;
@@ -80,5 +80,12 @@ public class HexBinaryDV extends TypeValidator {
             return true;
         }
 
+        public int hashCode() {
+            int hash = 0;
+            for (int i = 0; i < data.length; ++i) {
+                hash = hash * 37 + (((int) data[i]) & 0xff);
+            }
+            return hash;
+        }
     }
 }

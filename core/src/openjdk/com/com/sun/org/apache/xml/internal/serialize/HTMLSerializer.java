@@ -4,13 +4,13 @@
  */
 /*
  * Copyright 1999-2004 The Apache Software Foundation.
- * 
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * 
+ *
  *      http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -87,7 +87,7 @@ import org.xml.sax.SAXException;
  * </ul>
  *
  * @deprecated This class was deprecated in Xerces 2.6.2. It is
- * recommended that new applications use JAXP's Transformation API 
+ * recommended that new applications use JAXP's Transformation API
  * for XML (TrAX) for serializing HTML. See the Xerces documentation
  * for more information.
  * @author <a href="mailto:arkin@intalio.com">Assaf Arkin</a>
@@ -206,9 +206,9 @@ public class HTMLSerializer
 
         try {
             if ( _printer == null )
-            	throw new IllegalStateException( 
-				    DOMMessageFormatter.formatMessage(
-				    DOMMessageFormatter.SERIALIZER_DOMAIN,
+                throw new IllegalStateException(
+                                    DOMMessageFormatter.formatMessage(
+                                    DOMMessageFormatter.SERIALIZER_DOMAIN,
                     "NoWriterSupplied", null));
 
             state = getElementState();
@@ -218,7 +218,7 @@ public class HTMLSerializer
                 // the document's DOCTYPE. Space preserving defaults
                 // to that of the output format.
                 if ( ! _started )
-                    startDocument( (localName == null || localName.length() == 0) 
+                    startDocument( (localName == null || localName.length() == 0)
                         ? rawName : localName );
             } else {
                 // For any other element, if first in parent, then
@@ -237,13 +237,13 @@ public class HTMLSerializer
 
             // Do not change the current element state yet.
             // This only happens in endElement().
-            
+
             // As per SAX2, the namespace URI is an empty string if the element has no
             // namespace URI, or namespaces is turned off. The check against null protects
             // against broken SAX implementations, so I've left it there. - mrglavas
             boolean hasNamespaceURI = (namespaceURI != null && namespaceURI.length() != 0);
 
-            // SAX2: rawName (QName) could be empty string if 
+            // SAX2: rawName (QName) could be empty string if
             // namespace-prefixes property is false.
             if ( rawName == null || rawName.length() == 0) {
                 rawName = localName;
@@ -485,9 +485,9 @@ public class HTMLSerializer
 
         try {
             if ( _printer == null )
-                throw new IllegalStateException( 
-				    DOMMessageFormatter.formatMessage(
-				    DOMMessageFormatter.SERIALIZER_DOMAIN,
+                throw new IllegalStateException(
+                                    DOMMessageFormatter.formatMessage(
+                                    DOMMessageFormatter.SERIALIZER_DOMAIN,
                     "NoWriterSupplied", null));
 
 

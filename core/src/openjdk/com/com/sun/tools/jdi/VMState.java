@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2008, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -34,13 +34,13 @@ class VMState {
     private final VirtualMachineImpl vm;
 
     // Listeners
-    private final List<WeakReference> listeners = new ArrayList<WeakReference>(); // synchronized (this)
+    private final List<WeakReference<VMListener>> listeners = new ArrayList<WeakReference<VMListener>>(); // synchronized (this)
     private boolean notifyingListeners = false;  // synchronized (this)
 
     /*
      * Certain information can be cached only when the entire VM is
      * suspended and there are no pending resumes. The fields below
-     * are used to track whether there are pending resumes. (There 
+     * are used to track whether there are pending resumes. (There
      * is an assumption that JDWP command ids are increasing over time.)
      */
     private int lastCompletedCommandId = 0;   // synchronized (this)
@@ -89,8 +89,8 @@ class VMState {
     }
 
     /*
-     * A JDWP command has been completed (reply has been received). 
-     * Update data that tracks pending resume commands. 
+     * A JDWP command has been completed (reply has been received).
+     * Update data that tracks pending resume commands.
      */
     synchronized void notifyCommandComplete(int id) {
         lastCompletedCommandId = id;
@@ -100,14 +100,14 @@ class VMState {
         if (cache == null && (lastCompletedCommandId >= lastResumeCommandId)) {
             /*
              * No pending resumes to worry about. The VM is suspended
-             * and additional state can be cached. Notify all 
-             * interested listeners. 
+             * and additional state can be cached. Notify all
+             * interested listeners.
              */
             processVMAction(new VMAction(vm, VMAction.VM_SUSPENDED));
             enableCache();
         }
     }
-           
+
     synchronized PacketStream thawCommand(CommandSender sender) {
         PacketStream stream = sender.send();
         lastResumeCommandId = stream.id();
@@ -129,7 +129,7 @@ class VMState {
      */
     synchronized void thaw(ThreadReference resumingThread) {
         if (cache != null) {
-            if ((vm.traceFlags & vm.TRACE_OBJREFS) != 0) {
+            if ((vm.traceFlags & VirtualMachine.TRACE_OBJREFS) != 0) {
                 vm.printTrace("Clearing VM suspended cache");
             }
             disableCache();
@@ -142,10 +142,10 @@ class VMState {
             // Prevent recursion
             notifyingListeners = true;
 
-            Iterator iter = listeners.iterator();
+            Iterator<WeakReference<VMListener>> iter = listeners.iterator();
             while (iter.hasNext()) {
-                WeakReference ref = (WeakReference)iter.next();
-                VMListener listener = (VMListener)ref.get();
+                WeakReference<VMListener> ref = iter.next();
+                VMListener listener = ref.get();
                 if (listener != null) {
                     boolean keep = true;
                     switch (action.id()) {
@@ -178,9 +178,9 @@ class VMState {
     }
 
     synchronized void removeListener(VMListener listener) {
-        Iterator iter = listeners.iterator();
+        Iterator<WeakReference<VMListener>> iter = listeners.iterator();
         while (iter.hasNext()) {
-            WeakReference ref = (WeakReference)iter.next();
+            WeakReference<VMListener> ref = iter.next();
             if (listener.equals(ref.get())) {
                 iter.remove();
                 break;
@@ -202,8 +202,8 @@ class VMState {
                                         process(vm).threads);
                 if (local != null) {
                     local.threads = threads;
-                    if ((vm.traceFlags & vm.TRACE_OBJREFS) != 0) {
-                        vm.printTrace("Caching all threads (count = " + 
+                    if ((vm.traceFlags & VirtualMachine.TRACE_OBJREFS) != 0) {
+                        vm.printTrace("Caching all threads (count = " +
                                       threads.size() + ") while VM suspended");
                     }
                 }
@@ -229,9 +229,9 @@ class VMState {
                                        process(vm).groups);
                 if (local != null) {
                     local.groups = groups;
-                    if ((vm.traceFlags & vm.TRACE_OBJREFS) != 0) {
+                    if ((vm.traceFlags & VirtualMachine.TRACE_OBJREFS) != 0) {
                         vm.printTrace(
-                          "Caching top level thread groups (count = " + 
+                          "Caching top level thread groups (count = " +
                           groups.size() + ") while VM suspended");
                     }
                 }

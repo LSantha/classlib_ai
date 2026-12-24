@@ -59,7 +59,7 @@ public class XBoolean extends XObject
 
     m_val = b;
   }
-  
+
   /**
    * Construct a XBoolean object.
    *
@@ -142,7 +142,7 @@ public class XBoolean extends XObject
   /**
    * Tell if two objects are functionally equal.
    *
-   * @param obj2 Object to compare to this  
+   * @param obj2 Object to compare to this
    *
    * @return True if the two objects are equal
    *
@@ -151,8 +151,8 @@ public class XBoolean extends XObject
   public boolean equals(XObject obj2)
   {
 
-    // In order to handle the 'all' semantics of 
-    // nodeset comparisons, we always call the 
+    // In order to handle the 'all' semantics of
+    // nodeset comparisons, we always call the
     // nodeset function.
     if (obj2.getType() == XObject.CLASS_NODESET)
       return obj2.equals(this);

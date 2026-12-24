@@ -47,7 +47,7 @@ package org.w3c.dom.html;
  */
 public interface HTMLTitleElement extends HTMLElement {
     /**
-     *  The specified title as a string. 
+     *  The specified title as a string.
      */
     public String getText();
     public void setText(String text);

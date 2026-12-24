@@ -49,7 +49,7 @@ public class FuncUnparsedEntityURI extends FunctionOneArg
     int context = xctxt.getCurrentNode();
     DTM dtm = xctxt.getDTM(context);
     int doc = dtm.getDocument();
-    
+
     String uri = dtm.getUnparsedEntityURI(name);
 
     return new XString(uri);

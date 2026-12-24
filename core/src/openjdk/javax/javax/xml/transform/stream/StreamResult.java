@@ -94,7 +94,7 @@ public class StreamResult implements Result {
      * @param f Must a non-null File reference.
      */
     public StreamResult(File f) {
-        //convert file to appropriate URI, f.toURI().toASCIIString() 
+        //convert file to appropriate URI, f.toURI().toASCIIString()
         //converts the URI to string as per rule specified in
         //RFC 2396,
         setSystemId(f.toURI().toASCIIString());
@@ -159,12 +159,12 @@ public class StreamResult implements Result {
 
     /**
      * <p>Set the system ID from a <code>File</code> reference.</p>
-     * 
+     *
      *
      * @param f Must a non-null File reference.
      */
     public void setSystemId(File f) {
-    	//convert file to appropriate URI, f.toURI().toASCIIString() 
+        //convert file to appropriate URI, f.toURI().toASCIIString()
         //converts the URI to string as per rule specified in
         //RFC 2396,
         this.systemId = f.toURI().toASCIIString();

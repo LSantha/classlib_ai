@@ -32,16 +32,16 @@ package com.sun.xml.internal.stream.util;
 import java.util.Iterator;
 
 public class ReadOnlyIterator implements Iterator {
-    
+
     Iterator iterator = null;
-    
+
     public ReadOnlyIterator(){
     }
-    
+
     public ReadOnlyIterator(Iterator itr){
         iterator = itr;
     }
-    
+
     /**
      * @return
      */
@@ -50,7 +50,7 @@ public class ReadOnlyIterator implements Iterator {
             return iterator.hasNext();
         return false;
     }
-    
+
     /**
      * @return
      */
@@ -59,9 +59,9 @@ public class ReadOnlyIterator implements Iterator {
             return iterator.next();
         return null;
     }
-    
+
     public void remove() {
         throw new  UnsupportedOperationException("Remove operation is not supported");
     }
-    
+
 }

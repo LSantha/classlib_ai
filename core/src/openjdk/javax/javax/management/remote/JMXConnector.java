@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2002, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -55,7 +55,7 @@ public interface JMXConnector extends Closeable {
       * JMXAuthenticator}.
       */
      public static final String CREDENTIALS =
-	 "jmx.remote.credentials";
+         "jmx.remote.credentials";
 
     /**
      * <p>Establishes the connection to the connector server.  This
@@ -76,7 +76,7 @@ public interface JMXConnector extends Closeable {
      * <p>If <code>connect</code> has already been called successfully
      * on this object, calling it again has no effect.  If, however,
      * {@link #close} was called after <code>connect</code>, the new
-     * <code>connect</code> will throw an <code>IOException</code>.<p>
+     * <code>connect</code> will throw an <code>IOException</code>.
      *
      * <p>Otherwise, either <code>connect</code> has never been called
      * on this object, or it has been called but produced an
@@ -132,7 +132,7 @@ public interface JMXConnector extends Closeable {
      * connect} method), or it has been closed, or it has broken.
      */
     public MBeanServerConnection getMBeanServerConnection()
-	    throws IOException;
+            throws IOException;
 
     /**
      * <p>Returns an <code>MBeanServerConnection</code> object representing
@@ -170,8 +170,8 @@ public interface JMXConnector extends Closeable {
      * connect} method), or it has been closed, or it has broken.
      */
     public MBeanServerConnection getMBeanServerConnection(
-					       Subject delegationSubject)
-	    throws IOException;
+                                               Subject delegationSubject)
+            throws IOException;
 
     /**
      * <p>Closes the client connection to its server.  Any ongoing or new
@@ -228,9 +228,9 @@ public interface JMXConnector extends Closeable {
      * @see javax.management.NotificationBroadcaster#addNotificationListener
      */
     public void
-	addConnectionNotificationListener(NotificationListener listener,
-					  NotificationFilter filter,
-					  Object handback);
+        addConnectionNotificationListener(NotificationListener listener,
+                                          NotificationFilter filter,
+                                          Object handback);
 
     /**
      * <p>Removes a listener from the list to be informed of changes
@@ -252,8 +252,8 @@ public interface JMXConnector extends Closeable {
      * @see javax.management.NotificationEmitter#removeNotificationListener
      */
     public void
-	removeConnectionNotificationListener(NotificationListener listener)
-	    throws ListenerNotFoundException;
+        removeConnectionNotificationListener(NotificationListener listener)
+            throws ListenerNotFoundException;
 
     /**
      * <p>Removes a listener from the list to be informed of changes
@@ -276,9 +276,9 @@ public interface JMXConnector extends Closeable {
      * @see javax.management.NotificationEmitter#removeNotificationListener
      */
     public void removeConnectionNotificationListener(NotificationListener l,
-						     NotificationFilter f,
-						     Object handback)
-	    throws ListenerNotFoundException;
+                                                     NotificationFilter f,
+                                                     Object handback)
+            throws ListenerNotFoundException;
 
     /**
      * <p>Gets this connection's ID from the connector server.  For a

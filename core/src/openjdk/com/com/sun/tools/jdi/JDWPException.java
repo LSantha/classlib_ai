@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2001, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,11 +27,11 @@ package com.sun.tools.jdi;
 import com.sun.jdi.*;
 
 class JDWPException extends Exception {
-
+    private static final long serialVersionUID = -6321344442751299874L;
     short errorCode;
 
     JDWPException(short errorCode) {
-	super();
+        super();
         this.errorCode = errorCode;
     }
 
@@ -55,14 +55,14 @@ class JDWPException extends Exception {
             case JDWP.Error.NOT_IMPLEMENTED:
                 return new UnsupportedOperationException();
             case JDWP.Error.INVALID_INDEX:
-            case JDWP.Error.INVALID_LENGTH: 
+            case JDWP.Error.INVALID_LENGTH:
                 return new IndexOutOfBoundsException();
             case JDWP.Error.TYPE_MISMATCH:
                 return new InconsistentDebugInfoException();
             case JDWP.Error.INVALID_THREAD:
                 return new IllegalThreadStateException();
             default:
-                return new InternalException("Unexpected JDWP Error: " + errorCode, errorCode); 
+                return new InternalException("Unexpected JDWP Error: " + errorCode, errorCode);
         }
     }
 }

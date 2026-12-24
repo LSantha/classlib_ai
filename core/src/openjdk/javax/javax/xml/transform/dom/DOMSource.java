@@ -32,12 +32,12 @@ import org.w3c.dom.Node;
 /**
  * <p>Acts as a holder for a transformation Source tree in the
  * form of a Document Object Model (DOM) tree.</p>
- * 
+ *
  * <p>Note that XSLT requires namespace support. Attempting to transform a DOM
  * that was not contructed with a namespace-aware parser may result in errors.
  * Parsers can be made namespace aware by calling
  * {@link javax.xml.parsers.DocumentBuilderFactory#setNamespaceAware(boolean awareness)}.</p>
- * 
+ *
  * @author <a href="Jeff.Suttor@Sun.com">Jeff Suttor</a>
  * @see <a href="http://www.w3.org/TR/DOM-Level-2">Document Object Model (DOM) Level 2 Specification</a>
  */

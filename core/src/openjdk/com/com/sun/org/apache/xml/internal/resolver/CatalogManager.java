@@ -7,13 +7,13 @@
 /*
  * Copyright 2001-2004 The Apache Software Foundation or its licensors,
  * as applicable.
- * 
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * 
+ *
  *      http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -23,20 +23,18 @@
 
 package com.sun.org.apache.xml.internal.resolver;
 
+import com.sun.org.apache.xerces.internal.utils.SecuritySupport;
+import com.sun.org.apache.xml.internal.resolver.helpers.BootstrapResolver;
+import com.sun.org.apache.xml.internal.resolver.helpers.Debug;
 import java.io.InputStream;
-
-import java.net.URL;
 import java.net.MalformedURLException;
-
+import java.net.URL;
 import java.util.MissingResourceException;
 import java.util.PropertyResourceBundle;
 import java.util.ResourceBundle;
 import java.util.StringTokenizer;
 import java.util.Vector;
-
-import com.sun.org.apache.xml.internal.resolver.helpers.Debug;
-import com.sun.org.apache.xml.internal.resolver.helpers.BootstrapResolver;
-import com.sun.org.apache.xml.internal.resolver.Catalog;
+import sun.reflect.misc.ReflectUtil;
 
 /**
  * CatalogManager provides an interface to the catalog properties.
@@ -122,6 +120,7 @@ import com.sun.org.apache.xml.internal.resolver.Catalog;
  * @author Norman Walsh
  * <a href="mailto:Norman.Walsh@Sun.COM">Norman.Walsh@Sun.COM</a>
  *
+ * @version 1.0
  */
 
 public class CatalogManager {
@@ -141,8 +140,8 @@ public class CatalogManager {
 
   /** Flag to ignore missing property files and/or properties */
   private boolean ignoreMissingProperties
-    = (System.getProperty(pIgnoreMissing) != null
-       || System.getProperty(pFiles) != null);
+    = (SecuritySupport.getSystemProperty(pIgnoreMissing) != null
+       || SecuritySupport.getSystemProperty(pFiles) != null);
 
   /** Holds the resources after they are loaded from the file. */
   private ResourceBundle resources;
@@ -197,6 +196,12 @@ public class CatalogManager {
 
   /** Current catalog class name. */
   private String catalogClassName = null;
+    /**
+     * Indicates whether implementation parts should use
+     *   service loader (or similar).
+     * Note the default value (false) is the safe option..
+     */
+    private boolean useServicesMechanism;
 
   /** The manager's debug object. Used for printing debugging messages.
    *
@@ -207,26 +212,26 @@ public class CatalogManager {
 
   /** Constructor. */
   public CatalogManager() {
-    debug = new Debug();
-    // Note that we don't setDebug() here; we do that lazily. Either the
-    // user will set it explicitly, or we'll do it automagically if they
-    // read from the propertyFile for some other reason. That way, there's
-    // no attempt to read from the file before the caller has had a chance
-    // to avoid it.
+    init();
   }
 
   /** Constructor that specifies an explicit property file. */
   public CatalogManager(String propertyFile) {
     this.propertyFile = propertyFile;
+    init();
+  }
 
+  private void init() {
     debug = new Debug();
     // Note that we don't setDebug() here; we do that lazily. Either the
     // user will set it explicitly, or we'll do it automagically if they
     // read from the propertyFile for some other reason. That way, there's
     // no attempt to read from the file before the caller has had a chance
     // to avoid it.
+    if (System.getSecurityManager() == null) {
+        useServicesMechanism = true;
+    }
   }
-
   /** Set the bootstrap resolver.*/
   public void setBootstrapResolver(BootstrapResolver resolver) {
     bResolver = resolver;
@@ -245,23 +250,23 @@ public class CatalogManager {
     try {
       propertyFileURI = CatalogManager.class.getResource("/"+propertyFile);
       InputStream in =
-	CatalogManager.class.getResourceAsStream("/"+propertyFile);
+        CatalogManager.class.getResourceAsStream("/"+propertyFile);
       if (in==null) {
-	if (!ignoreMissingProperties) {
-	  System.err.println("Cannot find "+propertyFile);
-	  // there's no reason to give this warning more than once
-	  ignoreMissingProperties = true;
-	}
-	return;
+        if (!ignoreMissingProperties) {
+          System.err.println("Cannot find "+propertyFile);
+          // there's no reason to give this warning more than once
+          ignoreMissingProperties = true;
+        }
+        return;
       }
       resources = new PropertyResourceBundle(in);
     } catch (MissingResourceException mre) {
       if (!ignoreMissingProperties) {
-	System.err.println("Cannot read "+propertyFile);
+        System.err.println("Cannot read "+propertyFile);
       }
     } catch (java.io.IOException e) {
       if (!ignoreMissingProperties) {
-	System.err.println("Failure trying to read "+propertyFile);
+        System.err.println("Failure trying to read "+propertyFile);
       }
     }
 
@@ -270,12 +275,12 @@ public class CatalogManager {
     // the default debug level.
     if (verbosity == null) {
       try {
-	String verbStr = resources.getString("verbosity");
-	int verb = Integer.parseInt(verbStr.trim());
-	debug.setDebug(verb);
-	verbosity = new Integer(verb);
+        String verbStr = resources.getString("verbosity");
+        int verb = Integer.parseInt(verbStr.trim());
+        debug.setDebug(verb);
+        verbosity = new Integer(verb);
       } catch (Exception e) {
-	// nop
+        // nop
       }
     }
   }
@@ -331,18 +336,18 @@ public class CatalogManager {
   private int queryVerbosity () {
     String defaultVerbStr = Integer.toString(defaultVerbosity);
 
-    String verbStr = System.getProperty(pVerbosity);
+    String verbStr = SecuritySupport.getSystemProperty(pVerbosity);
 
     if (verbStr == null) {
       if (resources==null) readProperties();
       if (resources != null) {
-	try {
-	  verbStr = resources.getString("verbosity");
-	} catch (MissingResourceException e) {
-	  verbStr = defaultVerbStr;
-	}
+        try {
+          verbStr = resources.getString("verbosity");
+        } catch (MissingResourceException e) {
+          verbStr = defaultVerbStr;
+        }
       } else {
-	verbStr = defaultVerbStr;
+        verbStr = defaultVerbStr;
       }
     }
 
@@ -407,8 +412,8 @@ public class CatalogManager {
     try {
       String allow = resources.getString("relative-catalogs");
       return (allow.equalsIgnoreCase("true")
-	      || allow.equalsIgnoreCase("yes")
-	      || allow.equalsIgnoreCase("1"));
+              || allow.equalsIgnoreCase("yes")
+              || allow.equalsIgnoreCase("1"));
     } catch (MissingResourceException e) {
       return defaultRelativeCatalogs;
     }
@@ -466,19 +471,19 @@ public class CatalogManager {
    * @return A semicolon delimited list of catlog file URIs
    */
   private String queryCatalogFiles () {
-    String catalogList = System.getProperty(pFiles);
+    String catalogList = SecuritySupport.getSystemProperty(pFiles);
     fromPropertiesFile = false;
 
     if (catalogList == null) {
       if (resources == null) readProperties();
       if (resources != null) {
-	try {
-	  catalogList = resources.getString("catalogs");
-	  fromPropertiesFile = true;
-	} catch (MissingResourceException e) {
-	  System.err.println(propertyFile + ": catalogs not found.");
-	  catalogList = null;
-	}
+        try {
+          catalogList = resources.getString("catalogs");
+          fromPropertiesFile = true;
+        } catch (MissingResourceException e) {
+          System.err.println(propertyFile + ": catalogs not found.");
+          catalogList = null;
+        }
       }
     }
 
@@ -507,12 +512,12 @@ public class CatalogManager {
       URL absURI = null;
 
       if (fromPropertiesFile && !relativeCatalogs()) {
-	try {
-	  absURI = new URL(propertyFileURI, catalogFile);
-	  catalogFile = absURI.toString();
-	} catch (MalformedURLException mue) {
-	  absURI = null;
-	}
+        try {
+          absURI = new URL(propertyFileURI, catalogFile);
+          catalogFile = absURI.toString();
+        } catch (MalformedURLException mue) {
+          absURI = null;
+        }
       }
 
       catalogs.add(catalogFile);
@@ -551,15 +556,15 @@ public class CatalogManager {
    * defaultPreferSetting.
    */
   private boolean queryPreferPublic () {
-    String prefer = System.getProperty(pPrefer);
+    String prefer = SecuritySupport.getSystemProperty(pPrefer);
 
     if (prefer == null) {
       if (resources==null) readProperties();
       if (resources==null) return defaultPreferPublic;
       try {
-	prefer = resources.getString("prefer");
+        prefer = resources.getString("prefer");
       } catch (MissingResourceException e) {
-	return defaultPreferPublic;
+        return defaultPreferPublic;
       }
     }
 
@@ -610,15 +615,15 @@ public class CatalogManager {
    * defaultUseStaticCatalog.
    */
   private boolean queryUseStaticCatalog () {
-    String staticCatalog = System.getProperty(pStatic);
+    String staticCatalog = SecuritySupport.getSystemProperty(pStatic);
 
     if (staticCatalog == null) {
       if (resources==null) readProperties();
       if (resources==null) return defaultUseStaticCatalog;
       try {
-	staticCatalog = resources.getString("static-catalog");
+        staticCatalog = resources.getString("static-catalog");
       } catch (MissingResourceException e) {
-	return defaultUseStaticCatalog;
+        return defaultUseStaticCatalog;
       }
     }
 
@@ -627,8 +632,8 @@ public class CatalogManager {
     }
 
     return (staticCatalog.equalsIgnoreCase("true")
-	    || staticCatalog.equalsIgnoreCase("yes")
-	    || staticCatalog.equalsIgnoreCase("1"));
+            || staticCatalog.equalsIgnoreCase("yes")
+            || staticCatalog.equalsIgnoreCase("1"));
   }
 
   /**
@@ -673,35 +678,35 @@ public class CatalogManager {
     if (catalog == null || !useStaticCatalog.booleanValue()) {
 
       try {
-	String catalogClassName = getCatalogClassName();
+        String catalogClassName = getCatalogClassName();
 
-	if (catalogClassName == null) {
-	  catalog = new Catalog();
-	} else {
-	  try {
-	    catalog = (Catalog) Class.forName(catalogClassName).newInstance();
-	  } catch (ClassNotFoundException cnfe) {
-	    debug.message(1,"Catalog class named '"
-			  + catalogClassName
-			  + "' could not be found. Using default.");
-	    catalog = new Catalog();
-	  } catch (ClassCastException cnfe) {
-	    debug.message(1,"Class named '"
-			  + catalogClassName
-			  + "' is not a Catalog. Using default.");
-	    catalog = new Catalog();
-	  }
-	}
+        if (catalogClassName == null) {
+          catalog = new Catalog();
+        } else {
+          try {
+            catalog = (Catalog) ReflectUtil.forName(catalogClassName).newInstance();
+          } catch (ClassNotFoundException cnfe) {
+            debug.message(1,"Catalog class named '"
+                          + catalogClassName
+                          + "' could not be found. Using default.");
+            catalog = new Catalog();
+          } catch (ClassCastException cnfe) {
+            debug.message(1,"Class named '"
+                          + catalogClassName
+                          + "' is not a Catalog. Using default.");
+            catalog = new Catalog();
+          }
+        }
 
-	catalog.setCatalogManager(this);
-	catalog.setupReaders();
-	catalog.loadSystemCatalogs();
+        catalog.setCatalogManager(this);
+        catalog.setupReaders();
+        catalog.loadSystemCatalogs();
       } catch (Exception ex) {
-	ex.printStackTrace();
+        ex.printStackTrace();
       }
 
       if (useStaticCatalog.booleanValue()) {
-	staticCatalog = catalog;
+        staticCatalog = catalog;
       }
     }
 
@@ -724,7 +729,7 @@ public class CatalogManager {
     if (catalog == null || !useStaticCatalog.booleanValue()) {
       catalog = getPrivateCatalog();
       if (useStaticCatalog.booleanValue()) {
-	staticCatalog = catalog;
+        staticCatalog = catalog;
       }
     }
 
@@ -741,15 +746,15 @@ public class CatalogManager {
    * defaultOasisXMLCatalogPI.
    */
   public boolean queryAllowOasisXMLCatalogPI () {
-    String allow = System.getProperty(pAllowPI);
+    String allow = SecuritySupport.getSystemProperty(pAllowPI);
 
     if (allow == null) {
       if (resources==null) readProperties();
       if (resources==null) return defaultOasisXMLCatalogPI;
       try {
-	allow = resources.getString("allow-oasis-xml-catalog-pi");
+        allow = resources.getString("allow-oasis-xml-catalog-pi");
       } catch (MissingResourceException e) {
-	return defaultOasisXMLCatalogPI;
+        return defaultOasisXMLCatalogPI;
       }
     }
 
@@ -758,8 +763,8 @@ public class CatalogManager {
     }
 
     return (allow.equalsIgnoreCase("true")
-	    || allow.equalsIgnoreCase("yes")
-	    || allow.equalsIgnoreCase("1"));
+            || allow.equalsIgnoreCase("yes")
+            || allow.equalsIgnoreCase("1"));
   }
 
   /**
@@ -773,6 +778,9 @@ public class CatalogManager {
     return oasisXMLCatalogPI.booleanValue();
   }
 
+  public boolean useServicesMechanism() {
+      return useServicesMechanism;
+  }
   /**
    * Set the XML Catalog PI setting
    */
@@ -794,15 +802,15 @@ public class CatalogManager {
    *
    */
   public String queryCatalogClassName () {
-    String className = System.getProperty(pClassname);
+    String className = SecuritySupport.getSystemProperty(pClassname);
 
     if (className == null) {
       if (resources==null) readProperties();
       if (resources==null) return null;
       try {
-	return resources.getString("catalog-class-name");
+        return resources.getString("catalog-class-name");
       } catch (MissingResourceException e) {
-	return null;
+        return null;
       }
     }
 

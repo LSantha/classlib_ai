@@ -4,13 +4,13 @@
  */
 /*
  * Copyright 2005 The Apache Software Foundation.
- * 
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * 
+ *
  *      http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -35,10 +35,14 @@ import com.sun.org.apache.xerces.internal.impl.xs.XMLSchemaValidator;
 import com.sun.org.apache.xerces.internal.impl.xs.XSMessageFormatter;
 import com.sun.org.apache.xerces.internal.util.DOMEntityResolverWrapper;
 import com.sun.org.apache.xerces.internal.util.ErrorHandlerWrapper;
+import com.sun.org.apache.xerces.internal.util.FeatureState;
 import com.sun.org.apache.xerces.internal.util.NamespaceSupport;
 import com.sun.org.apache.xerces.internal.util.ParserConfigurationSettings;
-import com.sun.org.apache.xerces.internal.util.SecurityManager;
+import com.sun.org.apache.xerces.internal.util.PropertyState;
+import com.sun.org.apache.xerces.internal.util.Status;
 import com.sun.org.apache.xerces.internal.util.SymbolTable;
+import com.sun.org.apache.xerces.internal.utils.XMLSecurityPropertyManager;
+import com.sun.org.apache.xerces.internal.utils.XMLSecurityManager;
 import com.sun.org.apache.xerces.internal.xni.NamespaceContext;
 import com.sun.org.apache.xerces.internal.xni.XNIException;
 import com.sun.org.apache.xerces.internal.xni.parser.XMLComponent;
@@ -49,73 +53,77 @@ import org.xml.sax.ErrorHandler;
 
 /**
  * <p>An implementation of XMLComponentManager for a schema validator.</p>
- * 
+ *
  * @author Michael Glavassevich, IBM
- * @version $Id: XMLSchemaValidatorComponentManager.java,v 1.1.4.1 2005/09/05 11:48:40 sunithareddy Exp $
+ * @version $Id: XMLSchemaValidatorComponentManager.java,v 1.9 2010-11-01 04:40:08 joehw Exp $
  */
 final class XMLSchemaValidatorComponentManager extends ParserConfigurationSettings implements
         XMLComponentManager {
-    
+
     // feature identifiers
-    
+
     /** Feature identifier: schema validation. */
     private static final String SCHEMA_VALIDATION =
         Constants.XERCES_FEATURE_PREFIX + Constants.SCHEMA_VALIDATION_FEATURE;
-    
+
     /** Feature identifier: validation. */
     private static final String VALIDATION =
         Constants.SAX_FEATURE_PREFIX + Constants.VALIDATION_FEATURE;
-    
+
     /** Feature identifier: send element default value via characters() */
     private static final String SCHEMA_ELEMENT_DEFAULT =
         Constants.XERCES_FEATURE_PREFIX + Constants.SCHEMA_ELEMENT_DEFAULT;
-    
+
     /** Feature identifier: use grammar pool only. */
     private static final String USE_GRAMMAR_POOL_ONLY =
         Constants.XERCES_FEATURE_PREFIX + Constants.USE_GRAMMAR_POOL_ONLY_FEATURE;
-    
+
     // property identifiers
 
     /** Property identifier: entity manager. */
     private static final String ENTITY_MANAGER =
         Constants.XERCES_PROPERTY_PREFIX + Constants.ENTITY_MANAGER_PROPERTY;
-    
+
     /** Property identifier: entity resolver. */
     private static final String ENTITY_RESOLVER =
         Constants.XERCES_PROPERTY_PREFIX + Constants.ENTITY_RESOLVER_PROPERTY;
-    
+
     /** Property identifier: error handler. */
-    private static final String ERROR_HANDLER = 
+    private static final String ERROR_HANDLER =
         Constants.XERCES_PROPERTY_PREFIX + Constants.ERROR_HANDLER_PROPERTY;
-    
+
     /** Property identifier: error reporter. */
     private static final String ERROR_REPORTER =
         Constants.XERCES_PROPERTY_PREFIX + Constants.ERROR_REPORTER_PROPERTY;
-    
+
     /** Property identifier: namespace context. */
     private static final String NAMESPACE_CONTEXT =
         Constants.XERCES_PROPERTY_PREFIX + Constants.NAMESPACE_CONTEXT_PROPERTY;
-    
+
     /** Property identifier: XML Schema validator. */
     private static final String SCHEMA_VALIDATOR =
         Constants.XERCES_PROPERTY_PREFIX + Constants.SCHEMA_VALIDATOR_PROPERTY;
-    
+
     /** Property identifier: security manager. */
     private static final String SECURITY_MANAGER =
         Constants.XERCES_PROPERTY_PREFIX + Constants.SECURITY_MANAGER_PROPERTY;
-    
+
+    /** Property identifier: security property manager. */
+    private static final String XML_SECURITY_PROPERTY_MANAGER =
+            Constants.XML_SECURITY_PROPERTY_MANAGER;
+
     /** Property identifier: symbol table. */
     private static final String SYMBOL_TABLE =
         Constants.XERCES_PROPERTY_PREFIX + Constants.SYMBOL_TABLE_PROPERTY;
-    
+
     /** Property identifier: validation manager. */
     private static final String VALIDATION_MANAGER =
         Constants.XERCES_PROPERTY_PREFIX + Constants.VALIDATION_MANAGER_PROPERTY;
-    
+
     /** Property identifier: grammar pool. */
     private static final String XMLGRAMMAR_POOL =
         Constants.XERCES_PROPERTY_PREFIX + Constants.XMLGRAMMAR_POOL_PROPERTY;
-    
+
     /** Property identifier: locale. */
     private static final String LOCALE =
         Constants.XERCES_PROPERTY_PREFIX + Constants.LOCALE_PROPERTY;
@@ -127,41 +135,41 @@ final class XMLSchemaValidatorComponentManager extends ParserConfigurationSettin
      * <p>State of secure mode.</p>
      */
     private boolean _isSecureMode = false;
-    
-    /** 
-     * fConfigUpdated is set to true if there has been any change to the configuration settings, 
+
+    /**
+     * fConfigUpdated is set to true if there has been any change to the configuration settings,
      * i.e a feature or a property was changed.
      */
     private boolean fConfigUpdated = true;
-    
-    /** 
-     * Tracks whether the validator should use components from 
+
+    /**
+     * Tracks whether the validator should use components from
      * the grammar pool to the exclusion of all others.
      */
     private boolean fUseGrammarPoolOnly;
-    
+
     /** Lookup map for components required for validation. **/
     private final HashMap fComponents = new HashMap();
-    
+
     //
     // Components
     //
-    
+
     /** Entity manager. */
     private XMLEntityManager fEntityManager;
-    
+
     /** Error reporter. */
     private XMLErrorReporter fErrorReporter;
-    
+
     /** Namespace context. */
     private NamespaceContext fNamespaceContext;
-    
+
     /** XML Schema validator. */
     private XMLSchemaValidator fSchemaValidator;
-       
+
     /** Validation manager. */
     private ValidationManager fValidationManager;
-    
+
     //
     // Configuration
     //
@@ -173,107 +181,114 @@ final class XMLSchemaValidatorComponentManager extends ParserConfigurationSettin
     private final HashMap fInitProperties = new HashMap();
 
     /** Stores the initial security manager. */
-    private final SecurityManager fInitSecurityManager;
-    
+    private XMLSecurityManager fInitSecurityManager;
+
+    /** Stores the initial security property manager. */
+    private final XMLSecurityPropertyManager fSecurityPropertyMgr;
+
     //
     // User Objects
     //
-    
+
     /** Application's ErrorHandler. **/
     private ErrorHandler fErrorHandler = null;
-    
+
     /** Application's LSResourceResolver. */
     private LSResourceResolver fResourceResolver = null;
-    
+
     /** Locale chosen by the application. */
     private Locale fLocale = null;
 
     /** Constructs a component manager suitable for Xerces' schema validator. */
     public XMLSchemaValidatorComponentManager(XSGrammarPoolContainer grammarContainer) {
-        // setup components 
+        // setup components
         fEntityManager = new XMLEntityManager();
         fComponents.put(ENTITY_MANAGER, fEntityManager);
-        
+
         fErrorReporter = new XMLErrorReporter();
         fComponents.put(ERROR_REPORTER, fErrorReporter);
-        
+
         fNamespaceContext = new NamespaceSupport();
         fComponents.put(NAMESPACE_CONTEXT, fNamespaceContext);
-        
+
         fSchemaValidator = new XMLSchemaValidator();
         fComponents.put(SCHEMA_VALIDATOR, fSchemaValidator);
-        
+
         fValidationManager = new ValidationManager();
         fComponents.put(VALIDATION_MANAGER, fValidationManager);
-        
+
         // setup other properties
         fComponents.put(ENTITY_RESOLVER, null);
         fComponents.put(ERROR_HANDLER, null);
 
-        if (System.getSecurityManager() != null) {
-            _isSecureMode = true;
-            setProperty(SECURITY_MANAGER, new SecurityManager());
-        } else {        
-        fComponents.put(SECURITY_MANAGER, null);
-        }
         fComponents.put(SYMBOL_TABLE, new SymbolTable());
-        
+
         // setup grammar pool
         fComponents.put(XMLGRAMMAR_POOL, grammarContainer.getGrammarPool());
         fUseGrammarPoolOnly = grammarContainer.isFullyComposed();
-        
+
         // add schema message formatter to error reporter
         fErrorReporter.putMessageFormatter(XSMessageFormatter.SCHEMA_DOMAIN, new XSMessageFormatter());
-        
+
         // add all recognized features and properties and apply their defaults
         addRecognizedParamsAndSetDefaults(fEntityManager, grammarContainer);
         addRecognizedParamsAndSetDefaults(fErrorReporter, grammarContainer);
         addRecognizedParamsAndSetDefaults(fSchemaValidator, grammarContainer);
 
-        // if the secure processing feature is set to true, add a security manager to the configuration
-        Boolean secureProcessing = grammarContainer.getFeature(XMLConstants.FEATURE_SECURE_PROCESSING);
-        if (Boolean.TRUE.equals(secureProcessing)) {
-            fInitSecurityManager = new SecurityManager();
+        boolean secureProcessing = grammarContainer.getFeature(XMLConstants.FEATURE_SECURE_PROCESSING);
+        if (System.getSecurityManager() != null) {
+            _isSecureMode = true;
+            secureProcessing = true;
         }
-        else {
-            fInitSecurityManager = null;
-        }
-        fComponents.put(SECURITY_MANAGER, fInitSecurityManager);
 
+        fInitSecurityManager = (XMLSecurityManager)
+                grammarContainer.getProperty(SECURITY_MANAGER);
+        if (fInitSecurityManager != null ) {
+            fInitSecurityManager.setSecureProcessing(secureProcessing);
+        } else {
+            fInitSecurityManager = new XMLSecurityManager(secureProcessing);
+        }
+
+        setProperty(SECURITY_MANAGER, fInitSecurityManager);
+
+        //pass on properties set on SchemaFactory
+        fSecurityPropertyMgr = (XMLSecurityPropertyManager)
+                grammarContainer.getProperty(Constants.XML_SECURITY_PROPERTY_MANAGER);
+        setProperty(XML_SECURITY_PROPERTY_MANAGER, fSecurityPropertyMgr);
     }
 
     /**
      * Returns the state of a feature.
-     * 
+     *
      * @param featureId The feature identifier.
      * @return true if the feature is supported
-     * 
+     *
      * @throws XMLConfigurationException Thrown for configuration error.
      *                                   In general, components should
      *                                   only throw this exception if
      *                                   it is <strong>really</strong>
      *                                   a critical error.
      */
-    public boolean getFeature(String featureId)
+    public FeatureState getFeatureState(String featureId)
             throws XMLConfigurationException {
         if (PARSER_SETTINGS.equals(featureId)) {
-            return fConfigUpdated;
+            return FeatureState.is(fConfigUpdated);
         }
         else if (VALIDATION.equals(featureId) || SCHEMA_VALIDATION.equals(featureId)) {
-            return true;
+            return FeatureState.is(true);
         }
         else if (USE_GRAMMAR_POOL_ONLY.equals(featureId)) {
-            return fUseGrammarPoolOnly;
+            return FeatureState.is(fUseGrammarPoolOnly);
         }
         else if (XMLConstants.FEATURE_SECURE_PROCESSING.equals(featureId)) {
-            return getProperty(SECURITY_MANAGER) != null;
+            return FeatureState.is(fInitSecurityManager.isSecureProcessing());
         }
         else if (SCHEMA_ELEMENT_DEFAULT.equals(featureId)) {
-            return true; //pre-condition: VALIDATION and SCHEMA_VALIDATION are always true
+            return FeatureState.is(true); //pre-condition: VALIDATION and SCHEMA_VALIDATION are always true
         }
-        return super.getFeature(featureId);
+        return super.getFeatureState(featureId);
     }
-    
+
     /**
      * Set the state of a feature.
      *
@@ -284,19 +299,30 @@ final class XMLSchemaValidatorComponentManager extends ParserConfigurationSettin
      */
     public void setFeature(String featureId, boolean value) throws XMLConfigurationException {
         if (PARSER_SETTINGS.equals(featureId)) {
-            throw new XMLConfigurationException(XMLConfigurationException.NOT_SUPPORTED, featureId);
+            throw new XMLConfigurationException(Status.NOT_SUPPORTED, featureId);
         }
         else if (value == false && (VALIDATION.equals(featureId) || SCHEMA_VALIDATION.equals(featureId))) {
-            throw new XMLConfigurationException(XMLConfigurationException.NOT_SUPPORTED, featureId);
+            throw new XMLConfigurationException(Status.NOT_SUPPORTED, featureId);
         }
         else if (USE_GRAMMAR_POOL_ONLY.equals(featureId) && value != fUseGrammarPoolOnly) {
-            throw new XMLConfigurationException(XMLConfigurationException.NOT_SUPPORTED, featureId);
+            throw new XMLConfigurationException(Status.NOT_SUPPORTED, featureId);
         }
         if (XMLConstants.FEATURE_SECURE_PROCESSING.equals(featureId)) {
             if (_isSecureMode && !value) {
-                throw new XMLConfigurationException(XMLConfigurationException.NOT_ALLOWED, XMLConstants.FEATURE_SECURE_PROCESSING);
+                throw new XMLConfigurationException(Status.NOT_ALLOWED, XMLConstants.FEATURE_SECURE_PROCESSING);
             }
-            setProperty(SECURITY_MANAGER, value ? new SecurityManager() : null);
+
+            fInitSecurityManager.setSecureProcessing(value);
+            setProperty(SECURITY_MANAGER, fInitSecurityManager);
+
+            if (value && Constants.IS_JDK8_OR_ABOVE) {
+                fSecurityPropertyMgr.setValue(XMLSecurityPropertyManager.Property.ACCESS_EXTERNAL_DTD,
+                        XMLSecurityPropertyManager.State.FSP, Constants.EXTERNAL_ACCESS_DEFAULT_FSP);
+                fSecurityPropertyMgr.setValue(XMLSecurityPropertyManager.Property.ACCESS_EXTERNAL_SCHEMA,
+                        XMLSecurityPropertyManager.State.FSP, Constants.EXTERNAL_ACCESS_DEFAULT_FSP);
+                setProperty(XML_SECURITY_PROPERTY_MANAGER, fSecurityPropertyMgr);
+            }
+
             return;
         }
         fConfigUpdated = true;
@@ -309,40 +335,40 @@ final class XMLSchemaValidatorComponentManager extends ParserConfigurationSettin
         }
         super.setFeature(featureId, value);
     }
-    
+
     /**
      * Returns the value of a property.
-     * 
+     *
      * @param propertyId The property identifier.
      * @return the value of the property
-     * 
+     *
      * @throws XMLConfigurationException Thrown for configuration error.
      *                                   In general, components should
      *                                   only throw this exception if
      *                                   it is <strong>really</strong>
      *                                   a critical error.
      */
-    public Object getProperty(String propertyId)
+    public PropertyState getPropertyState(String propertyId)
             throws XMLConfigurationException {
         if (LOCALE.equals(propertyId)) {
-            return getLocale();
+            return PropertyState.is(getLocale());
         }
         final Object component = fComponents.get(propertyId);
         if (component != null) {
-            return component;
+            return PropertyState.is(component);
         }
         else if (fComponents.containsKey(propertyId)) {
-            return null;
+            return PropertyState.is(null);
         }
-        return super.getProperty(propertyId);
+        return super.getPropertyState(propertyId);
     }
-    
+
     /**
      * Sets the state of a property.
-     * 
+     *
      * @param propertyId The unique identifier (URI) of the property.
      * @param value The requested state of the property.
-     * 
+     *
      * @exception XMLConfigurationException If the requested property is not known.
      */
     public void setProperty(String propertyId, Object value) throws XMLConfigurationException {
@@ -350,13 +376,13 @@ final class XMLSchemaValidatorComponentManager extends ParserConfigurationSettin
              NAMESPACE_CONTEXT.equals(propertyId) || SCHEMA_VALIDATOR.equals(propertyId) ||
              SYMBOL_TABLE.equals(propertyId) || VALIDATION_MANAGER.equals(propertyId) ||
              XMLGRAMMAR_POOL.equals(propertyId)) {
-            throw new XMLConfigurationException(XMLConfigurationException.NOT_SUPPORTED, propertyId);
+            throw new XMLConfigurationException(Status.NOT_SUPPORTED, propertyId);
         }
         fConfigUpdated = true;
         fEntityManager.setProperty(propertyId, value);
         fErrorReporter.setProperty(propertyId, value);
         fSchemaValidator.setProperty(propertyId, value);
-        if (ENTITY_RESOLVER.equals(propertyId) || ERROR_HANDLER.equals(propertyId) || 
+        if (ENTITY_RESOLVER.equals(propertyId) || ERROR_HANDLER.equals(propertyId) ||
                 SECURITY_MANAGER.equals(propertyId)) {
             fComponents.put(propertyId, value);
             return;
@@ -366,12 +392,21 @@ final class XMLSchemaValidatorComponentManager extends ParserConfigurationSettin
             fComponents.put(propertyId, value);
             return;
         }
-        if (!fInitProperties.containsKey(propertyId)) {
-            fInitProperties.put(propertyId, super.getProperty(propertyId));
+        //check if the property is managed by security manager
+        if (fInitSecurityManager == null ||
+                !fInitSecurityManager.setLimit(propertyId, XMLSecurityManager.State.APIPROPERTY, value)) {
+            //check if the property is managed by security property manager
+            if (fSecurityPropertyMgr == null ||
+                    !fSecurityPropertyMgr.setValue(propertyId, XMLSecurityPropertyManager.State.APIPROPERTY, value)) {
+                //fall back to the existing property manager
+                if (!fInitProperties.containsKey(propertyId)) {
+                    fInitProperties.put(propertyId, super.getProperty(propertyId));
+                }
+                super.setProperty(propertyId, value);
+            }
         }
-        super.setProperty(propertyId, value);
     }
-    
+
     /**
      * Adds all of the component's recognized features and properties
      * to the list of default recognized features and properties, and
@@ -382,11 +417,11 @@ final class XMLSchemaValidatorComponentManager extends ParserConfigurationSettin
      * and properties will be added to the configuration
      */
     public void addRecognizedParamsAndSetDefaults(XMLComponent component, XSGrammarPoolContainer grammarContainer) {
-        
+
         // register component's recognized features
         final String[] recognizedFeatures = component.getRecognizedFeatures();
         addRecognizedFeatures(recognizedFeatures);
-        
+
         // register component's recognized properties
         final String[] recognizedProperties = component.getRecognizedProperties();
         addRecognizedProperties(recognizedProperties);
@@ -395,7 +430,7 @@ final class XMLSchemaValidatorComponentManager extends ParserConfigurationSettin
         setFeatureDefaults(component, recognizedFeatures, grammarContainer);
         setPropertyDefaults(component, recognizedProperties);
     }
-    
+
     /** Calls reset on each of the components owned by this component manager. **/
     public void reset() throws XNIException {
         fNamespaceContext.reset();
@@ -406,26 +441,26 @@ final class XMLSchemaValidatorComponentManager extends ParserConfigurationSettin
         // Mark configuration as fixed.
         fConfigUpdated = false;
     }
-    
+
     void setErrorHandler(ErrorHandler errorHandler) {
         fErrorHandler = errorHandler;
-        setProperty(ERROR_HANDLER, (errorHandler != null) ? new ErrorHandlerWrapper(errorHandler) : 
+        setProperty(ERROR_HANDLER, (errorHandler != null) ? new ErrorHandlerWrapper(errorHandler) :
                 new ErrorHandlerWrapper(DraconianErrorHandler.getInstance()));
     }
-    
+
     ErrorHandler getErrorHandler() {
         return fErrorHandler;
     }
-    
+
     void setResourceResolver(LSResourceResolver resourceResolver) {
         fResourceResolver = resourceResolver;
         setProperty(ENTITY_RESOLVER, new DOMEntityResolverWrapper(resourceResolver));
     }
-    
+
     LSResourceResolver getResourceResolver() {
         return fResourceResolver;
     }
-    
+
     void setLocale(Locale locale) {
         fLocale = locale;
         fErrorReporter.setLocale(locale);
@@ -438,15 +473,15 @@ final class XMLSchemaValidatorComponentManager extends ParserConfigurationSettin
     /** Cleans out configuration, restoring it to its initial state. */
     void restoreInitialState() {
         fConfigUpdated = true;
-        
+
         // Remove error resolver and error handler
         fComponents.put(ENTITY_RESOLVER, null);
         fComponents.put(ERROR_HANDLER, null);
-        
+
         // Set the Locale back to null.
         setLocale(null);
         fComponents.put(LOCALE, null);
-       
+
         // Restore initial security manager
         fComponents.put(SECURITY_MANAGER, fInitSecurityManager);
 
@@ -476,7 +511,7 @@ final class XMLSchemaValidatorComponentManager extends ParserConfigurationSettin
             fInitProperties.clear();
         }
     }
-    
+
     /** Sets feature defaults for the given component on this configuration. */
     private void setFeatureDefaults(final XMLComponent component,
             final String [] recognizedFeatures, XSGrammarPoolContainer grammarContainer) {
@@ -501,7 +536,7 @@ final class XMLSchemaValidatorComponentManager extends ParserConfigurationSettin
             }
         }
     }
-    
+
     /** Sets property defaults for the given component on this configuration. */
     private void setPropertyDefaults(final XMLComponent component, final String [] recognizedProperties) {
         if (recognizedProperties != null) {
@@ -522,6 +557,5 @@ final class XMLSchemaValidatorComponentManager extends ParserConfigurationSettin
             }
         }
     }
-    
+
 } // XMLSchemaValidatorComponentManager
- 

@@ -36,7 +36,7 @@ import com.sun.org.apache.xpath.internal.objects.XObject;
 public class FuncExtFunctionAvailable extends FunctionOneArg
 {
     static final long serialVersionUID = 5118814314918592241L;
-    
+
     transient private FunctionTable m_functionTable = null;
 
   /**
@@ -92,9 +92,9 @@ public class FuncExtFunctionAvailable extends FunctionOneArg
              ? XBoolean.S_TRUE : XBoolean.S_FALSE;
     }
   }
-  
+
   /**
-   * The function table is an instance field. In order to access this instance 
+   * The function table is an instance field. In order to access this instance
    * field during evaluation, this method is called at compilation time to
    * insert function table information for later usage. It should only be used
    * during compiling of XPath expressions.

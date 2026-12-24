@@ -27,7 +27,6 @@ import java.io.IOException;
  * Encapsulates java.io.Reader as CharacterIterator
  *
  * @author <a href="mailto:ales.novak@netbeans.com">Ales Novak</a>
- * @version CVS $Id: ReaderCharacterIterator.java,v 1.1.2.1 2005/08/01 00:02:57 jeffsuttor Exp $
  */
 public final class ReaderCharacterIterator implements CharacterIterator
 {

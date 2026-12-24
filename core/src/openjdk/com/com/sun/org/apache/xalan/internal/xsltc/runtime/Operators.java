@@ -38,23 +38,23 @@ public final class Operators {
     private static final String[] names = {
     "=", "!=", ">", "<", ">=", "<="
     };
-    
+
     public static final String getOpNames(int operator) {
           return names[operator];
     }
-    
+
 //  Swap operator array
     private static final int[] swapOpArray = {
         EQ,     // EQ
         NE,     // NE
         LT,     // GT
-        GT,     // LT 
-        LE,     // GE 
+        GT,     // LT
+        LE,     // GE
         GE      // LE
     };
 
     public static final int swapOp(int operator) {
           return swapOpArray[operator];
-    }    
-      
+    }
+
 }

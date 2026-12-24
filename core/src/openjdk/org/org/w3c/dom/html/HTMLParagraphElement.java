@@ -47,7 +47,7 @@ package org.w3c.dom.html;
  */
 public interface HTMLParagraphElement extends HTMLElement {
     /**
-     *  Horizontal text alignment. See the  align attribute definition in HTML 
+     *  Horizontal text alignment. See the  align attribute definition in HTML
      * 4.0. This attribute is deprecated in HTML 4.0.
      */
     public String getAlign();

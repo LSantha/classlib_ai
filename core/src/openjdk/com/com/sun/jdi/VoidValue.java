@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,14 +26,15 @@
 package com.sun.jdi;
 
 /**
- * Provides access to a primitive <code>void</code> value in 
+ * Provides access to a primitive <code>void</code> value in
  * the target VM.
  *
  * @author Robert Field
  * @since  1.3
  */
+@jdk.Exported
 public interface VoidValue extends Value {
-    
+
     /**
      * Compares the specified Object with this VoidValue for equality.
      *

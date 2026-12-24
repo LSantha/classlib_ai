@@ -45,117 +45,116 @@ import com.sun.org.apache.xerces.internal.xni.parser.XMLDTDSource;
  * @author Andy Clark, IBM
  * @author Neil Graham, IBM
  *
- * @version $Id: DTDGrammar.java,v 1.1 2005/12/02 07:54:08 neerajbj Exp $
  */
 public class DTDGrammar {
-    
-    
+
+
     /** Top level scope (-1). */
     public static final int TOP_LEVEL_SCOPE = -1;
-    
+
     // private
-    
+
     /** Chunk shift (8). */
     private static final int CHUNK_SHIFT = 8; // 2^8 = 256
-    
+
     /** Chunk size (1 << CHUNK_SHIFT). */
     private static final int CHUNK_SIZE = (1 << CHUNK_SHIFT);
-    
+
     /** Chunk mask (CHUNK_SIZE - 1). */
     private static final int CHUNK_MASK = CHUNK_SIZE - 1;
-    
+
     /** Initial chunk count (1 << (10 - CHUNK_SHIFT)). */
     private static final int INITIAL_CHUNK_COUNT = (1 << (10 - CHUNK_SHIFT)); // 2^10 = 1k
-    
+
     /** List flag (0x80). */
     private static final short LIST_FLAG = 0x80;
-    
+
     /** List mask (~LIST_FLAG). */
     private static final short LIST_MASK = ~LIST_FLAG;
-    
+
     // debugging
-    
+
     /** Debug DTDGrammar. */
     private static final boolean DEBUG = false;
-    
+
     //
     // Data
     //
-    
+
     protected XMLDTDSource fDTDSource = null;
     protected XMLDTDContentModelSource fDTDContentModelSource = null;
-    
+
     /** Current element index. */
     protected int fCurrentElementIndex;
-    
+
     /** Current attribute index. */
     protected int fCurrentAttributeIndex;
-    
+
     /** fReadingExternalDTD */
     protected boolean fReadingExternalDTD = false;
-    
+
     /** Symbol table. */
     private SymbolTable fSymbolTable;
     private ArrayList notationDecls = new ArrayList();
-    
+
     // element declarations
-    
+
     /** Number of element declarations. */
     private int fElementDeclCount = 0;
-    
+
     /** Element declaration name. */
     private QName fElementDeclName[][] = new QName[INITIAL_CHUNK_COUNT][];
-    
+
     /**
      * Element declaration type.
      * @see XMLElementDecl
      */
     private short fElementDeclType[][] = new short[INITIAL_CHUNK_COUNT][];
-    
-    
+
+
     /** First attribute declaration of an element declaration. */
     private int fElementDeclFirstAttributeDeclIndex[][] = new int[INITIAL_CHUNK_COUNT][];
-    
+
     /** Last attribute declaration of an element declaration. */
     private int fElementDeclLastAttributeDeclIndex[][] = new int[INITIAL_CHUNK_COUNT][];
-    
+
     // attribute declarations
-    
+
     /** Number of attribute declarations. */
     private int fAttributeDeclCount = 0 ;
-    
+
     /** Attribute declaration name. */
     private QName fAttributeDeclName[][] = new QName[INITIAL_CHUNK_COUNT][];
-    
+
     /**
      * Attribute declaration type.
      * @see XMLAttributeDecl
      */
     private short fAttributeDeclType[][] = new short[INITIAL_CHUNK_COUNT][];
-    
+
     /** Attribute declaration enumeration values. */
     private String[] fAttributeDeclEnumeration[][] = new String[INITIAL_CHUNK_COUNT][][];
     private short fAttributeDeclDefaultType[][] = new short[INITIAL_CHUNK_COUNT][];
     private String fAttributeDeclDefaultValue[][] = new String[INITIAL_CHUNK_COUNT][];
     private String fAttributeDeclNonNormalizedDefaultValue[][] = new String[INITIAL_CHUNK_COUNT][];
     private int fAttributeDeclNextAttributeDeclIndex[][] = new int[INITIAL_CHUNK_COUNT][];
-    
+
     /** Element index mapping table. */
     private QNameHashtable fElementIndexMap = new QNameHashtable();
-    
+
     /** Temporary qualified name. */
     private QName fQName = new QName();
 
     /** Temporary Attribute decl. */
     protected XMLAttributeDecl fAttributeDecl = new XMLAttributeDecl();
-    
+
     /** Element declaration. */
     private XMLElementDecl fElementDecl = new XMLElementDecl();
-    
+
     /** Simple type. */
     private XMLSimpleType fSimpleType = new XMLSimpleType();
-    
-    
+
+
     /** table of XMLElementDecl   */
     Hashtable   fElementDeclTab     = new Hashtable();
 
@@ -163,7 +162,7 @@ public class DTDGrammar {
     public DTDGrammar(SymbolTable symbolTable) {
         fSymbolTable = symbolTable;
     }
-    
+
     public int getAttributeDeclIndex(int elementDeclIndex, String attributeDeclName) {
         if (elementDeclIndex == -1) {
             return -1;
@@ -171,7 +170,7 @@ public class DTDGrammar {
         int attDefIndex = getFirstAttributeDeclIndex(elementDeclIndex);
         while (attDefIndex != -1) {
             getAttributeDecl(attDefIndex, fAttributeDecl);
-            
+
             if (fAttributeDecl.name.rawname == attributeDeclName
             || attributeDeclName.equals(fAttributeDecl.name.rawname) ) {
                 return attDefIndex;
@@ -180,7 +179,7 @@ public class DTDGrammar {
         }
         return -1;
     }
-    
+
     /**
      * The start of the DTD.
      *
@@ -197,11 +196,11 @@ public class DTDGrammar {
      */
     public void startDTD(XMLLocator locator, Augmentations augs) throws XNIException {
     } // startDTD(XMLLocator)
-    
+
     // startExternalSubset(Augmentations)
-    
+
     // endExternalSubset(Augmentations)
-    
+
     /**
      * An element declaration.
      *
@@ -213,7 +212,7 @@ public class DTDGrammar {
      */
     public void elementDecl(String name, String contentModel, Augmentations augs)
     throws XNIException {
-        
+
         XMLElementDecl tmpElementDecl = (XMLElementDecl) fElementDeclTab.get(name) ;
         if ( tmpElementDecl != null ) {
             if (tmpElementDecl.type == -1) {
@@ -227,10 +226,10 @@ public class DTDGrammar {
         else {
             fCurrentElementIndex = createElementDecl();//create element decl
         }
-        
+
         XMLElementDecl elementDecl       = new XMLElementDecl();
         QName          elementName       = new QName(null, name, name, null);
-        
+
         elementDecl.name.setValues(elementName);
         elementDecl.scope= -1;
         if (contentModel.equals("EMPTY")) {
@@ -247,25 +246,25 @@ public class DTDGrammar {
                 elementDecl.type = XMLElementDecl.TYPE_CHILDREN;
             }
         }
-        
-        
+
+
         //add(or set) this elementDecl to the local cache
         this.fElementDeclTab.put(name, elementDecl );
-        
+
         fElementDecl = elementDecl;
-        
-        
+
+
         if ( DEBUG ) {
             System.out.println(  "name = " + fElementDecl.name.localpart );
             System.out.println(  "Type = " + fElementDecl.type );
         }
-        
+
         setElementDecl(fCurrentElementIndex, fElementDecl );//set internal structure
-        
+
         int chunk = fCurrentElementIndex >> CHUNK_SHIFT;
         ensureElementDeclCapacity(chunk);
     }
-    
+
     /**
      * An attribute declaration.
      *
@@ -295,11 +294,11 @@ public class DTDGrammar {
     String type, String[] enumeration,
     String defaultType, XMLString defaultValue,
     XMLString nonNormalizedDefaultValue, Augmentations augs) throws XNIException {
-        
+
         if (type != XMLSymbols.fCDATASymbol && defaultValue != null) {
             normalizeDefaultAttrValue(defaultValue);
         }
-        
+
         if ( this.fElementDeclTab.containsKey( (String) elementName) ) {
             //if ElementDecl has already being created in the Grammar then remove from table,
             //this.fElementDeclTab.remove( (String) elementName );
@@ -307,30 +306,30 @@ public class DTDGrammar {
         // then it is forward reference to a element decl, create the elementDecl first.
         else {
             fCurrentElementIndex = createElementDecl();//create element decl
-            
+
             XMLElementDecl elementDecl       = new XMLElementDecl();
             elementDecl.name.setValues(null, elementName, elementName, null);
-            
+
             elementDecl.scope= -1;
-            
+
             //add(or set) this elementDecl to the local cache
             this.fElementDeclTab.put(elementName, elementDecl );
-            
+
             //set internal structure
             setElementDecl(fCurrentElementIndex, elementDecl );
         }
-        
+
         //Get Grammar index to grammar array
         int elementIndex       = getElementDeclIndex(elementName);
-        
+
         //return, when more than one definition is provided for the same attribute of given element type
         //only the first declaration is binding and later declarations are ignored
         if (getAttributeDeclIndex(elementIndex, attributeName) != -1) {
             return;
         }
-        
+
         fCurrentAttributeIndex = createAttributeDecl();// Create current Attribute Decl
-        
+
         fSimpleType.clear();
         if ( defaultType != null ) {
             if ( defaultType.equals( "#FIXED") ) {
@@ -347,7 +346,7 @@ public class DTDGrammar {
         fSimpleType.defaultValue      = defaultValue!=null ?  defaultValue.toString() : null;
         fSimpleType.nonNormalizedDefaultValue      = nonNormalizedDefaultValue!=null ?  nonNormalizedDefaultValue.toString() : null;
         fSimpleType.enumeration       = enumeration;
-        
+
         if (type.equals("CDATA")) {
             fSimpleType.type = XMLSimpleType.TYPE_CDATA;
         }
@@ -387,21 +386,21 @@ public class DTDGrammar {
         // REVISIT: The datatype should be stored with the attribute value
         //          and not special-cased in the XMLValidator. -Ac
         //fSimpleType.datatypeValidator = fDatatypeValidatorFactory.createDatatypeValidator(type, null, facets, fSimpleType.list);
-        
+
         fQName.setValues(null, attributeName, attributeName, null);
         fAttributeDecl.setValues( fQName, fSimpleType, false );
-        
+
         setAttributeDecl(elementIndex, fCurrentAttributeIndex, fAttributeDecl);
-        
+
         int chunk = fCurrentAttributeIndex >> CHUNK_SHIFT;
         ensureAttributeDeclCapacity(chunk);
     } // attributeDecl(String,String,String,String[],String,XMLString,XMLString, Augmentations)
-    
+
     /** Returns the symbol table. */
     public SymbolTable getSymbolTable() {
         return fSymbolTable;
     } // getSymbolTable():SymbolTable
-    
+
     /**
      * Returns the index of the first element declaration. This index
      * is then used to query more information about the element declaration.
@@ -412,7 +411,7 @@ public class DTDGrammar {
     public int getFirstElementDeclIndex() {
         return fElementDeclCount >= 0 ? 0 : -1;
     } // getFirstElementDeclIndex():int
-    
+
     /**
      * Returns the next index of the element declaration following the
      * specified element declaration.
@@ -423,7 +422,7 @@ public class DTDGrammar {
         return elementDeclIndex < fElementDeclCount - 1
         ? elementDeclIndex + 1 : -1;
     } // getNextElementDeclIndex(int):int
-    
+
     /**
      * getElementDeclIndex
      *
@@ -436,26 +435,26 @@ public class DTDGrammar {
         //System.out.println("getElementDeclIndex("+elementDeclName+") -> "+mapping);
         return mapping;
     } // getElementDeclIndex(String):int
-    
+
     /** Returns the element decl index.
      * @param elementDeclQName qualilfied name of the element
      */
     public int getElementDeclIndex(QName elementDeclQName) {
         return getElementDeclIndex(elementDeclQName.rawname);
     } // getElementDeclIndex(QName):int
-    
+
     /** make separate function for getting contentSpecType of element.
      * we can avoid setting of the element values.
      */
-    
+
     public short getContentSpecType(int elementIndex){
         if (elementIndex < 0 || elementIndex >= fElementDeclCount) {
             return -1 ;
         }
-        
+
         int chunk = elementIndex >> CHUNK_SHIFT;
         int index = elementIndex &  CHUNK_MASK;
-        
+
         if(fElementDeclType[chunk][index] == -1){
             return -1 ;
         }
@@ -463,7 +462,7 @@ public class DTDGrammar {
             return (short) (fElementDeclType[chunk][index] & LIST_MASK);
         }
     }
-    
+
     /**
      * getElementDecl
      *
@@ -474,16 +473,16 @@ public class DTDGrammar {
      */
     public boolean getElementDecl(int elementDeclIndex,
     XMLElementDecl elementDecl) {
-        
+
         if (elementDeclIndex < 0 || elementDeclIndex >= fElementDeclCount) {
             return false;
         }
-        
+
         int chunk = elementDeclIndex >> CHUNK_SHIFT;
         int index = elementDeclIndex &  CHUNK_MASK;
-        
+
         elementDecl.name.setValues(fElementDeclName[chunk][index]);
-        
+
         if (fElementDeclType[chunk][index] == -1) {
             elementDecl.type                    = -1;
             elementDecl.simpleType.list = false;
@@ -491,15 +490,15 @@ public class DTDGrammar {
             elementDecl.type            = (short) (fElementDeclType[chunk][index] & LIST_MASK);
             elementDecl.simpleType.list = (fElementDeclType[chunk][index] & LIST_FLAG) != 0;
         }
-        
+
         elementDecl.simpleType.defaultType       = -1;
         elementDecl.simpleType.defaultValue      = null;
         return true;
-        
+
     }
-    
+
     // REVISIT: Make this getAttributeDeclCount/getAttributeDeclAt. -Ac
-    
+
     /**
      * getFirstAttributeDeclIndex
      *
@@ -510,10 +509,10 @@ public class DTDGrammar {
     public int getFirstAttributeDeclIndex(int elementDeclIndex) {
         int chunk = elementDeclIndex >> CHUNK_SHIFT;
         int index = elementDeclIndex &  CHUNK_MASK;
-        
+
         return  fElementDeclFirstAttributeDeclIndex[chunk][index];
     } // getFirstAttributeDeclIndex
-    
+
     /**
      * getNextAttributeDeclIndex
      *
@@ -524,10 +523,10 @@ public class DTDGrammar {
     public int getNextAttributeDeclIndex(int attributeDeclIndex) {
         int chunk = attributeDeclIndex >> CHUNK_SHIFT;
         int index = attributeDeclIndex &  CHUNK_MASK;
-        
+
         return fAttributeDeclNextAttributeDeclIndex[chunk][index];
     }
-    
+
     /**
      * getAttributeDecl
      *
@@ -542,14 +541,14 @@ public class DTDGrammar {
         }
         int chunk = attributeDeclIndex >> CHUNK_SHIFT;
         int index = attributeDeclIndex & CHUNK_MASK;
-        
+
         attributeDecl.name.setValues(fAttributeDeclName[chunk][index]);
-        
+
         short attributeType;
         boolean isList;
-        
+
         if (fAttributeDeclType[chunk][index] == -1) {
-            
+
             attributeType = -1;
             isList = false;
         } else {
@@ -562,10 +561,10 @@ public class DTDGrammar {
         fAttributeDeclDefaultValue[chunk][index],
         fAttributeDeclNonNormalizedDefaultValue[chunk][index]);
         return true;
-        
+
     } // getAttributeDecl
-    
-    
+
+
     /**
      * Returns whether the given attribute is of type CDATA or not
      *
@@ -582,20 +581,20 @@ public class DTDGrammar {
         }
         return true;
     }
-    
-    
-    
+
+
+
     public void printElements(  ) {
         int elementDeclIndex = 0;
         XMLElementDecl elementDecl = new XMLElementDecl();
         while (getElementDecl(elementDeclIndex++, elementDecl)) {
-            
+
             System.out.println("element decl: "+elementDecl.name+
             ", "+ elementDecl.name.rawname  );
-            
+
         }
     }
-    
+
     public void printAttributes(int elementDeclIndex) {
         int attributeDeclIndex = getFirstAttributeDeclIndex(elementDeclIndex);
         System.out.print(elementDeclIndex);
@@ -611,8 +610,8 @@ public class DTDGrammar {
         }
         System.out.println(" ]");
     }
-    
-    
+
+
     protected int createElementDecl() {
         int chunk = fElementDeclCount >> CHUNK_SHIFT;
         int index = fElementDeclCount & CHUNK_MASK;
@@ -623,49 +622,49 @@ public class DTDGrammar {
         fElementDeclLastAttributeDeclIndex[chunk][index]  = -1;
         return fElementDeclCount++;
     }
-    
+
     protected void setElementDecl(int elementDeclIndex, XMLElementDecl elementDecl) {
         if (elementDeclIndex < 0 || elementDeclIndex >= fElementDeclCount) {
             return;
         }
         int     chunk       = elementDeclIndex >> CHUNK_SHIFT;
         int     index       = elementDeclIndex &  CHUNK_MASK;
-        
+
         int     scope       = elementDecl.scope;
-        
-        
+
+
         fElementDeclName[chunk][index].setValues(elementDecl.name);
         fElementDeclType[chunk][index]                  = elementDecl.type;
-        
-        
-        
+
+
+
         if (elementDecl.simpleType.list  == true ) {
             fElementDeclType[chunk][index] |= LIST_FLAG;
         }
-        
+
         fElementIndexMap.put(elementDecl.name.rawname, elementDeclIndex);
     }
-    
-    
-    
-    
+
+
+
+
     protected void setFirstAttributeDeclIndex(int elementDeclIndex, int newFirstAttrIndex){
-        
+
         if (elementDeclIndex < 0 || elementDeclIndex >= fElementDeclCount) {
             return;
         }
-        
+
         int chunk = elementDeclIndex >> CHUNK_SHIFT;
         int index = elementDeclIndex &  CHUNK_MASK;
-        
+
         fElementDeclFirstAttributeDeclIndex[chunk][index] = newFirstAttrIndex;
     }
-    
-    
+
+
     protected int createAttributeDecl() {
         int chunk = fAttributeDeclCount >> CHUNK_SHIFT;
         int index = fAttributeDeclCount & CHUNK_MASK;
-        
+
         ensureAttributeDeclCapacity(chunk);
         fAttributeDeclName[chunk][index]                    = new QName();
         fAttributeDeclType[chunk][index]                    = -1;
@@ -676,24 +675,24 @@ public class DTDGrammar {
         fAttributeDeclNextAttributeDeclIndex[chunk][index]  = -1;
         return fAttributeDeclCount++;
     }
-    
-    
+
+
     protected void setAttributeDecl(int elementDeclIndex, int attributeDeclIndex,
     XMLAttributeDecl attributeDecl) {
         int attrChunk = attributeDeclIndex >> CHUNK_SHIFT;
         int attrIndex = attributeDeclIndex &  CHUNK_MASK;
         fAttributeDeclName[attrChunk][attrIndex].setValues(attributeDecl.name);
         fAttributeDeclType[attrChunk][attrIndex]  =  attributeDecl.simpleType.type;
-        
+
         if (attributeDecl.simpleType.list) {
             fAttributeDeclType[attrChunk][attrIndex] |= LIST_FLAG;
         }
         fAttributeDeclEnumeration[attrChunk][attrIndex]  =  attributeDecl.simpleType.enumeration;
         fAttributeDeclDefaultType[attrChunk][attrIndex]  =  attributeDecl.simpleType.defaultType;
-        
+
         fAttributeDeclDefaultValue[attrChunk][attrIndex] = attributeDecl.simpleType.defaultValue;
         fAttributeDeclNonNormalizedDefaultValue[attrChunk][attrIndex] = attributeDecl.simpleType.nonNormalizedDefaultValue;
-        
+
         int elemChunk     = elementDeclIndex >> CHUNK_SHIFT;
         int elemIndex     = elementDeclIndex &  CHUNK_MASK;
         int index         = fElementDeclFirstAttributeDeclIndex[elemChunk][elemIndex];
@@ -717,40 +716,40 @@ public class DTDGrammar {
             fElementDeclLastAttributeDeclIndex[elemChunk][elemIndex] = attributeDeclIndex;
         }
     }
-    
+
     public void notationDecl(String name, XMLResourceIdentifier identifier,
     Augmentations augs) throws XNIException {
-        
-        
-        XMLNotationDecl	 notationDecl = new XMLNotationDecl();
+
+
+        XMLNotationDecl  notationDecl = new XMLNotationDecl();
         notationDecl.setValues(name,identifier.getPublicId(),identifier.getLiteralSystemId(),
         identifier.getBaseSystemId());
         notationDecls.add(notationDecl);
     }
-    
+
     public List getNotationDecls(){
         return notationDecls;
     }
-    
+
     //
     // Private methods
     //
     private void printAttribute(int attributeDeclIndex) {
-        
+
         XMLAttributeDecl attributeDecl = new XMLAttributeDecl();
         if (getAttributeDecl(attributeDeclIndex, attributeDecl)) {
             System.out.print(" { ");
             System.out.print(attributeDecl.name.localpart);
             System.out.print(" }");
         }
-        
+
     } // printAttribute(int)
-    
-    
-    
+
+
+
     private void ensureElementDeclCapacity(int chunk) {
         if (chunk >= fElementDeclName.length) {
-            
+
             fElementDeclName = resize(fElementDeclName, fElementDeclName.length * 2);
             fElementDeclType = resize(fElementDeclType, fElementDeclType.length * 2);
             fElementDeclFirstAttributeDeclIndex = resize(fElementDeclFirstAttributeDeclIndex, fElementDeclFirstAttributeDeclIndex.length * 2);
@@ -759,16 +758,16 @@ public class DTDGrammar {
         else if (fElementDeclName[chunk] != null) {
             return;
         }
-        
+
         fElementDeclName[chunk] = new QName[CHUNK_SIZE];
         fElementDeclType[chunk] = new short[CHUNK_SIZE];
         fElementDeclFirstAttributeDeclIndex[chunk] = new int[CHUNK_SIZE];
         fElementDeclLastAttributeDeclIndex[chunk] = new int[CHUNK_SIZE];
         return;
     }
-    
+
     private void ensureAttributeDeclCapacity(int chunk) {
-        
+
         if (chunk >= fAttributeDeclName.length) {
             fAttributeDeclName = resize(fAttributeDeclName, fAttributeDeclName.length * 2);
             fAttributeDeclType = resize(fAttributeDeclType, fAttributeDeclType.length * 2);
@@ -781,7 +780,7 @@ public class DTDGrammar {
         else if (fAttributeDeclName[chunk] != null) {
             return;
         }
-        
+
         fAttributeDeclName[chunk] = new QName[CHUNK_SIZE];
         fAttributeDeclType[chunk] = new short[CHUNK_SIZE];
         fAttributeDeclEnumeration[chunk] = new String[CHUNK_SIZE][];
@@ -791,8 +790,8 @@ public class DTDGrammar {
         fAttributeDeclNextAttributeDeclIndex[chunk] = new int[CHUNK_SIZE];
         return;
     }
-    
-    
+
+
     // resize chunks
 
     private static short[][] resize(short array[][], int newsize) {
@@ -800,36 +799,36 @@ public class DTDGrammar {
         System.arraycopy(array, 0, newarray, 0, array.length);
         return newarray;
     }
-    
+
     private static int[][] resize(int array[][], int newsize) {
         int newarray[][] = new int[newsize][];
         System.arraycopy(array, 0, newarray, 0, array.length);
         return newarray;
     }
-    
+
     private static QName[][] resize(QName array[][], int newsize) {
         QName newarray[][] = new QName[newsize][];
         System.arraycopy(array, 0, newarray, 0, array.length);
         return newarray;
     }
-    
+
     private static String[][] resize(String array[][], int newsize) {
         String newarray[][] = new String[newsize][];
         System.arraycopy(array, 0, newarray, 0, array.length);
         return newarray;
     }
-    
+
     private static String[][][] resize(String array[][][], int newsize) {
         String newarray[][][] = new String[newsize] [][];
         System.arraycopy(array, 0, newarray, 0, array.length);
         return newarray;
     }
-    
+
     //
     // Classes
     //
-    
-    
+
+
     /**
      * A simple Hashtable implementation that takes a tuple (String, String)
      * as the key and a int as value.
@@ -838,35 +837,35 @@ public class DTDGrammar {
      * @author Andy Clark, IBM
      */
     protected static final class QNameHashtable {
-        
+
         //
         // Constants
         //
         public static final boolean UNIQUE_STRINGS = true;
-        
+
         /** Initial bucket size (4). */
         private static final int INITIAL_BUCKET_SIZE = 4;
-        
+
         // NOTE: Changed previous hashtable size from 512 to 101 so
         //       that we get a better distribution for hashing. -Ac
         /** Hashtable size (101). */
         private static final int HASHTABLE_SIZE = 101;
-        
+
         //
         // Data
         //
         private Object[][] fHashTable = new Object[HASHTABLE_SIZE][];
-        
+
         //
         // Public methods
         //
         /** Associates the given value with the specified key tuple. */
         public void put(String key, int value) {
-            
+
             // REVISIT: Why +2? -Ac
             int hash = (hash(key)+2) % HASHTABLE_SIZE;
             Object[] bucket = fHashTable[hash];
-            
+
             if (bucket == null) {
                 bucket = new Object[1 + 2*INITIAL_BUCKET_SIZE];
                 bucket[0] = new int[]{1};
@@ -898,23 +897,23 @@ public class DTDGrammar {
                     bucket[offset]= new int[]{value};
                     ((int[])bucket[0])[0] = ++count;
                 }
-                
+
             }
             //System.out.println("put("+key+" -> "+value+')');
             //System.out.println("get("+key+") -> "+get(key));
-            
+
         } // put(int,String,String,int)
-        
+
         /** Returns the value associated with the specified key tuple. */
         public int get(String key) {
             int hash = (hash(key)+2) % HASHTABLE_SIZE;
             Object[] bucket = fHashTable[hash];
-            
+
             if (bucket == null) {
                 return -1;
             }
             int count = ((int[])bucket[0])[0];
-            
+
             int j=1;
             for (int i=0; i<count; i++){
                 if ((String)bucket[j] == key) {
@@ -923,16 +922,16 @@ public class DTDGrammar {
                 j += 2;
             }
             return -1;
-            
+
         } // get(int,String,String)
-        
+
         //
         // Protected methods
         //
-        
+
         /** Returns a hash value for the specified symbol. */
         protected int hash(String symbol) {
-            
+
             if (symbol == null) {
                 return 0;
             }
@@ -942,9 +941,9 @@ public class DTDGrammar {
                 code = code * 37 + symbol.charAt(i);
             }
             return code & 0x7FFFFFF;
-            
+
         } // hash(String):int
-        
+
     }  // class QNameHashtable
     /**
      * Normalize the attribute value of a non CDATA default attribute
@@ -954,9 +953,9 @@ public class DTDGrammar {
      * @return Whether the value was changed or not.
      */
     private boolean normalizeDefaultAttrValue(XMLString value) {
-        
+
         int oldLength = value.length;
-        
+
         boolean skipSpace = true; // skip leading spaces
         int current = value.offset;
         int end = value.offset + value.length;
@@ -992,6 +991,6 @@ public class DTDGrammar {
         return false;
     }
     public void endDTD(Augmentations augs) throws XNIException {
-        
+
     }
 }

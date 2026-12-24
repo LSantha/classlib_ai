@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2002, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,10 +25,12 @@
 
 package javax.management.remote.rmi;
 
+import com.sun.jmx.mbeanserver.Util;
 import com.sun.jmx.remote.internal.ClientCommunicatorAdmin;
 import com.sun.jmx.remote.internal.ClientListenerInfo;
 import com.sun.jmx.remote.internal.ClientNotifForwarder;
 import com.sun.jmx.remote.internal.ProxyRef;
+import com.sun.jmx.remote.internal.IIOPHelper;
 import com.sun.jmx.remote.util.ClassLogger;
 import com.sun.jmx.remote.util.EnvHelp;
 import java.io.ByteArrayInputStream;
@@ -59,6 +61,7 @@ import java.rmi.server.RemoteRef;
 import java.security.AccessController;
 import java.security.PrivilegedAction;
 import java.security.PrivilegedExceptionAction;
+import java.security.PrivilegedActionException;
 import java.security.ProtectionDomain;
 import java.util.Arrays;
 import java.util.Collections;
@@ -101,6 +104,7 @@ import javax.naming.InitialContext;
 import javax.naming.NamingException;
 import javax.rmi.ssl.SslRMIClientSocketFactory;
 import javax.security.auth.Subject;
+import sun.reflect.misc.ReflectUtil;
 import sun.rmi.server.UnicastRef2;
 import sun.rmi.transport.LiveRef;
 
@@ -112,30 +116,22 @@ import sun.rmi.transport.LiveRef;
  * example with an {@link RMIServer} stub obtained without going
  * through JNDI.</p>
  *
- * <p>JNode specific change: CORBA has been removed from the classlib
- * (org.omg.*, javax.rmi.CORBA, com.sun.corba.*), so the RMI-IIOP
- * transport is no longer supported. Only JRMP (rmi://) addresses are
- * accepted; IIOP-related code (ORB handling, PortableRemoteObject
- * narrowing, IIOP stub shadowing) has been removed.</p>
- *
- * @vm-specific
  * @since 1.5
  */
 public class RMIConnector implements JMXConnector, Serializable, JMXAddressable {
 
     private static final ClassLogger logger =
-	new ClassLogger("javax.management.remote.rmi", "RMIConnector");
+            new ClassLogger("javax.management.remote.rmi", "RMIConnector");
 
     private static final long serialVersionUID = 817323035842634473L;
 
     private RMIConnector(RMIServer rmiServer, JMXServiceURL address,
-                         Map<String, ?> environment) {
+            Map<String, ?> environment) {
         if (rmiServer == null && address == null) throw new
-          IllegalArgumentException("rmiServer and jmxServiceURL both null");
+                IllegalArgumentException("rmiServer and jmxServiceURL both null");
+        initTransients();
 
-	initTransients();
-
-	this.rmiServer = rmiServer;
+        this.rmiServer = rmiServer;
         this.jmxServiceURL = address;
         if (environment == null) {
             this.env = Collections.emptyMap();
@@ -214,6 +210,7 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
      *
      * @return a String representation of this object.
      **/
+    @Override
     public String toString() {
         final StringBuilder b = new StringBuilder(this.getClass().getName());
         b.append(":");
@@ -236,441 +233,466 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
      * @since 1.6
      */
     public JMXServiceURL getAddress() {
-	return jmxServiceURL;
+        return jmxServiceURL;
     }
 
     //--------------------------------------------------------------------
     // implements JMXConnector interface
     //--------------------------------------------------------------------
+
+    /**
+     * @throws IOException if the connection could not be made because of a
+     *   communication problem, or in the case of the {@code iiop} protocol,
+     *   that RMI/IIOP is not supported
+     */
     public void connect() throws IOException {
-	connect(null);
+        connect(null);
     }
 
+    /**
+     * @throws IOException if the connection could not be made because of a
+     *   communication problem, or in the case of the {@code iiop} protocol,
+     *   that RMI/IIOP is not supported
+     */
     public synchronized void connect(Map<String,?> environment)
-	    throws IOException {
-	final boolean tracing = logger.traceOn();
-	String        idstr   = (tracing?"["+this.toString()+"]":null);
+    throws IOException {
+        final boolean tracing = logger.traceOn();
+        String        idstr   = (tracing?"["+this.toString()+"]":null);
 
         if (terminated) {
-	    logger.trace("connect",idstr + " already closed.");
-	    throw new IOException("Connector closed");
-	}
+            logger.trace("connect",idstr + " already closed.");
+            throw new IOException("Connector closed");
+        }
         if (connected) {
-	    logger.trace("connect",idstr + " already connected.");
+            logger.trace("connect",idstr + " already connected.");
             return;
-	}
+        }
 
         try {
-	    if (tracing) logger.trace("connect",idstr + " connecting...");
+            if (tracing) logger.trace("connect",idstr + " connecting...");
 
             final Map<String, Object> usemap =
-		new HashMap<String, Object>((this.env==null) ?
-                    Collections.<String, Object>emptyMap() : this.env);
+                    new HashMap<String, Object>((this.env==null) ?
+                        Collections.<String, Object>emptyMap() : this.env);
 
 
             if (environment != null) {
-		EnvHelp.checkAttributes(environment);
+                EnvHelp.checkAttributes(environment);
                 usemap.putAll(environment);
             }
 
             // Get RMIServer stub from directory or URL encoding if needed.
-	    if (tracing) logger.trace("connect",idstr + " finding stub...");
+            if (tracing) logger.trace("connect",idstr + " finding stub...");
             RMIServer stub = (rmiServer!=null)?rmiServer:
                 findRMIServer(jmxServiceURL, usemap);
 
             // Check for secure RMIServer stub if the corresponding
             // client-side environment property is set to "true".
             //
-            boolean checkStub = EnvHelp.computeBooleanFromString(
-                usemap,
-                "jmx.remote.x.check.stub", false);
+            String stringBoolean =  (String) usemap.get("jmx.remote.x.check.stub");
+            boolean checkStub = EnvHelp.computeBooleanFromString(stringBoolean);
+
             if (checkStub) checkStub(stub, rmiServerImplStubClass);
 
-	    idstr = (tracing?"["+this.toString()+"]":null);
+            // Connect IIOP Stub if needed.
+            if (tracing) logger.trace("connect",idstr + " connecting stub...");
+            stub = connectStub(stub,usemap);
+            idstr = (tracing?"["+this.toString()+"]":null);
 
             // Calling newClient on the RMIServer stub.
-	    if (tracing)
-		logger.trace("connect",idstr + " getting connection...");
-	    Object credentials = usemap.get(CREDENTIALS);
-            connection = getConnection(stub, credentials, checkStub);
+            if (tracing)
+                logger.trace("connect",idstr + " getting connection...");
+            Object credentials = usemap.get(CREDENTIALS);
+
+            try {
+                connection = getConnection(stub, credentials, checkStub);
+            } catch (java.rmi.RemoteException re) {
+                if (jmxServiceURL != null) {
+                    final String pro = jmxServiceURL.getProtocol();
+                    final String path = jmxServiceURL.getURLPath();
+
+                    if ("rmi".equals(pro) &&
+                        path.startsWith("/jndi/iiop:")) {
+                        MalformedURLException mfe = new MalformedURLException(
+                              "Protocol is rmi but JNDI scheme is iiop: " + jmxServiceURL);
+                        mfe.initCause(re);
+                        throw mfe;
+                    }
+                }
+                throw re;
+            }
 
             // Always use one of:
             //   ClassLoader provided in Map at connect time,
             //   or contextClassLoader at connect time.
-	    if (tracing)
-		logger.trace("connect",idstr + " getting class loader...");
+            if (tracing)
+                logger.trace("connect",idstr + " getting class loader...");
             defaultClassLoader = EnvHelp.resolveClientClassLoader(usemap);
 
             usemap.put(JMXConnectorFactory.DEFAULT_CLASS_LOADER,
-                       defaultClassLoader);
+                    defaultClassLoader);
 
-	    rmiNotifClient = new RMINotifClient(defaultClassLoader, usemap);
+            rmiNotifClient = new RMINotifClient(defaultClassLoader, usemap);
 
-	    env = usemap;
-	    final long checkPeriod = EnvHelp.getConnectionCheckPeriod(usemap);
-	    communicatorAdmin = new RMIClientCommunicatorAdmin(checkPeriod);
+            env = usemap;
+            final long checkPeriod = EnvHelp.getConnectionCheckPeriod(usemap);
+            communicatorAdmin = new RMIClientCommunicatorAdmin(checkPeriod);
 
             connected = true;
 
-	    // The connectionId variable is used in doStart(), when
-	    // reconnecting, to identify the "old" connection.
-	    //
-	    connectionId = getConnectionId();
+            // The connectionId variable is used in doStart(), when
+            // reconnecting, to identify the "old" connection.
+            //
+            connectionId = getConnectionId();
 
-	    Notification connectedNotif =
-		new JMXConnectionNotification(JMXConnectionNotification.OPENED,
-					      this,
-					      connectionId,
-					      clientNotifSeqNo++,
-					      "Successful connection",
-					      null);
-	    sendNotification(connectedNotif);
+            Notification connectedNotif =
+                    new JMXConnectionNotification(JMXConnectionNotification.OPENED,
+                    this,
+                    connectionId,
+                    clientNotifSeqNo++,
+                    "Successful connection",
+                    null);
+            sendNotification(connectedNotif);
 
-	    if (tracing) logger.trace("connect",idstr + " done...");
+            if (tracing) logger.trace("connect",idstr + " done...");
         } catch (IOException e) {
-	    if (tracing)
-		logger.trace("connect",idstr + " failed to connect: " + e);
+            if (tracing)
+                logger.trace("connect",idstr + " failed to connect: " + e);
             throw e;
         } catch (RuntimeException e) {
-	    if (tracing)
-		logger.trace("connect",idstr + " failed to connect: " + e);
+            if (tracing)
+                logger.trace("connect",idstr + " failed to connect: " + e);
             throw e;
         } catch (NamingException e) {
             final String msg = "Failed to retrieve RMIServer stub: " + e;
-	    if (tracing) logger.trace("connect",idstr + " " + msg);
+            if (tracing) logger.trace("connect",idstr + " " + msg);
             throw EnvHelp.initCause(new IOException(msg),e);
         }
     }
 
     public synchronized String getConnectionId() throws IOException {
         if (terminated || !connected) {
-	    if (logger.traceOn())
-		logger.trace("getConnectionId","["+this.toString()+
-		      "] not connected.");
+            if (logger.traceOn())
+                logger.trace("getConnectionId","["+this.toString()+
+                        "] not connected.");
 
             throw new IOException("Not connected");
-	}
+        }
 
-	// we do a remote call to have an IOException if the connection is broken.
-	// see the bug 4939578
-	return connection.getConnectionId();
+        // we do a remote call to have an IOException if the connection is broken.
+        // see the bug 4939578
+        return connection.getConnectionId();
     }
 
     public synchronized MBeanServerConnection getMBeanServerConnection()
-	    throws IOException {
-	return getMBeanServerConnection(null);
+    throws IOException {
+        return getMBeanServerConnection(null);
     }
 
     public synchronized MBeanServerConnection
-	getMBeanServerConnection(Subject delegationSubject)
-	    throws IOException {
+            getMBeanServerConnection(Subject delegationSubject)
+            throws IOException {
 
         if (terminated) {
-	    if (logger.traceOn())
-		logger.trace("getMBeanServerConnection","[" + this.toString() +
-		      "] already closed.");
-	    throw new IOException("Connection closed");
-	} else if (!connected) {
-	    if (logger.traceOn())
-		logger.trace("getMBeanServerConnection","[" + this.toString() +
-		      "] is not connected.");
-	    throw new IOException("Not connected");
-	}
+            if (logger.traceOn())
+                logger.trace("getMBeanServerConnection","[" + this.toString() +
+                        "] already closed.");
+            throw new IOException("Connection closed");
+        } else if (!connected) {
+            if (logger.traceOn())
+                logger.trace("getMBeanServerConnection","[" + this.toString() +
+                        "] is not connected.");
+            throw new IOException("Not connected");
+        }
 
-	MBeanServerConnection mbsc = rmbscMap.get(delegationSubject);
-	if (mbsc != null)
-	    return mbsc;
-
-	mbsc = new RemoteMBeanServerConnection(delegationSubject);
-	rmbscMap.put(delegationSubject, mbsc);
-	return mbsc;
+        return getConnectionWithSubject(delegationSubject);
     }
 
     public void
-	addConnectionNotificationListener(NotificationListener listener,
-					  NotificationFilter filter,
-					  Object handback) {
-	if (listener == null)
-	    throw new NullPointerException("listener");
-	connectionBroadcaster.addNotificationListener(listener, filter,
-						      handback);
+            addConnectionNotificationListener(NotificationListener listener,
+            NotificationFilter filter,
+            Object handback) {
+        if (listener == null)
+            throw new NullPointerException("listener");
+        connectionBroadcaster.addNotificationListener(listener, filter,
+                handback);
     }
 
     public void
-	removeConnectionNotificationListener(NotificationListener listener)
-	    throws ListenerNotFoundException {
-	if (listener == null)
-	    throw new NullPointerException("listener");
-	connectionBroadcaster.removeNotificationListener(listener);
+            removeConnectionNotificationListener(NotificationListener listener)
+            throws ListenerNotFoundException {
+        if (listener == null)
+            throw new NullPointerException("listener");
+        connectionBroadcaster.removeNotificationListener(listener);
     }
 
     public void
-	removeConnectionNotificationListener(NotificationListener listener,
-					     NotificationFilter filter,
-					     Object handback)
-	    throws ListenerNotFoundException {
-	if (listener == null)
-	    throw new NullPointerException("listener");
-	connectionBroadcaster.removeNotificationListener(listener, filter,
-							 handback);
+            removeConnectionNotificationListener(NotificationListener listener,
+            NotificationFilter filter,
+            Object handback)
+            throws ListenerNotFoundException {
+        if (listener == null)
+            throw new NullPointerException("listener");
+        connectionBroadcaster.removeNotificationListener(listener, filter,
+                handback);
     }
 
     private void sendNotification(Notification n) {
-	connectionBroadcaster.sendNotification(n);
+        connectionBroadcaster.sendNotification(n);
     }
 
     public synchronized void close() throws IOException {
-	close(false);
+        close(false);
     }
 
     // allows to do close after setting the flag "terminated" to true.
     // It is necessary to avoid a deadlock, see 6296324
     private synchronized void close(boolean intern) throws IOException {
-	final boolean tracing = logger.traceOn();
-	final boolean debug   = logger.debugOn();
-	final String  idstr   = (tracing?"["+this.toString()+"]":null);
+        final boolean tracing = logger.traceOn();
+        final boolean debug   = logger.debugOn();
+        final String  idstr   = (tracing?"["+this.toString()+"]":null);
 
-	if (!intern) {
-	    // Return if already cleanly closed.
-	    //
-	    if (terminated) {
-		if (closeException == null) {
-		    if (tracing) logger.trace("close",idstr + " already closed.");
-		    return;
-		}
-	    } else {
-		terminated = true;
-	    }
-	}
+        if (!intern) {
+            // Return if already cleanly closed.
+            //
+            if (terminated) {
+                if (closeException == null) {
+                    if (tracing) logger.trace("close",idstr + " already closed.");
+                    return;
+                }
+            } else {
+                terminated = true;
+            }
+        }
 
-	if (closeException != null && tracing) {
-	    // Already closed, but not cleanly. Attempt again.
-	    //
-	    if (tracing) {
-		logger.trace("close",idstr + " had failed: " + closeException);
-		logger.trace("close",idstr + " attempting to close again.");
-	    }
-	}
+        if (closeException != null && tracing) {
+            // Already closed, but not cleanly. Attempt again.
+            //
+            if (tracing) {
+                logger.trace("close",idstr + " had failed: " + closeException);
+                logger.trace("close",idstr + " attempting to close again.");
+            }
+        }
 
         String savedConnectionId = null;
-	if (connected) {
-	    savedConnectionId = connectionId;
-	}
+        if (connected) {
+            savedConnectionId = connectionId;
+        }
 
-	closeException = null;
+        closeException = null;
 
-	if (tracing) logger.trace("close",idstr + " closing.");
+        if (tracing) logger.trace("close",idstr + " closing.");
 
-	if (communicatorAdmin != null) {
-	    communicatorAdmin.terminate();
-	}
+        if (communicatorAdmin != null) {
+            communicatorAdmin.terminate();
+        }
 
-	if (rmiNotifClient != null) {
-	    try {
-		rmiNotifClient.terminate();
-		if (tracing) logger.trace("close",idstr +
-				    " RMI Notification client terminated.");
-	    } catch (RuntimeException x) {
-		closeException = x;
-		if (tracing) logger.trace("close",idstr +
-			 " Failed to terminate RMI Notification client: " + x);
-		if (debug) logger.debug("close",x);
-	    }
-	}
+        if (rmiNotifClient != null) {
+            try {
+                rmiNotifClient.terminate();
+                if (tracing) logger.trace("close",idstr +
+                        " RMI Notification client terminated.");
+            } catch (RuntimeException x) {
+                closeException = x;
+                if (tracing) logger.trace("close",idstr +
+                        " Failed to terminate RMI Notification client: " + x);
+                if (debug) logger.debug("close",x);
+            }
+        }
 
-	if (connection != null) {
-	    try {
-		connection.close();
-		if (tracing) logger.trace("close",idstr + " closed.");
-	    } catch (NoSuchObjectException nse) {
-		// OK, the server maybe closed itself.
-	    } catch (IOException e) {
-		closeException = e;
-		if (tracing) logger.trace("close",idstr +
-					  " Failed to close RMIServer: " + e);
-		if (debug) logger.debug("close",e);
-	    }
-	}
+        if (connection != null) {
+            try {
+                connection.close();
+                if (tracing) logger.trace("close",idstr + " closed.");
+            } catch (NoSuchObjectException nse) {
+                // OK, the server maybe closed itself.
+            } catch (IOException e) {
+                closeException = e;
+                if (tracing) logger.trace("close",idstr +
+                        " Failed to close RMIServer: " + e);
+                if (debug) logger.debug("close",e);
+            }
+        }
 
-	// Clean up MBeanServerConnection table
-	//
-	rmbscMap.clear();
+        // Clean up MBeanServerConnection table
+        //
+        rmbscMap.clear();
 
-	/* Send notification of closure.  We don't do this if the user
-	 * never called connect() on the connector, because there's no
-	 * connection id in that case.  */
+        /* Send notification of closure.  We don't do this if the user
+         * never called connect() on the connector, because there's no
+         * connection id in that case.  */
 
-	if (savedConnectionId != null) {
-	    Notification closedNotif =
-		new JMXConnectionNotification(JMXConnectionNotification.CLOSED,
-					      this,
-					      savedConnectionId,
-					      clientNotifSeqNo++,
-					      "Client has been closed",
-					      null);
-	    sendNotification(closedNotif);
-	}
+        if (savedConnectionId != null) {
+            Notification closedNotif =
+                    new JMXConnectionNotification(JMXConnectionNotification.CLOSED,
+                    this,
+                    savedConnectionId,
+                    clientNotifSeqNo++,
+                    "Client has been closed",
+                    null);
+            sendNotification(closedNotif);
+        }
 
-	// throw exception if needed
-	//
-	if (closeException != null) {
-	    if (tracing) logger.trace("close",idstr + " failed to close: " +
-			       closeException);
-	    if (closeException instanceof IOException)
-		throw (IOException) closeException;
-	    if (closeException instanceof RuntimeException)
-		throw (RuntimeException) closeException;
-	    final IOException x =
-		new IOException("Failed to close: " + closeException);
-	    throw EnvHelp.initCause(x,closeException);
-	}
+        // throw exception if needed
+        //
+        if (closeException != null) {
+            if (tracing) logger.trace("close",idstr + " failed to close: " +
+                    closeException);
+            if (closeException instanceof IOException)
+                throw (IOException) closeException;
+            if (closeException instanceof RuntimeException)
+                throw (RuntimeException) closeException;
+            final IOException x =
+                    new IOException("Failed to close: " + closeException);
+            throw EnvHelp.initCause(x,closeException);
+        }
     }
 
     // added for re-connection
     private Integer addListenerWithSubject(ObjectName name,
-					   MarshalledObject filter,
-					   Subject delegationSubject,
-					   boolean reconnect)
-	throws InstanceNotFoundException, IOException {
+                                           MarshalledObject<NotificationFilter> filter,
+                                           Subject delegationSubject,
+                                           boolean reconnect)
+        throws InstanceNotFoundException, IOException {
 
-	final boolean debug = logger.debugOn();
-	if (debug)
-	    logger.debug("addListenerWithSubject",
-			 "(ObjectName,MarshalledObject,Subject)");
+        final boolean debug = logger.debugOn();
+        if (debug)
+            logger.debug("addListenerWithSubject",
+                    "(ObjectName,MarshalledObject,Subject)");
 
-	final ObjectName[] names = new ObjectName[] {name};
-	final MarshalledObject[] filters = new MarshalledObject[] {filter};
-	final Subject[] delegationSubjects = new Subject[] {
-	    delegationSubject
-	};
+        final ObjectName[] names = new ObjectName[] {name};
+        final MarshalledObject<NotificationFilter>[] filters =
+                Util.cast(new MarshalledObject<?>[] {filter});
+        final Subject[] delegationSubjects = new Subject[] {
+            delegationSubject
+        };
 
-	final Integer[] listenerIDs =
-	    addListenersWithSubjects(names,filters,delegationSubjects,
-					  reconnect);
+        final Integer[] listenerIDs =
+                addListenersWithSubjects(names,filters,delegationSubjects,
+                reconnect);
 
-	if (debug) logger.debug("addListenerWithSubject","listenerID="
-				+ listenerIDs[0]);
-	return listenerIDs[0];
+        if (debug) logger.debug("addListenerWithSubject","listenerID="
+                + listenerIDs[0]);
+        return listenerIDs[0];
     }
 
     // added for re-connection
     private Integer[] addListenersWithSubjects(ObjectName[]       names,
-			     MarshalledObject[] filters,
-			     Subject[]          delegationSubjects,
-			     boolean            reconnect)
-	throws InstanceNotFoundException, IOException {
+                             MarshalledObject<NotificationFilter>[] filters,
+                             Subject[]          delegationSubjects,
+                             boolean            reconnect)
+        throws InstanceNotFoundException, IOException {
 
-	final boolean debug = logger.debugOn();
-	if (debug)
-	logger.debug("addListenersWithSubjects",
-			 "(ObjectName[],MarshalledObject[],Subject[])");
+        final boolean debug = logger.debugOn();
+        if (debug)
+            logger.debug("addListenersWithSubjects",
+                    "(ObjectName[],MarshalledObject[],Subject[])");
 
-	final ClassLoader old = pushDefaultClassLoader();
-	Integer[] listenerIDs = null;
+        final ClassLoader old = pushDefaultClassLoader();
+        Integer[] listenerIDs = null;
 
-	try {
-	    listenerIDs = connection.addNotificationListeners(names,
-							      filters,
-							  delegationSubjects);
-	} catch (NoSuchObjectException noe) {
-	    // maybe reconnect
-	    if (reconnect) {
-		communicatorAdmin.gotIOException(noe);
+        try {
+            listenerIDs = connection.addNotificationListeners(names,
+                    filters,
+                    delegationSubjects);
+        } catch (NoSuchObjectException noe) {
+            // maybe reconnect
+            if (reconnect) {
+                communicatorAdmin.gotIOException(noe);
 
-		listenerIDs = connection.addNotificationListeners(names,
-						       filters,
-						       delegationSubjects);
-	    } else {
-		throw noe;
-	    }
-	} catch (IOException ioe) {
-	    // send a failed notif if necessary
-	    communicatorAdmin.gotIOException(ioe);
-	} finally {
-	    popDefaultClassLoader(old);
-	}
+                listenerIDs = connection.addNotificationListeners(names,
+                        filters,
+                        delegationSubjects);
+            } else {
+                throw noe;
+            }
+        } catch (IOException ioe) {
+            // send a failed notif if necessary
+            communicatorAdmin.gotIOException(ioe);
+        } finally {
+            popDefaultClassLoader(old);
+        }
 
-	if (debug) logger.debug("addListenersWithSubjects","registered "
-				+ listenerIDs.length + " listener(s)");
-	return listenerIDs;
+        if (debug) logger.debug("addListenersWithSubjects","registered "
+                + ((listenerIDs==null)?0:listenerIDs.length)
+                + " listener(s)");
+        return listenerIDs;
     }
 
     //--------------------------------------------------------------------
     // Implementation of MBeanServerConnection
     //--------------------------------------------------------------------
-    private class RemoteMBeanServerConnection
-        implements MBeanServerConnection {
+    private class RemoteMBeanServerConnection implements MBeanServerConnection {
+        private Subject delegationSubject;
 
-	private Subject delegationSubject;
+        public RemoteMBeanServerConnection() {
+            this(null);
+        }
 
-	public RemoteMBeanServerConnection() {
-	    this(null);
-	}
-
-	public RemoteMBeanServerConnection(Subject delegationSubject) {
-	    this.delegationSubject = delegationSubject;
-	}
+        public RemoteMBeanServerConnection(Subject delegationSubject) {
+            this.delegationSubject = delegationSubject;
+        }
 
         public ObjectInstance createMBean(String className,
-                                          ObjectName name)
+                ObjectName name)
                 throws ReflectionException,
-                       InstanceAlreadyExistsException,
-                       MBeanRegistrationException,
-                       MBeanException,
-                       NotCompliantMBeanException,
-                       IOException {
-	    if (logger.debugOn())
-		logger.debug("createMBean(String,ObjectName)",
-			     "className=" + className + ", name=" +
-			     name);
+                InstanceAlreadyExistsException,
+                MBeanRegistrationException,
+                MBeanException,
+                NotCompliantMBeanException,
+                IOException {
+            if (logger.debugOn())
+                logger.debug("createMBean(String,ObjectName)",
+                        "className=" + className + ", name=" +
+                        name);
 
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.createMBean(className,
-					     name,
-					     delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+                        name,
+                        delegationSubject);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.createMBean(className,
-					     name,
-					     delegationSubject);
+                        name,
+                        delegationSubject);
             } finally {
                 popDefaultClassLoader(old);
             }
         }
 
         public ObjectInstance createMBean(String className,
-                                          ObjectName name,
-                                          ObjectName loaderName)
-            throws ReflectionException,
-                       InstanceAlreadyExistsException,
-                       MBeanRegistrationException,
-                       MBeanException,
-                       NotCompliantMBeanException,
-                       InstanceNotFoundException,
-                       IOException {
+                ObjectName name,
+                ObjectName loaderName)
+                throws ReflectionException,
+                InstanceAlreadyExistsException,
+                MBeanRegistrationException,
+                MBeanException,
+                NotCompliantMBeanException,
+                InstanceNotFoundException,
+                IOException {
 
-	    if (logger.debugOn())
-		logger.debug("createMBean(String,ObjectName,ObjectName)",
-		      "className=" + className + ", name="
-		      + name + ", loaderName="
-		      + loaderName + ")");
+            if (logger.debugOn())
+                logger.debug("createMBean(String,ObjectName,ObjectName)",
+                        "className=" + className + ", name="
+                        + name + ", loaderName="
+                        + loaderName + ")");
 
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.createMBean(className,
-					     name,
-					     loaderName,
-					     delegationSubject);
+                        name,
+                        loaderName,
+                        delegationSubject);
 
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.createMBean(className,
-					     name,
-					     loaderName,
-					     delegationSubject);
+                        name,
+                        loaderName,
+                        delegationSubject);
 
             } finally {
                 popDefaultClassLoader(old);
@@ -678,98 +700,98 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
         }
 
         public ObjectInstance createMBean(String className,
-                                          ObjectName name,
-                                          Object params[],
-                                          String signature[])
+                ObjectName name,
+                Object params[],
+                String signature[])
                 throws ReflectionException,
-                       InstanceAlreadyExistsException,
-                       MBeanRegistrationException,
-                       MBeanException,
-                       NotCompliantMBeanException,
-                       IOException {
-	    if (logger.debugOn())
-	       logger.debug("createMBean(String,ObjectName,Object[],String[])",
-		      "className=" + className + ", name="
-		      + name + ", params="
-		      + objects(params) + ", signature="
-		      + strings(signature));
+                InstanceAlreadyExistsException,
+                MBeanRegistrationException,
+                MBeanException,
+                NotCompliantMBeanException,
+                IOException {
+            if (logger.debugOn())
+                logger.debug("createMBean(String,ObjectName,Object[],String[])",
+                        "className=" + className + ", name="
+                        + name + ", params="
+                        + objects(params) + ", signature="
+                        + strings(signature));
 
             final MarshalledObject<Object[]> sParams =
                     new MarshalledObject<Object[]>(params);
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.createMBean(className,
-					     name,
-					     sParams,
-					     signature,
-					     delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+                        name,
+                        sParams,
+                        signature,
+                        delegationSubject);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.createMBean(className,
-					     name,
-					     sParams,
-					     signature,
-					     delegationSubject);
+                        name,
+                        sParams,
+                        signature,
+                        delegationSubject);
             } finally {
                 popDefaultClassLoader(old);
             }
         }
 
         public ObjectInstance createMBean(String className,
-                                          ObjectName name,
-                                          ObjectName loaderName,
-                                          Object params[],
-                                          String signature[])
+                ObjectName name,
+                ObjectName loaderName,
+                Object params[],
+                String signature[])
                 throws ReflectionException,
-                       InstanceAlreadyExistsException,
-                       MBeanRegistrationException,
-                       MBeanException,
-                       NotCompliantMBeanException,
-                       InstanceNotFoundException,
-                       IOException {
-	    if (logger.debugOn()) logger.debug(
-		"createMBean(String,ObjectName,ObjectName,Object[],String[])",
-		"className=" + className + ", name=" + name + ", loaderName="
-		+ loaderName + ", params=" + objects(params)
-		+ ", signature=" + strings(signature));
+                InstanceAlreadyExistsException,
+                MBeanRegistrationException,
+                MBeanException,
+                NotCompliantMBeanException,
+                InstanceNotFoundException,
+                IOException {
+            if (logger.debugOn()) logger.debug(
+                    "createMBean(String,ObjectName,ObjectName,Object[],String[])",
+                    "className=" + className + ", name=" + name + ", loaderName="
+                    + loaderName + ", params=" + objects(params)
+                    + ", signature=" + strings(signature));
 
             final MarshalledObject<Object[]> sParams =
                     new MarshalledObject<Object[]>(params);
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.createMBean(className,
-					     name,
-					     loaderName,
-					     sParams,
-					     signature,
-					     delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+                        name,
+                        loaderName,
+                        sParams,
+                        signature,
+                        delegationSubject);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.createMBean(className,
-					     name,
-					     loaderName,
-					     sParams,
-					     signature,
-					     delegationSubject);
+                        name,
+                        loaderName,
+                        sParams,
+                        signature,
+                        delegationSubject);
             } finally {
                 popDefaultClassLoader(old);
             }
         }
 
         public void unregisterMBean(ObjectName name)
-                throws InstanceNotFoundException,
-                       MBeanRegistrationException,
-                       IOException {
-	    if (logger.debugOn())
-		logger.debug("unregisterMBean", "name=" + name);
+        throws InstanceNotFoundException,
+                MBeanRegistrationException,
+                IOException {
+            if (logger.debugOn())
+                logger.debug("unregisterMBean", "name=" + name);
 
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 connection.unregisterMBean(name, delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 connection.unregisterMBean(name, delegationSubject);
             } finally {
@@ -778,16 +800,16 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
         }
 
         public ObjectInstance getObjectInstance(ObjectName name)
-                throws InstanceNotFoundException,
-                       IOException {
-	    if (logger.debugOn())
-		logger.debug("getObjectInstance", "name=" + name);
+        throws InstanceNotFoundException,
+                IOException {
+            if (logger.debugOn())
+                logger.debug("getObjectInstance", "name=" + name);
 
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.getObjectInstance(name, delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.getObjectInstance(name, delegationSubject);
             } finally {
@@ -796,18 +818,18 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
         }
 
         public Set<ObjectInstance> queryMBeans(ObjectName name,
-                                               QueryExp query)
-            throws IOException {
-	    if (logger.debugOn()) logger.debug("queryMBeans",
-				   "name=" + name + ", query=" + query);
+                QueryExp query)
+                throws IOException {
+            if (logger.debugOn()) logger.debug("queryMBeans",
+                    "name=" + name + ", query=" + query);
 
             final MarshalledObject<QueryExp> sQuery =
                     new MarshalledObject<QueryExp>(query);
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.queryMBeans(name, sQuery, delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.queryMBeans(name, sQuery, delegationSubject);
             } finally {
@@ -816,18 +838,18 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
         }
 
         public Set<ObjectName> queryNames(ObjectName name,
-                                          QueryExp query)
+                QueryExp query)
                 throws IOException {
-	    if (logger.debugOn()) logger.debug("queryNames",
-				   "name=" + name + ", query=" + query);
+            if (logger.debugOn()) logger.debug("queryNames",
+                    "name=" + name + ", query=" + query);
 
             final MarshalledObject<QueryExp> sQuery =
                     new MarshalledObject<QueryExp>(query);
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.queryNames(name, sQuery, delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.queryNames(name, sQuery, delegationSubject);
             } finally {
@@ -836,15 +858,15 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
         }
 
         public boolean isRegistered(ObjectName name)
-                throws IOException {
-	    if (logger.debugOn())
-		logger.debug("isRegistered", "name=" + name);
+        throws IOException {
+            if (logger.debugOn())
+                logger.debug("isRegistered", "name=" + name);
 
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.isRegistered(name, delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.isRegistered(name, delegationSubject);
             } finally {
@@ -853,14 +875,14 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
         }
 
         public Integer getMBeanCount()
-                throws IOException {
-	    if (logger.debugOn()) logger.debug("getMBeanCount", "");
+        throws IOException {
+            if (logger.debugOn()) logger.debug("getMBeanCount", "");
 
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.getMBeanCount(delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.getMBeanCount(delegationSubject);
             } finally {
@@ -869,53 +891,53 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
         }
 
         public Object getAttribute(ObjectName name,
-                                   String attribute)
+                String attribute)
                 throws MBeanException,
-                       AttributeNotFoundException,
-                       InstanceNotFoundException,
-                       ReflectionException,
-                       IOException {
-	    if (logger.debugOn()) logger.debug("getAttribute",
-				   "name=" + name + ", attribute="
-				   + attribute);
+                AttributeNotFoundException,
+                InstanceNotFoundException,
+                ReflectionException,
+                IOException {
+            if (logger.debugOn()) logger.debug("getAttribute",
+                    "name=" + name + ", attribute="
+                    + attribute);
 
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.getAttribute(name,
-					      attribute,
-					      delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+                        attribute,
+                        delegationSubject);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.getAttribute(name,
-					      attribute,
-					      delegationSubject);
+                        attribute,
+                        delegationSubject);
             } finally {
                 popDefaultClassLoader(old);
             }
         }
 
         public AttributeList getAttributes(ObjectName name,
-                                           String[] attributes)
+                String[] attributes)
                 throws InstanceNotFoundException,
-                       ReflectionException,
-                       IOException {
-	    if (logger.debugOn()) logger.debug("getAttributes",
-				   "name=" + name + ", attributes="
-				   + strings(attributes));
+                ReflectionException,
+                IOException {
+            if (logger.debugOn()) logger.debug("getAttributes",
+                    "name=" + name + ", attributes="
+                    + strings(attributes));
 
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.getAttributes(name,
-					       attributes,
-					       delegationSubject);
+                        attributes,
+                        delegationSubject);
 
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.getAttributes(name,
-					       attributes,
-					       delegationSubject);
+                        attributes,
+                        delegationSubject);
             } finally {
                 popDefaultClassLoader(old);
             }
@@ -923,25 +945,25 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
 
 
         public void setAttribute(ObjectName name,
-                                 Attribute attribute)
-            throws InstanceNotFoundException,
-                   AttributeNotFoundException,
-                   InvalidAttributeValueException,
-                   MBeanException,
-                   ReflectionException,
-                   IOException {
+                Attribute attribute)
+                throws InstanceNotFoundException,
+                AttributeNotFoundException,
+                InvalidAttributeValueException,
+                MBeanException,
+                ReflectionException,
+                IOException {
 
-	    if (logger.debugOn()) logger.debug("setAttribute",
-				   "name=" + name + ", attribute="
-				   + attribute);
+            if (logger.debugOn()) logger.debug("setAttribute",
+                    "name=" + name + ", attribute="
+                    + attribute);
 
             final MarshalledObject<Attribute> sAttribute =
-		new MarshalledObject<Attribute>(attribute);
+                    new MarshalledObject<Attribute>(attribute);
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 connection.setAttribute(name, sAttribute, delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 connection.setAttribute(name, sAttribute, delegationSubject);
             } finally {
@@ -950,28 +972,28 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
         }
 
         public AttributeList setAttributes(ObjectName name,
-                                           AttributeList attributes)
-            throws InstanceNotFoundException,
-                   ReflectionException,
-                   IOException {
+                AttributeList attributes)
+                throws InstanceNotFoundException,
+                ReflectionException,
+                IOException {
 
-	    if (logger.debugOn()) logger.debug("setAttributes",
-				   "name=" + name + ", attributes="
-				   + attributes);
+            if (logger.debugOn()) logger.debug("setAttributes",
+                    "name=" + name + ", attributes="
+                    + attributes);
 
             final MarshalledObject<AttributeList> sAttributes =
-                new MarshalledObject<AttributeList>(attributes);
+                    new MarshalledObject<AttributeList>(attributes);
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.setAttributes(name,
-					       sAttributes,
-					       delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+                        sAttributes,
+                        delegationSubject);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.setAttributes(name,
-					       sAttributes,
-					       delegationSubject);
+                        sAttributes,
+                        delegationSubject);
             } finally {
                 popDefaultClassLoader(old);
             }
@@ -979,37 +1001,37 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
 
 
         public Object invoke(ObjectName name,
-                             String operationName,
-                             Object params[],
-                             String signature[])
+                String operationName,
+                Object params[],
+                String signature[])
                 throws InstanceNotFoundException,
-                       MBeanException,
-                       ReflectionException,
-                       IOException {
+                MBeanException,
+                ReflectionException,
+                IOException {
 
-	    if (logger.debugOn()) logger.debug("invoke",
-				   "name=" + name
-				   + ", operationName=" + operationName
-				   + ", params=" + objects(params)
-				   + ", signature=" + strings(signature));
+            if (logger.debugOn()) logger.debug("invoke",
+                    "name=" + name
+                    + ", operationName=" + operationName
+                    + ", params=" + objects(params)
+                    + ", signature=" + strings(signature));
 
             final MarshalledObject<Object[]> sParams =
                     new MarshalledObject<Object[]>(params);
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.invoke(name,
-					operationName,
-					sParams,
-                                        signature,
-					delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+                        operationName,
+                        sParams,
+                        signature,
+                        delegationSubject);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.invoke(name,
-					operationName,
-					sParams,
-                                        signature,
-					delegationSubject);
+                        operationName,
+                        sParams,
+                        signature,
+                        delegationSubject);
             } finally {
                 popDefaultClassLoader(old);
             }
@@ -1017,29 +1039,29 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
 
 
         public String getDefaultDomain()
-                throws IOException {
-	    if (logger.debugOn()) logger.debug("getDefaultDomain", "");
+        throws IOException {
+            if (logger.debugOn()) logger.debug("getDefaultDomain", "");
 
             final ClassLoader old = pushDefaultClassLoader();
             try {
-		return connection.getDefaultDomain(delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+                return connection.getDefaultDomain(delegationSubject);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
-		return connection.getDefaultDomain(delegationSubject);
+                return connection.getDefaultDomain(delegationSubject);
             } finally {
                 popDefaultClassLoader(old);
             }
         }
 
         public String[] getDomains() throws IOException {
-	    if (logger.debugOn()) logger.debug("getDomains", "");
+            if (logger.debugOn()) logger.debug("getDomains", "");
 
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.getDomains(delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.getDomains(delegationSubject);
             } finally {
@@ -1048,17 +1070,17 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
         }
 
         public MBeanInfo getMBeanInfo(ObjectName name)
-                throws InstanceNotFoundException,
-                       IntrospectionException,
-                       ReflectionException,
-                       IOException {
+        throws InstanceNotFoundException,
+                IntrospectionException,
+                ReflectionException,
+                IOException {
 
-	    if (logger.debugOn()) logger.debug("getMBeanInfo", "name=" + name);
+            if (logger.debugOn()) logger.debug("getMBeanInfo", "name=" + name);
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.getMBeanInfo(name, delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.getMBeanInfo(name, delegationSubject);
             } finally {
@@ -1068,41 +1090,41 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
 
 
         public boolean isInstanceOf(ObjectName name,
-                                    String className)
+                String className)
                 throws InstanceNotFoundException,
-                       IOException {
-	    if (logger.debugOn())
-		logger.debug("isInstanceOf", "name=" + name +
-			     ", className=" + className);
+                IOException {
+            if (logger.debugOn())
+                logger.debug("isInstanceOf", "name=" + name +
+                        ", className=" + className);
 
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 return connection.isInstanceOf(name,
-					      className,
-					      delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+                        className,
+                        delegationSubject);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 return connection.isInstanceOf(name,
-					      className,
-					      delegationSubject);
+                        className,
+                        delegationSubject);
             } finally {
                 popDefaultClassLoader(old);
             }
         }
 
         public void addNotificationListener(ObjectName name,
-                                            ObjectName listener,
-                                            NotificationFilter filter,
-                                            Object handback)
+                ObjectName listener,
+                NotificationFilter filter,
+                Object handback)
                 throws InstanceNotFoundException,
-                       IOException {
+                IOException {
 
-	    if (logger.debugOn())
-		logger.debug("addNotificationListener" +
-		       "(ObjectName,ObjectName,NotificationFilter,Object)",
-		       "name=" + name + ", listener=" + listener
-		       + ", filter=" + filter + ", handback=" + handback);
+            if (logger.debugOn())
+                logger.debug("addNotificationListener" +
+                        "(ObjectName,ObjectName,NotificationFilter,Object)",
+                        "name=" + name + ", listener=" + listener
+                        + ", filter=" + filter + ", handback=" + handback);
 
             final MarshalledObject<NotificationFilter> sFilter =
                     new MarshalledObject<NotificationFilter>(filter);
@@ -1111,64 +1133,64 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 connection.addNotificationListener(name,
-						  listener,
-						  sFilter,
-						  sHandback,
-						  delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+                        listener,
+                        sFilter,
+                        sHandback,
+                        delegationSubject);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 connection.addNotificationListener(name,
-						  listener,
-						  sFilter,
-						  sHandback,
-						  delegationSubject);
+                        listener,
+                        sFilter,
+                        sHandback,
+                        delegationSubject);
             } finally {
                 popDefaultClassLoader(old);
             }
         }
 
         public void removeNotificationListener(ObjectName name,
-                                               ObjectName listener)
+                ObjectName listener)
                 throws InstanceNotFoundException,
-                       ListenerNotFoundException,
-                       IOException {
+                ListenerNotFoundException,
+                IOException {
 
-	    if (logger.debugOn()) logger.debug("removeNotificationListener" +
-				   "(ObjectName,ObjectName)",
-				   "name=" + name
-				   + ", listener=" + listener);
+            if (logger.debugOn()) logger.debug("removeNotificationListener" +
+                    "(ObjectName,ObjectName)",
+                    "name=" + name
+                    + ", listener=" + listener);
 
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 connection.removeNotificationListener(name,
-						     listener,
-						     delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+                        listener,
+                        delegationSubject);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 connection.removeNotificationListener(name,
-						     listener,
-						     delegationSubject);
+                        listener,
+                        delegationSubject);
             } finally {
                 popDefaultClassLoader(old);
             }
         }
 
         public void removeNotificationListener(ObjectName name,
-                                               ObjectName listener,
-                                               NotificationFilter filter,
-                                               Object handback)
+                ObjectName listener,
+                NotificationFilter filter,
+                Object handback)
                 throws InstanceNotFoundException,
-                       ListenerNotFoundException,
-                       IOException {
-	    if (logger.debugOn())
-		logger.debug("removeNotificationListener" +
-		      "(ObjectName,ObjectName,NotificationFilter,Object)",
-		      "name=" + name
-		      + ", listener=" + listener
-		      + ", filter=" + filter
-		      + ", handback=" + handback);
+                ListenerNotFoundException,
+                IOException {
+            if (logger.debugOn())
+                logger.debug("removeNotificationListener" +
+                        "(ObjectName,ObjectName,NotificationFilter,Object)",
+                        "name=" + name
+                        + ", listener=" + listener
+                        + ", filter=" + filter
+                        + ", handback=" + handback);
 
             final MarshalledObject<NotificationFilter> sFilter =
                     new MarshalledObject<NotificationFilter>(filter);
@@ -1177,18 +1199,18 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 connection.removeNotificationListener(name,
-						     listener,
-                                                     sFilter,
-						     sHandback,
-						     delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+                        listener,
+                        sFilter,
+                        sHandback,
+                        delegationSubject);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 connection.removeNotificationListener(name,
-						     listener,
-                                                     sFilter,
-						     sHandback,
-						     delegationSubject);
+                        listener,
+                        sFilter,
+                        sHandback,
+                        delegationSubject);
             } finally {
                 popDefaultClassLoader(old);
             }
@@ -1197,61 +1219,63 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
         // Specific Notification Handle ----------------------------------
 
         public void addNotificationListener(ObjectName name,
-                                            NotificationListener listener,
-                                            NotificationFilter filter,
-                                            Object handback)
+                NotificationListener listener,
+                NotificationFilter filter,
+                Object handback)
                 throws InstanceNotFoundException,
-                       IOException {
+                IOException {
 
-	    final boolean debug = logger.debugOn();
-	    if (debug)
-		logger.debug("addNotificationListener" +
-			     "(ObjectName,NotificationListener,"+
-			     "NotificationFilter,Object)",
-			     "name=" + name
-			     + ", listener=" + listener
-			     + ", filter=" + filter
-			     + ", handback=" + handback);
+            final boolean debug = logger.debugOn();
 
-	    final Integer listenerID =
-		addListenerWithSubject(name,
-                                       new MarshalledObject<NotificationFilter>(filter),
-				       delegationSubject,true);
-	    rmiNotifClient.addNotificationListener(listenerID, name, listener,
-						   filter, handback,
-						   delegationSubject);
-	}
+            if (debug)
+                logger.debug("addNotificationListener" +
+                        "(ObjectName,NotificationListener,"+
+                        "NotificationFilter,Object)",
+                        "name=" + name
+                        + ", listener=" + listener
+                        + ", filter=" + filter
+                        + ", handback=" + handback);
+
+            final Integer listenerID =
+                    addListenerWithSubject(name,
+                    new MarshalledObject<NotificationFilter>(filter),
+                    delegationSubject,true);
+            rmiNotifClient.addNotificationListener(listenerID, name, listener,
+                    filter, handback,
+                    delegationSubject);
+        }
 
         public void removeNotificationListener(ObjectName name,
-                                               NotificationListener listener)
+                NotificationListener listener)
                 throws InstanceNotFoundException,
-                       ListenerNotFoundException,
-                       IOException {
-	    final boolean debug = logger.debugOn();
+                ListenerNotFoundException,
+                IOException {
 
-	    if (debug) logger.debug("removeNotificationListener"+
-			     "(ObjectName,NotificationListener)",
-			     "name=" + name
-			     + ", listener=" + listener);
+            final boolean debug = logger.debugOn();
+
+            if (debug) logger.debug("removeNotificationListener"+
+                    "(ObjectName,NotificationListener)",
+                    "name=" + name
+                    + ", listener=" + listener);
 
             final Integer[] ret =
-                rmiNotifClient.removeNotificationListener(name, listener);
+                    rmiNotifClient.removeNotificationListener(name, listener);
 
-	    if (debug) logger.debug("removeNotificationListener",
-			     "listenerIDs=" + objects(ret));
+            if (debug) logger.debug("removeNotificationListener",
+                    "listenerIDs=" + objects(ret));
 
             final ClassLoader old = pushDefaultClassLoader();
 
             try {
                 connection.removeNotificationListeners(name,
-						       ret,
-						       delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+                        ret,
+                        delegationSubject);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 connection.removeNotificationListeners(name,
-						       ret,
-						       delegationSubject);
+                        ret,
+                        delegationSubject);
             } finally {
                 popDefaultClassLoader(old);
             }
@@ -1259,41 +1283,41 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
         }
 
         public void removeNotificationListener(ObjectName name,
-                                           NotificationListener listener,
-                                           NotificationFilter filter,
-                                           Object handback)
-            throws InstanceNotFoundException,
-                   ListenerNotFoundException,
-                   IOException {
-	    final boolean debug = logger.debugOn();
+                NotificationListener listener,
+                NotificationFilter filter,
+                Object handback)
+                throws InstanceNotFoundException,
+                ListenerNotFoundException,
+                IOException {
+            final boolean debug = logger.debugOn();
 
-	    if (debug)
-		logger.debug("removeNotificationListener"+
-		      "(ObjectName,NotificationListener,"+
-		      "NotificationFilter,Object)",
-		      "name=" + name
-		      + ", listener=" + listener
-		      + ", filter=" + filter
-		      + ", handback=" + handback);
+            if (debug)
+                logger.debug("removeNotificationListener"+
+                        "(ObjectName,NotificationListener,"+
+                        "NotificationFilter,Object)",
+                        "name=" + name
+                        + ", listener=" + listener
+                        + ", filter=" + filter
+                        + ", handback=" + handback);
 
             final Integer ret =
-                rmiNotifClient.removeNotificationListener(name, listener,
-                                                         filter, handback);
+                    rmiNotifClient.removeNotificationListener(name, listener,
+                    filter, handback);
 
-	    if (debug) logger.debug("removeNotificationListener",
-			     "listenerID=" + ret);
+            if (debug) logger.debug("removeNotificationListener",
+                    "listenerID=" + ret);
 
             final ClassLoader old = pushDefaultClassLoader();
             try {
                 connection.removeNotificationListeners(name,
-						       new Integer[] {ret},
-						       delegationSubject);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+                        new Integer[] {ret},
+                        delegationSubject);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
                 connection.removeNotificationListeners(name,
-						       new Integer[] {ret},
-						       delegationSubject);
+                        new Integer[] {ret},
+                        delegationSubject);
             } finally {
                 popDefaultClassLoader(old);
             }
@@ -1303,347 +1327,439 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
 
     //--------------------------------------------------------------------
     private class RMINotifClient extends ClientNotifForwarder {
-	public RMINotifClient(ClassLoader cl, Map env) {
-	    super(cl, env);
-	}
+        public RMINotifClient(ClassLoader cl, Map<String, ?> env) {
+            super(cl, env);
+        }
 
-	protected NotificationResult fetchNotifs(long clientSequenceNumber,
-						 int maxNotifications,
-						 long timeout)
-		throws IOException, ClassNotFoundException {
-	    IOException org;
+        protected NotificationResult fetchNotifs(long clientSequenceNumber,
+                int maxNotifications,
+                long timeout)
+                throws IOException, ClassNotFoundException {
+            IOException org;
 
-	    while (true) { // used for a successful re-connection
-		try {
-		    return connection.fetchNotifications(clientSequenceNumber,
-							 maxNotifications,
-							 timeout);
-		} catch (IOException ioe) {
-		    org = ioe;
+            while (true) { // used for a successful re-connection
+                try {
+                    return connection.fetchNotifications(clientSequenceNumber,
+                            maxNotifications,
+                            timeout);
+                } catch (IOException ioe) {
+                    org = ioe;
 
-		    // inform of IOException
-		    try {
-			communicatorAdmin.gotIOException(ioe);
+                    // inform of IOException
+                    try {
+                        communicatorAdmin.gotIOException(ioe);
 
-			// The connection should be re-established.
-			continue;
-		    } catch (IOException ee) {
-			// No more fetch, the Exception will be re-thrown.
-			break;
-		    } // never reached
-		} // never reached
-	    }
+                        // The connection should be re-established.
+                        continue;
+                    } catch (IOException ee) {
+                        // No more fetch, the Exception will be re-thrown.
+                        break;
+                    } // never reached
+                } // never reached
+            }
 
-	    // specially treating for an UnmarshalException
-	    if (org instanceof UnmarshalException) {
-		UnmarshalException ume = (UnmarshalException)org;
+            // specially treating for an UnmarshalException
+            if (org instanceof UnmarshalException) {
+                UnmarshalException ume = (UnmarshalException)org;
 
-		if (ume.detail instanceof ClassNotFoundException)
-		    throw (ClassNotFoundException) ume.detail;
+                if (ume.detail instanceof ClassNotFoundException)
+                    throw (ClassNotFoundException) ume.detail;
 
-		/* In Sun's RMI implementation, if a method return
-		   contains an unserializable object, then we get
-		   UnmarshalException wrapping WriteAbortedException
-		   wrapping NotSerializableException.  In that case we
-		   extract the NotSerializableException so that our
-		   caller can realize it should try to skip past the
-		   notification that presumably caused it.  It's not
-		   certain that every other RMI implementation will
-		   generate this exact exception sequence.  If not, we
-		   will not detect that the problem is due to an
-		   unserializable object, and we will stop trying to
-		   receive notifications from the server.  It's not
-		   clear we can do much better.  */
-		if (ume.detail instanceof WriteAbortedException) {
-		    WriteAbortedException wae =
-			(WriteAbortedException) ume.detail;
-		    if (wae.detail instanceof IOException)
-			throw (IOException) wae.detail;
-		}
-	    } else if (org instanceof MarshalException) {
-		// IIOP will throw MarshalException wrapping a NotSerializableException
-		// when a server fails to serialize a response.
-		MarshalException me = (MarshalException)org;
-		if (me.detail instanceof NotSerializableException) {
-		    throw (NotSerializableException)me.detail;
-		}
-	    }
+                /* In Sun's RMI implementation, if a method return
+                   contains an unserializable object, then we get
+                   UnmarshalException wrapping WriteAbortedException
+                   wrapping NotSerializableException.  In that case we
+                   extract the NotSerializableException so that our
+                   caller can realize it should try to skip past the
+                   notification that presumably caused it.  It's not
+                   certain that every other RMI implementation will
+                   generate this exact exception sequence.  If not, we
+                   will not detect that the problem is due to an
+                   unserializable object, and we will stop trying to
+                   receive notifications from the server.  It's not
+                   clear we can do much better.  */
+                if (ume.detail instanceof WriteAbortedException) {
+                    WriteAbortedException wae =
+                            (WriteAbortedException) ume.detail;
+                    if (wae.detail instanceof IOException)
+                        throw (IOException) wae.detail;
+                }
+            } else if (org instanceof MarshalException) {
+                // IIOP will throw MarshalException wrapping a NotSerializableException
+                // when a server fails to serialize a response.
+                MarshalException me = (MarshalException)org;
+                if (me.detail instanceof NotSerializableException) {
+                    throw (NotSerializableException)me.detail;
+                }
+            }
 
-	    // Not serialization problem, simply re-throw the orginal exception
-	    throw org;
-	}
+            // Not serialization problem, simply re-throw the orginal exception
+            throw org;
+        }
 
-	protected Integer addListenerForMBeanRemovedNotif()
-		throws IOException, InstanceNotFoundException {
-	    MarshalledObject<NotificationFilter> sFilter = null;
-	    NotificationFilterSupport clientFilter =
-		new NotificationFilterSupport();
-	    clientFilter.enableType(
-		MBeanServerNotification.UNREGISTRATION_NOTIFICATION);
-	    sFilter = new MarshalledObject<NotificationFilter>(clientFilter);
+        protected Integer addListenerForMBeanRemovedNotif()
+        throws IOException, InstanceNotFoundException {
+            NotificationFilterSupport clientFilter =
+                    new NotificationFilterSupport();
+            clientFilter.enableType(
+                    MBeanServerNotification.UNREGISTRATION_NOTIFICATION);
+            MarshalledObject<NotificationFilter> sFilter =
+                new MarshalledObject<NotificationFilter>(clientFilter);
 
-	    Integer[] listenerIDs;
-	    final ObjectName[] names =
+            Integer[] listenerIDs;
+            final ObjectName[] names =
                 new ObjectName[] {MBeanServerDelegate.DELEGATE_NAME};
-	    final MarshalledObject[] filters =
-		new MarshalledObject[] {sFilter};
-	    final Subject[] subjects = new Subject[] {null};
-	    try {
-		listenerIDs =
-		    connection.addNotificationListeners(names,
-							filters,
-							subjects);
+            final MarshalledObject<NotificationFilter>[] filters =
+                Util.cast(new MarshalledObject<?>[] {sFilter});
+            final Subject[] subjects = new Subject[] {null};
+            try {
+                listenerIDs =
+                        connection.addNotificationListeners(names,
+                        filters,
+                        subjects);
 
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
-		listenerIDs =
-		    connection.addNotificationListeners(names,
-							filters,
-							subjects);
-	    }
-	    return listenerIDs[0];
-	}
+                listenerIDs =
+                        connection.addNotificationListeners(names,
+                        filters,
+                        subjects);
+            }
+            return listenerIDs[0];
+        }
 
-	protected void removeListenerForMBeanRemovedNotif(Integer id)
-		throws IOException, InstanceNotFoundException,
-		       ListenerNotFoundException {
-	    try {
-		connection.removeNotificationListeners(
-                                             MBeanServerDelegate.DELEGATE_NAME,
-					     new Integer[] {id},
-					     null);
-	    } catch (IOException ioe) {
-		communicatorAdmin.gotIOException(ioe);
+        protected void removeListenerForMBeanRemovedNotif(Integer id)
+        throws IOException, InstanceNotFoundException,
+                ListenerNotFoundException {
+            try {
+                connection.removeNotificationListeners(
+                        MBeanServerDelegate.DELEGATE_NAME,
+                        new Integer[] {id},
+                        null);
+            } catch (IOException ioe) {
+                communicatorAdmin.gotIOException(ioe);
 
-		connection.removeNotificationListeners(
-                                             MBeanServerDelegate.DELEGATE_NAME,
-					     new Integer[] {id},
-					     null);
-	    }
+                connection.removeNotificationListeners(
+                        MBeanServerDelegate.DELEGATE_NAME,
+                        new Integer[] {id},
+                        null);
+            }
 
-	}
+        }
 
-	protected void lostNotifs(String message, long number) {
-	    final String notifType = JMXConnectionNotification.NOTIFS_LOST;
+        protected void lostNotifs(String message, long number) {
+            final String notifType = JMXConnectionNotification.NOTIFS_LOST;
 
-	    final JMXConnectionNotification n =
-		new JMXConnectionNotification(notifType,
-					      RMIConnector.this,
-					      connectionId,
-					      clientNotifCounter++,
-					      message,
-					      new Long(number));
-	    sendNotification(n);
-	}
+            final JMXConnectionNotification n =
+                new JMXConnectionNotification(notifType,
+                                              RMIConnector.this,
+                                              connectionId,
+                                              clientNotifCounter++,
+                                              message,
+                                              Long.valueOf(number));
+            sendNotification(n);
+        }
     }
 
     private class RMIClientCommunicatorAdmin extends ClientCommunicatorAdmin {
-	public RMIClientCommunicatorAdmin(long period) {
-	    super(period);
-	}
+        public RMIClientCommunicatorAdmin(long period) {
+            super(period);
+        }
 
-	public void gotIOException (IOException ioe) throws IOException {
-	    if (ioe instanceof NoSuchObjectException) {
-		// need to restart
-		super.gotIOException(ioe);
+        @Override
+        public void gotIOException(IOException ioe) throws IOException {
+            if (ioe instanceof NoSuchObjectException) {
+                // need to restart
+                super.gotIOException(ioe);
 
-		return;
-	    }
+                return;
+            }
 
-	    // check if the connection is broken
+            // check if the connection is broken
             try {
-		connection.getDefaultDomain(null);
-	    } catch (IOException ioexc) {
-	        boolean toClose = false;
+                connection.getDefaultDomain(null);
+            } catch (IOException ioexc) {
+                boolean toClose = false;
 
-		synchronized(this) {
-		    if (!terminated) {
-			terminated = true;
+                synchronized(this) {
+                    if (!terminated) {
+                        terminated = true;
 
-			toClose = true;
-		    }
-		}
+                        toClose = true;
+                    }
+                }
 
-		if (toClose) {
-		    // we should close the connection,
-		    // but send a failed notif at first
-		    final Notification failedNotif =
-			new JMXConnectionNotification(
-			    JMXConnectionNotification.FAILED,
-			    this,
-			    connectionId,
-			    clientNotifSeqNo++,
-			    "Failed to communicate with the server: "+ioe.toString(),
-			    ioe);
+                if (toClose) {
+                    // we should close the connection,
+                    // but send a failed notif at first
+                    final Notification failedNotif =
+                            new JMXConnectionNotification(
+                            JMXConnectionNotification.FAILED,
+                            this,
+                            connectionId,
+                            clientNotifSeqNo++,
+                            "Failed to communicate with the server: "+ioe.toString(),
+                            ioe);
 
-		    sendNotification(failedNotif);
+                    sendNotification(failedNotif);
 
-		    try {
-			close(true);
-		    } catch (Exception e) {
-			// OK.
-			// We are closing
-		    }
-		}
-	    }
+                    try {
+                        close(true);
+                    } catch (Exception e) {
+                        // OK.
+                        // We are closing
+                    }
+                }
+            }
 
-	    // forward the exception
-	    if (ioe instanceof ServerException) {
-		/* Need to unwrap the exception.
-		   Some user-thrown exception at server side will be wrapped by
-		   rmi into a ServerException.
-		   For example, a RMIConnnectorServer will wrap a
-		   ClassNotFoundException into a UnmarshalException, and rmi
-		   will throw a ServerException at client side which wraps this
-		   UnmarshalException.
-		   No failed notif here.
-		*/
-		Throwable tt = ((ServerException)ioe).detail;
+            // forward the exception
+            if (ioe instanceof ServerException) {
+                /* Need to unwrap the exception.
+                   Some user-thrown exception at server side will be wrapped by
+                   rmi into a ServerException.
+                   For example, a RMIConnnectorServer will wrap a
+                   ClassNotFoundException into a UnmarshalException, and rmi
+                   will throw a ServerException at client side which wraps this
+                   UnmarshalException.
+                   No failed notif here.
+                 */
+                Throwable tt = ((ServerException)ioe).detail;
 
-		if (tt instanceof IOException) {
-		    throw (IOException)tt;
-		} else if (tt instanceof RuntimeException) {
-		    throw (RuntimeException)tt;
-		}
-	    }
+                if (tt instanceof IOException) {
+                    throw (IOException)tt;
+                } else if (tt instanceof RuntimeException) {
+                    throw (RuntimeException)tt;
+                }
+            }
 
-	    throw ioe;
-	}
+            throw ioe;
+        }
 
-	public void reconnectNotificationListeners(ClientListenerInfo[] old) throws IOException {
-	    final int len  = old.length;
-	    int i;
+        public void reconnectNotificationListeners(ClientListenerInfo[] old) throws IOException {
+            final int len  = old.length;
+            int i;
 
-	    ClientListenerInfo[] clis = new ClientListenerInfo[len];
+            ClientListenerInfo[] clis = new ClientListenerInfo[len];
 
-	    final Subject[] subjects = new Subject[len];
-	    final ObjectName[] names = new ObjectName[len];
-	    final NotificationListener[] listeners = new NotificationListener[len];
-	    final NotificationFilter[] filters = new NotificationFilter[len];
-	    final MarshalledObject[] mFilters = new MarshalledObject[len];
-	    final Object[] handbacks = new Object[len];
+            final Subject[] subjects = new Subject[len];
+            final ObjectName[] names = new ObjectName[len];
+            final NotificationListener[] listeners = new NotificationListener[len];
+            final NotificationFilter[] filters = new NotificationFilter[len];
+            final MarshalledObject<NotificationFilter>[] mFilters =
+                    Util.cast(new MarshalledObject<?>[len]);
+            final Object[] handbacks = new Object[len];
 
-	    for (i=0;i<len;i++) {
-		subjects[i]  = old[i].getDelegationSubject();
-		names[i]     = old[i].getObjectName();
-		listeners[i] = old[i].getListener();
-		filters[i]   = old[i].getNotificationFilter();
-		mFilters[i]  = new MarshalledObject<NotificationFilter>(filters[i]);
-		handbacks[i] = old[i].getHandback();
-	    }
+            for (i=0;i<len;i++) {
+                subjects[i]  = old[i].getDelegationSubject();
+                names[i]     = old[i].getObjectName();
+                listeners[i] = old[i].getListener();
+                filters[i]   = old[i].getNotificationFilter();
+                mFilters[i]  = new MarshalledObject<NotificationFilter>(filters[i]);
+                handbacks[i] = old[i].getHandback();
+            }
 
-	    try {
-		Integer[] ids = addListenersWithSubjects(names,mFilters,subjects,false);
+            try {
+                Integer[] ids = addListenersWithSubjects(names,mFilters,subjects,false);
 
-		for (i=0;i<len;i++) {
-		    clis[i] = new ClientListenerInfo(ids[i],
-						     names[i],
-						     listeners[i],
-						     filters[i],
-						     handbacks[i],
-						     subjects[i]);
-		}
+                for (i=0;i<len;i++) {
+                    clis[i] = new ClientListenerInfo(ids[i],
+                            names[i],
+                            listeners[i],
+                            filters[i],
+                            handbacks[i],
+                            subjects[i]);
+                }
 
-		rmiNotifClient.postReconnection(clis);
+                rmiNotifClient.postReconnection(clis);
 
-		return;
-	    } catch (InstanceNotFoundException infe) {
-		// OK, we will do one by one
-	    }
+                return;
+            } catch (InstanceNotFoundException infe) {
+                // OK, we will do one by one
+            }
 
-	    int j = 0;
-	    for (i=0;i<len;i++) {
-		try {
-		    Integer id = addListenerWithSubject(names[i],
+            int j = 0;
+            for (i=0;i<len;i++) {
+                try {
+                    Integer id = addListenerWithSubject(names[i],
                             new MarshalledObject<NotificationFilter>(filters[i]),
                             subjects[i],
                             false);
 
-		    clis[j++] = new ClientListenerInfo(id,
-						       names[i],
-						       listeners[i],
-						       filters[i],
-						       handbacks[i],
-						       subjects[i]);
-		} catch (InstanceNotFoundException infe) {
-		    logger.warning("reconnectNotificationListeners",
-				   "Can't reconnect listener for " +
-				   names[i]);
-		}
-	    }
+                    clis[j++] = new ClientListenerInfo(id,
+                            names[i],
+                            listeners[i],
+                            filters[i],
+                            handbacks[i],
+                            subjects[i]);
+                } catch (InstanceNotFoundException infe) {
+                    logger.warning("reconnectNotificationListeners",
+                            "Can't reconnect listener for " +
+                            names[i]);
+                }
+            }
 
-	    if (j != len) {
-		ClientListenerInfo[] tmp = clis;
-		clis = new ClientListenerInfo[j];
-		System.arraycopy(tmp, 0, clis, 0, j);
-	    }
+            if (j != len) {
+                ClientListenerInfo[] tmp = clis;
+                clis = new ClientListenerInfo[j];
+                System.arraycopy(tmp, 0, clis, 0, j);
+            }
 
-	    rmiNotifClient.postReconnection(clis);
-	}
+            rmiNotifClient.postReconnection(clis);
+        }
 
-	protected void checkConnection() throws IOException {
-	    if (logger.debugOn())
-		logger.debug("RMIClientCommunicatorAdmin-checkConnection",
-			     "Calling the method getDefaultDomain.");
+        protected void checkConnection() throws IOException {
+            if (logger.debugOn())
+                logger.debug("RMIClientCommunicatorAdmin-checkConnection",
+                        "Calling the method getDefaultDomain.");
 
-	    connection.getDefaultDomain(null);
-	}
+            connection.getDefaultDomain(null);
+        }
 
-	protected void doStart() throws IOException {
+        protected void doStart() throws IOException {
             // Get RMIServer stub from directory or URL encoding if needed.
-	    RMIServer stub = null;
-	    try {
-	        stub = (rmiServer!=null)?rmiServer:
-		    findRMIServer(jmxServiceURL, env);
-	    } catch (NamingException ne) {
-		throw new IOException("Failed to get a RMI stub: "+ne);
-	    }
+            RMIServer stub;
+            try {
+                stub = (rmiServer!=null)?rmiServer:
+                    findRMIServer(jmxServiceURL, env);
+            } catch (NamingException ne) {
+                throw new IOException("Failed to get a RMI stub: "+ne);
+            }
+
+            // Connect IIOP Stub if needed.
+            stub = connectStub(stub,env);
 
             // Calling newClient on the RMIServer stub.
-	    Object credentials = env.get(CREDENTIALS);
+            Object credentials = env.get(CREDENTIALS);
             connection = stub.newClient(credentials);
 
-	    // notif issues
-	    final ClientListenerInfo[] old = rmiNotifClient.preReconnection();
+            // notif issues
+            final ClientListenerInfo[] old = rmiNotifClient.preReconnection();
 
-	    reconnectNotificationListeners(old);
+            reconnectNotificationListeners(old);
 
-	    connectionId = getConnectionId();
+            connectionId = getConnectionId();
 
-	    Notification reconnectedNotif =
-		new JMXConnectionNotification(JMXConnectionNotification.OPENED,
-					      this,
-					      connectionId,
-					      clientNotifSeqNo++,
-					      "Reconnected to server",
-					      null);
-	    sendNotification(reconnectedNotif);
+            Notification reconnectedNotif =
+                    new JMXConnectionNotification(JMXConnectionNotification.OPENED,
+                    this,
+                    connectionId,
+                    clientNotifSeqNo++,
+                    "Reconnected to server",
+                    null);
+            sendNotification(reconnectedNotif);
 
-	}
+        }
 
-	protected void doStop() {
-	    try {
-		close();
-	    } catch (IOException ioe) {
-		logger.warning("RMIClientCommunicatorAdmin-doStop",
-			       "Failed to call the method close():" + ioe);
-		logger.debug("RMIClientCommunicatorAdmin-doStop",ioe);
-	    }
-	}
+        protected void doStop() {
+            try {
+                close();
+            } catch (IOException ioe) {
+                logger.warning("RMIClientCommunicatorAdmin-doStop",
+                        "Failed to call the method close():" + ioe);
+                logger.debug("RMIClientCommunicatorAdmin-doStop",ioe);
+            }
+        }
     }
 
     //--------------------------------------------------------------------
     // Private stuff - Serialization
     //--------------------------------------------------------------------
     /**
-     * <p>JRMP-only connector: returns the given stub unchanged.
-     * IIOP (CORBA) support was removed with the CORBA module.</p>
+     * <p>In order to be usable, an IIOP stub must be connected to an ORB.
+     * The stub is automatically connected to the ORB if:
+     * <ul>
+     *     <li> It was returned by the COS naming</li>
+     *     <li> Its server counterpart has been registered in COS naming
+     *          through JNDI.</li>
+     * </ul>
+     * Otherwise, it is not connected. A stub which is deserialized
+     * from Jini is not connected. A stub which is obtained from a
+     * non registered RMIIIOPServerImpl is not a connected.<br>
+     * A stub which is not connected can't be serialized, and thus
+     * can't be registered in Jini. A stub which is not connected can't
+     * be used to invoke methods on the server.
+     * <p>
+     * In order to palliate this, this method will connect the
+     * given stub if it is not yet connected. If the given
+     * <var>RMIServer</var> is not an instance of
+     * {@link javax.rmi.CORBA.Stub javax.rmi.CORBA.Stub}, then the
+     * method do nothing and simply returns that stub. Otherwise,
+     * this method will attempt to connect the stub to an ORB as
+     * follows:
+     * <ul>
+     * <li>This method looks in the provided <var>environment</var> for
+     * the "java.naming.corba.orb" property. If it is found, the
+     * referenced object (an {@link org.omg.CORBA.ORB ORB}) is used to
+     * connect the stub. Otherwise, a new org.omg.CORBA.ORB is created
+     * by calling {@link
+     * org.omg.CORBA.ORB#init(String[], Properties)
+     * org.omg.CORBA.ORB.init((String[])null,(Properties)null)}</li>
+     * <li>The new created ORB is kept in a static
+     * {@link WeakReference} and can be reused for connecting other
+     * stubs. However, no reference is ever kept on the ORB provided
+     * in the <var>environment</var> map, if any.</li>
+     * </ul>
+     * @param rmiServer A RMI Server Stub.
+     * @param environment An environment map, possibly containing an ORB.
+     * @return the given stub.
+     * @exception IllegalArgumentException if the
+     *      <tt>java.naming.corba.orb</tt> property is specified and
+     *      does not point to an {@link org.omg.CORBA.ORB ORB}.
+     * @exception IOException if the connection to the ORB failed.
      **/
     static RMIServer connectStub(RMIServer rmiServer,
-                                 Map environment)
+                                 Map<String, ?> environment)
         throws IOException {
+        if (IIOPHelper.isStub(rmiServer)) {
+            try {
+                IIOPHelper.getOrb(rmiServer);
+            } catch (UnsupportedOperationException x) {
+                // BAD_OPERATION
+                IIOPHelper.connect(rmiServer, resolveOrb(environment));
+            }
+        }
         return rmiServer;
+    }
+
+    /**
+     * Get the ORB specified by <var>environment</var>, or create a
+     * new one.
+     * <p>This method looks in the provided <var>environment</var> for
+     * the "java.naming.corba.orb" property. If it is found, the
+     * referenced object (an {@link org.omg.CORBA.ORB ORB}) is
+     * returned. Otherwise, a new org.omg.CORBA.ORB is created
+     * by calling {@link
+     * org.omg.CORBA.ORB#init(String[], java.util.Properties)
+     * org.omg.CORBA.ORB.init((String[])null,(Properties)null)}
+     * <p>The new created ORB is kept in a static
+     * {@link WeakReference} and can be reused for connecting other
+     * stubs. However, no reference is ever kept on the ORB provided
+     * in the <var>environment</var> map, if any.
+     * @param environment An environment map, possibly containing an ORB.
+     * @return An ORB.
+     * @exception IllegalArgumentException if the
+     *      <tt>java.naming.corba.orb</tt> property is specified and
+     *      does not point to an {@link org.omg.CORBA.ORB ORB}.
+     * @exception IOException if the ORB initialization failed.
+     **/
+    static Object resolveOrb(Map<String, ?> environment)
+        throws IOException {
+        if (environment != null) {
+            final Object orb = environment.get(EnvHelp.DEFAULT_ORB);
+            if (orb != null && !(IIOPHelper.isOrb(orb)))
+                throw new IllegalArgumentException(EnvHelp.DEFAULT_ORB +
+                        " must be an instance of org.omg.CORBA.ORB.");
+            if (orb != null) return orb;
+        }
+        final Object orb =
+                (RMIConnector.orb==null)?null:RMIConnector.orb.get();
+        if (orb != null) return orb;
+
+        final Object newOrb =
+                IIOPHelper.createOrb((String[])null, (Properties)null);
+        RMIConnector.orb = new WeakReference<Object>(newOrb);
+        return newOrb;
     }
 
     /**
@@ -1658,13 +1774,13 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
      * @see #RMIConnector(RMIServer,Map)
      **/
     private void readObject(java.io.ObjectInputStream s)
-        throws IOException, ClassNotFoundException  {
+    throws IOException, ClassNotFoundException  {
         s.defaultReadObject();
 
         if (rmiServer == null && jmxServiceURL == null) throw new
-          InvalidObjectException("rmiServer and jmxServiceURL both null");
+                InvalidObjectException("rmiServer and jmxServiceURL both null");
 
-	initTransients();
+        initTransients();
     }
 
     /**
@@ -1699,19 +1815,20 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
      * @see #RMIConnector(RMIServer,Map)
      **/
     private void writeObject(java.io.ObjectOutputStream s)
-        throws IOException {
+    throws IOException {
         if (rmiServer == null && jmxServiceURL == null) throw new
-          InvalidObjectException("rmiServer and jmxServiceURL both null.");
+                InvalidObjectException("rmiServer and jmxServiceURL both null.");
+        connectStub(this.rmiServer,env);
         s.defaultWriteObject();
     }
 
     // Initialization of transient variables.
     private void initTransients() {
-	rmbscMap = new WeakHashMap<Subject, MBeanServerConnection>();
+        rmbscMap = new WeakHashMap<Subject, WeakReference<MBeanServerConnection>>();
         connected = false;
         terminated = false;
 
-	connectionBroadcaster = new NotificationBroadcasterSupport();
+        connectionBroadcaster = new NotificationBroadcasterSupport();
     }
 
     //--------------------------------------------------------------------
@@ -1719,21 +1836,21 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
     //--------------------------------------------------------------------
 
     private static void checkStub(Remote stub,
-                                  Class<?> stubClass) {
+            Class<?> stubClass) {
 
         // Check remote stub is from the expected class.
         //
         if (stub.getClass() != stubClass) {
             if (!Proxy.isProxyClass(stub.getClass())) {
                 throw new SecurityException(
-                          "Expecting a " + stubClass.getName() + " stub!");
+                        "Expecting a " + stubClass.getName() + " stub!");
             } else {
                 InvocationHandler handler = Proxy.getInvocationHandler(stub);
                 if (handler.getClass() != RemoteObjectInvocationHandler.class)
                     throw new SecurityException(
-                              "Expecting a dynamic proxy instance with a " +
-                              RemoteObjectInvocationHandler.class.getName() +
-                              " invocation handler!");
+                            "Expecting a dynamic proxy instance with a " +
+                            RemoteObjectInvocationHandler.class.getName() +
+                            " invocation handler!");
                 else
                     stub = (Remote) handler;
             }
@@ -1745,8 +1862,8 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
         RemoteRef ref = ((RemoteObject)stub).getRef();
         if (ref.getClass() != UnicastRef2.class)
             throw new SecurityException(
-                      "Expecting a " + UnicastRef2.class.getName() +
-                      " remote reference in stub!");
+                    "Expecting a " + UnicastRef2.class.getName() +
+                    " remote reference in stub!");
 
         // Check RMIClientSocketFactory in stub is from the expected class
         // "javax.rmi.ssl.SslRMIClientSocketFactory".
@@ -1755,8 +1872,8 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
         RMIClientSocketFactory csf = liveRef.getClientSocketFactory();
         if (csf == null || csf.getClass() != SslRMIClientSocketFactory.class)
             throw new SecurityException(
-                  "Expecting a " + SslRMIClientSocketFactory.class.getName() +
-                  " RMI client socket factory in stub!");
+                    "Expecting a " + SslRMIClientSocketFactory.class.getName() +
+                    " RMI client socket factory in stub!");
     }
 
     //--------------------------------------------------------------------
@@ -1764,19 +1881,30 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
     //--------------------------------------------------------------------
 
     private RMIServer findRMIServer(JMXServiceURL directoryURL,
-				    Map<String, Object> environment)
-        throws NamingException, IOException {
-	String path = directoryURL.getURLPath();
+            Map<String, Object> environment)
+            throws NamingException, IOException {
+        final boolean isIiop = RMIConnectorServer.isIiopURL(directoryURL,true);
+        if (isIiop) {
+            // Make sure java.naming.corba.orb is in the Map.
+            environment.put(EnvHelp.DEFAULT_ORB,resolveOrb(environment));
+        }
+
+        String path = directoryURL.getURLPath();
         int end = path.indexOf(';');
         if (end < 0) end = path.length();
-	if (path.startsWith("/jndi/"))
-	    return findRMIServerJNDI(path.substring(6,end), environment, false);
-	else if (path.startsWith("/stub/"))
-	    return findRMIServerJRMP(path.substring(6,end), environment, false);
-	else {
-	    final String msg = "URL path must begin with /jndi/ or /stub/: " + path;
-	    throw new MalformedURLException(msg);
-	}
+        if (path.startsWith("/jndi/"))
+            return findRMIServerJNDI(path.substring(6,end), environment, isIiop);
+        else if (path.startsWith("/stub/"))
+            return findRMIServerJRMP(path.substring(6,end), environment, isIiop);
+        else if (path.startsWith("/ior/")) {
+            if (!IIOPHelper.isAvailable())
+                throw new IOException("iiop protocol not available");
+            return findRMIServerIIOP(path.substring(5,end), environment, isIiop);
+        } else {
+            final String msg = "URL path must begin with /jndi/ or /stub/ " +
+                    "or /ior/: " + path;
+            throw new MalformedURLException(msg);
+        }
     }
 
     /**
@@ -1793,15 +1921,18 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
      * @exception NamingException if the stub couldn't be found.
      **/
     private RMIServer findRMIServerJNDI(String jndiURL, Map<String, ?> env,
-                                        boolean isIiop)
-	throws NamingException {
+            boolean isIiop)
+            throws NamingException {
 
-	InitialContext ctx = new InitialContext(EnvHelp.mapToHashtable(env));
+        InitialContext ctx = new InitialContext(EnvHelp.mapToHashtable(env));
 
-	Object objref = ctx.lookup(jndiURL);
-	ctx.close();
+        Object objref = ctx.lookup(jndiURL);
+        ctx.close();
 
-	return narrowJRMPServer(objref);
+        if (isIiop)
+            return narrowIIOPServer(objref);
+        else
+            return narrowJRMPServer(objref);
     }
 
     private static RMIServer narrowJRMPServer(Object objref) {
@@ -1809,46 +1940,87 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
         return (RMIServer) objref;
     }
 
-    private RMIServer findRMIServerJRMP(String base64, Map env, boolean isIiop)
-	throws IOException {
-	// could forbid "iiop:" URL here -- but do we need to?
-	final byte[] serialized;
-	try {
-	    serialized = base64ToByteArray(base64);
-	} catch (IllegalArgumentException e) {
-	    throw new MalformedURLException("Bad BASE64 encoding: " +
-					    e.getMessage());
-	}
-	final ByteArrayInputStream bin = new ByteArrayInputStream(serialized);
+    private static RMIServer narrowIIOPServer(Object objref) {
+        try {
+            return IIOPHelper.narrow(objref, RMIServer.class);
+        } catch (ClassCastException e) {
+            if (logger.traceOn())
+                logger.trace("narrowIIOPServer","Failed to narrow objref=" +
+                        objref + ": " + e);
+            if (logger.debugOn()) logger.debug("narrowIIOPServer",e);
+            return null;
+        }
+    }
 
-	final ClassLoader loader = EnvHelp.resolveClientClassLoader(env);
-	final ObjectInputStream oin =
-	    (loader == null) ?
-		new ObjectInputStream(bin) :
-		new ObjectInputStreamWithLoader(bin, loader);
-	final Object stub;
-	try {
-	    stub = oin.readObject();
-	} catch (ClassNotFoundException e) {
-	    throw new MalformedURLException("Class not found: " + e);
-	}
-	return (RMIServer) stub;
+    private RMIServer findRMIServerIIOP(String ior, Map<String, ?> env, boolean isIiop) {
+        // could forbid "rmi:" URL here -- but do we need to?
+        final Object orb = env.get(EnvHelp.DEFAULT_ORB);
+        final Object stub = IIOPHelper.stringToObject(orb, ior);
+        return IIOPHelper.narrow(stub, RMIServer.class);
+    }
+
+    private RMIServer findRMIServerJRMP(String base64, Map<String, ?> env, boolean isIiop)
+        throws IOException {
+        // could forbid "iiop:" URL here -- but do we need to?
+        final byte[] serialized;
+        try {
+            serialized = base64ToByteArray(base64);
+        } catch (IllegalArgumentException e) {
+            throw new MalformedURLException("Bad BASE64 encoding: " +
+                    e.getMessage());
+        }
+        final ByteArrayInputStream bin = new ByteArrayInputStream(serialized);
+
+        final ClassLoader loader = EnvHelp.resolveClientClassLoader(env);
+        final ObjectInputStream oin =
+                (loader == null) ?
+                    new ObjectInputStream(bin) :
+                    new ObjectInputStreamWithLoader(bin, loader);
+        final Object stub;
+        try {
+            stub = oin.readObject();
+        } catch (ClassNotFoundException e) {
+            throw new MalformedURLException("Class not found: " + e);
+        }
+        return (RMIServer)stub;
     }
 
     private static final class ObjectInputStreamWithLoader
-	    extends ObjectInputStream {
-	ObjectInputStreamWithLoader(InputStream in, ClassLoader cl)
-		throws IOException {
-	    super(in);
-	    this.loader = cl;
-	}
+            extends ObjectInputStream {
+        ObjectInputStreamWithLoader(InputStream in, ClassLoader cl)
+        throws IOException {
+            super(in);
+            this.loader = cl;
+        }
 
-	protected Class resolveClass(ObjectStreamClass classDesc)
-		throws IOException, ClassNotFoundException {
-	    return Class.forName(classDesc.getName(), false, loader);
-	}
+        @Override
+        protected Class<?> resolveClass(ObjectStreamClass classDesc)
+                throws IOException, ClassNotFoundException {
+            String name = classDesc.getName();
+            ReflectUtil.checkPackageAccess(name);
+            return Class.forName(name, false, loader);
+        }
 
-	private final ClassLoader loader;
+        private final ClassLoader loader;
+    }
+
+    private MBeanServerConnection getConnectionWithSubject(Subject delegationSubject) {
+        MBeanServerConnection conn = null;
+
+        if (delegationSubject == null) {
+            if (nullSubjectConnRef == null
+                    || (conn = nullSubjectConnRef.get()) == null) {
+                conn = new RemoteMBeanServerConnection(null);
+                nullSubjectConnRef = new WeakReference(conn);
+            }
+        } else {
+            WeakReference<MBeanServerConnection> wr = rmbscMap.get(delegationSubject);
+            if (wr == null || (conn = wr.get()) == null) {
+                conn = new RemoteMBeanServerConnection(delegationSubject);
+                rmbscMap.put(delegationSubject, new WeakReference(conn));
+            }
+        }
+        return conn;
     }
 
     /*
@@ -1896,137 +2068,360 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
        The byte code below encodes the following class, compiled using
        J2SE 1.4.2 with the -g:none option.
 
-	package com.sun.jmx.remote.internal;
+        package com.sun.jmx.remote.internal;
 
-	import java.lang.reflect.Method;
-	import java.rmi.Remote;
-	import java.rmi.server.RemoteRef;
-	import com.sun.jmx.remote.internal.ProxyRef;
+        import java.lang.reflect.Method;
+        import java.rmi.Remote;
+        import java.rmi.server.RemoteRef;
+        import com.sun.jmx.remote.internal.ProxyRef;
 
-	public class PRef extends ProxyRef {
-	    public PRef(RemoteRef ref) {
-		super(ref);
-	    }
+        public class PRef extends ProxyRef {
+            public PRef(RemoteRef ref) {
+                super(ref);
+            }
 
-	    public Object invoke(Remote obj, Method method,
-				 Object[] params, long opnum)
-		    throws Exception {
-		return ref.invoke(obj, method, params, opnum);
-	    }
-	}
+            public Object invoke(Remote obj, Method method,
+                                 Object[] params, long opnum)
+                    throws Exception {
+                return ref.invoke(obj, method, params, opnum);
+            }
+        }
      */
 
     private static final String rmiServerImplStubClassName =
         RMIServer.class.getName() + "Impl_Stub";
-    private static final Class rmiServerImplStubClass;
+    private static final Class<?> rmiServerImplStubClass;
     private static final String rmiConnectionImplStubClassName =
-	RMIConnection.class.getName() + "Impl_Stub";
+            RMIConnection.class.getName() + "Impl_Stub";
     private static final Class<?> rmiConnectionImplStubClass;
     private static final String pRefClassName =
-	"com.sun.jmx.remote.internal.PRef";
-    private static final Constructor proxyRefConstructor;
+        "com.sun.jmx.remote.internal.PRef";
+    private static final Constructor<?> proxyRefConstructor;
     static {
-	final String pRefByteCodeString =
-	    "\312\376\272\276\0\0\0.\0\27\12\0\5\0\15\11\0\4\0\16\13\0\17\0"+
-	    "\20\7\0\21\7\0\22\1\0\6<init>\1\0\36(Ljava/rmi/server/RemoteRef;"+
-	    ")V\1\0\4Code\1\0\6invoke\1\0S(Ljava/rmi/Remote;Ljava/lang/reflec"+
-	    "t/Method;[Ljava/lang/Object;J)Ljava/lang/Object;\1\0\12Exception"+
-	    "s\7\0\23\14\0\6\0\7\14\0\24\0\25\7\0\26\14\0\11\0\12\1\0\40com/"+
-	    "sun/jmx/remote/internal/PRef\1\0$com/sun/jmx/remote/internal/Pr"+
-	    "oxyRef\1\0\23java/lang/Exception\1\0\3ref\1\0\33Ljava/rmi/serve"+
-	    "r/RemoteRef;\1\0\31java/rmi/server/RemoteRef\0!\0\4\0\5\0\0\0\0"+
-	    "\0\2\0\1\0\6\0\7\0\1\0\10\0\0\0\22\0\2\0\2\0\0\0\6*+\267\0\1\261"+
-	    "\0\0\0\0\0\1\0\11\0\12\0\2\0\10\0\0\0\33\0\6\0\6\0\0\0\17*\264\0"+
-	    "\2+,-\26\4\271\0\3\6\0\260\0\0\0\0\0\13\0\0\0\4\0\1\0\14\0\0";
-	final byte[] pRefByteCode =
-	    NoCallStackClassLoader.stringToBytes(pRefByteCodeString);
-	PrivilegedExceptionAction<Constructor<?>> action =
+        final String pRefByteCodeString =
+                "\312\376\272\276\0\0\0.\0\27\12\0\5\0\15\11\0\4\0\16\13\0\17\0"+
+                "\20\7\0\21\7\0\22\1\0\6<init>\1\0\36(Ljava/rmi/server/RemoteRef;"+
+                ")V\1\0\4Code\1\0\6invoke\1\0S(Ljava/rmi/Remote;Ljava/lang/reflec"+
+                "t/Method;[Ljava/lang/Object;J)Ljava/lang/Object;\1\0\12Exception"+
+                "s\7\0\23\14\0\6\0\7\14\0\24\0\25\7\0\26\14\0\11\0\12\1\0\40com/"+
+                "sun/jmx/remote/internal/PRef\1\0$com/sun/jmx/remote/internal/Pr"+
+                "oxyRef\1\0\23java/lang/Exception\1\0\3ref\1\0\33Ljava/rmi/serve"+
+                "r/RemoteRef;\1\0\31java/rmi/server/RemoteRef\0!\0\4\0\5\0\0\0\0"+
+                "\0\2\0\1\0\6\0\7\0\1\0\10\0\0\0\22\0\2\0\2\0\0\0\6*+\267\0\1\261"+
+                "\0\0\0\0\0\1\0\11\0\12\0\2\0\10\0\0\0\33\0\6\0\6\0\0\0\17*\264\0"+
+                "\2+,-\26\4\271\0\3\6\0\260\0\0\0\0\0\13\0\0\0\4\0\1\0\14\0\0";
+        final byte[] pRefByteCode =
+                NoCallStackClassLoader.stringToBytes(pRefByteCodeString);
+        PrivilegedExceptionAction<Constructor<?>> action =
                 new PrivilegedExceptionAction<Constructor<?>>() {
-	    public Constructor<?> run() throws Exception {
-		Class thisClass = RMIConnector.class;
-		ClassLoader thisLoader = thisClass.getClassLoader();
-		ProtectionDomain thisProtectionDomain =
-		    thisClass.getProtectionDomain();
-		String[] otherClassNames = {ProxyRef.class.getName()};
-		ClassLoader cl =
-		    new NoCallStackClassLoader(pRefClassName,
-					       pRefByteCode,
-					       otherClassNames,
-					       thisLoader,
-					       thisProtectionDomain);
-		Class<?> c = cl.loadClass(pRefClassName);
-		return c.getConstructor(RemoteRef.class);
-	    }
-	};
+            public Constructor<?> run() throws Exception {
+                Class thisClass = RMIConnector.class;
+                ClassLoader thisLoader = thisClass.getClassLoader();
+                ProtectionDomain thisProtectionDomain =
+                        thisClass.getProtectionDomain();
+                String[] otherClassNames = {ProxyRef.class.getName()};
+                ClassLoader cl =
+                        new NoCallStackClassLoader(pRefClassName,
+                        pRefByteCode,
+                        otherClassNames,
+                        thisLoader,
+                        thisProtectionDomain);
+                Class<?> c = cl.loadClass(pRefClassName);
+                return c.getConstructor(RemoteRef.class);
+            }
+        };
 
-        Class serverStubClass;
+        Class<?> serverStubClass;
         try {
             serverStubClass = Class.forName(rmiServerImplStubClassName);
         } catch (Exception e) {
             logger.error("<clinit>",
-                         "Failed to instantiate " +
-                         rmiServerImplStubClassName + ": " + e);
+                    "Failed to instantiate " +
+                    rmiServerImplStubClassName + ": " + e);
             logger.debug("<clinit>",e);
             serverStubClass = null;
         }
         rmiServerImplStubClass = serverStubClass;
 
-	Class<?> stubClass;
-	Constructor constr;
-	try {
-	    stubClass = Class.forName(rmiConnectionImplStubClassName);
-	    constr = (Constructor) AccessController.doPrivileged(action);
-	} catch (Exception e) {
-	    logger.error("<clinit>",
-			 "Failed to initialize proxy reference constructor "+
-			 "for " + rmiConnectionImplStubClassName + ": " + e);
-	    logger.debug("<clinit>",e);
-	    stubClass = null;
-	    constr = null;
-	}
-	rmiConnectionImplStubClass = stubClass;
-	proxyRefConstructor = constr;
+        Class<?> stubClass;
+        Constructor<?> constr;
+        try {
+            stubClass = Class.forName(rmiConnectionImplStubClassName);
+            constr = (Constructor<?>) AccessController.doPrivileged(action);
+        } catch (Exception e) {
+            logger.error("<clinit>",
+                    "Failed to initialize proxy reference constructor "+
+                    "for " + rmiConnectionImplStubClassName + ": " + e);
+            logger.debug("<clinit>",e);
+            stubClass = null;
+            constr = null;
+        }
+        rmiConnectionImplStubClass = stubClass;
+        proxyRefConstructor = constr;
     }
 
     private static RMIConnection shadowJrmpStub(RemoteObject stub)
-	    throws InstantiationException, IllegalAccessException,
-		   InvocationTargetException, ClassNotFoundException,
-		   NoSuchMethodException {
-	RemoteRef ref = stub.getRef();
-	RemoteRef proxyRef = (RemoteRef)
-	    proxyRefConstructor.newInstance(new Object[] {ref});
-	final Class[] constrTypes = {RemoteRef.class};
-	final Constructor rmiConnectionImplStubConstructor =
-	    rmiConnectionImplStubClass.getConstructor(constrTypes);
-	Object[] args = {proxyRef};
-	RMIConnection proxyStub = (RMIConnection)
-	    rmiConnectionImplStubConstructor.newInstance(args);
-	return proxyStub;
+    throws InstantiationException, IllegalAccessException,
+            InvocationTargetException, ClassNotFoundException,
+            NoSuchMethodException {
+        RemoteRef ref = stub.getRef();
+        RemoteRef proxyRef = (RemoteRef)
+            proxyRefConstructor.newInstance(new Object[] {ref});
+        final Constructor<?> rmiConnectionImplStubConstructor =
+            rmiConnectionImplStubClass.getConstructor(RemoteRef.class);
+        Object[] args = {proxyRef};
+        RMIConnection proxyStub = (RMIConnection)
+        rmiConnectionImplStubConstructor.newInstance(args);
+        return proxyStub;
     }
 
+    /*
+       The following code performs a similar trick for RMI/IIOP to the
+       one described above for RMI/JRMP.  Unlike JRMP, though, we
+       can't easily insert an object between the RMIConnection stub
+       and the RMI/IIOP deserialization code, as explained below.
+
+       A method in an RMI/IIOP stub does the following.  It makes an
+       org.omg.CORBA_2_3.portable.OutputStream for each request, and
+       writes the parameters to it.  Then it calls
+       _invoke(OutputStream) which it inherits from CORBA's
+       ObjectImpl.  That returns an
+       org.omg.CORBA_2_3.portable.InputStream.  The return value is
+       read from this InputStream.  So the stack during
+       deserialization looks like this:
+
+       MBeanServerConnection.getAttribute (or whatever)
+       -> _RMIConnection_Stub.getAttribute
+          -> Util.readAny (a CORBA method)
+             -> InputStream.read_any
+                -> internal CORBA stuff
+
+       What we would have *liked* to have done would be the same thing
+       as for RMI/JRMP.  We create a "ProxyDelegate" that is an
+       org.omg.CORBA.portable.Delegate that simply forwards every
+       operation to the real original Delegate from the RMIConnection
+       stub, except that the InputStream returned by _invoke is
+       wrapped by a "ProxyInputStream" that is loaded by our
+       NoCallStackClassLoader.
+
+       Unfortunately, this doesn't work, at least with Sun's J2SE
+       1.4.2, because the CORBA code is not designed to allow you to
+       change Delegates arbitrarily.  You get a ClassCastException
+       from code that expects the Delegate to implement an internal
+       interface.
+
+       So instead we do the following.  We create a subclass of the
+       stub that overrides the _invoke method so as to wrap the
+       returned InputStream in a ProxyInputStream.  We create a
+       subclass of ProxyInputStream using the NoCallStackClassLoader
+       and override its read_any and read_value(Class) methods.
+       (These are the only methods called during deserialization of
+       MBeanServerConnection return values.)  We extract the Delegate
+       from the original stub and insert it into our subclass stub,
+       and away we go.  The state of a stub consists solely of its
+       Delegate.
+
+       We also need to catch ApplicationException, which will encode
+       any exceptions declared in the throws clause of the called
+       method.  Its InputStream needs to be wrapped in a
+       ProxyInputSteam too.
+
+       We override _releaseReply in the stub subclass so that it
+       replaces a ProxyInputStream argument with the original
+       InputStream.  This avoids problems if the implementation of
+       _releaseReply ends up casting this InputStream to an
+       implementation-specific interface (which in Sun's J2SE 5 it
+       does).
+
+       It is not strictly necessary for the stub subclass to be loaded
+       by a NoCallStackClassLoader, since the call-stack search stops
+       at the ProxyInputStream subclass.  However, it is convenient
+       for two reasons.  One is that it means that the
+       ProxyInputStream subclass can be accessed directly, without
+       using reflection.  The other is that it avoids build problems,
+       since usually stubs are created after other classes are
+       compiled, so we can't access them from this class without,
+       again, using reflection.
+
+       The strings below encode the following two Java classes,
+       compiled using javac -g:none.
+
+        package com.sun.jmx.remote.protocol.iiop;
+
+        import org.omg.stub.javax.management.remote.rmi._RMIConnection_Stub;
+
+        import org.omg.CORBA.portable.ApplicationException;
+        import org.omg.CORBA.portable.InputStream;
+        import org.omg.CORBA.portable.OutputStream;
+        import org.omg.CORBA.portable.RemarshalException;
+
+        public class ProxyStub extends _RMIConnection_Stub {
+            public InputStream _invoke(OutputStream out)
+                    throws ApplicationException, RemarshalException {
+                try {
+                    return new PInputStream(super._invoke(out));
+                } catch (ApplicationException e) {
+                    InputStream pis = new PInputStream(e.getInputStream());
+                    throw new ApplicationException(e.getId(), pis);
+                }
+            }
+
+            public void _releaseReply(InputStream in) {
+                if (in != null)
+                    in = ((PInputStream)in).getProxiedInputStream();
+                super._releaseReply(in);
+            }
+        }
+
+        package com.sun.jmx.remote.protocol.iiop;
+
+        public class PInputStream extends ProxyInputStream {
+            public PInputStream(org.omg.CORBA.portable.InputStream in) {
+                super(in);
+            }
+
+            public org.omg.CORBA.Any read_any() {
+                return in.read_any();
+            }
+
+            public java.io.Serializable read_value(Class clz) {
+                return narrow().read_value(clz);
+            }
+        }
+
+
+     */
+    private static final String iiopConnectionStubClassName =
+        "org.omg.stub.javax.management.remote.rmi._RMIConnection_Stub";
+    private static final String proxyStubClassName =
+        "com.sun.jmx.remote.protocol.iiop.ProxyStub";
+    private static final String ProxyInputStreamClassName =
+        "com.sun.jmx.remote.protocol.iiop.ProxyInputStream";
+    private static final String pInputStreamClassName =
+        "com.sun.jmx.remote.protocol.iiop.PInputStream";
+    private static final Class<?> proxyStubClass;
+    static {
+        final String proxyStubByteCodeString =
+                "\312\376\272\276\0\0\0\63\0+\12\0\14\0\30\7\0\31\12\0\14\0\32\12"+
+                "\0\2\0\33\7\0\34\12\0\5\0\35\12\0\5\0\36\12\0\5\0\37\12\0\2\0 "+
+                "\12\0\14\0!\7\0\"\7\0#\1\0\6<init>\1\0\3()V\1\0\4Code\1\0\7_in"+
+                "voke\1\0K(Lorg/omg/CORBA/portable/OutputStream;)Lorg/omg/CORBA"+
+                "/portable/InputStream;\1\0\15StackMapTable\7\0\34\1\0\12Except"+
+                "ions\7\0$\1\0\15_releaseReply\1\0'(Lorg/omg/CORBA/portable/Inp"+
+                "utStream;)V\14\0\15\0\16\1\0-com/sun/jmx/remote/protocol/iiop/"+
+                "PInputStream\14\0\20\0\21\14\0\15\0\27\1\0+org/omg/CORBA/porta"+
+                "ble/ApplicationException\14\0%\0&\14\0'\0(\14\0\15\0)\14\0*\0&"+
+                "\14\0\26\0\27\1\0*com/sun/jmx/remote/protocol/iiop/ProxyStub\1"+
+                "\0<org/omg/stub/javax/management/remote/rmi/_RMIConnection_Stu"+
+                "b\1\0)org/omg/CORBA/portable/RemarshalException\1\0\16getInput"+
+                "Stream\1\0&()Lorg/omg/CORBA/portable/InputStream;\1\0\5getId\1"+
+                "\0\24()Ljava/lang/String;\1\09(Ljava/lang/String;Lorg/omg/CORB"+
+                "A/portable/InputStream;)V\1\0\25getProxiedInputStream\0!\0\13\0"+
+                "\14\0\0\0\0\0\3\0\1\0\15\0\16\0\1\0\17\0\0\0\21\0\1\0\1\0\0\0\5"+
+                "*\267\0\1\261\0\0\0\0\0\1\0\20\0\21\0\2\0\17\0\0\0G\0\4\0\4\0\0"+
+                "\0'\273\0\2Y*+\267\0\3\267\0\4\260M\273\0\2Y,\266\0\6\267\0\4N"+
+                "\273\0\5Y,\266\0\7-\267\0\10\277\0\1\0\0\0\14\0\15\0\5\0\1\0\22"+
+                "\0\0\0\6\0\1M\7\0\23\0\24\0\0\0\6\0\2\0\5\0\25\0\1\0\26\0\27\0"+
+                "\1\0\17\0\0\0'\0\2\0\2\0\0\0\22+\306\0\13+\300\0\2\266\0\11L*+"+
+                "\267\0\12\261\0\0\0\1\0\22\0\0\0\3\0\1\14\0\0";
+        final String pInputStreamByteCodeString =
+                "\312\376\272\276\0\0\0\63\0\36\12\0\7\0\17\11\0\6\0\20\12\0\21"+
+                "\0\22\12\0\6\0\23\12\0\24\0\25\7\0\26\7\0\27\1\0\6<init>\1\0'("+
+                "Lorg/omg/CORBA/portable/InputStream;)V\1\0\4Code\1\0\10read_an"+
+                "y\1\0\25()Lorg/omg/CORBA/Any;\1\0\12read_value\1\0)(Ljava/lang"+
+                "/Class;)Ljava/io/Serializable;\14\0\10\0\11\14\0\30\0\31\7\0\32"+
+                "\14\0\13\0\14\14\0\33\0\34\7\0\35\14\0\15\0\16\1\0-com/sun/jmx"+
+                "/remote/protocol/iiop/PInputStream\1\0\61com/sun/jmx/remote/pr"+
+                "otocol/iiop/ProxyInputStream\1\0\2in\1\0$Lorg/omg/CORBA/portab"+
+                "le/InputStream;\1\0\"org/omg/CORBA/portable/InputStream\1\0\6n"+
+                "arrow\1\0*()Lorg/omg/CORBA_2_3/portable/InputStream;\1\0&org/o"+
+                "mg/CORBA_2_3/portable/InputStream\0!\0\6\0\7\0\0\0\0\0\3\0\1\0"+
+                "\10\0\11\0\1\0\12\0\0\0\22\0\2\0\2\0\0\0\6*+\267\0\1\261\0\0\0"+
+                "\0\0\1\0\13\0\14\0\1\0\12\0\0\0\24\0\1\0\1\0\0\0\10*\264\0\2\266"+
+                "\0\3\260\0\0\0\0\0\1\0\15\0\16\0\1\0\12\0\0\0\25\0\2\0\2\0\0\0"+
+                "\11*\266\0\4+\266\0\5\260\0\0\0\0\0\0";
+        final byte[] proxyStubByteCode =
+                NoCallStackClassLoader.stringToBytes(proxyStubByteCodeString);
+        final byte[] pInputStreamByteCode =
+                NoCallStackClassLoader.stringToBytes(pInputStreamByteCodeString);
+        final String[] classNames={proxyStubClassName, pInputStreamClassName};
+        final byte[][] byteCodes = {proxyStubByteCode, pInputStreamByteCode};
+        final String[] otherClassNames = {
+            iiopConnectionStubClassName,
+            ProxyInputStreamClassName,
+        };
+        if (IIOPHelper.isAvailable()) {
+            PrivilegedExceptionAction<Class<?>> action =
+                new PrivilegedExceptionAction<Class<?>>() {
+              public Class<?> run() throws Exception {
+                Class thisClass = RMIConnector.class;
+                ClassLoader thisLoader = thisClass.getClassLoader();
+                ProtectionDomain thisProtectionDomain =
+                        thisClass.getProtectionDomain();
+                ClassLoader cl =
+                        new NoCallStackClassLoader(classNames,
+                        byteCodes,
+                        otherClassNames,
+                        thisLoader,
+                        thisProtectionDomain);
+                return cl.loadClass(proxyStubClassName);
+              }
+            };
+            Class<?> stubClass;
+            try {
+                stubClass = AccessController.doPrivileged(action);
+            } catch (Exception e) {
+                logger.error("<clinit>",
+                        "Unexpected exception making shadow IIOP stub class: "+e);
+                logger.debug("<clinit>",e);
+                stubClass = null;
+            }
+            proxyStubClass = stubClass;
+        } else {
+            proxyStubClass = null;
+        }
+    }
+
+  private static RMIConnection shadowIiopStub(Object stub)
+    throws InstantiationException, IllegalAccessException {
+        Object proxyStub = null;
+        try {
+            proxyStub = AccessController.doPrivileged(new PrivilegedExceptionAction<Object>() {
+                public Object run() throws Exception {
+                    return proxyStubClass.newInstance();
+                }
+            });
+        } catch (PrivilegedActionException e) {
+            throw new InternalError();
+        }
+        IIOPHelper.setDelegate(proxyStub, IIOPHelper.getDelegate(stub));
+        return (RMIConnection) proxyStub;
+    }
     private static RMIConnection getConnection(RMIServer server,
-                                               Object credentials,
-                                               boolean checkStub)
-	    throws IOException {
-	RMIConnection c = server.newClient(credentials);
+            Object credentials,
+            boolean checkStub)
+            throws IOException {
+        RMIConnection c = server.newClient(credentials);
         if (checkStub) checkStub(c, rmiConnectionImplStubClass);
-	try {
-	    if (c.getClass() == rmiConnectionImplStubClass)
-		return shadowJrmpStub((RemoteObject) c);
-	    logger.trace("getConnection",
-			 "Did not wrap " + c.getClass() + " to foil " +
-			 "stack search for classes: class loading semantics " +
-			 "may be incorrect");
-	} catch (Exception e) {
-	    logger.error("getConnection",
-			 "Could not wrap " + c.getClass() + " to foil " +
-			 "stack search for classes: class loading semantics " +
-			 "may be incorrect: " + e);
-	    logger.debug("getConnection",e);
-	    // so just return the original stub, which will work for all
-	    // but the most exotic class loading situations
-	}
-	return c;
+        try {
+            if (c.getClass() == rmiConnectionImplStubClass)
+                return shadowJrmpStub((RemoteObject) c);
+            if (c.getClass().getName().equals(iiopConnectionStubClassName))
+                return shadowIiopStub(c);
+            logger.trace("getConnection",
+                    "Did not wrap " + c.getClass() + " to foil " +
+                    "stack search for classes: class loading semantics " +
+                    "may be incorrect");
+        } catch (Exception e) {
+            logger.error("getConnection",
+                    "Could not wrap " + c.getClass() + " to foil " +
+                    "stack search for classes: class loading semantics " +
+                    "may be incorrect: " + e);
+            logger.debug("getConnection",e);
+            // so just return the original stub, which will work for all
+            // but the most exotic class loading situations
+        }
+        return c;
     }
 
     private static byte[] base64ToByteArray(String s) {
@@ -2034,7 +2429,7 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
         int numGroups = sLen/4;
         if (4*numGroups != sLen)
             throw new IllegalArgumentException(
-                "String length must be a multiple of four.");
+                    "String length must be a multiple of four.");
         int missingBytesInLastGroup = 0;
         int numFullGroups = numGroups;
         if (sLen != 0) {
@@ -2083,12 +2478,12 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
      *        c is not in the Base64 Alphabet.
      */
     private static int base64toInt(char c) {
-	int result;
+        int result;
 
-	if (c >= base64ToInt.length)
-	    result = -1;
+        if (c >= base64ToInt.length)
+            result = -1;
         else
-	    result = base64ToInt[c];
+            result = base64ToInt[c];
 
         if (result < 0)
             throw new IllegalArgumentException("Illegal character " + c);
@@ -2116,25 +2511,25 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
     // Private stuff - Find / Set default class loader
     //--------------------------------------------------------------------
     private ClassLoader pushDefaultClassLoader() {
-	final Thread t = Thread.currentThread();
+        final Thread t = Thread.currentThread();
         final ClassLoader old =  t.getContextClassLoader();
         if (defaultClassLoader != null)
-	    AccessController.doPrivileged(new PrivilegedAction<Void>() {
-		    public Void run() {
-			t.setContextClassLoader(defaultClassLoader);
-			return null;
-		    }
-		});
-        return old;
+            AccessController.doPrivileged(new PrivilegedAction<Void>() {
+                public Void run() {
+                    t.setContextClassLoader(defaultClassLoader);
+                    return null;
+                }
+            });
+            return old;
     }
 
     private void popDefaultClassLoader(final ClassLoader old) {
-	AccessController.doPrivileged(new PrivilegedAction<Void>() {
-		public Void run() {
-		    Thread.currentThread().setContextClassLoader(old);
-		    return null;
-		}
-	    });
+        AccessController.doPrivileged(new PrivilegedAction<Void>() {
+            public Void run() {
+                Thread.currentThread().setContextClassLoader(old);
+                return null;
+            }
+        });
     }
 
     //--------------------------------------------------------------------
@@ -2176,7 +2571,8 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
 
     private transient long clientNotifSeqNo = 0;
 
-    private transient WeakHashMap<Subject, MBeanServerConnection> rmbscMap;
+    private transient WeakHashMap<Subject, WeakReference<MBeanServerConnection>> rmbscMap;
+    private transient WeakReference<MBeanServerConnection> nullSubjectConnRef = null;
 
     private transient RMINotifClient rmiNotifClient;
     // = new RMINotifClient(new Integer(0));
@@ -2194,16 +2590,22 @@ public class RMIConnector implements JMXConnector, Serializable, JMXAddressable 
 
     private transient ClientCommunicatorAdmin communicatorAdmin;
 
+    /**
+     * A static WeakReference to an {@link org.omg.CORBA.ORB ORB} to
+     * connect unconnected stubs.
+     **/
+    private static volatile WeakReference<Object> orb = null;
+
     // TRACES & DEBUG
     //---------------
     private static String objects(final Object[] objs) {
-	if (objs == null)
-	    return "null";
-	else
-	    return Arrays.asList(objs).toString();
+        if (objs == null)
+            return "null";
+        else
+            return Arrays.asList(objs).toString();
     }
 
     private static String strings(final String[] strs) {
-	return objects(strs);
+        return objects(strs);
     }
 }

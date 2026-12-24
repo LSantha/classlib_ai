@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -32,16 +32,17 @@ import java.io.Writer;
 import java.nio.charset.Charset;
 import java.nio.charset.CharsetEncoder;
 import com.sun.org.apache.xerces.internal.util.XMLChar;
+import com.sun.org.apache.xerces.internal.utils.SecuritySupport;
 
 /**
  * Implements common xml writer functions.
- * 
+ *
  * @author Neeraj Bajaj,K.Venugopal Sun Microsystems.
  */
 
 public class WriterUtility {
-    
-    
+
+
     public static final String START_COMMENT = "<!--";
     public static final String END_COMMENT = "-->";
     public static final String DEFAULT_ENCODING = " encoding=\"utf-8\"";
@@ -56,9 +57,9 @@ public class WriterUtility {
     public static final String CLOSE_EMPTY_ELEMENT = "/>";
     public static final String SPACE = " ";
     public static final String UTF_8 = "utf-8";
-    
+
     static final boolean DEBUG_XML_CONTENT = false;
-    
+
     /**XXX: This feature is only used when writing element content values.
      * default value is 'true' however, if the feature is set to false
      * characters wont be escaped.
@@ -67,22 +68,22 @@ public class WriterUtility {
      * However, this can be reconsidered if there is any usecase.
      */
     boolean fEscapeCharacters = true ;
-    
+
     /** Writer object*/
     Writer fWriter = null;
-    
+
     //CharsetEncoder
     CharsetEncoder fEncoder ;
-    
+
     public WriterUtility(){
         fEncoder = getDefaultEncoder();
     }
-    
-    
+
+
     /** Creates a new instance of WriterUtility */
     public WriterUtility(Writer writer) {
         fWriter = writer;
-        if(writer instanceof OutputStreamWriter){            
+        if(writer instanceof OutputStreamWriter){
             String charset = ((OutputStreamWriter)writer).getEncoding();
             if(charset != null){
                 fEncoder = Charset.forName(charset).newEncoder();
@@ -98,7 +99,7 @@ public class WriterUtility {
             fEncoder = getDefaultEncoder();
         }
     }
-    
+
     /**
      * sets the writer object
      * @param writer file to write into
@@ -106,15 +107,15 @@ public class WriterUtility {
     public void  setWriter(Writer writer){
         fWriter = writer;
     }
-    
+
     public void setEscapeCharacters(boolean escape){
         fEscapeCharacters = escape ;
     }
-    
+
     public boolean getEscapeCharacters(){
         return fEscapeCharacters;
     }
-    
+
     /**
      * writes xml content (characters and element content
      * @param content
@@ -122,7 +123,7 @@ public class WriterUtility {
     public void writeXMLContent(char[] content, int start, int length) throws IOException{
         writeXMLContent(content, start, length, getEscapeCharacters());
     }
-    
+
     /**
      * writes xml content (characters and element content
      * @param content
@@ -138,9 +139,9 @@ public class WriterUtility {
         //define startWritePos to track the position from where the character array data needs to be written
         //initialize this variable to start pos. indicating that no data has been written
         int startWritePos = start;
-        
+
         for ( index = start ; index < end ; index++ ) {
-            ch = content[ index ];                        
+            ch = content[ index ];
 
             if(fEncoder != null && !fEncoder.canEncode(ch)){
                 //- write the data to the point we get this character
@@ -149,11 +150,11 @@ public class WriterUtility {
                 //escape this character
                 fWriter.write( "&#x" );
                 fWriter.write(Integer.toHexString(ch));
-                fWriter.write( ';' );                    
+                fWriter.write( ';' );
                 //increase the startWritePos by 1 indicating that next write should start from
                 //one position ahead
                 startWritePos = index + 1;
-                
+
             }
             if(DEBUG_XML_CONTENT){
                 System.out.println("startWritePos = " + startWritePos);
@@ -161,16 +162,16 @@ public class WriterUtility {
                 System.out.println("start = " + start);
                 System.out.println("end = " + end);
             }
-            
+
             switch(ch){
-                case '<' :{                    
+                case '<' :{
                     if(escapeCharacter){
                         //this character needs to be escaped, write the data from the last write pos
                         fWriter.write(content, startWritePos, index - startWritePos);
                         fWriter.write("&lt;");
                         if(DEBUG_XML_CONTENT){
                             System.out.print(new String(content, startWritePos, index - startWritePos));
-                            System.out.println("&lt;");                            
+                            System.out.println("&lt;");
                         }
                         //increase the startWritePos by 1 indicating that next write should start from
                         //one position ahead
@@ -185,15 +186,15 @@ public class WriterUtility {
                         fWriter.write("&amp;");
                         if(DEBUG_XML_CONTENT){
                             System.out.print(new String(content,startWritePos, index - startWritePos));
-                            System.out.println("&amp;");                            
-                        }                        
+                            System.out.println("&amp;");
+                        }
                         //increase the startWritePos by 1 indicating that next write should start from
                         //one position ahead
                         startWritePos = index + 1;
                     }
                     break;
                 }
-                
+
                 case '>': {
                     if(escapeCharacter){
                         //this character needs to be escaped, write the data from the last write pos
@@ -201,11 +202,11 @@ public class WriterUtility {
                         fWriter.write("&gt;");
                         if(DEBUG_XML_CONTENT){
                             System.out.print(new String(content,startWritePos, index - startWritePos));
-                            System.out.println("&gt;");                            
-                        }                        
+                            System.out.println("&gt;");
+                        }
                         //increase the startWritePos by 1 indicating that next write should start from
                         //one position ahead
-                        startWritePos = index + 1;                    
+                        startWritePos = index + 1;
                     }
                     break;
                 }
@@ -217,7 +218,7 @@ public class WriterUtility {
         //write any pending data
         fWriter.write(content, startWritePos, end - startWritePos);
     }
-    
+
     /**
      * writes xml content (characters and element content
      * @param content
@@ -226,21 +227,21 @@ public class WriterUtility {
         if(content == null || content.length() == 0) return ;
         writeXMLContent(content.toCharArray(), 0, content.length());
     }
-    
-    
+
+
     /**
      * Write Attribute value to the underlying stream.
      *
      * @param value
      */
-    
+
     public void  writeXMLAttributeValue(String value)throws IOException{
         writeXMLContent(value.toCharArray(), 0, value.length(), true);
     }
-    
+
     private CharsetEncoder getDefaultEncoder(){
         try{
-            String encoding = System.getProperty("file.encoding");
+            String encoding = SecuritySupport.getSystemProperty("file.encoding");
             if(encoding != null){
                 return Charset.forName(encoding).newEncoder();
             }

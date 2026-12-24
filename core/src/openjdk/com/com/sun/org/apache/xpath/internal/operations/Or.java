@@ -39,7 +39,7 @@ public class Or extends Operation
    *
    * @param xctxt The runtime execution context.
    *
-   * @return {@link com.sun.org.apache.xpath.internal.objects.XBoolean#S_TRUE} or 
+   * @return {@link com.sun.org.apache.xpath.internal.objects.XBoolean#S_TRUE} or
    * {@link com.sun.org.apache.xpath.internal.objects.XBoolean#S_FALSE}.
    *
    * @throws javax.xml.transform.TransformerException
@@ -58,7 +58,7 @@ public class Or extends Operation
     else
       return XBoolean.S_TRUE;
   }
-  
+
   /**
    * Evaluate this operation directly to a boolean.
    *

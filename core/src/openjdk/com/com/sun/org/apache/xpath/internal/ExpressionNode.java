@@ -25,12 +25,12 @@ package com.sun.org.apache.xpath.internal;
 import javax.xml.transform.SourceLocator;
 
 /**
- * A class that implements this interface can construct expressions, 
+ * A class that implements this interface can construct expressions,
  * give information about child and parent expressions,
- * and give the originating source information.  A class that implements 
+ * and give the originating source information.  A class that implements
  * this interface does not lay any claim to being directly executable.
- * 
- * <p>Note: This interface should not be considered stable.  Only exprSetParent 
+ *
+ * <p>Note: This interface should not be considered stable.  Only exprSetParent
  * and exprGetParent can be counted on to work reliably.  Work in progress.</p>
  */
 public interface ExpressionNode extends SourceLocator

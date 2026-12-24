@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002, 2007, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2002, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,6 +27,7 @@ package javax.management.remote.rmi;
 
 
 import com.sun.jmx.remote.security.MBeanServerFileAccessController;
+import com.sun.jmx.remote.internal.IIOPHelper;
 import com.sun.jmx.remote.util.ClassLogger;
 import com.sun.jmx.remote.util.EnvHelp;
 
@@ -63,13 +64,6 @@ import javax.naming.NamingException;
  * use this class directly, for example with an {@link RMIServerImpl}
  * object.</p>
  *
- * <p>JNode specific change: CORBA has been removed from the classlib
- * (org.omg.*, javax.rmi.CORBA, com.sun.corba.*), so the RMI-IIOP
- * transport is no longer supported. Only the "rmi" protocol is
- * recognized; RMIIIOPServerImpl and IIOP stub encoding have been
- * removed.</p>
- *
- * @vm-specific
  * @since 1.5
  */
 public class RMIConnectorServer extends JMXConnectorServer {
@@ -123,8 +117,8 @@ public class RMIConnectorServer extends JMXConnectorServer {
      *
      * @exception MalformedURLException if <code>url</code> does not
      * conform to the syntax for an RMI connector, or if its protocol
-     * is not recognized by this implementation. Only "rmi"
-     * is valid when this constructor is used.
+     * is not recognized by this implementation. Only "rmi" and "iiop"
+     * are valid when this constructor is used.
      *
      * @exception IOException if the connector server cannot be created
      * for some reason or if it is inevitable that its {@link #start()
@@ -157,8 +151,8 @@ public class RMIConnectorServer extends JMXConnectorServer {
      *
      * @exception MalformedURLException if <code>url</code> does not
      * conform to the syntax for an RMI connector, or if its protocol
-     * is not recognized by this implementation. Only "rmi"
-     * is valid when this constructor is used.
+     * is not recognized by this implementation. Only "rmi" and "iiop"
+     * are valid when this constructor is used.
      *
      * @exception IOException if the connector server cannot be created
      * for some reason or if it is inevitable that its {@link #start()
@@ -185,7 +179,7 @@ public class RMIConnectorServer extends JMXConnectorServer {
      *  consistent with the protocol type specified in <var>url</var>.
      *  If this parameter is non null, the protocol type specified by
      *  <var>url</var> is not constrained, and is assumed to be valid.
-     *  Otherwise, only "rmi" will be recognized.
+     *  Otherwise, only "rmi" and "iiop" will be recognized.
      *
      * @param mbeanServer the MBean server to which the new connector
      * server is attached, or null if it will be attached by being
@@ -195,8 +189,8 @@ public class RMIConnectorServer extends JMXConnectorServer {
      *
      * @exception MalformedURLException if <code>url</code> does not
      * conform to the syntax for an RMI connector, or if its protocol
-     * is not recognized by this implementation. Only "rmi"
-     * is recognized when <var>rmiServerImpl</var> is null.
+     * is not recognized by this implementation. Only "rmi" and "iiop"
+     * are recognized when <var>rmiServerImpl</var> is null.
      *
      * @exception IOException if the connector server cannot be created
      * for some reason or if it is inevitable that its {@link #start()
@@ -207,33 +201,33 @@ public class RMIConnectorServer extends JMXConnectorServer {
     public RMIConnectorServer(JMXServiceURL url, Map<String,?> environment,
                               RMIServerImpl rmiServerImpl,
                               MBeanServer mbeanServer)
-	    throws IOException {
-	super(mbeanServer);
+            throws IOException {
+        super(mbeanServer);
 
-	if (url == null) throw new
-	    IllegalArgumentException("Null JMXServiceURL");
-	if (rmiServerImpl == null) {
-	    final String prt = url.getProtocol();
-	    if (prt == null || !prt.equals("rmi")) {
-		final String msg = "Invalid protocol type: " + prt;
-		throw new MalformedURLException(msg);
-	    }
-	    final String urlPath = url.getURLPath();
-	    if (!urlPath.equals("")
-		&& !urlPath.equals("/")
-		&& !urlPath.startsWith("/jndi/")) {
-		final String msg = "URL path must be empty or start with " +
-		    "/jndi/";
-		throw new MalformedURLException(msg);
-	    }
-	}
+        if (url == null) throw new
+            IllegalArgumentException("Null JMXServiceURL");
+        if (rmiServerImpl == null) {
+            final String prt = url.getProtocol();
+            if (prt == null || !(prt.equals("rmi") || prt.equals("iiop"))) {
+                final String msg = "Invalid protocol type: " + prt;
+                throw new MalformedURLException(msg);
+            }
+            final String urlPath = url.getURLPath();
+            if (!urlPath.equals("")
+                && !urlPath.equals("/")
+                && !urlPath.startsWith("/jndi/")) {
+                final String msg = "URL path must be empty or start with " +
+                    "/jndi/";
+                throw new MalformedURLException(msg);
+            }
+        }
 
         if (environment == null)
             this.attributes = Collections.emptyMap();
         else {
-	    EnvHelp.checkAttributes(environment);
+            EnvHelp.checkAttributes(environment);
             this.attributes = Collections.unmodifiableMap(environment);
-	}
+        }
 
         this.address = url;
         this.rmiServerImpl = rmiServerImpl;
@@ -271,14 +265,14 @@ public class RMIConnectorServer extends JMXConnectorServer {
         // Merge maps
         Map<String, Object> usemap = new HashMap<String, Object>(
                 (this.attributes==null)?Collections.<String, Object>emptyMap():
-		    this.attributes);
+                    this.attributes);
 
         if (env != null) {
-	    EnvHelp.checkAttributes(env);
+            EnvHelp.checkAttributes(env);
             usemap.putAll(env);
         }
 
-	usemap = EnvHelp.filterAttributes(usemap);
+        usemap = EnvHelp.filterAttributes(usemap);
 
         final RMIServer stub=(RMIServer)rmiServerImpl.toStub();
 
@@ -304,7 +298,13 @@ public class RMIConnectorServer extends JMXConnectorServer {
      * <li>If an <code>RMIServerImpl</code> was supplied to the
      * constructor, it is used.
      *
-     * <li>Otherwise, an object
+     * <li>Otherwise, if the protocol part of the
+     * <code>JMXServiceURL</code> supplied to the constructor was
+     * <code>iiop</code>, an object of type {@link RMIIIOPServerImpl}
+     * is created.
+     *
+     * <li>Otherwise, if the <code>JMXServiceURL</code>
+     * was null, or its protocol part was <code>rmi</code>, an object
      * of type {@link RMIJRMPServerImpl} is created.
      *
      * <li>Otherwise, the implementation can create an
@@ -323,84 +323,85 @@ public class RMIConnectorServer extends JMXConnectorServer {
      * empty or a single slash (<code>/</code>), then the RMI object
      * will not be bound to a directory.  Instead, a reference to it
      * will be encoded in the URL path of the RMIConnectorServer
-     * address (returned by {@link #getAddress()}).  The encoding for
-     * <code>rmi</code> is described in the
+     * address (returned by {@link #getAddress()}).  The encodings for
+     * <code>rmi</code> and <code>iiop</code> are described in the
      * package documentation for {@link
      * javax.management.remote.rmi}.</p>
      *
      * <p>The behavior when the URL path is neither empty nor a JNDI
-     * directory URL, or when the protocol is not <code>rmi</code>,
-     * is implementation defined, and may
+     * directory URL, or when the protocol is neither <code>rmi</code>
+     * nor <code>iiop</code>, is implementation defined, and may
      * include throwing {@link MalformedURLException} when the
      * connector server is created or when it is started.</p>
      *
      * @exception IllegalStateException if the connector server has
      * not been attached to an MBean server.
      * @exception IOException if the connector server cannot be
-     * started.
+     * started, or in the case of the {@code iiop} protocol, that
+     * RMI/IIOP is not supported.
      */
     public synchronized void start() throws IOException {
-	final boolean tracing = logger.traceOn();
+        final boolean tracing = logger.traceOn();
 
-	if (state == STARTED) {
-	    if (tracing) logger.trace("start", "already started");
-	    return;
-	} else if (state == STOPPED) {
-	    if (tracing) logger.trace("start", "already stopped");
-	    throw new IOException("The server has been stopped.");
-	}
+        if (state == STARTED) {
+            if (tracing) logger.trace("start", "already started");
+            return;
+        } else if (state == STOPPED) {
+            if (tracing) logger.trace("start", "already stopped");
+            throw new IOException("The server has been stopped.");
+        }
 
         if (getMBeanServer() == null)
-	    throw new IllegalStateException("This connector server is not " +
-					    "attached to an MBean server");
+            throw new IllegalStateException("This connector server is not " +
+                                            "attached to an MBean server");
 
-	// Check the internal access file property to see
-	// if an MBeanServerForwarder is to be provided
-	//
-	if (attributes != null) {
-	    // Check if access file property is specified
-	    //
-	    String accessFile =
-		(String) attributes.get("jmx.remote.x.access.file");
-	    if (accessFile != null) {
-		// Access file property specified, create an instance
-		// of the MBeanServerFileAccessController class
-		//
-		MBeanServerForwarder mbsf = null;
-		try {
-		    mbsf = new MBeanServerFileAccessController(accessFile);
-		} catch (IOException e) {
-		    throw EnvHelp.initCause(
+        // Check the internal access file property to see
+        // if an MBeanServerForwarder is to be provided
+        //
+        if (attributes != null) {
+            // Check if access file property is specified
+            //
+            String accessFile =
+                (String) attributes.get("jmx.remote.x.access.file");
+            if (accessFile != null) {
+                // Access file property specified, create an instance
+                // of the MBeanServerFileAccessController class
+                //
+                MBeanServerForwarder mbsf;
+                try {
+                    mbsf = new MBeanServerFileAccessController(accessFile);
+                } catch (IOException e) {
+                    throw EnvHelp.initCause(
                         new IllegalArgumentException(e.getMessage()), e);
-		}
-		// Set the MBeanServerForwarder
-		//
-		setMBeanServerForwarder(mbsf);
-	    }
-	}
+                }
+                // Set the MBeanServerForwarder
+                //
+                setMBeanServerForwarder(mbsf);
+            }
+        }
 
         try {
-	    if (tracing) logger.trace("start", "setting default class loader");
-            defaultClassLoader =
-                EnvHelp.resolveServerClassLoader(attributes, getMBeanServer());
+            if (tracing) logger.trace("start", "setting default class loader");
+            defaultClassLoader = EnvHelp.resolveServerClassLoader(
+                    attributes, getMBeanServer());
         } catch (InstanceNotFoundException infc) {
             IllegalArgumentException x = new
                 IllegalArgumentException("ClassLoader not found: "+infc);
             throw EnvHelp.initCause(x,infc);
         }
 
-	if (tracing) logger.trace("start", "setting RMIServer object");
+        if (tracing) logger.trace("start", "setting RMIServer object");
         final RMIServerImpl rmiServer;
 
-	if (rmiServerImpl != null)
-	    rmiServer = rmiServerImpl;
-	else
+        if (rmiServerImpl != null)
+            rmiServer = rmiServerImpl;
+        else
             rmiServer = newServer();
 
         rmiServer.setMBeanServer(getMBeanServer());
         rmiServer.setDefaultClassLoader(defaultClassLoader);
-	rmiServer.setRMIConnectorServer(this);
-	rmiServer.export();
+        rmiServer.setRMIConnectorServer(this);
+        rmiServer.export();
 
         try {
             if (tracing) logger.trace("start", "getting RMIServer object to export");
@@ -412,9 +413,8 @@ public class RMIConnectorServer extends JMXConnectorServer {
                 if (tracing)
                     logger.trace("start", "Using external directory: " + jndiUrl);
 
-                final boolean rebind = EnvHelp.computeBooleanFromString(
-                    attributes,
-                    JNDI_REBIND_ATTRIBUTE, false);
+                String stringBoolean = (String) attributes.get(JNDI_REBIND_ATTRIBUTE);
+                final boolean rebind = EnvHelp.computeBooleanFromString( stringBoolean );
 
                 if (tracing)
                     logger.trace("start", JNDI_REBIND_ATTRIBUTE + "=" + rebind);
@@ -422,7 +422,7 @@ public class RMIConnectorServer extends JMXConnectorServer {
                 try {
                     if (tracing) logger.trace("start", "binding to " + jndiUrl);
 
-                    final Hashtable usemap = EnvHelp.mapToHashtable(attributes);
+                    final Hashtable<?, ?> usemap = EnvHelp.mapToHashtable(attributes);
 
                     bind(jndiUrl, usemap, objref, rebind);
 
@@ -441,26 +441,26 @@ public class RMIConnectorServer extends JMXConnectorServer {
                 if (tracing) logger.trace("start", "Encoded URL: " + this.address);
             }
         } catch (Exception e) {
-	    try {
-		rmiServer.close();
-	    } catch (Exception x) {
-		// OK: we are already throwing another exception
-	    }
-	    if (e instanceof RuntimeException)
-		throw (RuntimeException) e;
-	    else if (e instanceof IOException)
-		throw (IOException) e;
-	    else
-		throw newIOException("Got unexpected exception while " +
-				     "starting the connector server: "
-				     + e, e);
+            try {
+                rmiServer.close();
+            } catch (Exception x) {
+                // OK: we are already throwing another exception
+            }
+            if (e instanceof RuntimeException)
+                throw (RuntimeException) e;
+            else if (e instanceof IOException)
+                throw (IOException) e;
+            else
+                throw newIOException("Got unexpected exception while " +
+                                     "starting the connector server: "
+                                     + e, e);
         }
 
         rmiServerImpl = rmiServer;
 
-	synchronized(openedServers) {
-	    openedServers.add(this);
-	}
+        synchronized(openedServers) {
+            openedServers.add(this);
+        }
 
         state = STARTED;
 
@@ -516,45 +516,45 @@ public class RMIConnectorServer extends JMXConnectorServer {
      * close them.
      */
     public void stop() throws IOException {
-	final boolean tracing = logger.traceOn();
+        final boolean tracing = logger.traceOn();
 
-	synchronized (this) {
-	    if (state == STOPPED) {
-		if (tracing) logger.trace("stop","already stopped.");
-		return;
-	    } else if (state == CREATED) {
-		if (tracing) logger.trace("stop","not started yet.");
-	    }
+        synchronized (this) {
+            if (state == STOPPED) {
+                if (tracing) logger.trace("stop","already stopped.");
+                return;
+            } else if (state == CREATED) {
+                if (tracing) logger.trace("stop","not started yet.");
+            }
 
-	    if (tracing) logger.trace("stop", "stopping.");
-	    state = STOPPED;
-	}
+            if (tracing) logger.trace("stop", "stopping.");
+            state = STOPPED;
+        }
 
-	synchronized(openedServers) {
-	    openedServers.remove(this);
-	}
+        synchronized(openedServers) {
+            openedServers.remove(this);
+        }
 
         IOException exception = null;
 
-	// rmiServerImpl can be null if stop() called without start()
-	if (rmiServerImpl != null) {
-	    try {
-		if (tracing) logger.trace("stop", "closing RMI server.");
-		rmiServerImpl.close();
-	    } catch (IOException e) {
-		if (tracing) logger.trace("stop", "failed to close RMI server: " + e);
-		if (logger.debugOn()) logger.debug("stop",e);
-		exception = e;
-	    }
-	}
+        // rmiServerImpl can be null if stop() called without start()
+        if (rmiServerImpl != null) {
+            try {
+                if (tracing) logger.trace("stop", "closing RMI server.");
+                rmiServerImpl.close();
+            } catch (IOException e) {
+                if (tracing) logger.trace("stop", "failed to close RMI server: " + e);
+                if (logger.debugOn()) logger.debug("stop",e);
+                exception = e;
+            }
+        }
 
         if (boundJndiUrl != null) {
             try {
-		if (tracing)
-		    logger.trace("stop",
-			  "unbind from external directory: " + boundJndiUrl);
+                if (tracing)
+                    logger.trace("stop",
+                          "unbind from external directory: " + boundJndiUrl);
 
-		final Hashtable usemap = EnvHelp.mapToHashtable(attributes);
+                final Hashtable<?, ?> usemap = EnvHelp.mapToHashtable(attributes);
 
                 InitialContext ctx =
                     new InitialContext(usemap);
@@ -563,8 +563,8 @@ public class RMIConnectorServer extends JMXConnectorServer {
 
                 ctx.close();
             } catch (NamingException e) {
-		if (tracing) logger.trace("stop", "failed to unbind RMI server: "+e);
-		if (logger.debugOn()) logger.debug("stop",e);
+                if (tracing) logger.trace("stop", "failed to unbind RMI server: "+e);
+                if (logger.debugOn()) logger.debug("stop",e);
                 // fit e in as the nested exception if we are on 1.4
                 if (exception == null)
                     exception = newIOException("Cannot bind to URL: " + e, e);
@@ -573,24 +573,25 @@ public class RMIConnectorServer extends JMXConnectorServer {
 
         if (exception != null) throw exception;
 
-	if (tracing) logger.trace("stop", "stopped");
+        if (tracing) logger.trace("stop", "stopped");
     }
 
     public synchronized boolean isActive() {
-	return (state == STARTED);
+        return (state == STARTED);
     }
 
     public JMXServiceURL getAddress() {
         if (!isActive())
-	    return null;
+            return null;
         return address;
     }
 
     public Map<String,?> getAttributes() {
-	Map<String, ?> map = EnvHelp.filterAttributes(attributes);
+        Map<String, ?> map = EnvHelp.filterAttributes(attributes);
         return Collections.unmodifiableMap(map);
     }
 
+    @Override
     public synchronized
         void setMBeanServerForwarder(MBeanServerForwarder mbsf) {
         super.setMBeanServerForwarder(mbsf);
@@ -602,19 +603,22 @@ public class RMIConnectorServer extends JMXConnectorServer {
        here so that they are accessible to other classes in this package
        even though they have protected access.  */
 
+    @Override
     protected void connectionOpened(String connectionId, String message,
-				    Object userData) {
-	super.connectionOpened(connectionId, message, userData);
+                                    Object userData) {
+        super.connectionOpened(connectionId, message, userData);
     }
 
+    @Override
     protected void connectionClosed(String connectionId, String message,
-				    Object userData) {
-	super.connectionClosed(connectionId, message, userData);
+                                    Object userData) {
+        super.connectionClosed(connectionId, message, userData);
     }
 
+    @Override
     protected void connectionFailed(String connectionId, String message,
-				    Object userData) {
-	super.connectionFailed(connectionId, message, userData);
+                                    Object userData) {
+        super.connectionFailed(connectionId, message, userData);
     }
 
     /**
@@ -626,7 +630,7 @@ public class RMIConnectorServer extends JMXConnectorServer {
      * @param rmiServer The object to bind in the registry
      * @param rebind true if the object must be rebound.
      **/
-    void bind(String jndiUrl, Hashtable attributes,
+    void bind(String jndiUrl, Hashtable<?, ?> attributes,
               RMIServer rmiServer, boolean rebind)
         throws NamingException, MalformedURLException {
         // if jndiURL is not null, we nust bind the stub to a
@@ -645,12 +649,16 @@ public class RMIConnectorServer extends JMXConnectorServer {
      * Creates a new RMIServerImpl.
      **/
     RMIServerImpl newServer() throws IOException {
-	final int port;
-	if (address == null)
-	    port = 0;
-	else
-	    port = address.getPort();
-        return newJRMPServer(attributes, port);
+        final boolean iiop = isIiopURL(address,true);
+        final int port;
+        if (address == null)
+            port = 0;
+        else
+            port = address.getPort();
+        if (iiop)
+            return newIIOPServer(attributes);
+        else
+            return newJRMPServer(attributes, port);
     }
 
     /**
@@ -659,21 +667,25 @@ public class RMIConnectorServer extends JMXConnectorServer {
      * @param attributes A Map containing environment parameters,
      *        built from the Map specified at this object creation.
      **/
-    private void encodeStubInAddress(RMIServer rmiServer, Map attributes)
-	    throws IOException {
+    private void encodeStubInAddress(
+            RMIServer rmiServer, Map<String, ?> attributes)
+            throws IOException {
 
-	final String protocol, host;
-	final int port;
+        final String protocol, host;
+        final int port;
 
-	if (address == null) {
-	    protocol = "rmi";
-	    host = null; // will default to local host name
-	    port = 0;
-	} else {
-	    protocol = address.getProtocol();
-	    host = (address.getHost().equals("")) ? null : address.getHost();
-	    port = address.getPort();
-	}
+        if (address == null) {
+            if (IIOPHelper.isStub(rmiServer))
+                protocol = "iiop";
+            else
+                protocol = "rmi";
+            host = null; // will default to local host name
+            port = 0;
+        } else {
+            protocol = address.getProtocol();
+            host = (address.getHost().equals("")) ? null : address.getHost();
+            port = address.getPort();
+        }
 
         final String urlPath = encodeStub(rmiServer, attributes);
 
@@ -681,52 +693,77 @@ public class RMIConnectorServer extends JMXConnectorServer {
     }
 
     static boolean isIiopURL(JMXServiceURL directoryURL, boolean strict)
-	throws MalformedURLException {
+        throws MalformedURLException {
         String protocol = directoryURL.getProtocol();
         if (protocol.equals("rmi"))
             return false;
+        else if (protocol.equals("iiop"))
+            return true;
         else if (strict) {
 
             throw new MalformedURLException("URL must have protocol " +
-                                            "\"rmi\": \"" +
-					    protocol + "\"");
+                                            "\"rmi\" or \"iiop\": \"" +
+                                            protocol + "\"");
         }
-	return false;
+        return false;
     }
 
     /**
      * Returns the IOR of the given rmiServer.
      **/
-    static String encodeStub(RMIServer rmiServer, Map env) throws IOException {
-	return "/stub/" + encodeJRMPStub(rmiServer, env);
+    static String encodeStub(
+            RMIServer rmiServer, Map<String, ?> env) throws IOException {
+        if (IIOPHelper.isStub(rmiServer))
+            return "/ior/" + encodeIIOPStub(rmiServer, env);
+        else
+            return "/stub/" + encodeJRMPStub(rmiServer, env);
     }
 
-    static String encodeJRMPStub(RMIServer rmiServer, Map env)
-	    throws IOException {
-	ByteArrayOutputStream bout = new ByteArrayOutputStream();
-	ObjectOutputStream oout = new ObjectOutputStream(bout);
-	oout.writeObject(rmiServer);
-	oout.close();
-	byte[] bytes = bout.toByteArray();
-	return byteArrayToBase64(bytes);
+    static String encodeJRMPStub(
+            RMIServer rmiServer, Map<String, ?> env)
+            throws IOException {
+        ByteArrayOutputStream bout = new ByteArrayOutputStream();
+        ObjectOutputStream oout = new ObjectOutputStream(bout);
+        oout.writeObject(rmiServer);
+        oout.close();
+        byte[] bytes = bout.toByteArray();
+        return byteArrayToBase64(bytes);
+    }
+
+    static String encodeIIOPStub(
+            RMIServer rmiServer, Map<String, ?> env)
+            throws IOException {
+        try {
+            Object orb = IIOPHelper.getOrb(rmiServer);
+            return IIOPHelper.objectToString(orb, rmiServer);
+        } catch (RuntimeException x) {
+            throw newIOException(x.getMessage(), x);
+        }
     }
 
     /**
      * Object that we will bind to the registry.
      * This object is a stub connected to our RMIServerImpl.
      **/
-    private static RMIServer objectToBind(RMIServerImpl rmiServer, Map env)
+    private static RMIServer objectToBind(
+            RMIServerImpl rmiServer, Map<String, ?> env)
         throws IOException {
-        return (RMIServer)rmiServer.toStub();
+        return RMIConnector.
+            connectStub((RMIServer)rmiServer.toStub(),env);
     }
 
     private static RMIServerImpl newJRMPServer(Map<String, ?> env, int port)
-	    throws IOException {
+            throws IOException {
         RMIClientSocketFactory csf = (RMIClientSocketFactory)
             env.get(RMI_CLIENT_SOCKET_FACTORY_ATTRIBUTE);
         RMIServerSocketFactory ssf = (RMIServerSocketFactory)
             env.get(RMI_SERVER_SOCKET_FACTORY_ATTRIBUTE);
         return new RMIJRMPServerImpl(port, csf, ssf, env);
+    }
+
+    private static RMIServerImpl newIIOPServer(Map<String, ?> env)
+            throws IOException {
+        return new RMIIIOPServerImpl(env);
     }
 
     private static String byteArrayToBase64(byte[] a) {
@@ -783,7 +820,7 @@ public class RMIConnectorServer extends JMXConnectorServer {
 
     /**
      * Construct a new IOException with a nested exception.
-     * The nested exception is set only if JDK >= 1.4
+     * The nested exception is set only if JDK {@literal >= 1.4}
      */
     private static IOException newIOException(String message,
                                               Throwable cause) {
@@ -796,7 +833,7 @@ public class RMIConnectorServer extends JMXConnectorServer {
     // -----------------
 
     private static ClassLogger logger =
-	new ClassLogger("javax.management.remote.rmi", "RMIConnectorServer");
+        new ClassLogger("javax.management.remote.rmi", "RMIConnectorServer");
 
     private JMXServiceURL address;
     private RMIServerImpl rmiServerImpl;

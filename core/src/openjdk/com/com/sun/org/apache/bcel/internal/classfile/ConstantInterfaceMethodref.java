@@ -61,10 +61,9 @@ package com.sun.org.apache.bcel.internal.classfile;
 import com.sun.org.apache.bcel.internal.Constants;
 import java.io.*;
 
-/** 
+/**
  * This class represents a constant pool reference to an interface method.
  *
- * @version $Id: ConstantInterfaceMethodref.java,v 1.1.2.1 2005/07/31 23:46:32 jeffsuttor Exp $
  * @author  <A HREF="mailto:markus.dahm@berlin.de">M. Dahm</A>
  */
 public final class ConstantInterfaceMethodref extends ConstantCP {
@@ -90,10 +89,10 @@ public final class ConstantInterfaceMethodref extends ConstantCP {
    * @param class_index Reference to the class containing the method
    * @param name_and_type_index and the method signature
    */
-  public ConstantInterfaceMethodref(int class_index, 
-				    int name_and_type_index) {
+  public ConstantInterfaceMethodref(int class_index,
+                                    int name_and_type_index) {
     super(Constants.CONSTANT_InterfaceMethodref, class_index, name_and_type_index);
-  }    
+  }
 
   /**
    * Called by objects that are traversing the nodes of the tree implicitely
@@ -104,5 +103,5 @@ public final class ConstantInterfaceMethodref extends ConstantCP {
    */
   public void accept(Visitor v) {
     v.visitConstantInterfaceMethodref(this);
-  }    
+  }
 }

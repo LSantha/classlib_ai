@@ -42,7 +42,7 @@ public abstract class ExsltBase
   protected static String toString(Node n)
   {
     if (n instanceof DTMNodeProxy)
-  	 return ((DTMNodeProxy)n).getStringValue();
+         return ((DTMNodeProxy)n).getStringValue();
     else
     {
       String value = n.getNodeValue();
@@ -61,7 +61,7 @@ public abstract class ExsltBase
         return value;
     }
   }
-  
+
   /**
    * Convert the string value of a Node to a number.
    * Return NaN if the string is not a valid number.
@@ -79,7 +79,7 @@ public abstract class ExsltBase
     }
     catch (NumberFormatException e)
     {
-      d= Double.NaN;  		
+      d= Double.NaN;
     }
     return d;
   }

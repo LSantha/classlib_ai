@@ -60,11 +60,10 @@ package com.sun.org.apache.bcel.internal.util;
 import java.util.Stack;
 import com.sun.org.apache.bcel.internal.classfile.JavaClass;
 
-/** 
+/**
  * Utility class implementing a (typesafe) stack of JavaClass objects.
  *
- * @version $Id: ClassStack.java,v 1.1.2.1 2005/07/31 23:47:00 jeffsuttor Exp $
- * @author <A HREF="mailto:markus.dahm@berlin.de">M. Dahm</A> 
+ * @author <A HREF="mailto:markus.dahm@berlin.de">M. Dahm</A>
  * @see Stack
 */
 public class ClassStack implements java.io.Serializable {
@@ -74,4 +73,4 @@ public class ClassStack implements java.io.Serializable {
   public JavaClass pop()                 { return (JavaClass)stack.pop(); }
   public JavaClass top()                 { return (JavaClass)stack.peek(); }
   public boolean   empty()               { return stack.empty(); }
-}  
+}

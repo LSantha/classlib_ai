@@ -4,13 +4,13 @@
  */
 /*
  * Copyright 1999-2002,2004 The Apache Software Foundation.
- * 
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * 
+ *
  *      http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -52,7 +52,7 @@ import org.xml.sax.DocumentHandler;
  * to serialize the document based on the specified method. If the output
  * format or method are missing, the default is an XML serializer with
  * UTF-8 encoding and now indentation.
- * 
+ *
  *
  * @author <a href="mailto:arkin@intalio.com">Assaf Arkin</a>
  * @author <a href="mailto:Scott_Boag/CAM/Lotus@lotus.com">Scott Boag</a>
@@ -71,7 +71,7 @@ public interface Serializer
      * serializer is in the process of serializing a document.
      */
     public void setOutputByteStream(OutputStream output);
-    
+
 
     /**
      * Specifies a writer to which the document should be serialized.

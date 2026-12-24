@@ -30,7 +30,7 @@ public class XMLStringFactoryDefault extends XMLStringFactory
 {
   // A constant representing the empty String
   private static final XMLStringDefault EMPTY_STR = new XMLStringDefault("");
-  
+
   /**
    * Create a new XMLString from a Java string.
    *
@@ -73,10 +73,10 @@ public class XMLStringFactoryDefault extends XMLStringFactory
   {
     return new XMLStringDefault(new String(string, start, length));
   }
-                                   
+
   /**
    * Get a cheap representation of an empty string.
-   * 
+   *
    * @return An non-null reference to an XMLString that represents "".
    */
   public XMLString emptystr()

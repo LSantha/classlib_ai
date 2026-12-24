@@ -4,13 +4,13 @@
  */
 /*
  * Copyright 1999-2002,2004,2005 The Apache Software Foundation.
- * 
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * 
+ *
  *      http://www.apache.org/licenses/LICENSE-2.0
- * 
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -90,7 +90,7 @@ import com.sun.org.apache.xerces.internal.util.IntStack;
  *       but entire string matching.
  *
  * </dl>
- * 
+ *
  * <hr width="50%">
  * <h3>Syntax</h3>
  * <table border="1" bgcolor="#ddeeff">
@@ -204,7 +204,7 @@ import com.sun.org.apache.xerces.internal.util.IntStack;
  *       <dt class="REGEX"><kbd>[</kbd><var>R<sub>1</sub>R<sub>2</sub>...</var><kbd>-[</kbd><var>R<sub>n</sub>R<sub>n+1</sub>...</var><kbd>]]</kbd> (with an <a href="#X_OPTION">"X" option</a>)</dt>
  *       <dd>Character class subtraction for the XML Schema.
  *           You can use this syntax when you specify an <a href="#X_OPTION">"X" option</a>.
- *           
+ *
  *       <dt class="REGEX"><kbd>\d</kbd>
  *       <dd class="REGEX">Equivalent to <kbd>[0-9]</kbd>.
  *       <dd>When <a href="#U_OPTION">a "u" option</a> is set, it is equivalent to
@@ -323,7 +323,7 @@ import com.sun.org.apache.xerces.internal.util.IntStack;
  * after <code><a href="#matches(java.lang.String, com.sun.org.apache.xerces.internal.utils.regex.Match)">matches(String,Match)</a></code>.
  * The 0th group means whole of this regular expression.
  * The <VAR>N</VAR>th gorup is the inside of the <VAR>N</VAR>th left parenthesis.
- * 
+ *
  *   <p>For instance, a regular expression is
  *   "<FONT color=blue><KBD> *([^&lt;:]*) +&lt;([^&gt;]*)&gt; *</KBD></FONT>"
  *   and target text is
@@ -482,14 +482,14 @@ import com.sun.org.apache.xerces.internal.util.IntStack;
  * </ul>
  *
  * <hr width="50%">
- * 
+ *
  * @xerces.internal
  *
  * @author TAMURA Kent &lt;kent@trl.ibm.co.jp&gt;
- * @version $Id: RegularExpression.java,v 1.2.6.1 2005/09/06 11:46:34 neerajbj Exp $
+ * @version $Id: RegularExpression.java,v 1.9 2010/07/27 05:02:34 joehw Exp $
  */
 public class RegularExpression implements java.io.Serializable {
-    
+
     private static final long serialVersionUID = 6242499334195006401L;
 
     static final boolean DEBUG = false;
@@ -580,7 +580,7 @@ public class RegularExpression implements java.io.Serializable {
                 if (tok.type == Token.NONGREEDYCLOSURE) {
                     op = Op.createNonGreedyClosure();
                 } else {                        // Token.CLOSURE
-                        op = Op.createClosure(this.numberOfClosures++);
+                    op = Op.createClosure(this.numberOfClosures++);
                 }
                 op.next = next;
                 op.setChild(compile(child, op, reverse));
@@ -703,7 +703,7 @@ public class RegularExpression implements java.io.Serializable {
      * @param match A Match instance for storing matching result.
      * @return Offset of the start position in <VAR>target</VAR>; or -1 if not match.
      */
-    public boolean matches(char[]  target, int start, int end, Match match) {
+    public boolean matches(char[] target, int start, int end, Match match) {
 
         synchronized (this) {
             if (this.operations == null)
@@ -795,7 +795,7 @@ public class RegularExpression implements java.io.Serializable {
                     } else {
                         if (previousIsEOL) {
                             if (0 <= (matchEnd = this. match(con, this.operations,
-                                                                       matchStart, 1, this.options)))
+                                                             matchStart, 1, this.options)))
                                 break;
                         }
                         previousIsEOL = false;
@@ -810,18 +810,18 @@ public class RegularExpression implements java.io.Serializable {
         else if (this.firstChar != null) {
             //System.err.println("DEBUG: with firstchar-matching: "+this.firstChar);
             RangeToken range = this.firstChar;
-                for (matchStart = con.start;  matchStart <= limit;  matchStart ++) {
+            for (matchStart = con.start;  matchStart <= limit;  matchStart ++) {
                 int ch =  target [matchStart] ;
-                    if (REUtil.isHighSurrogate(ch) && matchStart+1 < con.limit) {
+                if (REUtil.isHighSurrogate(ch) && matchStart+1 < con.limit) {
                     ch = REUtil.composeFromSurrogates(ch, target[matchStart+1]);
                 }
-                        if (!range.match(ch)) {
-                                    continue;
-                        }
+                if (!range.match(ch))  {
+                    continue;
+                }
                 if (0 <= (matchEnd = this. match(con, this.operations,
                                                  matchStart, 1, this.options))) {
                         break;
-                    }
+                }
             }
         }
 
@@ -831,8 +831,8 @@ public class RegularExpression implements java.io.Serializable {
         else {
             for (matchStart = con.start;  matchStart <= limit;  matchStart ++) {
                 if (0 <= (matchEnd = this. match(con, this.operations, matchStart, 1, this.options)))
-                        break;
-                }
+                    break;
+            }
         }
 
         if (matchEnd >= 0) {
@@ -986,9 +986,9 @@ public class RegularExpression implements java.io.Serializable {
                     } else {
                         if (previousIsEOL) {
                             if (0 <= (matchEnd = this.match(con, this.operations,
-                                                               matchStart, 1, this.options)))
-                        break;
-                }
+                                                            matchStart, 1, this.options)))
+                                break;
+                        }
                         previousIsEOL = false;
                     }
                 }
@@ -1040,8 +1040,8 @@ public class RegularExpression implements java.io.Serializable {
     }
 
     /**
- * @return -1 when not match; offset of the end of matched string when match.
- */
+     * @return -1 when not match; offset of the end of matched string when match.
+     */
     private int match(Context con, Op op, int offset, int dx, int opts) {
         final ExpressionTarget target = con.target;
         final Stack opStack = new Stack();
@@ -1054,12 +1054,12 @@ public class RegularExpression implements java.io.Serializable {
             if (op == null || offset > con.limit || offset < con.start) {
                 if (op == null) {
                     retValue = isSet(opts, XMLSCHEMA_MODE) && offset != con.limit ? -1 : offset;
-                    }
+                }
                 else {
                    retValue = -1;
                 }
                 returned = true;
-                    }
+            }
             else  {
                 retValue = -1;
                 // dx value is either 1 or -1
@@ -1070,20 +1070,20 @@ public class RegularExpression implements java.io.Serializable {
                         if (o1 >= con.limit || o1 < 0 || !matchChar(op.getData(), target.charAt(o1), isSetIgnoreCase)) {
                             returned = true;
                             break;
-                }
+                        }
                         offset += dx;
-                op = op.next;
+                        op = op.next;
                     }
-                break;
+                    break;
 
-            case Op.DOT:
+                case Op.DOT:
                     {
                         int o1 = (dx > 0) ? offset : offset - 1;
                         if (o1 >= con.limit || o1 < 0) {
                             returned = true;
                             break;
-                    }
-                    if (isSet(opts, SINGLE_LINE)) {
+                        }
+                        if (isSet(opts, SINGLE_LINE)) {
                             if (REUtil.isHighSurrogate(target.charAt(o1)) && o1+dx >= 0 && o1+dx < con.limit) {
                                 o1 += dx;
                             }
@@ -1093,19 +1093,19 @@ public class RegularExpression implements java.io.Serializable {
                             if (REUtil.isHighSurrogate(ch) && o1+dx >= 0 && o1+dx < con.limit) {
                                 o1 += dx;
                                 ch = REUtil.composeFromSurrogates(ch, target.charAt(o1));
-                    }
+                            }
                             if (isEOLChar(ch)) {
                                 returned = true;
                                 break;
-                }
+                            }
                         }
                         offset = (dx > 0) ? o1 + 1 : o1;
-                op = op.next;
+                        op = op.next;
                     }
-                break;
+                    break;
 
-            case Op.RANGE:
-            case Op.NRANGE:
+                case Op.RANGE:
+                case Op.NRANGE:
                     {
                         int o1 = (dx > 0) ? offset : offset -1;
                         if (o1 >= con.limit || o1 < 0) {
@@ -1116,22 +1116,22 @@ public class RegularExpression implements java.io.Serializable {
                         if (REUtil.isHighSurrogate(ch) && o1+dx < con.limit && o1+dx >=0) {
                             o1 += dx;
                             ch = REUtil.composeFromSurrogates(ch, target.charAt(o1));
-                    }
+                        }
                         final RangeToken tok = op.getToken();
                         if (!tok.match(ch)) {
                             returned = true;
                             break;
-                }
+                        }
                         offset = (dx > 0) ? o1+1 : o1;
-                op = op.next;
+                        op = op.next;
                     }
-                break;
+                    break;
 
-            case Op.ANCHOR:
+                case Op.ANCHOR:
                     {
                         if (!matchAnchor(target, op, con, offset, opts)) {
                             returned = true;
-                    break;
+                            break;
                         }
                         op = op.next;
                     }
@@ -1142,55 +1142,55 @@ public class RegularExpression implements java.io.Serializable {
                         int refno = op.getData();
                         if (refno <= 0 || refno >= this.nofparen) {
                             throw new RuntimeException("Internal Error: Reference number must be more than zero: "+refno);
-                    }
+                        }
                         if (con.match.getBeginning(refno) < 0 || con.match.getEnd(refno) < 0) {
                             returned = true;
-                    break;
+                            break;
                         }
                         int o2 = con.match.getBeginning(refno);
                         int literallen = con.match.getEnd(refno)-o2;
                         if (dx > 0) {
                             if (!target.regionMatches(isSetIgnoreCase, offset, con.limit, o2, literallen)) {
                                 returned = true;
-                    break;
-                    }
+                                break;
+                            }
                             offset += literallen;
-                    }
+                        }
                         else {
                             if (!target.regionMatches(isSetIgnoreCase, offset-literallen, con.limit, o2, literallen)) {
                                 returned = true;
-                break;
-                        }
+                                break;
+                            }
                             offset -= literallen;
                         }
-                op = op.next;
+                        op = op.next;
                     }
-                break;
+                    break;
 
-            case Op.STRING:
-                {
-                    String literal = op.getString();
-                    int literallen = literal.length();
+                case Op.STRING:
+                    {
+                        String literal = op.getString();
+                        int literallen = literal.length();
                         if (dx > 0) {
                             if (!target.regionMatches(isSetIgnoreCase, offset, con.limit, literal, literallen)) {
                                 returned = true;
                                 break;
-                        }
+                            }
                             offset += literallen;
                         }
                         else {
                             if (!target.regionMatches(isSetIgnoreCase, offset-literallen, con.limit, literal, literallen)) {
                                 returned = true;
                                 break;
-                    }
+                            }
                             offset -= literallen;
-                }
-                op = op.next;
+                        }
+                        op = op.next;
                     }
-                break;
+                    break;
 
-            case Op.CLOSURE:
-                {
+                case Op.CLOSURE:
+                    {
                         // Saves current position to avoid zero-width repeats.
                         final int id = op.getData();
                         if (con.closureContexts[id].contains(offset)) {
@@ -1199,27 +1199,27 @@ public class RegularExpression implements java.io.Serializable {
                         }
 
                         con.closureContexts[id].addOffset(offset);
-                }
+                    }
                     // fall through
 
-            case Op.QUESTION:
-                {
+                case Op.QUESTION:
+                    {
                         opStack.push(op);
                         dataStack.push(offset);
                         op = op.getChild();
-                }
-                break;
+                    }
+                    break;
 
-            case Op.NONGREEDYCLOSURE:
-            case Op.NONGREEDYQUESTION:
-                {
+                case Op.NONGREEDYCLOSURE:
+                case Op.NONGREEDYQUESTION:
+                    {
                         opStack.push(op);
                         dataStack.push(offset);
                         op = op.next;
-                }
-                break;
+                    }
+                    break;
 
-            case Op.UNION:
+                case Op.UNION:
                     if (op.size() == 0) {
                         returned = true;
                     }
@@ -1228,33 +1228,33 @@ public class RegularExpression implements java.io.Serializable {
                         dataStack.push(0);
                         dataStack.push(offset);
                         op = op.elementAt(0);
-                }
+                    }
                     break;
 
-            case Op.CAPTURE:
+                case Op.CAPTURE:
                     {
                         final int refno = op.getData();
                         if (con.match != null) {
                             if (refno > 0) {
                                 dataStack.push(con.match.getBeginning(refno));
-                    con.match.setBeginning(refno, offset);
+                                con.match.setBeginning(refno, offset);
                             }
                             else {
                                 final int index = -refno;
                                 dataStack.push(con.match.getEnd(index));
-                    con.match.setEnd(index, offset);
+                                con.match.setEnd(index, offset);
                             }
                             opStack.push(op);
                             dataStack.push(offset);
-                }
-                op = op.next;
+                        }
+                        op = op.next;
                     }
-                break;
+                    break;
 
-            case Op.LOOKAHEAD:
-            case Op.NEGATIVELOOKAHEAD:
-            case Op.LOOKBEHIND:
-            case Op.NEGATIVELOOKBEHIND:
+                case Op.LOOKAHEAD:
+                case Op.NEGATIVELOOKAHEAD:
+                case Op.LOOKBEHIND:
+                case Op.NEGATIVELOOKBEHIND:
                     {
                         opStack.push(op);
                         dataStack.push(dx);
@@ -1262,66 +1262,66 @@ public class RegularExpression implements java.io.Serializable {
                         dx = (op.type == Op.LOOKAHEAD || op.type == Op.NEGATIVELOOKAHEAD) ? 1 : -1;
                         op = op.getChild();
                     }
-                break;
+                    break;
 
-            case Op.INDEPENDENT:
-                {
+                case Op.INDEPENDENT:
+                    {
                         opStack.push(op);
                         dataStack.push(offset);
                         op = op.getChild();
-                }
-                break;
+                    }
+                    break;
 
-            case Op.MODIFIER:
-                {
-                    int localopts = opts;
-                    localopts |= op.getData();
-                    localopts &= ~op.getData2();
+                case Op.MODIFIER:
+                    {
+                        int localopts = opts;
+                        localopts |= op.getData();
+                        localopts &= ~op.getData2();
                         opStack.push(op);
                         dataStack.push(opts);
                         dataStack.push(offset);
                         opts = localopts;
                         op = op.getChild();
-                }
-                break;
-
-            case Op.CONDITION:
-                {
-                    Op.ConditionOp cop = (Op.ConditionOp)op;
-                    if (cop.refNumber > 0) {
-                            if (cop.refNumber >= this.nofparen) {
-                            throw new RuntimeException("Internal Error: Reference number must be more than zero: "+cop.refNumber);
                     }
+                    break;
+
+                case Op.CONDITION:
+                    {
+                        Op.ConditionOp cop = (Op.ConditionOp)op;
+                        if (cop.refNumber > 0) {
+                            if (cop.refNumber >= this.nofparen) {
+                                throw new RuntimeException("Internal Error: Reference number must be more than zero: "+cop.refNumber);
+                            }
                             if (con.match.getBeginning(cop.refNumber) >= 0
                                     && con.match.getEnd(cop.refNumber) >= 0) {
-                        op = cop.yes;
+                                op = cop.yes;
                             }
                             else if (cop.no != null) {
-                        op = cop.no;
+                                op = cop.no;
                             }
                             else {
-                        op = cop.next;
-                    }
-                }
+                                op = cop.next;
+                            }
+                        }
                         else {
                             opStack.push(op);
                             dataStack.push(offset);
                             op = cop.condition;
                         }
                     }
-                break;
+                    break;
 
-            default:
+                default:
                     throw new RuntimeException("Unknown operation type: " + op.type);
-    }
-    }
+                }
+            }
 
             // handle recursive operations
             while (returned) {
                 // exhausted all the operations
                 if (opStack.isEmpty()) {
                     return retValue;
-    }
+                }
 
                 op = (Op) opStack.pop();
                 offset = dataStack.pop();
@@ -1332,7 +1332,7 @@ public class RegularExpression implements java.io.Serializable {
                     if (retValue < 0) {
                         op = op.next;
                         returned = false;
-    }
+                    }
                     break;
 
                 case Op.NONGREEDYCLOSURE:
@@ -1340,7 +1340,7 @@ public class RegularExpression implements java.io.Serializable {
                     if (retValue < 0) {
                         op = op.getChild();
                         returned = false;
-    }
+                    }
                     break;
 
                 case Op.UNION:
@@ -1348,7 +1348,7 @@ public class RegularExpression implements java.io.Serializable {
                         int unionIndex = dataStack.pop();
                         if (DEBUG) {
                             System.err.println("UNION: "+unionIndex+", ret="+retValue);
-    }
+                        }
 
                         if (retValue < 0) {
                             if (++unionIndex < op.size()) {
@@ -1357,12 +1357,12 @@ public class RegularExpression implements java.io.Serializable {
                                 dataStack.push(offset);
                                 op = op.elementAt(unionIndex);
                                 returned = false;
-    }
+                            }
                             else {
                                 retValue = -1;
-    }
-    }
-    }
+                            }
+                        }
+                    }
                     break;
 
                 case Op.CAPTURE:
@@ -1371,11 +1371,11 @@ public class RegularExpression implements java.io.Serializable {
                     if (retValue < 0) {
                         if (refno > 0) {
                             con.match.setBeginning(refno, saved);
-        }
+                        }
                         else {
                             con.match.setEnd(-refno, saved);
-        }
-        }
+                        }
+                    }
                     break;
 
                 case Op.LOOKAHEAD:
@@ -1385,9 +1385,9 @@ public class RegularExpression implements java.io.Serializable {
                         if (0 <= retValue) {
                             op = op.next;
                             returned = false;
-            }
+                        }
                         retValue = -1;
-                }
+                    }
                     break;
 
                 case Op.NEGATIVELOOKAHEAD:
@@ -1397,40 +1397,40 @@ public class RegularExpression implements java.io.Serializable {
                         if (0 > retValue)  {
                             op = op.next;
                             returned = false;
-            }
+                        }
                         retValue = -1;
-        }
+                    }
                     break;
 
-            case Op.MODIFIER:
+                case Op.MODIFIER:
                     opts = dataStack.pop();
                     // fall through
 
                 case Op.INDEPENDENT:
                     if (retValue >= 0)  {
                         offset = retValue;
-                    op = op.next;
+                        op = op.next;
                         returned = false;
-                }
-                break;
+                    }
+                    break;
 
-            case Op.CONDITION:
-                {
+                case Op.CONDITION:
+                    {
                         final Op.ConditionOp cop = (Op.ConditionOp)op;
                         if (0 <= retValue) {
-                        op = cop.yes;
+                            op = cop.yes;
                         }
                         else if (cop.no != null) {
-                        op = cop.no;
+                            op = cop.no;
                         }
                         else {
-                        op = cop.next;
+                            op = cop.next;
+                        }
                     }
-                }
                     returned = false;
-                break;
+                    break;
 
-            default:
+                default:
                     break;
                 }
             }
@@ -1452,7 +1452,7 @@ public class RegularExpression implements java.io.Serializable {
             } else {
                 if (offset != con.start)
                     return false;
-    }
+            }
             break;
 
         case '@':                         // Internal use only.
@@ -1473,7 +1473,7 @@ public class RegularExpression implements java.io.Serializable {
                       || offset+2 == con.limit &&  target.charAt(offset) == CARRIAGE_RETURN
                       &&  target.charAt(offset+1) == LINE_FEED))
                     return false;
-    }
+            }
             break;
 
         case 'A':
@@ -1500,7 +1500,7 @@ public class RegularExpression implements java.io.Serializable {
                 if (after == WT_IGNORE)  return false;
                 int before = getPreviousWordType(target, con.start, con.limit, offset, opts);
                 if (after == before)  return false;
-    }
+            }
             break;
 
         case 'B':
@@ -1510,7 +1510,7 @@ public class RegularExpression implements java.io.Serializable {
                 int after = getWordType(target, con.start, con.limit, offset, opts);
                 go = after == WT_IGNORE
                      || after == getPreviousWordType(target, con.start, con.limit, offset, opts);
-    }
+            }
             if (!go)  return false;
             break;
 
@@ -1659,7 +1659,7 @@ public class RegularExpression implements java.io.Serializable {
                     } else {
                         if (previousIsEOL) {
                             if (0 <= (matchEnd = this.match(con, this.operations,
-                                                                               matchStart, 1, this.options)))
+                                                            matchStart, 1, this.options)))
                                 break;
                         }
                         previousIsEOL = false;
@@ -1674,17 +1674,17 @@ public class RegularExpression implements java.io.Serializable {
         else if (this.firstChar != null) {
             //System.err.println("DEBUG: with firstchar-matching: "+this.firstChar);
             RangeToken range = this.firstChar;
-                for (matchStart = con.start;  matchStart <= limit;  matchStart ++) {
-                    int ch =  target .setIndex(  matchStart ) ;
-                    if (REUtil.isHighSurrogate(ch) && matchStart+1 < con.limit) {
+            for (matchStart = con.start;  matchStart <= limit;  matchStart ++) {
+                int ch =  target .setIndex(  matchStart ) ;
+                if (REUtil.isHighSurrogate(ch) && matchStart+1 < con.limit) {
                     ch = REUtil.composeFromSurrogates(ch, target.setIndex(matchStart+1));
                 }
-                        if (!range.match(ch)) {
-                                    continue;
-                        }
+                if (!range.match(ch)) {
+                    continue;
+                }
                 if (0 <= (matchEnd = this.match(con, this.operations,
                                                 matchStart, 1, this.options))) {
-                        break;
+                    break;
                 }
             }
         }
@@ -1752,7 +1752,7 @@ public class RegularExpression implements java.io.Serializable {
         abstract char charAt(int index);
         abstract boolean regionMatches(boolean ignoreCase, int offset, int limit, String part, int partlen);
         abstract boolean regionMatches(boolean ignoreCase, int offset, int limit, int offset2, int partlen);
-                    }
+    }
 
     static final class StringTarget extends ExpressionTarget {
 
@@ -1760,23 +1760,23 @@ public class RegularExpression implements java.io.Serializable {
 
         StringTarget(String target) {
             this.target = target;
-                }
+        }
 
         final void resetTarget(String target) {
             this.target = target;
-                        }
+        }
 
         final char charAt(int index) {
             return target.charAt(index);
-                        }
+        }
 
         final boolean regionMatches(boolean ignoreCase, int offset, int limit,
                               String part, int partlen) {
             if (limit-offset < partlen) {
                 return false;
-                    }
+            }
             return (ignoreCase) ? target.regionMatches(true, offset, part, 0, partlen) : target.regionMatches(offset, part, 0, partlen);
-                }
+        }
 
         final boolean regionMatches(boolean ignoreCase, int offset, int limit,
                                     int offset2, int partlen) {
@@ -1785,33 +1785,33 @@ public class RegularExpression implements java.io.Serializable {
             }
             return (ignoreCase) ? target.regionMatches(true, offset, target, offset2, partlen)
                                 : target.regionMatches(offset, target, offset2, partlen);
-                        }
-                    }
-                    
+        }
+    }
+
     static final class CharArrayTarget extends ExpressionTarget {
 
         char[] target;
 
         CharArrayTarget(char[] target) {
             this.target = target;
-                }
+        }
 
         final void resetTarget(char[] target) {
             this.target = target;
-                }
+        }
 
         char charAt(int index) {
             return target[index];
-                }
+        }
 
         final boolean regionMatches(boolean ignoreCase, int offset, int limit,
                 String part, int partlen) {
             if (offset < 0 || limit-offset < partlen)  {
                 return false;
-                    }
+            }
             return (ignoreCase) ? regionMatchesIgnoreCase(offset, limit, part, partlen)
                                 : regionMatches(offset, limit, part, partlen);
-                }
+        }
 
         private final boolean regionMatches(int offset, int limit, String part, int partlen) {
             int i = 0;
@@ -1819,9 +1819,9 @@ public class RegularExpression implements java.io.Serializable {
                 if (target[offset++] != part.charAt(i++)) {
                     return false;
                 }
-                }
+            }
             return true;
-                }
+        }
 
         private final boolean regionMatchesIgnoreCase(int offset, int limit, String part, int partlen) {
             int i = 0;
@@ -1841,15 +1841,15 @@ public class RegularExpression implements java.io.Serializable {
                 }
             }
             return true;
-                    }
+        }
 
         final boolean regionMatches(boolean ignoreCase, int offset, int limit, int offset2, int partlen) {
             if (offset < 0 || limit-offset < partlen) {
                 return false;
-                    }
+            }
             return (ignoreCase) ? regionMatchesIgnoreCase(offset, limit, offset2, partlen)
                                 : regionMatches(offset, limit, offset2, partlen);
-                }
+        }
 
         private final boolean regionMatches(int offset, int limit, int offset2, int partlen) {
             int i = offset2;
@@ -1858,7 +1858,7 @@ public class RegularExpression implements java.io.Serializable {
                     return false;
             }
             return true;
-    }
+        }
 
         private final boolean regionMatchesIgnoreCase(int offset, int limit, int offset2, int partlen) {
             int i = offset2;
@@ -1886,7 +1886,7 @@ public class RegularExpression implements java.io.Serializable {
 
         CharacterIteratorTarget(CharacterIterator target) {
             this.target = target;
-    }
+        }
 
         final void resetTarget(CharacterIterator target) {
             this.target = target;
@@ -1897,27 +1897,27 @@ public class RegularExpression implements java.io.Serializable {
         }
 
         final boolean regionMatches(boolean ignoreCase, int offset, int limit,
-                                               String part, int partlen) {
+                String part, int partlen) {
             if (offset < 0 || limit-offset < partlen)  {
-            return false;
+                return false;
             }
             return (ignoreCase) ? regionMatchesIgnoreCase(offset, limit, part, partlen)
                                 : regionMatches(offset, limit, part, partlen);
         }
 
         private final boolean regionMatches(int offset, int limit, String part, int partlen) {
-        int i = 0;
-        while (partlen-- > 0) {
+            int i = 0;
+            while (partlen-- > 0) {
                 if (target.setIndex(offset++) != part.charAt(i++)) {
-                return false;
-        }
+                    return false;
+                }
             }
-        return true;
-    }
+            return true;
+        }
 
         private final boolean regionMatchesIgnoreCase(int offset, int limit, String part, int partlen) {
             int i = 0;
-        while (partlen-- > 0) {
+            while (partlen-- > 0) {
                 final char ch1 = target.setIndex(offset++) ;
                 final char ch2 = part.charAt(i++);
                 if (ch1 == ch2) {
@@ -1929,15 +1929,15 @@ public class RegularExpression implements java.io.Serializable {
                     continue;
                 }
                 if (Character.toLowerCase(uch1) != Character.toLowerCase(uch2)) {
-                return false;
-        }
+                    return false;
+                }
             }
-        return true;
-    }
+            return true;
+        }
 
         final boolean regionMatches(boolean ignoreCase, int offset, int limit, int offset2, int partlen) {
             if (offset < 0 || limit-offset < partlen) {
-            return false;
+                return false;
             }
             return (ignoreCase) ? regionMatchesIgnoreCase(offset, limit, offset2, partlen)
                                 : regionMatches(offset, limit, offset2, partlen);
@@ -1945,33 +1945,33 @@ public class RegularExpression implements java.io.Serializable {
 
         private final boolean regionMatches(int offset, int limit, int offset2, int partlen) {
             int i = offset2;
-        while (partlen-- > 0) {
+            while (partlen-- > 0) {
                 if (target.setIndex(offset++) != target.setIndex(i++)) {
-                return false;
-        }
+                    return false;
+                }
             }
-        return true;
-    }
+            return true;
+        }
 
         private final boolean regionMatchesIgnoreCase(int offset, int limit, int offset2, int partlen) {
-        int i = offset2;
-        while (partlen-- > 0) {
+            int i = offset2;
+            while (partlen-- > 0) {
                 final char ch1 = target.setIndex(offset++) ;
                 final char ch2 = target.setIndex(i++) ;
                 if (ch1 == ch2) {
-                continue;
+                    continue;
                 }
                 final char uch1 = Character.toUpperCase(ch1);
                 final char uch2 = Character.toUpperCase(ch2);
                 if (uch1 == uch2) {
-                continue;
+                    continue;
                 }
                 if (Character.toLowerCase(uch1) != Character.toLowerCase(uch2)) {
-                return false;
-        }
+                    return false;
+                }
             }
-        return true;
-    }
+            return true;
+        }
     }
 
     static final class ClosureContext {
@@ -2041,7 +2041,7 @@ public class RegularExpression implements java.io.Serializable {
                 else {
                     this.closureContexts[i].reset();
                 }
-        }
+            }
         }
 
         void reset(CharacterIterator target, int start, int limit, int nofclosures) {

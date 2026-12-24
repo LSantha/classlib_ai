@@ -47,7 +47,7 @@ import javax.xml.stream.XMLStreamWriter;
  *
  */
 public class XMLEventWriterImpl implements XMLEventWriter{
-    
+
     //delegate everything to XMLStreamWriter..
     private XMLStreamWriter fStreamWriter ;
     private static final boolean DEBUG = false;
@@ -58,7 +58,7 @@ public class XMLEventWriterImpl implements XMLEventWriter{
     public XMLEventWriterImpl(XMLStreamWriter streamWriter){
         fStreamWriter = streamWriter;
     }
-    
+
     /**
      *
      * @param xMLEventReader
@@ -70,7 +70,7 @@ public class XMLEventWriterImpl implements XMLEventWriter{
             add(xMLEventReader.nextEvent());
         }
     }
-    
+
     /**
      *
      * @param xMLEvent
@@ -100,12 +100,12 @@ public class XMLEventWriterImpl implements XMLEventWriter{
                 if (DEBUG)System.out.println("Adding startelement = " + startElement.toString());
                 QName qname = startElement.getName();
                 fStreamWriter.writeStartElement(qname.getPrefix(), qname.getLocalPart(), qname.getNamespaceURI());
-                                
+
                 //getNamespaces() Returns an Iterator of namespaces declared on this element. This Iterator does not contain
                 //previously declared namespaces unless they appear on the current START_ELEMENT. Therefore
                 //this list may contain redeclared namespaces and duplicate namespace declarations. Use the
                 //getNamespaceContext() method to get the current context of namespace declarations.
-                
+
                 //so we should be using getNamespaces() to write namespace declarations for this START_ELEMENT
                 Iterator iterator = startElement.getNamespaces();
                 while(iterator.hasNext()){
@@ -177,7 +177,7 @@ public class XMLEventWriterImpl implements XMLEventWriter{
             //xxx: Why there isn't any event called Notation.
             //case XMLEvent.NOTATION_DECLARATION:{
             //}
-            
+
             case XMLEvent.END_ELEMENT:{
                 //we dont need to typecast it.. just call writeEndElement() and fStreamWriter will take care of it.
                 //EndElement endElement = (EndElement)xMLEvent;
@@ -192,9 +192,9 @@ public class XMLEventWriterImpl implements XMLEventWriter{
             }
             //throw new XMLStreamException("Unknown Event type = " + type);
         };
-        
+
     }
-    
+
     /**
      *
      * @throws XMLStreamException
@@ -202,7 +202,7 @@ public class XMLEventWriterImpl implements XMLEventWriter{
     public void close() throws javax.xml.stream.XMLStreamException {
         fStreamWriter.close();
     }
-    
+
     /**
      *
      * @throws XMLStreamException will inturn call flush on the stream to which data is being
@@ -211,7 +211,7 @@ public class XMLEventWriterImpl implements XMLEventWriter{
     public void flush() throws javax.xml.stream.XMLStreamException {
         fStreamWriter.flush();
     }
-    
+
     /**
      *
      * @return
@@ -219,7 +219,7 @@ public class XMLEventWriterImpl implements XMLEventWriter{
     public javax.xml.namespace.NamespaceContext getNamespaceContext() {
         return fStreamWriter.getNamespaceContext();
     }
-    
+
     /**
      *
      * @param namespaceURI Namespace URI
@@ -229,7 +229,7 @@ public class XMLEventWriterImpl implements XMLEventWriter{
     public String getPrefix(String namespaceURI) throws javax.xml.stream.XMLStreamException {
         return fStreamWriter.getPrefix(namespaceURI);
     }
-    
+
     /**
      *
      * @param uri Namespace URI
@@ -238,7 +238,7 @@ public class XMLEventWriterImpl implements XMLEventWriter{
     public void setDefaultNamespace(String uri) throws javax.xml.stream.XMLStreamException {
         fStreamWriter.setDefaultNamespace(uri);
     }
-    
+
     /**
      *
      * @param namespaceContext Namespace Context
@@ -247,7 +247,7 @@ public class XMLEventWriterImpl implements XMLEventWriter{
     public void setNamespaceContext(javax.xml.namespace.NamespaceContext namespaceContext) throws javax.xml.stream.XMLStreamException {
         fStreamWriter.setNamespaceContext(namespaceContext);
     }
-    
+
     /**
      *
      * @param prefix namespace prefix associated with the uri.
@@ -257,5 +257,5 @@ public class XMLEventWriterImpl implements XMLEventWriter{
     public void setPrefix(String prefix, String uri) throws javax.xml.stream.XMLStreamException {
         fStreamWriter.setPrefix(prefix, uri);
     }
-    
+
 }//XMLEventWriterImpl

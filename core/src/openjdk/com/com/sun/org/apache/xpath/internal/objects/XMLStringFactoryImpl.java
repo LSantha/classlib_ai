@@ -74,7 +74,7 @@ public class XMLStringFactoryImpl extends XMLStringFactory
   {
     return new XStringForFSB(fsb, start, length);
   }
-  
+
   /**
    * Create a XMLString from a FastStringBuffer.
    *
@@ -89,10 +89,10 @@ public class XMLStringFactoryImpl extends XMLStringFactory
   {
     return new XStringForChars(string, start, length);
   }
-  
+
   /**
    * Get a cheap representation of an empty string.
-   * 
+   *
    * @return An non-null reference to an XMLString that represents "".
    */
   public XMLString emptystr()

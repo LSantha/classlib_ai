@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2008, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,7 +27,7 @@ package com.sun.tools.jdi;
 
 import com.sun.jdi.*;
 
-import java.util.*;    
+import java.util.*;
 import java.lang.ref.SoftReference;
 
 public abstract class ReferenceTypeImpl extends TypeImpl
@@ -55,7 +55,7 @@ implements ReferenceType {
     private boolean versionNumberGotten = false;
     private int majorVersion;
     private int minorVersion;
-    
+
     private boolean constantPoolInfoGotten = false;
     private int constanPoolCount;
     private byte[] constantPoolBytes;
@@ -68,7 +68,7 @@ implements ReferenceType {
     static final SDE NO_SDE_INFO_MARK = new SDE();
 
     // bits set when initialization was attempted (succeeded or failed)
-    private static final int INITIALIZED_OR_FAILED = 
+    private static final int INITIALIZED_OR_FAILED =
         JDWP.ClassStatus.INITIALIZED | JDWP.ClassStatus.ERROR;
 
 
@@ -97,9 +97,9 @@ implements ReferenceType {
             return new ObsoleteMethodImpl(vm, this);
         }
         // Fetch all methods for the class, check performance impact
-        // Needs no synchronization now, since methods() returns 
+        // Needs no synchronization now, since methods() returns
         // unmodifiable local data
-        Iterator it = methods().iterator();
+        Iterator<Method> it = methods().iterator();
         while (it.hasNext()) {
             MethodImpl method = (MethodImpl)it.next();
             if (method.ref() == ref) {
@@ -107,13 +107,13 @@ implements ReferenceType {
             }
         }
         throw new IllegalArgumentException("Invalid method id: " + ref);
-    }         
+    }
 
     Field getFieldMirror(long ref) {
         // Fetch all fields for the class, check performance impact
-        // Needs no synchronization now, since fields() returns 
+        // Needs no synchronization now, since fields() returns
         // unmodifiable local data
-        Iterator it = fields().iterator();
+        Iterator<Field>it = fields().iterator();
         while (it.hasNext()) {
             FieldImpl field = (FieldImpl)it.next();
             if (field.ref() == ref) {
@@ -121,12 +121,12 @@ implements ReferenceType {
             }
         }
         throw new IllegalArgumentException("Invalid field id: " + ref);
-    }         
+    }
 
     public boolean equals(Object obj) {
         if ((obj != null) && (obj instanceof ReferenceTypeImpl)) {
             ReferenceTypeImpl other = (ReferenceTypeImpl)obj;
-            return (ref() == other.ref()) && 
+            return (ref() == other.ref()) &&
                 (vm.equals(other.virtualMachine()));
         } else {
             return false;
@@ -139,10 +139,10 @@ implements ReferenceType {
 
     public int compareTo(ReferenceType object) {
         /*
-         * Note that it is critical that compareTo() == 0 
+         * Note that it is critical that compareTo() == 0
          * implies that equals() == true. Otherwise, TreeSet
          * will collapse classes.
-         * 
+         *
          * (Classes of the same name loaded by different class loaders
          * or in different VMs must not return 0).
          */
@@ -154,7 +154,7 @@ implements ReferenceType {
             // optimize for typical case: refs equal and VMs equal
             if (rf1 == rf2) {
                 // sequenceNumbers are always positive
-                comp = vm.sequenceNumber - 
+                comp = vm.sequenceNumber -
                  ((VirtualMachineImpl)(other.virtualMachine())).sequenceNumber;
             } else {
                 comp = (rf1 < rf2)? -1 : 1;
@@ -271,7 +271,7 @@ implements ReferenceType {
         // this status flag is updated through the ClassPrepareEvent,
         // there is no need for the expense of a JDWP query.
         if (status == 0) {
-	    updateStatus();
+            updateStatus();
         }
         return isPrepared;
     }
@@ -285,7 +285,7 @@ implements ReferenceType {
     }
 
     public boolean isInitialized() {
-        // Once initialization succeeds or fails, it never resets, 
+        // Once initialization succeeds or fails, it never resets,
         // so we don't need to update
         if ((status & INITIALIZED_OR_FAILED) == 0) {
             updateStatus();
@@ -294,7 +294,7 @@ implements ReferenceType {
     }
 
     public boolean failedToInitialize() {
-        // Once initialization succeeds or fails, it never resets, 
+        // Once initialization succeeds or fails, it never resets,
         // so we don't need to update
         if ((status & INITIALIZED_OR_FAILED) == 0) {
             updateStatus();
@@ -316,13 +316,13 @@ implements ReferenceType {
                 for (int i=0; i<jdwpFields.length; i++) {
                     JDWP.ReferenceType.FieldsWithGeneric.FieldInfo fi
                         = jdwpFields[i];
-            
+
                     Field field = new FieldImpl(vm, this, fi.fieldID,
-                                                fi.name, fi.signature, 
+                                                fi.name, fi.signature,
                                                 fi.genericSignature,
                                                 fi.modBits);
                     fields.add(field);
-                }   
+                }
             } else {
                 JDWP.ReferenceType.Fields.FieldInfo[] jdwpFields;
                 try {
@@ -336,11 +336,11 @@ implements ReferenceType {
                     JDWP.ReferenceType.Fields.FieldInfo fi = jdwpFields[i];
 
                     Field field = new FieldImpl(vm, this, fi.fieldID,
-                                            fi.name, fi.signature, 
+                                            fi.name, fi.signature,
                                             null,
                                             fi.modBits);
                     fields.add(field);
-                }   
+                }
             }
 
             fields = Collections.unmodifiableList(fields);
@@ -372,7 +372,7 @@ implements ReferenceType {
 
     public List<Field> visibleFields() {
         /*
-         * Maintain two different collections of visible fields. The 
+         * Maintain two different collections of visible fields. The
          * list maintains a reasonable order for return. The
          * hash map provides an efficient way to lookup visible fields
          * by name, important for finding hidden or ambiguous fields.
@@ -385,7 +385,7 @@ implements ReferenceType {
 
         /* Add inherited, visible fields */
         List<? extends ReferenceType> types = inheritedTypes();
-        Iterator iter = types.iterator();
+        Iterator<? extends ReferenceType> iter = types.iterator();
         while (iter.hasNext()) {
             /*
              * TO DO: Be defensive and check for cyclic interface inheritance
@@ -394,9 +394,9 @@ implements ReferenceType {
             type.addVisibleFields(visibleList, visibleTable, ambiguousNames);
         }
 
-        /* 
+        /*
          * Insert fields from this type, removing any inherited fields they
-         * hide. 
+         * hide.
          */
         List<Field> retList = new ArrayList<Field>(fields());
         for (Field field : retList) {
@@ -419,7 +419,7 @@ implements ReferenceType {
 
             /* Add inherited fields */
             List<? extends ReferenceType> types = inheritedTypes();
-            Iterator iter = types.iterator();
+            Iterator<? extends ReferenceType> iter = types.iterator();
             while (iter.hasNext()) {
                 ReferenceTypeImpl type = (ReferenceTypeImpl)iter.next();
                 type.addAllFields(fieldList, typeSet);
@@ -434,13 +434,10 @@ implements ReferenceType {
     }
 
     public Field fieldByName(String fieldName) {
-        java.util.List searchList;
-        Field f;
-
-        searchList = visibleFields();
+        List<Field> searchList = visibleFields();
 
         for (int i=0; i<searchList.size(); i++) {
-            f = (Field)searchList.get(i);
+            Field f = searchList.get(i);
 
             if (f.name().equals(fieldName)) {
                 return f;
@@ -465,12 +462,12 @@ implements ReferenceType {
                 }
                 methods = new ArrayList<Method>(declared.length);
                 for (int i=0; i<declared.length; i++) {
-                    JDWP.ReferenceType.MethodsWithGeneric.MethodInfo 
+                    JDWP.ReferenceType.MethodsWithGeneric.MethodInfo
                         mi = declared[i];
-                    
-                    Method method = MethodImpl.createMethodImpl(vm, this, 
+
+                    Method method = MethodImpl.createMethodImpl(vm, this,
                                                          mi.methodID,
-                                                         mi.name, mi.signature, 
+                                                         mi.name, mi.signature,
                                                          mi.genericSignature,
                                                          mi.modBits);
                     methods.add(method);
@@ -495,9 +492,9 @@ implements ReferenceType {
         for (int i=0; i<declared.length; i++) {
             JDWP.ReferenceType.Methods.MethodInfo mi = declared[i];
 
-            Method method = MethodImpl.createMethodImpl(vm, this, 
+            Method method = MethodImpl.createMethodImpl(vm, this,
                                                         mi.methodID,
-                                                        mi.name, mi.signature, 
+                                                        mi.name, mi.signature,
                                                         null,
                                                         mi.modBits);
             methods.add(method);
@@ -565,23 +562,23 @@ implements ReferenceType {
 
     List<InterfaceType> getInterfaces() {
         InterfaceTypeImpl[] intfs;
-	try {
-	    intfs = JDWP.ReferenceType.Interfaces.
+        try {
+            intfs = JDWP.ReferenceType.Interfaces.
                                          process(vm, this).interfaces;
-	} catch (JDWPException exc) {
-	    throw exc.toJDIException();
-	}
+        } catch (JDWPException exc) {
+            throw exc.toJDIException();
+        }
         return Arrays.asList((InterfaceType[])intfs);
     }
 
     public List<ReferenceType> nestedTypes() {
-        List all = vm.allClasses();
+        List<ReferenceType> all = vm.allClasses();
         List<ReferenceType> nested = new ArrayList<ReferenceType>();
         String outername = name();
         int outerlen = outername.length();
-        Iterator iter = all.iterator();
+        Iterator<ReferenceType> iter = all.iterator();
         while (iter.hasNext()) {
-            ReferenceType refType = (ReferenceType)iter.next();
+            ReferenceType refType = iter.next();
             String name = refType.name();
             int len = name.length();
             /* The separator is historically '$' but could also be '#' */
@@ -598,8 +595,8 @@ implements ReferenceType {
     public Value getValue(Field sig) {
         List<Field> list = new ArrayList<Field>(1);
         list.add(sig);
-        Map map = getValues(list);
-        return(Value)map.get(sig);
+        Map<Field, Value> map = getValues(list);
+        return map.get(sig);
     }
 
 
@@ -647,13 +644,13 @@ implements ReferenceType {
 
         Map<Field, Value> map = new HashMap<Field, Value>(size);
 
-	ValueImpl[] values;
-	try {
-	    values = JDWP.ReferenceType.GetValues.
+        ValueImpl[] values;
+        try {
+            values = JDWP.ReferenceType.GetValues.
                                      process(vm, this, queryFields).values;
-	} catch (JDWPException exc) {
-	    throw exc.toJDIException();
-	}
+        } catch (JDWPException exc) {
+            throw exc.toJDIException();
+        }
 
         if (size != values.length) {
             throw new InternalException(
@@ -834,7 +831,7 @@ implements ReferenceType {
             getModifiers();
 
         return modifiers;
-    }        
+    }
 
     public List<Location> allLineLocations()
                             throws AbsentInformationException {
@@ -847,7 +844,7 @@ implements ReferenceType {
         SDE.Stratum stratum = stratum(stratumID);
         List<Location> list = new ArrayList<Location>();  // location list
 
-        for (Iterator iter = methods().iterator(); iter.hasNext(); ) {
+        for (Iterator<Method> iter = methods().iterator(); iter.hasNext(); ) {
             MethodImpl method = (MethodImpl)iter.next();
             try {
                 list.addAll(
@@ -858,7 +855,7 @@ implements ReferenceType {
         }
 
         // If we retrieved no line info, and at least one of the methods
-        // should have had some (as determined by an 
+        // should have had some (as determined by an
         // AbsentInformationException being thrown) then we rethrow
         // the AbsentInformationException.
         if (someAbsent && list.size() == 0) {
@@ -879,20 +876,20 @@ implements ReferenceType {
                                 int lineNumber)
                            throws AbsentInformationException {
         // A method that should have info, didn't
-        boolean someAbsent = false; 
+        boolean someAbsent = false;
         // A method that should have info, did
-        boolean somePresent = false; 
+        boolean somePresent = false;
         List<Method> methods = methods();
         SDE.Stratum stratum = stratum(stratumID);
 
         List<Location> list = new ArrayList<Location>();
 
-        Iterator iter = methods.iterator();
+        Iterator<Method> iter = methods.iterator();
         while(iter.hasNext()) {
             MethodImpl method = (MethodImpl)iter.next();
-            // eliminate native and abstract to eliminate 
+            // eliminate native and abstract to eliminate
             // false positives
-            if (!method.isAbstract() && 
+            if (!method.isAbstract() &&
                 !method.isNative()) {
                 try {
                     list.addAll(
@@ -918,7 +915,7 @@ implements ReferenceType {
         }
 
         if (maxInstances < 0) {
-            throw new IllegalArgumentException("maxInstances is less than zero: " 
+            throw new IllegalArgumentException("maxInstances is less than zero: "
                                               + maxInstances);
         }
         int intMax = (maxInstances > Integer.MAX_VALUE)?
@@ -928,7 +925,7 @@ implements ReferenceType {
         try {
             return Arrays.asList(
                 (ObjectReference[])JDWP.ReferenceType.Instances.
-                process(vm, this, intMax).instances);
+                        process(vm, this, intMax).instances);
         } catch (JDWPException exc) {
             throw exc.toJDIException();
         }
@@ -959,7 +956,7 @@ implements ReferenceType {
             versionNumberGotten = true;
         }
     }
-    
+
     public int majorVersion() {
         try {
             getClassFileVersion();
@@ -968,7 +965,7 @@ implements ReferenceType {
         }
         return majorVersion;
     }
-    
+
     public int minorVersion() {
         try {
             getClassFileVersion();
@@ -1005,7 +1002,7 @@ implements ReferenceType {
             constantPoolInfoGotten = true;
         }
     }
-    
+
     public int constantPoolCount() {
         try {
             getConstantPoolInfo();
@@ -1014,7 +1011,7 @@ implements ReferenceType {
         }
         return constanPoolCount;
     }
-    
+
     public byte[] constantPool() {
         try {
             getConstantPoolInfo();
@@ -1025,7 +1022,7 @@ implements ReferenceType {
             byte[] cpbytes = constantPoolBytesRef.get();
             /*
              * Arrays are always modifiable, so it is a little unsafe
-             * to return the cached bytecodes directly; instead, we 
+             * to return the cached bytecodes directly; instead, we
              * make a clone at the cost of using more memory.
              */
             return cpbytes.clone();
@@ -1033,7 +1030,7 @@ implements ReferenceType {
             return null;
         }
     }
-    
+
     // Does not need synchronization, since worst-case
     // static info is fetched twice
     void getModifiers() {
@@ -1093,7 +1090,7 @@ implements ReferenceType {
     }
 
     boolean isAssignableFrom(ObjectReference object) {
-        return object == null || 
+        return object == null ||
                isAssignableFrom(object.referenceType());
     }
 
@@ -1102,7 +1099,7 @@ implements ReferenceType {
     }
 
     void setSignature(String signature) {
-        this.signature = signature;        
+        this.signature = signature;
     }
 
     void setGenericSignature(String signature) {
@@ -1110,7 +1107,7 @@ implements ReferenceType {
             this.genericSignature = null;
         } else{
             this.genericSignature = signature;
-        }      
+        }
         this.genericSignatureGotten = true;
     }
 
@@ -1144,7 +1141,7 @@ implements ReferenceType {
             }
         } else {
             // Must be a reference type.
-            ClassLoaderReferenceImpl loader = 
+            ClassLoaderReferenceImpl loader =
                        (ClassLoaderReferenceImpl)classLoader();
             if ((loader == null) ||
                 (isPrimitiveArray(signature)) //Work around 4450091

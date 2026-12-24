@@ -29,7 +29,7 @@
 package javax.xml.stream.events;
 /**
  * An interface that describes the data found in processing instructions
- * 
+ *
  * @version 1.0
  * @author Copyright (c) 2009 by Oracle Corporation. All Rights Reserved.
  * @since 1.6

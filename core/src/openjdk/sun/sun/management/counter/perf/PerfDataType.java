@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -28,11 +28,11 @@ package sun.management.counter.perf;
 import java.io.UnsupportedEncodingException;
 
 /**
- * A typesafe enumeration for the data types supported for 
+ * A typesafe enumeration for the data types supported for
  * performance data.
  *
  * <p> The enumeration values for this typesafe enumeration must be
- * kept in sychronization with the PerfDataType enum in the
+ * kept in synchronization with the PerfDataType enum in the
  * globalsDefinitions.hpp file in the HotSpot source base.</p>
  *
  * @author  Brian Doherty
@@ -60,7 +60,7 @@ class PerfDataType {
     public String toString() {
         return name;
     }
-    
+
     public byte byteValue() {
         return value;
     }
@@ -70,7 +70,7 @@ class PerfDataType {
     }
 
     /**
-     * Maps an integer PerfDataType value to its corresponding PerfDataType 
+     * Maps an integer PerfDataType value to its corresponding PerfDataType
      * object.
      *
      * @param   i  an integer representation of a PerfDataType
@@ -93,7 +93,7 @@ class PerfDataType {
             this.value = b[0];
         } catch (UnsupportedEncodingException e) {
             // ignore, "UTF-8" is always a known encoding
-            throw new InternalError("Unknown encoding");
+            throw new InternalError("Unknown encoding", e);
         }
     }
 }
