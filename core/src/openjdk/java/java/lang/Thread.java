@@ -142,6 +142,17 @@ class Thread implements Runnable {
      * it without allocating a new String on every call.
      */
     private String name;
+    /**
+     * @vm-specific JNode: the OpenJDK 8 per-thread ThreadLocalRandom state.
+     * {@code java.util.concurrent.ThreadLocalRandom} and
+     * {@code java.util.concurrent.atomic.Striped64} (LongAdder/LongAccumulator)
+     * look these fields up by name at class initialization and access them
+     * through Unsafe; the OpenJDK 8 Thread declares them (as
+     * {@code @sun.misc.Contended}, which is not needed for correctness).
+     */
+    int threadLocalRandomSeed;
+    int threadLocalRandomProbe;
+    int threadLocalRandomSecondarySeed;
     private int         priority;
     private Thread      threadQ;
     private long        eetop;
