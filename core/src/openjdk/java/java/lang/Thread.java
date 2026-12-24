@@ -472,6 +472,15 @@ class Thread implements Runnable {
     }
 
     /**
+     * Creates a new Thread that inherits the given AccessControlContext.
+     * This is not a public constructor.
+     */
+    Thread(Runnable target, AccessControlContext acc) {
+        init(null, target, "Thread-" + nextThreadNum(), 0);
+        this.inheritedAccessControlContext = acc;
+    }
+
+    /**
      * Allocates a new <code>Thread</code> object. This constructor has
      * the same effect as <code>Thread(group, target,</code>
      * <i>gname</i><code>)</code>, where <i>gname</i> is

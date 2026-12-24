@@ -21,6 +21,9 @@ Imported so far:
 - `java.security`, `javax.crypto`, `javax.net`, `javax.security`,
   `com.sun.security`, `com.sun.crypto`, `com.sun.net`, `com.sun.jarsigner`,
   `org.ietf.jgss`, `sun.security` (Phase E; JSSE/TLS 1.2 and JCE)
+- `java.lang.reflect`, `java.lang.annotation`, `sun.reflect` and the
+  Java 8 `java.lang.Class` (Phase F; Executable/Parameter, AnnotatedType and
+  type annotations)
 - `langtools` (OpenJDK 8 javac 1.8.0; see the langtools section below)
 
 ## Provenance
@@ -137,7 +140,11 @@ Anything else needed for 1.7 lives in the Java 7 tree, not here:
     are absent from `java.home/lib/security`, treat the environment as having
     unlimited crypto (`defaultPolicy` implies `CryptoAllPermission`); JNode
     does not ship those jars.
-15. JDK 7 leftovers removed when their JDK 8 replacements moved:
+15. `java/lang/Class.java` — keeps the JNode `vmClass` field and the
+    `Class(Object vmClass)` constructor used by `VmType.newClass()`.
+16. `java/lang/reflect/Field.java`, `Method.java`, `Constructor.java` —
+    expose `public int getSlot()` for the JNode VM reflection helpers.
+17. JDK 7 leftovers removed when their JDK 8 replacements moved:
     `java/text/{BreakDictionary,DictionaryBasedBreakIterator,
     RuleBasedBreakIterator,CollationRules}.java`,
     `sun/util/{TimeZoneNameUtility,LocaleServiceProviderPool}.java`.

@@ -48,6 +48,9 @@ public abstract class ClassLoader {
 
     private final ClassLoader parent;
 
+    // Package-visible lock used by Class.desiredAssertionStatus().
+    final Object assertionLock = new Object();
+
     //this is always a VmClassLoaderInstance
     final Object vmClassLoader;
 
@@ -929,6 +932,35 @@ public abstract class ClassLoader {
         }
         // Circumvent security check since this is package-private
         return caller.getClassLoader0();
+    }
+
+    // Returns the class's class loader, or null if none.
+    static ClassLoader getClassLoader(Class<?> caller) {
+        if (caller == null) {
+            return null;
+        }
+        return caller.getClassLoader0();
+    }
+
+    private static boolean needsClassLoaderPermissionCheck(ClassLoader from,
+                                                           ClassLoader to) {
+        if (from == to) {
+            return false;
+        }
+        if (from == null) {
+            return false;
+        }
+        return !to.isAncestor(from);
+    }
+
+    static void checkClassLoaderPermission(ClassLoader cl, Class<?> caller) {
+        SecurityManager sm = System.getSecurityManager();
+        if (sm != null) {
+            ClassLoader ccl = getClassLoader(caller);
+            if (needsClassLoaderPermissionCheck(ccl, cl)) {
+                sm.checkPermission(sun.security.util.SecurityConstants.GET_CLASSLOADER_PERMISSION);
+            }
+        }
     }
 
     // Returns true if the specified class loader can be found in this class

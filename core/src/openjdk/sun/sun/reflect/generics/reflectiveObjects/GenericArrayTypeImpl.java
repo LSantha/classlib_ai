@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,14 +27,14 @@ package sun.reflect.generics.reflectiveObjects;
 
 import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.Type;
-
+import java.util.Objects;
 
 /**
  * Implementation of GenericArrayType interface for core reflection.
  */
-public class GenericArrayTypeImpl 
+public class GenericArrayTypeImpl
     implements GenericArrayType {
-    private Type genericComponentType; 
+    private Type genericComponentType;
 
     // private constructor enforces use of static factory
     private GenericArrayTypeImpl(Type ct) {
@@ -48,7 +48,7 @@ public class GenericArrayTypeImpl
      * @return a generic array type with the desired component type
      */
     public static GenericArrayTypeImpl make(Type ct) {
-	return new GenericArrayTypeImpl(ct);
+        return new GenericArrayTypeImpl(ct);
     }
 
 
@@ -62,37 +62,32 @@ public class GenericArrayTypeImpl
      */
     public Type getGenericComponentType() {
         return genericComponentType; // return cached component type
-    }   
+    }
 
     public String toString() {
-	Type componentType = getGenericComponentType();
-	StringBuilder sb = new StringBuilder();
+        Type componentType = getGenericComponentType();
+        StringBuilder sb = new StringBuilder();
 
-	if (componentType instanceof Class)
-	    sb.append(((Class)componentType).getName() );
-	else
-	    sb.append(componentType.toString());
-	sb.append("[]");
-	return sb.toString();
+        if (componentType instanceof Class)
+            sb.append(((Class)componentType).getName() );
+        else
+            sb.append(componentType.toString());
+        sb.append("[]");
+        return sb.toString();
     }
 
     @Override
     public boolean equals(Object o) {
-	if (o instanceof GenericArrayType) {
-	    GenericArrayType that = (GenericArrayType) o;
+        if (o instanceof GenericArrayType) {
+            GenericArrayType that = (GenericArrayType) o;
 
-	    Type thatComponentType = that.getGenericComponentType();
-	    return genericComponentType == null ?
-		thatComponentType == null :
-		genericComponentType.equals(thatComponentType);
-	} else
-	    return false;
+            return Objects.equals(genericComponentType, that.getGenericComponentType());
+        } else
+            return false;
     }
-    
+
     @Override
     public int hashCode() {
-	return (genericComponentType == null) ?
-	    0:
-	    genericComponentType.hashCode();
+        return Objects.hashCode(genericComponentType);
     }
 }

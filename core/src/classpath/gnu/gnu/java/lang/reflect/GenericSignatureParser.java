@@ -38,6 +38,7 @@ exception statement from your version. */
 
 package gnu.java.lang.reflect;
 
+import java.lang.annotation.Annotation;
 import java.lang.reflect.*;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -64,6 +65,35 @@ final class TypeVariableImpl extends TypeImpl implements TypeVariable
     {
         resolve(bounds);
         return bounds.clone();
+    }
+
+    public Annotation[] getDeclaredAnnotations()
+    {
+        return new Annotation[0];
+    }
+
+    public Annotation[] getAnnotations()
+    {
+        return new Annotation[0];
+    }
+
+    public <A extends Annotation> A getAnnotation(Class<A> annotationClass)
+    {
+        return null;
+    }
+
+    public AnnotatedType[] getAnnotatedBounds()
+    {
+        TypeVariable<?>[] vars = decl.getTypeParameters();
+        int index = 0;
+        for (TypeVariable<?> v : vars) {
+            if (v.equals(this)) {
+                break;
+            }
+            index++;
+        }
+        return sun.reflect.annotation.TypeAnnotationParser.parseAnnotatedBounds(
+            getBounds(), decl, index);
     }
 
     public GenericDeclaration getGenericDeclaration()

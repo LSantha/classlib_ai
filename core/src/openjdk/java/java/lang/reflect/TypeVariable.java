@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -34,13 +34,13 @@ package java.lang.reflect;
  * requires the resolution (see JVMS 5) of the ith enclosing class of T,
  * for i = 0 to n, inclusive. Creating a type variable must not cause the
  * creation of its bounds. Repeated creation of a type variable has no effect.
- * 
+ *
  * <p>Multiple objects may be instantiated at run-time to
  * represent a given type variable. Even though a type variable is
  * created only once, this does not imply any requirement to cache
  * instances representing the type variable. However, all instances
  * representing a type variable must be equal() to each other.
- * As a consequence, users of type variables must not rely on the identity 
+ * As a consequence, users of type variables must not rely on the identity
  * of instances of classes implementing this interface.
  *
  * @param <D> the type of generic declaration that declared the
@@ -48,7 +48,7 @@ package java.lang.reflect;
  *
  * @since 1.5
  */
-public interface TypeVariable<D extends GenericDeclaration> extends Type {
+public interface TypeVariable<D extends GenericDeclaration> extends Type, AnnotatedElement {
     /**
      * Returns an array of {@code Type} objects representing the
      * upper bound(s) of this type variable.  Note that if no upper bound is
@@ -62,8 +62,8 @@ public interface TypeVariable<D extends GenericDeclaration> extends Type {
      *
      * @throws TypeNotPresentException  if any of the
      *     bounds refers to a non-existent type declaration
-     * @throws MalformedParameterizedTypeException if any of the 
-     *     bounds refer to a parameterized type that cannot be instantiated 
+     * @throws MalformedParameterizedTypeException if any of the
+     *     bounds refer to a parameterized type that cannot be instantiated
      *     for any reason
      * @return an array of {@code Type}s representing the upper
      *     bound(s) of this type variable
@@ -86,4 +86,17 @@ public interface TypeVariable<D extends GenericDeclaration> extends Type {
      * @return the name of this type variable, as it appears in the source code
      */
     String getName();
+
+    /**
+     * Returns an array of AnnotatedType objects that represent the use of
+     * types to denote the upper bounds of the type parameter represented by
+     * this TypeVariable. The order of the objects in the array corresponds to
+     * the order of the bounds in the declaration of the type parameter.
+     *
+     * Returns an array of length 0 if the type parameter declares no bounds.
+     *
+     * @return an array of objects representing the upper bounds of the type variable
+     * @since 1.8
+     */
+     AnnotatedType[] getAnnotatedBounds();
 }

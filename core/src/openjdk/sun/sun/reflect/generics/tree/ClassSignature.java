@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -32,25 +32,25 @@ public class ClassSignature implements Signature {
     private ClassTypeSignature superclass;
     private ClassTypeSignature[] superInterfaces;
 
-    private ClassSignature(FormalTypeParameter[] ftps, 
-				      ClassTypeSignature sc, 
-				      ClassTypeSignature[] sis) {
-	formalTypeParams = ftps;
-	superclass = sc;
-	superInterfaces = sis;
+    private ClassSignature(FormalTypeParameter[] ftps,
+                                      ClassTypeSignature sc,
+                                      ClassTypeSignature[] sis) {
+        formalTypeParams = ftps;
+        superclass = sc;
+        superInterfaces = sis;
     }
 
-    public static ClassSignature make(FormalTypeParameter[] ftps, 
-				      ClassTypeSignature sc, 
-				      ClassTypeSignature[] sis) {
-	return new ClassSignature(ftps, sc, sis);
+    public static ClassSignature make(FormalTypeParameter[] ftps,
+                                      ClassTypeSignature sc,
+                                      ClassTypeSignature[] sis) {
+        return new ClassSignature(ftps, sc, sis);
     }
 
     public FormalTypeParameter[] getFormalTypeParameters(){
-	return formalTypeParams;
+        return formalTypeParams;
     }
     public ClassTypeSignature getSuperclass(){return superclass;}
     public ClassTypeSignature[] getSuperInterfaces(){return superInterfaces;}
 
-    public void accept(Visitor v){v.visitClassSignature(this);}
+    public void accept(Visitor<?> v){v.visitClassSignature(this);}
 }
