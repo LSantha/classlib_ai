@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,20 +25,13 @@
 
 package sun.misc;
 
+import static java.lang.Thread.State.*;
 import java.util.Properties;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-
 public class VM {
-
-/*jnode: 7 added this stash; VM.saveAndRemoveProperties() fills it and
-          getSavedProperty() reads it back. Declared here because the JNode
-          port of VM had neither. */
-private static final Properties savedProps = new Properties();
-
-
 
     /* The following methods used to be native methods that instruct
      * the VM to selectively suspend certain threads in low-memory
@@ -55,15 +48,16 @@ private static final Properties savedProps = new Properties();
         return suspended;
     }
 
+    @SuppressWarnings("deprecation")
     public static boolean allowThreadSuspension(ThreadGroup g, boolean b) {
-	return g.allowThreadSuspension(b);
+        return g.allowThreadSuspension(b);
     }
 
     /** @deprecated */
     @Deprecated
     public static boolean suspendThreads() {
         suspended = true;
-	return true;
+        return true;
     }
 
     // Causes any suspended threadgroups to be resumed.
@@ -96,7 +90,7 @@ private static final Properties savedProps = new Properties();
     /** @deprecated */
     @Deprecated
     public static final int getState() {
-	return STATE_GREEN;
+        return STATE_GREEN;
     }
 
     /** @deprecated */
@@ -129,8 +123,8 @@ private static final Properties savedProps = new Properties();
      * java.prof report to be automatically generated on exit; if not,
      * writeJavaProfilerReport must be invoked to write a report.
      *
-     * @see 	resetJavaProfiler
-     * @see 	writeJavaProfilerReport
+     * @see     resetJavaProfiler
+     * @see     writeJavaProfilerReport
      */
 
     // public native static void resumeJavaProfiler();
@@ -154,6 +148,7 @@ private static final Properties savedProps = new Properties();
 
 
     private static volatile boolean booted = false;
+    private static final Object lock = new Object();
 
     // Invoked by by System.initializeSystemClass just before returning.
     // Subsystems that are invoked during initialization can check this
@@ -161,24 +156,25 @@ private static final Properties savedProps = new Properties();
     // application class loader has been set up.
     //
     public static void booted() {
-	booted = true;
+        synchronized (lock) {
+            booted = true;
+            lock.notifyAll();
+        }
     }
 
     public static boolean isBooted() {
-	return booted;
+        return booted;
     }
 
-    // @vm-specific JDK 8 API: required by the openjdk8 (JDK 8)
-    // MethodHandles / Reflection caller-sensitivity checks. Not in this b147 file.
-    /**
-     * Tells whether the given class loader belongs to the "system domain",
-     * i.e. it is the bootstrap class loader or the system class loader.
-     * Used by the {@code java.lang.invoke} machinery to decide whether a
-     * class is visible to the system domain. JNode has no extension loader;
-     * the boot and system loaders both qualify.
-     */
-    public static boolean isSystemDomainLoader(ClassLoader loader) {
-	return loader == null || loader == ClassLoader.getSystemClassLoader();
+    // Waits until VM completes initialization
+    //
+    // This method is invoked by the Finalizer thread
+    public static void awaitBooted() throws InterruptedException {
+        synchronized (lock) {
+            while (!booted) {
+                lock.wait();
+            }
+        }
     }
 
     // A user-settable upper limit on the maximum amount of allocatable direct
@@ -187,76 +183,150 @@ private static final Properties savedProps = new Properties();
     //
     // The initial value of this field is arbitrary; during JRE initialization
     // it will be reset to the value specified on the command line, if any,
-    // otherwise to Runtime.getRuntime.maxDirectMemory().
+    // otherwise to Runtime.getRuntime().maxMemory().
     //
     private static long directMemory = 64 * 1024 * 1024;
 
-    // If this method is invoked during VM initialization, it initializes the
-    // maximum amount of allocatable direct buffer memory (in bytes) from the
-    // system property sun.nio.MaxDirectMemorySize.  The system property will
-    // be removed when it is accessed.
-    //
-    // If this method is invoked after the VM is booted, it returns the
-    // maximum amount of allocatable direct buffer memory.
+    // Returns the maximum amount of allocatable direct buffer memory.
+    // The directMemory variable is initialized during system initialization
+    // in the saveAndRemoveProperties method.
     //
     public static long maxDirectMemory() {
-	if (booted)
-	    return directMemory;
+        return directMemory;
+    }
 
-	Properties p = System.getProperties();
-	String s = (String)p.remove("sun.nio.MaxDirectMemorySize");
-	System.setProperties(p);
+    // User-controllable flag that determines if direct buffers should be page
+    // aligned. The "-XX:+PageAlignDirectMemory" option can be used to force
+    // buffers, allocated by ByteBuffer.allocateDirect, to be page aligned.
+    private static boolean pageAlignDirectMemory;
 
-	if (s != null) {
-	    if (s.equals("-1")) {
-		// -XX:MaxDirectMemorySize not given, take default
-		directMemory = Runtime.getRuntime().maxMemory();
-	    } else {
-		long l = Long.parseLong(s);
-		if (l > -1)
-		    directMemory = l;
-	    }
-	}
-
-	return directMemory;
+    // Returns {@code true} if the direct buffers should be page aligned. This
+    // variable is initialized by saveAndRemoveProperties.
+    public static boolean isDirectMemoryPageAligned() {
+        return pageAlignDirectMemory;
     }
 
     // A user-settable boolean to determine whether ClassLoader.loadClass should
-    // accept array syntax.  This value may be changed during VM initialization 
-    // via the system property "sun.lang.ClassLoader.allowArraySyntax". 
+    // accept array syntax.  This value may be changed during VM initialization
+    // via the system property "sun.lang.ClassLoader.allowArraySyntax".
     //
     // The default for 1.5 is "true", array syntax is allowed.  In 1.6, the
     // default will be "false".  The presence of this system property to
     // control array syntax allows applications the ability to preview this new
     // behaviour.
-    // 
+    //
     private static boolean defaultAllowArraySyntax = false;
     private static boolean allowArraySyntax = defaultAllowArraySyntax;
 
-    // If this method is invoked during VM initialization, it initializes the
-    // allowArraySyntax boolean based on the value of the system property
+    // The allowArraySyntax boolean is initialized during system initialization
+    // in the saveAndRemoveProperties method.
+    //
+    // It is initialized based on the value of the system property
     // "sun.lang.ClassLoader.allowArraySyntax".  If the system property is not
     // provided, the default for 1.5 is "true".  In 1.6, the default will be
     // "false".  If the system property is provided, then the value of
-    // allowArraySyntax will be equal to "true" if Boolean.parseBoolean() 
+    // allowArraySyntax will be equal to "true" if Boolean.parseBoolean()
     // returns "true".   Otherwise, the field will be set to "false".
     //
-    // If this method is invoked after the VM is booted, it returns the
-    // allowArraySyntax boolean set during initialization.
-    //    
     public static boolean allowArraySyntax() {
-	if (!booted) {
-	    String s
-                = System.getProperty("sun.lang.ClassLoader.allowArraySyntax");
-	    allowArraySyntax = (s == null 
-				? defaultAllowArraySyntax
-				: Boolean.parseBoolean(s));
-	}
-	return allowArraySyntax;
+        return allowArraySyntax;
     }
-    
+
+    /**
+     * Returns true if the given class loader is in the system domain
+     * in which all permissions are granted.
+     */
+    public static boolean isSystemDomainLoader(ClassLoader loader) {
+        return loader == null;
+    }
+
+    /**
+     * Returns the system property of the specified key saved at
+     * system initialization time.  This method should only be used
+     * for the system properties that are not changed during runtime.
+     * It accesses a private copy of the system properties so
+     * that user's locking of the system properties object will not
+     * cause the library to deadlock.
+     *
+     * Note that the saved system properties do not include
+     * the ones set by sun.misc.Version.init().
+     *
+     */
+    public static String getSavedProperty(String key) {
+        /*jnode: upstream throws IllegalStateException when savedProps is
+          empty, because HotSpot fills it from the launcher before any Java
+          code runs. JNode has no such phase: java.lang.Integer$IntegerCache's
+          static initializer is the first caller during bootstrap, before the
+          VM has any system properties to stash. Throwing there starts an
+          exception/StringBuilder/System.<clinit>/ThreadLocal chain that calls
+          Integer.valueOf() re-entrantly while IntegerCache is still
+          initializing, which dereferences the not yet assigned cache array.
+          An empty stash simply means "no property was saved", so report the
+          property as absent. @vm-specific */
+        if (savedProps.isEmpty())
+            return null;
+
+        return savedProps.getProperty(key);
+    }
+
+    // TODO: the Property Management needs to be refactored and
+    // the appropriate prop keys need to be accessible to the
+    // calling classes to avoid duplication of keys.
+    private static final Properties savedProps = new Properties();
+
+    // Save a private copy of the system properties and remove
+    // the system properties that are not intended for public access.
+    //
+    // This method can only be invoked during system initialization.
+    public static void saveAndRemoveProperties(Properties props) {
+        if (booted)
+            throw new IllegalStateException("System initialization has completed");
+
+        savedProps.putAll(props);
+
+        // Set the maximum amount of direct memory.  This value is controlled
+        // by the vm option -XX:MaxDirectMemorySize=<size>.
+        // The maximum amount of allocatable direct buffer memory (in bytes)
+        // from the system property sun.nio.MaxDirectMemorySize set by the VM.
+        // The system property will be removed.
+        String s = (String)props.remove("sun.nio.MaxDirectMemorySize");
+        if (s != null) {
+            if (s.equals("-1")) {
+                // -XX:MaxDirectMemorySize not given, take default
+                directMemory = Runtime.getRuntime().maxMemory();
+            } else {
+                long l = Long.parseLong(s);
+                if (l > -1)
+                    directMemory = l;
+            }
+        }
+
+        // Check if direct buffers should be page aligned
+        s = (String)props.remove("sun.nio.PageAlignDirectMemory");
+        if ("true".equals(s))
+            pageAlignDirectMemory = true;
+
+        // Set a boolean to determine whether ClassLoader.loadClass accepts
+        // array syntax.  This value is controlled by the system property
+        // "sun.lang.ClassLoader.allowArraySyntax".
+        s = props.getProperty("sun.lang.ClassLoader.allowArraySyntax");
+        allowArraySyntax = (s == null
+                               ? defaultAllowArraySyntax
+                               : Boolean.parseBoolean(s));
+
+        // Remove other private system properties
+        // used by java.lang.Integer.IntegerCache
+        props.remove("java.lang.Integer.IntegerCache.high");
+
+        // used by java.util.zip.ZipFile
+        props.remove("sun.zip.disableMemoryMapping");
+
+        // used by sun.launcher.LauncherHelper
+        props.remove("sun.java.launcher.diag");
+    }
+
     // Initialize any miscellenous operating system settings that need to be
-    // set for the class libraries. 
+    // set for the class libraries.
     //
     public static void initializeOSEnvironment() {
         if (!booted) {
@@ -290,12 +360,12 @@ private static final Properties savedProps = new Properties();
 
     /*
      * Add <tt>n</tt> to the objects pending for finalization count.
-     * 
+     *
      * @param n an integer value to be added to the objects pending
      * for finalization count
      */
     public static void addFinalRefCount(int n) {
-        // The caller must hold lock to synchronize the update. 
+        // The caller must hold lock to synchronize the update.
 
         finalRefCount += n;
         if (finalRefCount > peakFinalRefCount) {
@@ -303,30 +373,24 @@ private static final Properties savedProps = new Properties();
         }
     }
 
-
     /**
      * Returns Thread.State for the given threadStatus
-     *
-     * jnode: 7 replaced the 6-era threadStateMap (which the native
-     * getThreadStateValues filled in and which this port never implemented,
-     * so the boot image build failed decoding it) with this pure switch on
-     * the JVMTI state bits. Verbatim from the 7 level, constants included.
      */
     public static Thread.State toThreadState(int threadStatus) {
         if ((threadStatus & JVMTI_THREAD_STATE_RUNNABLE) != 0) {
-            return Thread.State.RUNNABLE;
+            return RUNNABLE;
         } else if ((threadStatus & JVMTI_THREAD_STATE_BLOCKED_ON_MONITOR_ENTER) != 0) {
-            return Thread.State.BLOCKED;
+            return BLOCKED;
         } else if ((threadStatus & JVMTI_THREAD_STATE_WAITING_INDEFINITELY) != 0) {
-            return Thread.State.WAITING;
+            return WAITING;
         } else if ((threadStatus & JVMTI_THREAD_STATE_WAITING_WITH_TIMEOUT) != 0) {
-            return Thread.State.TIMED_WAITING;
+            return TIMED_WAITING;
         } else if ((threadStatus & JVMTI_THREAD_STATE_TERMINATED) != 0) {
-            return Thread.State.TERMINATED;
+            return TERMINATED;
         } else if ((threadStatus & JVMTI_THREAD_STATE_ALIVE) == 0) {
-            return Thread.State.NEW;
+            return NEW;
         } else {
-            return Thread.State.RUNNABLE;
+            return RUNNABLE;
         }
     }
 
@@ -341,38 +405,14 @@ private static final Properties savedProps = new Properties();
     private final static int JVMTI_THREAD_STATE_WAITING_INDEFINITELY = 0x0010;
     private final static int JVMTI_THREAD_STATE_WAITING_WITH_TIMEOUT = 0x0020;
 
-    // jnode: the 6-era native getThreadStateValues(int[][], String[][]) that
-    // used to be declared here is gone - JNode never implemented it (there is
-    // no sun.misc.NativeVM replacement for it), and the boot image build failed
-    // decoding it. toThreadState above no longer needs it.
-    private native static void initialize();
+    /*
+     * Returns the first non-null class loader up the execution stack,
+     * or null if only code from the null class loader is on the stack.
+     */
+    public static native ClassLoader latestUserDefinedLoader();
 
     static {
         initialize();
     }
-
-    /**
-     * Returns a system property saved by the VM at boot.
-     *
-     * jnode: 7 addition; java.lang.Integer and sun.misc.Launcher read back
-     * properties that VM.saveAndRemoveProperties stashed. Added verbatim;
-     * savedProps must be populated by the VM for this to work, exactly as
-     * upstream.
-     */
-    public static String getSavedProperty(String key) {
-        /*jnode: upstream throws IllegalStateException when savedProps is
-          empty, because HotSpot fills it from the launcher before any Java
-          code runs. JNode has no such phase: java.lang.Integer$IntegerCache's
-          static initializer is the first caller during bootstrap, before the
-          VM has any system properties to stash. Throwing there starts an
-          exception/StringBuilder/System.<clinit>/ThreadLocal chain that calls
-          Integer.valueOf() re-entrantly while IntegerCache is still
-          initializing, which dereferences the not yet assigned cache array.
-          An empty stash simply means "no property was saved", so report the
-          property as absent. */
-        if (savedProps.isEmpty())
-            return null;
-
-        return savedProps.getProperty(key);
-    }
+    private native static void initialize();
 }

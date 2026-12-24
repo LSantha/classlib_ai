@@ -1,99 +1,57 @@
-/*
- * $Id$
- *
- * Copyright (C) 2003-2026 JNode.org
- *
- * This library is free software; you can redistribute it and/or modify it
- * under the terms of the GNU Lesser General Public License as published
- * by the Free Software Foundation; either version 2.1 of the License, or
- * (at your option) any later version.
- *
- * This library is distributed in the hope that it will be useful, but
- * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
- * or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public
- * License for more details.
- *
- * You should have received a copy of the GNU Lesser General Public License
- * along with this library; If not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
- */
-
-package sun.nio.ch;
-
-import java.net.ProtocolFamily;
-import java.net.SocketOption;
-import java.net.SocketOptions;
-import java.net.StandardSocketOptions;
-
-/**
- * JNode variant of the socket option registry.
- * <p>
- * OpenJDK generates this class at build time from the platform option tables.
- * JNode's socket stack is keyed by the {@link SocketOptions} constants, so the
- * standard option names map onto those, with level 0 standing for the JNode
- * option layer (the level is part of the OpenJDK contract, the JNode natives
- * only look at the name).
- *
- * @vm-specific JNode-owned: OpenJDK generates this class at build time from
- *              the platform option tables, which the JNode build does not have.
- * @author JNode
- */
-class SocketOptionRegistry {
-
-    /**
-     * Level value for all JNode options.
-     */
-    static final int JNODE_LEVEL = 0;
-
-    /**
-     * JNode name for IP_MULTICAST_TTL, which java.net.SocketOptions lacks.
-     */
-    static final int IP_MULTICAST_TTL = 0x7F01;
-
-    private SocketOptionRegistry() {
-    }
-
-    /**
-     * Finds the platform level/name of a socket option.
-     *
-     * @param name the option name
-     * @param family the protocol family
-     * @return the key, or null when the option is not known
-     */
-    static OptionKey findOption(SocketOption<?> name, ProtocolFamily family) {
-        if (name == StandardSocketOptions.SO_RCVBUF) {
-            return new OptionKey(JNODE_LEVEL, SocketOptions.SO_RCVBUF);
-        }
-        if (name == StandardSocketOptions.SO_SNDBUF) {
-            return new OptionKey(JNODE_LEVEL, SocketOptions.SO_SNDBUF);
-        }
-        if (name == StandardSocketOptions.SO_REUSEADDR) {
-            return new OptionKey(JNODE_LEVEL, SocketOptions.SO_REUSEADDR);
-        }
-        if (name == StandardSocketOptions.SO_KEEPALIVE) {
-            return new OptionKey(JNODE_LEVEL, SocketOptions.SO_KEEPALIVE);
-        }
-        if (name == StandardSocketOptions.SO_LINGER) {
-            return new OptionKey(JNODE_LEVEL, SocketOptions.SO_LINGER);
-        }
-        if (name == StandardSocketOptions.SO_BROADCAST) {
-            return new OptionKey(JNODE_LEVEL, SocketOptions.SO_BROADCAST);
-        }
-        if (name == StandardSocketOptions.TCP_NODELAY) {
-            return new OptionKey(JNODE_LEVEL, SocketOptions.TCP_NODELAY);
-        }
-        if (name == StandardSocketOptions.IP_TOS) {
-            return new OptionKey(JNODE_LEVEL, SocketOptions.IP_TOS);
-        }
-        if (name == StandardSocketOptions.IP_MULTICAST_LOOP) {
-            return new OptionKey(JNODE_LEVEL, SocketOptions.IP_MULTICAST_LOOP);
-        }
-        if (name == StandardSocketOptions.IP_MULTICAST_TTL) {
-            return new OptionKey(JNODE_LEVEL, IP_MULTICAST_TTL);
-        }
-        if (name == StandardSocketOptions.IP_MULTICAST_IF) {
-            return new OptionKey(JNODE_LEVEL, SocketOptions.IP_MULTICAST_IF2);
-        }
-        return null;
-    }
-}
+// AUTOMATICALLY GENERATED FILE - DO NOT EDIT                                  
+package sun.nio.ch;                                                            
+import java.net.SocketOption;                                                  
+import java.net.StandardSocketOptions;                                         
+import java.net.ProtocolFamily;                                                
+import java.net.StandardProtocolFamily;                                        
+import java.util.Map;                                                          
+import java.util.HashMap;                                                      
+class SocketOptionRegistry {                                                   
+    private SocketOptionRegistry() { }                                         
+    private static class RegistryKey {                                         
+        private final SocketOption<?> name;                                    
+        private final ProtocolFamily family;                                   
+        RegistryKey(SocketOption<?> name, ProtocolFamily family) {             
+            this.name = name;                                                  
+            this.family = family;                                              
+        }                                                                      
+        public int hashCode() {                                                
+            return name.hashCode() + family.hashCode();                        
+        }                                                                      
+        public boolean equals(Object ob) {                                     
+            if (ob == null) return false;                                      
+            if (!(ob instanceof RegistryKey)) return false;                    
+            RegistryKey other = (RegistryKey)ob;                               
+            if (this.name != other.name) return false;                         
+            if (this.family != other.family) return false;                     
+            return true;                                                       
+        }                                                                      
+    }                                                                          
+    private static class LazyInitialization {                                  
+        static final Map<RegistryKey,OptionKey> options = options();           
+        private static Map<RegistryKey,OptionKey> options() {                  
+            Map<RegistryKey,OptionKey> map =                                   
+                new HashMap<RegistryKey,OptionKey>();                          
+            map.put(new RegistryKey(StandardSocketOptions.SO_BROADCAST, Net.UNSPEC), new OptionKey(1, 6));
+            map.put(new RegistryKey(StandardSocketOptions.SO_KEEPALIVE, Net.UNSPEC), new OptionKey(1, 9));
+            map.put(new RegistryKey(StandardSocketOptions.SO_LINGER, Net.UNSPEC), new OptionKey(1, 13));
+            map.put(new RegistryKey(StandardSocketOptions.SO_SNDBUF, Net.UNSPEC), new OptionKey(1, 7));
+            map.put(new RegistryKey(StandardSocketOptions.SO_RCVBUF, Net.UNSPEC), new OptionKey(1, 8));
+            map.put(new RegistryKey(StandardSocketOptions.SO_REUSEADDR, Net.UNSPEC), new OptionKey(1, 2));
+            map.put(new RegistryKey(StandardSocketOptions.TCP_NODELAY, Net.UNSPEC), new OptionKey(6, 1));
+            map.put(new RegistryKey(StandardSocketOptions.IP_TOS, StandardProtocolFamily.INET), new OptionKey(0, 1));
+            map.put(new RegistryKey(StandardSocketOptions.IP_MULTICAST_IF, StandardProtocolFamily.INET), new OptionKey(0, 32));
+            map.put(new RegistryKey(StandardSocketOptions.IP_MULTICAST_TTL, StandardProtocolFamily.INET), new OptionKey(0, 33));
+            map.put(new RegistryKey(StandardSocketOptions.IP_MULTICAST_LOOP, StandardProtocolFamily.INET), new OptionKey(0, 34));
+            map.put(new RegistryKey(StandardSocketOptions.IP_MULTICAST_IF, StandardProtocolFamily.INET6), new OptionKey(41, 17));
+            map.put(new RegistryKey(StandardSocketOptions.IP_MULTICAST_TTL, StandardProtocolFamily.INET6), new OptionKey(41, 18));
+            map.put(new RegistryKey(StandardSocketOptions.IP_MULTICAST_LOOP, StandardProtocolFamily.INET6), new OptionKey(41, 19));
+            map.put(new RegistryKey(ExtendedSocketOption.SO_OOBINLINE, Net.UNSPEC), new OptionKey(1, 10));
+            return map;                                                        
+        }                                                                      
+    }                                                                          
+    public static OptionKey findOption(SocketOption<?> name, ProtocolFamily family) { 
+        RegistryKey key = new RegistryKey(name, family);                       
+        return LazyInitialization.options.get(key);                            
+    }                                                                          
+}                                                                              

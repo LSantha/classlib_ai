@@ -29,10 +29,10 @@ package sun.nio.ch;
 // Signalling operations on native threads
 
 
-class NativeThread {
+public class NativeThread {
 
-    static long current() { return -1; }
+    public static long current() { return -1; }
 
-    static void signal(long nt) { }
+    public static void signal(long nt) { }
 
 }

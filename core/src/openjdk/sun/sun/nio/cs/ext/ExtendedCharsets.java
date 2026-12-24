@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002, 2011, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2002, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -47,11 +47,6 @@ public class ExtendedCharsets
 
         super("sun.nio.cs.ext");  // identify provider pkg name.
 
-        /*jnode: 7's x-IBM1364 (IBM1364) and x-IBM833 (IBM833) are deliberately
-                  not registered: neither class exists in the jdk7 drop for JNode
-                  (nor in the OpenJDK 6 tree), so there is nothing to load. Both
-                  registrations are removed here rather than left pointing at
-                  classes that cannot be resolved. */
         // Traditional Chinese
 
         charset("Big5", "Big5",
@@ -60,14 +55,10 @@ public class ExtendedCharsets
                     "csBig5"
                 });
 
-        /*jnode: 7's x-MS950-HKSCS-XP (MS950_HKSCS_XP) is deliberately not
-                  registered. MS950_HKSCS_XP is a new-in-7 class whose 7-level
-                  Decoder/Encoder extend HKSCS's and reach for the
-                  build-generated HKSCS_XPMapping holder, which the jdk7 drop for
-                  JNode does not carry - the whole HKSCS family (HKSCS,
-                  EUC_TW, MS950_HKSCS, Big5_HKSCS) is at the 6 level here. 6 had
-                  no x-MS950-HKSCS-XP registration either; the close
-                  x-MS950-HKSCS above covers the repertoire. */
+        charset("x-MS950-HKSCS-XP", "MS950_HKSCS_XP",
+                new String[] {
+                    "MS950_HKSCS_XP"  // JDK historical;
+                });
 
         charset("x-MS950-HKSCS", "MS950_HKSCS",
                 new String[] {
@@ -137,7 +128,7 @@ public class ExtendedCharsets
                     "gb2312-1980",
                     "euc-cn",
                     "euccn",
-                    "x-EUC-CN", // 1.4 compatability
+                    "x-EUC-CN", // 1.4 compatibility
                     "EUC_CN" //JDK historical
                 });
 
@@ -291,20 +282,6 @@ public class ExtendedCharsets
                 });
 
         // Korean
-        charset("EUC-KR", "EUC_KR",
-                new String[] {
-                    "euc_kr", // JDK historical
-                    // IANA aliases
-                    "ksc5601",
-                    "euckr",
-                    "ks_c_5601-1987",
-                    "ksc5601-1987",
-                    "ksc5601_1987",
-                    "ksc_5601",
-                    "csEUCKR",
-                    "5601"
-                });
-
         charset("x-windows-949", "MS949",
                 new String[] {
                     "ms949",    // JDK historical
@@ -320,12 +297,6 @@ public class ExtendedCharsets
                         "ksc5601_1992",
                         "ms1361",
                         "johab" // JDK historical
-                });
-
-        charset("ISO-2022-KR", "ISO2022_KR",
-                new String[] {
-                        "ISO2022KR", // JDK historical
-                        "csISO2022KR"
                 });
 
         charset("ISO-2022-CN", "ISO2022_CN",
@@ -688,6 +659,13 @@ public class ExtendedCharsets
                     "1124"
                 });
 
+        charset("x-IBM1364", "IBM1364",
+                new String[] {
+                    "cp1364",
+                    "ibm1364",
+                    "ibm-1364",
+                    "1364"
+                });
 
         charset("IBM273", "IBM273",
                 new String[] {
@@ -788,6 +766,12 @@ public class ExtendedCharsets
                     "csIBM500"
                 });
 
+        charset("x-IBM833", "IBM833",
+                new String[] {
+                     "cp833",
+                     "ibm833",
+                     "ibm-833"
+                 });
 
         //EBCDIC DBCS-only Korean
         charset("x-IBM834", "IBM834",
@@ -1025,6 +1009,24 @@ public class ExtendedCharsets
                     "cp01149",
                     "1149",
                     "ebcdic-s-871+euro"
+                });
+
+        charset("IBM290", "IBM290",
+                new String[] {
+                    "cp290",
+                    "ibm290",
+                    "ibm-290",
+                    "csIBM290",
+                    "EBCDIC-JP-kana",
+                    "290"
+                });
+
+        charset("x-IBM300", "IBM300",
+                new String[] {
+                    "cp300",
+                    "ibm300",
+                    "ibm-300",
+                    "300"
                 });
 
         // Macintosh MacOS/Apple char encodingd
@@ -1275,7 +1277,8 @@ public class ExtendedCharsets
         }
         String osName = AccessController.doPrivileged(
             new GetPropertyAction("os.name"));
-        if ("SunOS".equals(osName) || "Linux".equals(osName)) {
+        if ("SunOS".equals(osName) || "Linux".equals(osName)
+               || osName.contains("OS X")) {
             charset("x-COMPOUND_TEXT", "COMPOUND_TEXT",
                     new String[] {
                         "COMPOUND_TEXT",        // JDK historical

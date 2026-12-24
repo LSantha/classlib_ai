@@ -1,4 +1,28 @@
-# @(#)standard-charsets	1.30 06/01/20
+#
+# Copyright (c) 2000, 2011, Oracle and/or its affiliates. All rights reserved.
+# DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+#
+# This code is free software; you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 2 only, as
+# published by the Free Software Foundation.  Oracle designates this
+# particular file as subject to the "Classpath" exception as provided
+# by Oracle in the LICENSE file that accompanied this code.
+#
+# This code is distributed in the hope that it will be useful, but WITHOUT
+# ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+# FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+# version 2 for more details (a copy is included in the LICENSE file that
+# accompanied this code).
+#
+# You should have received a copy of the GNU General Public License version
+# 2 along with this work; if not, write to the Free Software Foundation,
+# Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA.
+#
+# Please contact Oracle, 500 Oracle Parkway, Redwood Shores, CA 94065 USA
+# or visit www.oracle.com if you need additional information or have any
+# questions.
+#
+
 # Standard charsets provided by StandardCharsets provider.
 #
 # Note that these "standard" charsets listed here are not
@@ -10,10 +34,10 @@
 # compared to the charsets packaged in "ExtendedCharsets" provider,
 # which is lazy initialized.
 
+# This year should only change if the generated source is modified.
+copyright 2000, 2007,
 package sun.nio.cs
 class StandardCharsets
-id 1.30
-date 06/01/20
 
 charset US-ASCII US_ASCII
 
@@ -38,6 +62,10 @@ charset US-ASCII US_ASCII
 charset UTF-8 UTF_8
     alias UTF8				# JDK historical
     alias unicode-1-1-utf-8
+
+charset CESU-8 CESU_8
+    alias CESU8
+    alias csCESU-8
 
 charset UTF-16 UTF_16
     alias UTF_16			# JDK historical
@@ -290,6 +318,7 @@ charset IBM00858 IBM858
     alias ccsid00858
     alias cp00858
     alias 858
+    alias PC-Multilingual-850+euro
 
 charset IBM862 IBM862
     alias cp862                         #JDK historical
