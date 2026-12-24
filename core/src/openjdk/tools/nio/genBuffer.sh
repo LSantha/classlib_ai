@@ -44,6 +44,7 @@ rwkey=XX
 
 case $type in
   char)  fulltype=character;;
+  int)   fulltype=integer;;
   *)     fulltype=$type;;
 esac
 
@@ -86,6 +87,11 @@ typesAndBits() {
 	     printf("Type=%s x=%s Fulltype=%s Memtype=%s Swaptype=%s ",
 		    Type, x, Fulltype, Memtype, Swaptype); }'
 
+  echo "category=`case $type in byte|char|short|int|long) echo integralType;; *) echo floatingPointType;; esac`"
+  echo "streams=`if [ $type = char ]; then echo streamableType; fi`"
+  echo "streamtype=`if [ $type = char ]; then echo int; fi`"
+  echo "Streamtype=`if [ $type = char ]; then echo Int; fi`"
+
   echo "swap=`if [ x$BO = xS ]; then echo Bits.swap; fi`"
 
 }
@@ -105,6 +111,10 @@ $SPP <$SRC >$DST \
   -DType=$Type \
   -Dfulltype=$fulltype \
   -DFulltype=$Fulltype \
+  -K$category \
+  -K$streams \
+  -Dstreamtype=$streamtype \
+  -DStreamtype=$Streamtype \
   -Dx=$x \
   -Dmemtype=$memtype \
   -DMemtype=$Memtype \
