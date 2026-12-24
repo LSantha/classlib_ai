@@ -200,6 +200,9 @@ public final class Security {
         props.put("security.provider.4", "com.sun.crypto.provider.SunJCE");
         props.put("security.provider.5", "sun.security.jgss.SunProvider");
         props.put("security.provider.6", "com.sun.security.sasl.Provider");
+        // @vm-specific JNode: JNode has no java.security file, so SunEC
+        // must also be present in the built-in default provider list.
+        props.put("security.provider.7", "sun.security.ec.SunEC");
     }
 
     /**

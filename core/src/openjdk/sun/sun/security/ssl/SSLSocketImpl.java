@@ -2143,6 +2143,12 @@ final public class SSLSocketImpl extends BaseSSLSocketImpl {
         this.host = host;
         this.serverNames =
             Utilities.addToSNIServerNameList(this.serverNames, this.host);
+        // @vm-specific JNode: the handshaker is initialized during
+        // connect(), before HttpsClient calls setHost(); propagate the
+        // SNI server names so the ClientHello actually carries them.
+        if (handshaker != null) {
+            handshaker.setSNIServerNames(this.serverNames);
+        }
     }
 
     /**

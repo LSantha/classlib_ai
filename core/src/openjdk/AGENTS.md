@@ -153,7 +153,12 @@ Anything else needed for 1.7 lives in the Java 7 tree, not here:
     classes (`IIOPProxyImpl`, `ProxyInputStream`) are not shipped; the
     obsolete JNode `com.sun.management.UnixOperatingSystem` / `OSMBeanFactory`
     were dropped in favour of JDK 8's `sun.management.OperatingSystemImpl`.
-18. JDK 7 leftovers removed when their JDK 8 replacements moved:
+18. `java/security/Security.java` — the built-in provider list includes
+    `sun.security.ec.SunEC` (JNode has no `java.security` properties file).
+19. `sun/security/ssl/SSLSocketImpl.java` — `setHost()` propagates the
+    server-name list to the already-created handshaker, so
+    `HttpsURLConnection` sends SNI.
+20. JDK 7 leftovers removed when their JDK 8 replacements moved:
     `java/text/{BreakDictionary,DictionaryBasedBreakIterator,
     RuleBasedBreakIterator,CollationRules}.java`,
     `sun/util/{TimeZoneNameUtility,LocaleServiceProviderPool}.java`.
