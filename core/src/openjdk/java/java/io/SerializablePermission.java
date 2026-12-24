@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -43,7 +43,6 @@ import java.util.StringTokenizer;
  * The following table lists all the possible SerializablePermission target names,
  * and for each provides a description of what the permission allows
  * and a discussion of the risks of granting code the permission.
- * <P>
  *
  * <table border=1 cellpadding=5 summary="Permission target name, what the permission allows, and associated risks">
  * <tr>
@@ -110,7 +109,7 @@ public final class SerializablePermission extends BasicPermission {
      */
     public SerializablePermission(String name)
     {
-	super(name);
+        super(name);
     }
 
     /**
@@ -127,6 +126,6 @@ public final class SerializablePermission extends BasicPermission {
 
     public SerializablePermission(String name, String actions)
     {
-	super(name, actions);
+        super(name, actions);
     }
 }

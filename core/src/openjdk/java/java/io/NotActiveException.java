@@ -41,13 +41,13 @@ public class NotActiveException extends ObjectStreamException {
      * @param reason  a String describing the reason for the exception.
      */
     public NotActiveException(String reason) {
-	super(reason);
+        super(reason);
     }
 
     /**
      * Constructor to create a new NotActiveException without a reason.
      */
     public NotActiveException() {
-	super();
+        super();
     }
 }

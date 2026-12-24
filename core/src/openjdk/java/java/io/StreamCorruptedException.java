@@ -42,13 +42,13 @@ public class StreamCorruptedException extends ObjectStreamException {
      * @param reason  String describing the reason for the exception.
      */
     public StreamCorruptedException(String reason) {
-	super(reason);
+        super(reason);
     }
 
     /**
      * Create a StreamCorruptedException and list no reason why thrown.
      */
     public StreamCorruptedException() {
-	super();
+        super();
     }
 }

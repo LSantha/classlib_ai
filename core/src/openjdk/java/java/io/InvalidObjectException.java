@@ -46,6 +46,6 @@ public class InvalidObjectException extends ObjectStreamException {
      * @see ObjectInputValidation
      */
     public  InvalidObjectException(String reason) {
-	super(reason);
+        super(reason);
     }
 }
