@@ -40,6 +40,15 @@ import java.security.Permission;
  */
 class JarFileFactory implements URLJarFile.URLJarFileCloseController {
 
+    // @vm-specific JNode: JDK8 JarURLConnection uses the singleton accessor
+    // (upstream platform JarFileFactory gained getInstance()); our svm copy
+    // is the pre-JDK8 form, so add the same accessor here.
+    private static final JarFileFactory instance = new JarFileFactory();
+
+    public static JarFileFactory getInstance() {
+        return instance;
+    }
+
     /* the url to file cache */
     private static HashMap fileCache = new HashMap();
 
