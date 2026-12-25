@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -32,22 +32,22 @@ import javax.sql.RowSetReader;
 import javax.sql.rowset.*;
 
 /**
- * A specialized interface that facilitates an extension of the 
- * <code>SyncProvider</code> abstract class for XML orientated 
+ * A specialized interface that facilitates an extension of the
+ * <code>SyncProvider</code> abstract class for XML orientated
  * synchronization providers.
  * <P>
  * <code>SyncProvider</code>  implementations that supply XML data reader
  * capabilities such as output XML stream capabilities can implement this
- * interface to provider standard <code>XmlReader</code> objects to
+ * interface to provide standard <code>XmlReader</code> objects to
  * <code>WebRowSet</code> implementations.
  * <p>
- * An <code>XmlReader</code> object is registered as the 
+ * An <code>XmlReader</code> object is registered as the
  * XML reader for a <code>WebRowSet</code> by being assigned to the
  * rowset's <code>xmlReader</code> field. When the <code>WebRowSet</code>
  * object's <code>readXml</code> method is invoked, it in turn invokes
  * its XML reader's <code>readXML</code> method.
  */
-public interface XmlReader extends RowSetReader { 
+public interface XmlReader extends RowSetReader {
 
   /**
    * Reads and parses the given <code>WebRowSet</code> object from the given
@@ -68,7 +68,7 @@ public interface XmlReader extends RowSetReader {
    *            this <code>XmlReader</code> object is not the reader
    *            for the given rowset
    */
-  public void readXML(WebRowSet caller, java.io.Reader reader) 
+  public void readXML(WebRowSet caller, java.io.Reader reader)
     throws SQLException;
 
 }
