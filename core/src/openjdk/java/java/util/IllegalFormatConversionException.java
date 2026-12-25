@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -40,7 +40,7 @@ public class IllegalFormatConversionException extends IllegalFormatException {
     private static final long serialVersionUID = 17000126L;
 
     private char c;
-    private Class arg;
+    private Class<?> arg;
 
     /**
      * Constructs an instance of this class with the mismatched conversion and
@@ -53,10 +53,10 @@ public class IllegalFormatConversionException extends IllegalFormatException {
      *         Class of the mismatched argument
      */
     public IllegalFormatConversionException(char c, Class<?> arg) {
-	if (arg == null)
-	    throw new NullPointerException();
-	this.c = c;
-	this.arg = arg;
+        if (arg == null)
+            throw new NullPointerException();
+        this.c = c;
+        this.arg = arg;
     }
 
     /**
@@ -65,7 +65,7 @@ public class IllegalFormatConversionException extends IllegalFormatException {
      * @return  The inapplicable conversion
      */
     public char getConversion() {
-	return c;
+        return c;
     }
 
     /**
@@ -74,11 +74,11 @@ public class IllegalFormatConversionException extends IllegalFormatException {
      * @return   The class of the mismatched argument
      */
     public Class<?> getArgumentClass() {
-	return arg;
+        return arg;
     }
 
     // javadoc inherited from Throwable.java
     public String getMessage() {
-	return String.format("%c != %s", c, arg.getName());
+        return String.format("%c != %s", c, arg.getName());
     }
 }
