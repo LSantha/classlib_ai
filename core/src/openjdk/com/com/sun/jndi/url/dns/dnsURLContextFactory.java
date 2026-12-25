@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -46,31 +46,31 @@ import javax.naming.spi.ObjectFactory;
 public class dnsURLContextFactory implements ObjectFactory {
 
     public Object getObjectInstance(Object urlInfo, Name name,
-				    Context nameCtx, Hashtable<?,?> env)
-	    throws NamingException {
+                                    Context nameCtx, Hashtable<?,?> env)
+            throws NamingException {
 
-	if (urlInfo == null) {
-	    return (new dnsURLContext(env));
-	} else if (urlInfo instanceof String) {
-	    return getUsingURL((String) urlInfo, env);
-	} else if (urlInfo instanceof String[]) {
-	    return getUsingURLs((String[]) urlInfo, env);
-	} else {
-	    throw (new ConfigurationException(
-		    "dnsURLContextFactory.getObjectInstance: " +
-		    "argument must be a DNS URL String or an array of them"));
-	}
+        if (urlInfo == null) {
+            return (new dnsURLContext(env));
+        } else if (urlInfo instanceof String) {
+            return getUsingURL((String) urlInfo, env);
+        } else if (urlInfo instanceof String[]) {
+            return getUsingURLs((String[]) urlInfo, env);
+        } else {
+            throw (new ConfigurationException(
+                    "dnsURLContextFactory.getObjectInstance: " +
+                    "argument must be a DNS URL String or an array of them"));
+        }
     }
 
-    private static Object getUsingURL(String url, Hashtable env)
-	    throws NamingException {
+    private static Object getUsingURL(String url, Hashtable<?,?> env)
+            throws NamingException {
 
-	dnsURLContext urlCtx = new dnsURLContext(env);
-	try {
-	    return urlCtx.lookup(url);
-	} finally {
-	    urlCtx.close();
-	}
+        dnsURLContext urlCtx = new dnsURLContext(env);
+        try {
+            return urlCtx.lookup(url);
+        } finally {
+            urlCtx.close();
+        }
     }
 
     /*
@@ -78,26 +78,26 @@ public class dnsURLContextFactory implements ObjectFactory {
      * If all URLs fail, throw one of the exceptions arbitrarily.
      * Not pretty, but potentially more informative than returning null.
      */
-    private static Object getUsingURLs(String[] urls, Hashtable env)
-	    throws NamingException {
+    private static Object getUsingURLs(String[] urls, Hashtable<?,?> env)
+            throws NamingException {
 
-	if (urls.length == 0) {
-	    throw (new ConfigurationException(
-		    "dnsURLContextFactory: empty URL array"));
-	}
-	dnsURLContext urlCtx = new dnsURLContext(env);
-	try {
-	    NamingException ne = null;
-	    for (int i = 0; i < urls.length; i++) {
-		try {
-		    return urlCtx.lookup(urls[i]);
-		} catch (NamingException e) {
-		    ne = e;
-		}
-	    }
-	    throw ne;	// failure:  throw one of the exceptions caught
-	} finally {
-	    urlCtx.close();
-	}
+        if (urls.length == 0) {
+            throw (new ConfigurationException(
+                    "dnsURLContextFactory: empty URL array"));
+        }
+        dnsURLContext urlCtx = new dnsURLContext(env);
+        try {
+            NamingException ne = null;
+            for (int i = 0; i < urls.length; i++) {
+                try {
+                    return urlCtx.lookup(urls[i]);
+                } catch (NamingException e) {
+                    ne = e;
+                }
+            }
+            throw ne;   // failure:  throw one of the exceptions caught
+        } finally {
+            urlCtx.close();
+        }
     }
 }

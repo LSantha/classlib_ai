@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -34,37 +34,37 @@ import javax.naming.directory.*;
   * @author Jon Ruiz
   */
 public class DirSearch {
-   public static NamingEnumeration search(DirContext ctx, 
+   public static NamingEnumeration<SearchResult> search(DirContext ctx,
        Attributes matchingAttributes,
        String[] attributesToReturn) throws NamingException {
-	SearchControls cons = new SearchControls(
-	    SearchControls.ONELEVEL_SCOPE,
-	    0, 0, attributesToReturn,
-	    false, false);
+        SearchControls cons = new SearchControls(
+            SearchControls.ONELEVEL_SCOPE,
+            0, 0, attributesToReturn,
+            false, false);
 
-	return new LazySearchEnumerationImpl(
-	    new ContextEnumerator(ctx, SearchControls.ONELEVEL_SCOPE),
-	    new ContainmentFilter(matchingAttributes),
-	    cons);
+        return new LazySearchEnumerationImpl(
+            new ContextEnumerator(ctx, SearchControls.ONELEVEL_SCOPE),
+            new ContainmentFilter(matchingAttributes),
+            cons);
     }
 
-    public static NamingEnumeration search(DirContext ctx, 
-	String filter, SearchControls cons) throws NamingException {
+    public static NamingEnumeration<SearchResult> search(DirContext ctx,
+        String filter, SearchControls cons) throws NamingException {
 
-	if (cons == null)
-	    cons = new SearchControls();
+        if (cons == null)
+            cons = new SearchControls();
 
-	return new LazySearchEnumerationImpl(
-	    new ContextEnumerator(ctx, cons.getSearchScope()),
-	    new SearchFilter(filter),
-	    cons);
+        return new LazySearchEnumerationImpl(
+            new ContextEnumerator(ctx, cons.getSearchScope()),
+            new SearchFilter(filter),
+            cons);
     }
 
-    public static NamingEnumeration search(DirContext ctx,
-	String filterExpr, Object[] filterArgs, SearchControls cons)
-	throws NamingException {
+    public static NamingEnumeration<SearchResult> search(DirContext ctx,
+        String filterExpr, Object[] filterArgs, SearchControls cons)
+        throws NamingException {
 
-	String strfilter = SearchFilter.format(filterExpr, filterArgs);
-	return search(ctx, strfilter, cons);
+        String strfilter = SearchFilter.format(filterExpr, filterArgs);
+        return search(ctx, strfilter, cons);
     }
-}	
+}

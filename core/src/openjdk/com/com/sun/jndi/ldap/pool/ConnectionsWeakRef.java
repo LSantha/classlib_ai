@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -35,16 +35,16 @@ import java.lang.ref.ReferenceQueue;
  * cycle between Connection, LdapClient, Connections and ConnectionDesc,
  * shown in the figure below.
  *
- *        -------> Connections -----> ConnectionDesc 
- *	  | 		 ^		    | 
- *	  |		 |		    |
- *	  |		 |		    |			
- * ConnectionsRef    LdapClient <------------	
- *        ^	         |   ^
- *        :              |   |		
- *	  :	         v   |
- * ConnectionsWeakRef  Connection     
- * 
+ *        -------> Connections -----> ConnectionDesc
+ *        |              ^                  |
+ *        |              |                  |
+ *        |              |                  |
+ * ConnectionsRef    LdapClient <------------
+ *        ^              |   ^
+ *        :              |   |
+ *        :              v   |
+ * ConnectionsWeakRef  Connection
+ *
  * The ConnectionsRef is for cleaning up the resources held by the
  * Connection thread by making them available to the GC. The pool
  * uses ConnectionRef to hold the pooled resources.
@@ -53,18 +53,19 @@ import java.lang.ref.ReferenceQueue;
  * ConnectionRef to track when the ConnectionRef becomes ready
  * for getting GC'ed. It extends from WeakReference in order to hold a
  * reference to Connections used for closing (which in turn terminates
- * the Connection thread) it by monitoring the ReferenceQueue. 
- */ 
-class ConnectionsWeakRef extends WeakReference {
+ * the Connection thread) it by monitoring the ReferenceQueue.
+ */
+class ConnectionsWeakRef extends WeakReference<ConnectionsRef> {
 
     private final Connections conns;
 
-    ConnectionsWeakRef (ConnectionsRef connsRef, ReferenceQueue queue) {
-	super(connsRef, queue);
-	this.conns = connsRef.getConnections();
+    ConnectionsWeakRef (ConnectionsRef connsRef,
+                        ReferenceQueue<? super ConnectionsRef> queue) {
+        super(connsRef, queue);
+        this.conns = connsRef.getConnections();
     }
 
     Connections getConnections() {
-	return conns;
+        return conns;
     }
 }

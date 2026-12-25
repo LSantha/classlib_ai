@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, 2002, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -50,14 +50,14 @@ import java.util.Hashtable;
 
 class NameNode {
 
-    private String label;		// name of this node relative to its
-    					// parent, or null for root of a tree
-    private Hashtable children = null;	// child nodes
-    private boolean isZoneCut = false;	// true if this node is a zone cut
-    private int depth = 0;		// depth in tree (0 for root)
+    private String label;               // name of this node relative to its
+                                        // parent, or null for root of a tree
+    private Hashtable<String,NameNode> children = null;  // child nodes
+    private boolean isZoneCut = false;  // true if this node is a zone cut
+    private int depth = 0;              // depth in tree (0 for root)
 
     NameNode(String label) {
-	this.label = label;
+        this.label = label;
     }
 
     /*
@@ -66,7 +66,7 @@ class NameNode {
      * of the subclass's type.
      */
     protected NameNode newNameNode(String label) {
-	return new NameNode(label);
+        return new NameNode(label);
     }
 
     /*
@@ -74,7 +74,7 @@ class NameNode {
      * the root of a tree.
      */
     String getLabel() {
-	return label;
+        return label;
     }
 
     /*
@@ -82,23 +82,23 @@ class NameNode {
      * is 0.
      */
     int depth() {
-	return depth;
+        return depth;
     }
 
     boolean isZoneCut() {
-	return isZoneCut;
+        return isZoneCut;
     }
 
     void setZoneCut(boolean isZoneCut) {
-	this.isZoneCut = isZoneCut;
+        this.isZoneCut = isZoneCut;
     }
 
     /*
      * Returns the children of this node, or null if there are none.
      * The caller must not modify the Hashtable returned.
      */
-    Hashtable getChildren() {
-	return children;
+    Hashtable<String,NameNode> getChildren() {
+        return children;
     }
 
     /*
@@ -107,9 +107,9 @@ class NameNode {
      * child.
      */
     NameNode get(String key) {
-	return (children != null)
-	    ? (NameNode) children.get(key)
-	    : null;
+        return (children != null)
+            ? children.get(key)
+            : null;
     }
 
     /*
@@ -119,11 +119,11 @@ class NameNode {
      * at index idx.
      */
     NameNode get(DnsName name, int idx) {
-	NameNode node = this;
-	for (int i = idx; i < name.size() && node != null; i++) {
-	    node = node.get(name.getKey(i));
-	}
-	return node;
+        NameNode node = this;
+        for (int i = idx; i < name.size() && node != null; i++) {
+            node = node.get(name.getKey(i));
+        }
+        return node;
     }
 
     /*
@@ -133,24 +133,24 @@ class NameNode {
      * at index idx.
      */
     NameNode add(DnsName name, int idx) {
-	NameNode node = this;
-	for (int i = idx; i < name.size(); i++) {
-	    String label = name.get(i);
-	    String key = name.getKey(i);
+        NameNode node = this;
+        for (int i = idx; i < name.size(); i++) {
+            String label = name.get(i);
+            String key = name.getKey(i);
 
-	    NameNode child = null;
-	    if (node.children == null) {
-		node.children = new Hashtable();
-	    } else {
-		child = (NameNode) node.children.get(key);
-	    }
-	    if (child == null) {
-		child = newNameNode(label);
-		child.depth = node.depth + 1;
-		node.children.put(key, child);
-	    }
-	    node = child;
-	}
-	return node;
+            NameNode child = null;
+            if (node.children == null) {
+                node.children = new Hashtable<>();
+            } else {
+                child = node.children.get(key);
+            }
+            if (child == null) {
+                child = newNameNode(label);
+                child.depth = node.depth + 1;
+                node.children.put(key, child);
+            }
+            node = child;
+        }
+        return node;
     }
 }
