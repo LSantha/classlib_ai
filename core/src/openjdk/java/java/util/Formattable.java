@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2003, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -36,7 +36,7 @@ import java.io.IOException;
  * For example, the following class prints out different representations of a
  * stock's name depending on the flags and length constraints:
  *
- * <blockquote><pre>
+ * {@code
  *   import java.nio.CharBuffer;
  *   import java.util.Formatter;
  *   import java.util.Formattable;
@@ -44,7 +44,7 @@ import java.io.IOException;
  *   import static java.util.FormattableFlags.*;
  *
  *  ...
- * 
+ *
  *   public class StockName implements Formattable {
  *       private String symbol, companyName, frenchCompanyName;
  *       public StockName(String symbol, String companyName,
@@ -57,7 +57,7 @@ import java.io.IOException;
  *       public void formatTo(Formatter fmt, int f, int width, int precision) {
  *           StringBuilder sb = new StringBuilder();
  *
- *           // decide form of name 
+ *           // decide form of name
  *           String name = companyName;
  *           if (fmt.locale().equals(Locale.FRANCE))
  *               name = frenchCompanyName;
@@ -74,7 +74,7 @@ import java.io.IOException;
  *           }
  *
  *           // apply width and justification
- *           int len = sb.length(); 
+ *           int len = sb.length();
  *           if (len < width)
  *               for (int i = 0; i < width - len; i++)
  *                   if ((f & LEFT_JUSTIFY) == LEFT_JUSTIFY)
@@ -89,12 +89,12 @@ import java.io.IOException;
  *           return String.format("%s - %s", symbol, companyName);
  *       }
  *   }
- * </pre></blockquote>
+ * }
  *
  * <p> When used in conjunction with the {@link java.util.Formatter}, the above
  * class produces the following output for various format strings.
  *
- * <blockquote><pre>
+ * {@code
  *   Formatter fmt = new Formatter();
  *   StockName sn = new StockName("HUGE", "Huge Fruit, Inc.",
  *                                "Fruit Titanesque, Inc.");
@@ -103,12 +103,12 @@ import java.io.IOException;
  *   fmt.format("%#s", sn);                  //   -> "HUGE"
  *   fmt.format("%-10.8s", sn);              //   -> "HUGE      "
  *   fmt.format("%.12s", sn);                //   -> "Huge Fruit,*"
- *   fmt.format(Locale.FRANCE, "%25s", sn);  //   -> "   Fruit Titanesque, Inc." 
- * </pre></blockquote>
+ *   fmt.format(Locale.FRANCE, "%25s", sn);  //   -> "   Fruit Titanesque, Inc."
+ * }
  *
  * <p> Formattables are not necessarily safe for multithreaded access.  Thread
  * safety is optional and may be enforced by classes that extend and implement
- * this interface. 
+ * this interface.
  *
  * <p> Unless otherwise specified, passing a <tt>null</tt> argument to
  * any method in this interface will cause a {@link
@@ -126,7 +126,7 @@ public interface Formattable {
      *         {@link Formatter#out() formatter.out()} or {@link
      *         Formatter#locale() formatter.locale()} to obtain the {@link
      *         Appendable} or {@link Locale} used by this
-     *         <tt>formatter</tt> respectively. 
+     *         <tt>formatter</tt> respectively.
      *
      * @param  flags
      *         The flags modify the output format.  The value is interpreted as

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1994, 2001, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1994, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,12 +26,12 @@
 package java.lang;
 
 /**
- * Thrown to indicate that the application has attempted to convert 
- * a string to one of the numeric types, but that the string does not 
- * have the appropriate format. 
+ * Thrown to indicate that the application has attempted to convert
+ * a string to one of the numeric types, but that the string does not
+ * have the appropriate format.
  *
  * @author  unascribed
- * @see     java.lang.Integer#toString()
+ * @see     java.lang.Integer#parseInt(String)
  * @since   JDK1.0
  */
 public
@@ -42,17 +42,17 @@ class NumberFormatException extends IllegalArgumentException {
      * Constructs a <code>NumberFormatException</code> with no detail message.
      */
     public NumberFormatException () {
-	super();
+        super();
     }
 
     /**
-     * Constructs a <code>NumberFormatException</code> with the 
-     * specified detail message. 
+     * Constructs a <code>NumberFormatException</code> with the
+     * specified detail message.
      *
      * @param   s   the detail message.
      */
     public NumberFormatException (String s) {
-	super (s);
+        super (s);
     }
 
     /**

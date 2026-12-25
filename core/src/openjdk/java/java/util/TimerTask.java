@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,7 +29,7 @@ package java.util;
  * A task that can be scheduled for one-time or repeated execution by a Timer.
  *
  * @author  Josh Bloch
- * @see	    Timer
+ * @see     Timer
  * @since   1.3
  */
 
@@ -102,7 +102,7 @@ public abstract class TimerTask implements Runnable {
      * a repeating timer task absolutely guarantees that the timer task will
      * not run again.
      *
-     * <p>This method may be called repeatedly; the second and subsequent 
+     * <p>This method may be called repeatedly; the second and subsequent
      * calls have no effect.
      *
      * @return true if this task is scheduled for one-time execution and has
@@ -130,14 +130,14 @@ public abstract class TimerTask implements Runnable {
      * <p>This method is typically invoked from within a task's run method, to
      * determine whether the current execution of the task is sufficiently
      * timely to warrant performing the scheduled activity:
-     * <pre>
+     * <pre>{@code
      *   public void run() {
      *       if (System.currentTimeMillis() - scheduledExecutionTime() >=
      *           MAX_TARDINESS)
      *               return;  // Too late; skip this execution.
      *       // Perform the task
      *   }
-     * </pre>
+     * }</pre>
      * This method is typically <i>not</i> used in conjunction with
      * <i>fixed-delay execution</i> repeating tasks, as their scheduled
      * execution times are allowed to drift over time, and so are not terribly

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2000, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2000, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -34,13 +34,14 @@ package java.util.prefs;
  * @see NodeChangeListener
  * @since   1.4
  */
+@FunctionalInterface
 public interface PreferenceChangeListener extends java.util.EventListener {
     /**
      * This method gets called when a preference is added, removed or when
      * its value is changed.
      * <p>
-     * @param evt A PreferenceChangeEvent object describing the event source 
-     *   	and the preference that has changed.
+     * @param evt A PreferenceChangeEvent object describing the event source
+     *          and the preference that has changed.
      */
     void preferenceChange(PreferenceChangeEvent evt);
 }
