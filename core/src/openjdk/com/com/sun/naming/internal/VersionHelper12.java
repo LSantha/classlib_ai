@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -35,7 +35,6 @@ import java.security.PrivilegedAction;
 import java.security.PrivilegedActionException;
 import java.security.PrivilegedExceptionAction;
 import java.util.Enumeration;
-import java.util.Hashtable;
 import java.util.NoSuchElementException;
 import java.util.Properties;
 
@@ -47,144 +46,157 @@ import javax.naming.*;
  * since JNDI's inclusion in the platform, this class currently
  * serves as a set of utilities for performing system-level things,
  * such as class-loading and reading system properties.
- * 
+ *
  * @author Rosanna Lee
  * @author Scott Seligman
  */
 
 final class VersionHelper12 extends VersionHelper {
 
-    private boolean getSystemPropsFailed = false;
+    // Disallow external from creating one of these.
+    VersionHelper12() {
+    }
 
-    VersionHelper12() {} // Disallow external from creating one of these.
-
-    public Class loadClass(String className) throws ClassNotFoundException {
-	ClassLoader cl = getContextClassLoader();
-	return Class.forName(className, true, cl);
+    public Class<?> loadClass(String className) throws ClassNotFoundException {
+        return loadClass(className, getContextClassLoader());
     }
 
     /**
-      * Package private.
-      */
-    Class loadClass(String className, ClassLoader cl) 
-	throws ClassNotFoundException {
-	return Class.forName(className, true, cl);
+     * Package private.
+     *
+     * This internal method is used with Thread Context Class Loader (TCCL),
+     * please don't expose this method as public.
+     */
+    Class<?> loadClass(String className, ClassLoader cl)
+        throws ClassNotFoundException {
+        Class<?> cls = Class.forName(className, true, cl);
+        return cls;
     }
 
     /**
      * @param className A non-null fully qualified class name.
      * @param codebase A non-null, space-separated list of URL strings.
      */
-    public Class loadClass(String className, String codebase) 
-	throws ClassNotFoundException, MalformedURLException {
-	ClassLoader cl;
+    public Class<?> loadClass(String className, String codebase)
+            throws ClassNotFoundException, MalformedURLException {
 
-	ClassLoader parent = getContextClassLoader();
-	cl = URLClassLoader.newInstance(getUrlArray(codebase), parent);
+        ClassLoader parent = getContextClassLoader();
+        ClassLoader cl =
+                 URLClassLoader.newInstance(getUrlArray(codebase), parent);
 
-	return Class.forName(className, true, cl);
+        return loadClass(className, cl);
     }
 
     String getJndiProperty(final int i) {
-	return (String) AccessController.doPrivileged(
-	    new PrivilegedAction() {
-		public Object run() {
-		    try {
-			return System.getProperty(PROPS[i]);
-		    } catch (SecurityException e) {
-			return null;
-		    }
-	        }
-	    }
-	);
+        return AccessController.doPrivileged(
+            new PrivilegedAction<String>() {
+                public String run() {
+                    try {
+                        return System.getProperty(PROPS[i]);
+                    } catch (SecurityException e) {
+                        return null;
+                    }
+                }
+            }
+        );
     }
 
     String[] getJndiProperties() {
-	if (getSystemPropsFailed) {
-	    return null;	// after one failure, don't bother trying again
-	}
-	Properties sysProps = (Properties) AccessController.doPrivileged(
-	    new PrivilegedAction() {
-		public Object run() {
-		    try {
-			return System.getProperties();
-		    } catch (SecurityException e) {
-			getSystemPropsFailed = true;
-			return null;
-		    }
-		}
-	    }
-	);
-	if (sysProps == null) {
-	    return null;
-	}
-	String[] jProps = new String[PROPS.length];
-	for (int i = 0; i < PROPS.length; i++) {
-	    jProps[i] = sysProps.getProperty(PROPS[i]);
-	}
-	return jProps;
+        Properties sysProps = AccessController.doPrivileged(
+            new PrivilegedAction<Properties>() {
+                public Properties run() {
+                    try {
+                        return System.getProperties();
+                    } catch (SecurityException e) {
+                        return null;
+                    }
+                }
+            }
+        );
+        if (sysProps == null) {
+            return null;
+        }
+        String[] jProps = new String[PROPS.length];
+        for (int i = 0; i < PROPS.length; i++) {
+            jProps[i] = sysProps.getProperty(PROPS[i]);
+        }
+        return jProps;
     }
 
-    InputStream getResourceAsStream(final Class c, final String name) {
-	return (InputStream) AccessController.doPrivileged(
-	    new PrivilegedAction() {
-		public Object run() {
-	            return c.getResourceAsStream(name);
-	        }
-	    }
-	);
+    InputStream getResourceAsStream(final Class<?> c, final String name) {
+        return AccessController.doPrivileged(
+            new PrivilegedAction<InputStream>() {
+                public InputStream run() {
+                    return c.getResourceAsStream(name);
+                }
+            }
+        );
     }
 
     InputStream getJavaHomeLibStream(final String filename) {
-	return (InputStream) AccessController.doPrivileged(
-	    new PrivilegedAction() {
-		public Object run() {
-		    try {
-			String javahome = System.getProperty("java.home");
-			if (javahome == null) {
-			    return null;
-			}
-			String pathname = javahome + java.io.File.separator +
-			    "lib" + java.io.File.separator + filename;
-			return new java.io.FileInputStream(pathname);
-		    } catch (Exception e) {
-			return null;
-		    }
-		}
-	    }
-	);
+        return AccessController.doPrivileged(
+            new PrivilegedAction<InputStream>() {
+                public InputStream run() {
+                    try {
+                        String javahome = System.getProperty("java.home");
+                        if (javahome == null) {
+                            return null;
+                        }
+                        String pathname = javahome + java.io.File.separator +
+                            "lib" + java.io.File.separator + filename;
+                        return new java.io.FileInputStream(pathname);
+                    } catch (Exception e) {
+                        return null;
+                    }
+                }
+            }
+        );
     }
 
-    NamingEnumeration getResources(final ClassLoader cl, final String name)
-	    throws IOException
-    {
-	Enumeration urls;
-	try {
-	    urls = (Enumeration) AccessController.doPrivileged(
-		new PrivilegedExceptionAction() {
-		    public Object run() throws IOException {
-			return (cl == null)
-			    ? ClassLoader.getSystemResources(name)
-			    : cl.getResources(name);
-		    }
-		}
-	    );
-	} catch (PrivilegedActionException e) {
-	    throw (IOException)e.getException();
-	}
-	return new InputStreamEnumeration(urls);
+    NamingEnumeration<InputStream> getResources(final ClassLoader cl,
+            final String name) throws IOException {
+        Enumeration<URL> urls;
+        try {
+            urls = AccessController.doPrivileged(
+                new PrivilegedExceptionAction<Enumeration<URL>>() {
+                    public Enumeration<URL> run() throws IOException {
+                        return (cl == null)
+                            ? ClassLoader.getSystemResources(name)
+                            : cl.getResources(name);
+                    }
+                }
+            );
+        } catch (PrivilegedActionException e) {
+            throw (IOException)e.getException();
+        }
+        return new InputStreamEnumeration(urls);
     }
 
+    /**
+     * Package private.
+     *
+     * This internal method returns Thread Context Class Loader (TCCL),
+     * if null, returns the system Class Loader.
+     *
+     * Please don't expose this method as public.
+     */
     ClassLoader getContextClassLoader() {
-	return (ClassLoader) AccessController.doPrivileged(
-	    new PrivilegedAction() {
-		public Object run() {
-		    return Thread.currentThread().getContextClassLoader();
-		}
-	    }
-	);
-    }
 
+        return AccessController.doPrivileged(
+            new PrivilegedAction<ClassLoader>() {
+                public ClassLoader run() {
+                    ClassLoader loader =
+                            Thread.currentThread().getContextClassLoader();
+                    if (loader == null) {
+                        // Don't use bootstrap class loader directly!
+                        loader = ClassLoader.getSystemClassLoader();
+                    }
+
+                    return loader;
+                }
+            }
+        );
+    }
 
     /**
      * Given an enumeration of URLs, an instance of this class represents
@@ -193,64 +205,64 @@ final class VersionHelper12 extends VersionHelper {
      * This is used to enumerate the resources under a foreign codebase.
      * This class is not MT-safe.
      */
-    class InputStreamEnumeration implements NamingEnumeration {
+    class InputStreamEnumeration implements NamingEnumeration<InputStream> {
 
-	private final Enumeration urls;
+        private final Enumeration<URL> urls;
 
-	private Object nextElement = null;
+        private InputStream nextElement = null;
 
-	InputStreamEnumeration(Enumeration urls) {
-	    this.urls = urls;
-	}
+        InputStreamEnumeration(Enumeration<URL> urls) {
+            this.urls = urls;
+        }
 
-	/*
-	 * Returns the next InputStream, or null if there are no more.
-	 * An InputStream that cannot be opened is skipped.
-	 */
-	private Object getNextElement() {
-	    return AccessController.doPrivileged(
-		new PrivilegedAction() {
-		    public Object run() {
-			while (urls.hasMoreElements()) {
-			    try {
-				return ((URL)urls.nextElement()).openStream();
-			    } catch (IOException e) {
-				// skip this URL
-			    }
-			}
-			return null;
-		    }
-		}
-	    );
-	}
+        /*
+         * Returns the next InputStream, or null if there are no more.
+         * An InputStream that cannot be opened is skipped.
+         */
+        private InputStream getNextElement() {
+            return AccessController.doPrivileged(
+                new PrivilegedAction<InputStream>() {
+                    public InputStream run() {
+                        while (urls.hasMoreElements()) {
+                            try {
+                                return urls.nextElement().openStream();
+                            } catch (IOException e) {
+                                // skip this URL
+                            }
+                        }
+                        return null;
+                    }
+                }
+            );
+        }
 
-	public boolean hasMore() {
-	    if (nextElement != null) {
-		return true;
-	    }
-	    nextElement = getNextElement();
-	    return (nextElement != null);
-	}
+        public boolean hasMore() {
+            if (nextElement != null) {
+                return true;
+            }
+            nextElement = getNextElement();
+            return (nextElement != null);
+        }
 
-	public boolean hasMoreElements() {
-	    return hasMore();
-	}
+        public boolean hasMoreElements() {
+            return hasMore();
+        }
 
-	public Object next() {
-	    if (hasMore()) {
-		Object res = nextElement;
-		nextElement = null;
-		return res;
-	    } else {
-		throw new NoSuchElementException();
-	    }
-	}
+        public InputStream next() {
+            if (hasMore()) {
+                InputStream res = nextElement;
+                nextElement = null;
+                return res;
+            } else {
+                throw new NoSuchElementException();
+            }
+        }
 
-	public Object nextElement() {
-	    return next();
-	}
+        public InputStream nextElement() {
+            return next();
+        }
 
-	public void close() {
-	}
+        public void close() {
+        }
     }
 }
