@@ -139,6 +139,16 @@ public final class AccessController
     public static native <T> T doPrivileged(PrivilegedExceptionAction<T> action, AccessControlContext context)
         throws PrivilegedActionException;
 
+    // JDK8 limited-privilege overloads (permissions are not enforced by JNode yet).
+    public static <T> T doPrivileged(PrivilegedAction<T> action, AccessControlContext context, Permission... perms) {
+        return doPrivileged(action, context);
+    }
+
+    public static <T> T doPrivileged(PrivilegedExceptionAction<T> action, AccessControlContext context, Permission... perms)
+        throws PrivilegedActionException {
+        return doPrivileged(action, context);
+    }
+
     /**
      * Returns the complete access control context of the current thread.
    * The returned object encompasses all {@link ProtectionDomain} objects
