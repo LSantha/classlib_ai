@@ -95,7 +95,7 @@ public final class FontLineMetrics extends LineMetrics implements Cloneable {
     }
 
     public final int hashCode() {
-	return cm.hashCode();
+        return cm.hashCode();
     }
 
     public final boolean equals(Object rhs) {
@@ -113,7 +113,7 @@ public final class FontLineMetrics extends LineMetrics implements Cloneable {
             return super.clone();
         }
         catch (CloneNotSupportedException e) {
-            throw new InternalError();
+            throw new InternalError(e);
         }
     }
 }
