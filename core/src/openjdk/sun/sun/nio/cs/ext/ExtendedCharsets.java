@@ -282,6 +282,20 @@ public class ExtendedCharsets
                 });
 
         // Korean
+        charset("EUC-KR", "EUC_KR",
+                new String[] {
+                    "euc_kr", // JDK historical
+                    // IANA aliases
+                    "ksc5601",
+                    "euckr",
+                    "ks_c_5601-1987",
+                    "ksc5601-1987",
+                    "ksc5601_1987",
+                    "ksc_5601",
+                    "csEUCKR",
+                    "5601"
+                });
+
         charset("x-windows-949", "MS949",
                 new String[] {
                     "ms949",    // JDK historical
@@ -297,6 +311,12 @@ public class ExtendedCharsets
                         "ksc5601_1992",
                         "ms1361",
                         "johab" // JDK historical
+                });
+
+        charset("ISO-2022-KR", "ISO2022_KR",
+                new String[] {
+                        "ISO2022KR", // JDK historical
+                        "csISO2022KR"
                 });
 
         charset("ISO-2022-CN", "ISO2022_CN",
