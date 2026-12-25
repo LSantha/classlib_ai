@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -71,7 +71,7 @@ final class RBTableBuilder {
      * This is the main function that actually builds the tables and
      * stores them back in the RBCollationTables object.  It is called
      * ONLY by the RBCollationTables constructor.
-     * @see java.util.RuleBasedCollator#RuleBasedCollator
+     * @see RuleBasedCollator#RuleBasedCollator
      * @exception ParseException If the rules format is incorrect.
      */
 
@@ -85,7 +85,7 @@ final class RBTableBuilder {
             throw new ParseException("Build rules empty.", 0);
 
         // This array maps Unicode characters to their collation ordering
-        mapping = new UCompactIntArray((int)RBCollationTables.UNMAPPED);
+        mapping = new UCompactIntArray(RBCollationTables.UNMAPPED);
         // Normalize the build rules.  Find occurances of all decomposed characters
         // and normalize the rules before feeding into the builder.  By "normalize",
         // we mean that all precomposed Unicode characters must be converted into
@@ -93,9 +93,9 @@ final class RBTableBuilder {
         // When there are multiple combining characters attached to a base character,
         // the combining characters must be in their canonical order
         //
-        // sherman/Note: 
-        //(1)decmp will be NO_DECOMPOSITION only in ko locale to prevent decompose 
-        //hangual syllables to jamos, so we can actually just call decompose with 
+        // sherman/Note:
+        //(1)decmp will be NO_DECOMPOSITION only in ko locale to prevent decompose
+        //hangual syllables to jamos, so we can actually just call decompose with
         //normalizer's IGNORE_HANGUL option turned on
         //
         //(2)just call the "special version" in NormalizerImpl directly
@@ -125,16 +125,16 @@ final class RBTableBuilder {
             if (entry != null) {
                 groupChars = entry.getChars();
                 if (groupChars.length() > 1) {
-		    switch(groupChars.charAt(groupChars.length()-1)) {
-		    case '@':
-			frenchSec = true;
-			groupChars = groupChars.substring(0, groupChars.length()-1);
-			break;
-		    case '!':
-			seAsianSwapping = true;
-			groupChars = groupChars.substring(0, groupChars.length()-1);
-			break;
-		    }
+                    switch(groupChars.charAt(groupChars.length()-1)) {
+                    case '@':
+                        frenchSec = true;
+                        groupChars = groupChars.substring(0, groupChars.length()-1);
+                        break;
+                    case '!':
+                        seAsianSwapping = true;
+                        groupChars = groupChars.substring(0, groupChars.length()-1);
+                        break;
+                    }
                 }
 
                 order = increment(entry.getStrength(), order);
@@ -155,7 +155,7 @@ final class RBTableBuilder {
                 }
             }
         }
-	addComposedChars();
+        addComposedChars();
 
         commit();
         mapping.compact();
@@ -164,10 +164,10 @@ final class RBTableBuilder {
         for (int j = 0; j < 0xffff; j++) {
             int value = mapping.elementAt(j);
             if (value != RBCollationTables.UNMAPPED)
-                System.out.println("index=" + Integer.toString(j, 16) 
+                System.out.println("index=" + Integer.toString(j, 16)
                            + ", value=" + Integer.toString(value, 16));
         }
-	*/
+        */
         tables.fillInTables(frenchSec, seAsianSwapping, mapping, contractTable, expandTable,
                     contractFlags, maxSecOrder, maxTerOrder);
     }
@@ -240,7 +240,7 @@ final class RBTableBuilder {
                         }
                     }
                     if (allThere) {
-			addExpandOrder(c, s, RBCollationTables.UNMAPPED);
+                        addExpandOrder(c, s, RBCollationTables.UNMAPPED);
                     }
                 }
             }
@@ -263,7 +263,7 @@ final class RBTableBuilder {
     {
         if (expandTable != null) {
             for (int i = 0; i < expandTable.size(); i++) {
-                int[] valueList = (int [])expandTable.elementAt(i);
+                int[] valueList = expandTable.elementAt(i);
                 for (int j = 0; j < valueList.length; j++) {
                     int order = valueList[j];
                     if (order < RBCollationTables.EXPANDCHARINDEX && order > CHARINDEX) {
@@ -354,24 +354,24 @@ final class RBTableBuilder {
                                           boolean fwd)
     {
         if (contractTable == null) {
-            contractTable = new Vector(INITIALTABLESIZE);
+            contractTable = new Vector<>(INITIALTABLESIZE);
         }
 
-	//initial character
+        //initial character
         int ch = groupChars.codePointAt(0);
-	/*
+        /*
         char ch0 = groupChars.charAt(0);
         int ch = Character.isHighSurrogate(ch0)?
-	  Character.toCodePoint(ch0, groupChars.charAt(1)):ch0;
-	  */
+          Character.toCodePoint(ch0, groupChars.charAt(1)):ch0;
+          */
         // See if the initial character of the string already has a contract table.
         int entry = mapping.elementAt(ch);
-        Vector entryTable = getContractValuesImpl(entry - RBCollationTables.CONTRACTCHARINDEX);
+        Vector<EntryPair> entryTable = getContractValuesImpl(entry - RBCollationTables.CONTRACTCHARINDEX);
 
         if (entryTable == null) {
             // We need to create a new table of contract entries for this base char
             int tableIndex = RBCollationTables.CONTRACTCHARINDEX + contractTable.size();
-            entryTable = new Vector(INITIALTABLESIZE);
+            entryTable = new Vector<>(INITIALTABLESIZE);
             contractTable.addElement(entryTable);
 
             // Add the initial character's current ordering first. then
@@ -383,10 +383,10 @@ final class RBTableBuilder {
         // Now add (or replace) this string in the table
         int index = RBCollationTables.getEntry(entryTable, groupChars, fwd);
         if (index != RBCollationTables.UNMAPPED) {
-            EntryPair pair = (EntryPair) entryTable.elementAt(index);
+            EntryPair pair = entryTable.elementAt(index);
             pair.value = anOrder;
         } else {
-            EntryPair pair = (EntryPair)entryTable.lastElement();
+            EntryPair pair = entryTable.lastElement();
 
             // NOTE:  This little bit of logic is here to speed CollationElementIterator
             // .nextContractChar().  This code ensures that the longest sequence in
@@ -420,17 +420,17 @@ final class RBTableBuilder {
     {
         int result = RBCollationTables.UNMAPPED;
         if (contractTable != null) {
-	    int ch = groupChars.codePointAt(0);
-	    /*
+            int ch = groupChars.codePointAt(0);
+            /*
             char ch0 = groupChars.charAt(0);
             int ch = Character.isHighSurrogate(ch0)?
-	      Character.toCodePoint(ch0, groupChars.charAt(1)):ch0;
-	      */
-            Vector entryTable = getContractValues(ch);
+              Character.toCodePoint(ch0, groupChars.charAt(1)):ch0;
+              */
+            Vector<EntryPair> entryTable = getContractValues(ch);
             if (entryTable != null) {
                 int index = RBCollationTables.getEntry(entryTable, groupChars, true);
                 if (index != RBCollationTables.UNMAPPED) {
-                    EntryPair pair = (EntryPair) entryTable.elementAt(index);
+                    EntryPair pair = entryTable.elementAt(index);
                     result = pair.value;
                 }
             }
@@ -442,8 +442,8 @@ final class RBTableBuilder {
         int order = mapping.elementAt(ch);
 
         if (order >= RBCollationTables.CONTRACTCHARINDEX) {
-            Vector groupList = getContractValuesImpl(order - RBCollationTables.CONTRACTCHARINDEX);
-            EntryPair pair = (EntryPair)groupList.firstElement();
+            Vector<EntryPair> groupList = getContractValuesImpl(order - RBCollationTables.CONTRACTCHARINDEX);
+            EntryPair pair = groupList.firstElement();
             order = pair.value;
         }
         return order;
@@ -454,17 +454,17 @@ final class RBTableBuilder {
      *  table.
      *  @param ch the starting character of the contracting string
      */
-    private Vector getContractValues(int ch)
+    private Vector<EntryPair> getContractValues(int ch)
     {
         int index = mapping.elementAt(ch);
         return getContractValuesImpl(index - RBCollationTables.CONTRACTCHARINDEX);
     }
 
-    private Vector getContractValuesImpl(int index)
+    private Vector<EntryPair> getContractValuesImpl(int index)
     {
         if (index >= 0)
         {
-            return (Vector)contractTable.elementAt(index);
+            return contractTable.elementAt(index);
         }
         else // not found
         {
@@ -476,7 +476,7 @@ final class RBTableBuilder {
      *  Adds the expanding string into the collation table.
      */
     private final void addExpandOrder(String contractChars,
-				String expandChars,
+                                String expandChars,
                                 int anOrder) throws ParseException
     {
         // Create an expansion table entry
@@ -486,11 +486,11 @@ final class RBTableBuilder {
         if (contractChars.length() > 1) {
             char ch = contractChars.charAt(0);
             if (Character.isHighSurrogate(ch) && contractChars.length() == 2) {
-		char ch2 = contractChars.charAt(1);
-		if (Character.isLowSurrogate(ch2)) {
-		    //only add into table when it is a legal surrogate
+                char ch2 = contractChars.charAt(1);
+                if (Character.isLowSurrogate(ch2)) {
+                    //only add into table when it is a legal surrogate
                     addOrder(Character.toCodePoint(ch, ch2), tableIndex);
-		}
+                }
             } else {
                 addContractOrder(contractChars, tableIndex);
             }
@@ -499,7 +499,7 @@ final class RBTableBuilder {
         }
     }
 
-    private final void addExpandOrder(int ch, String expandChars, int anOrder) 
+    private final void addExpandOrder(int ch, String expandChars, int anOrder)
       throws ParseException
     {
         int tableIndex = addExpansion(anOrder, expandChars);
@@ -513,13 +513,13 @@ final class RBTableBuilder {
      */
     private int addExpansion(int anOrder, String expandChars) {
         if (expandTable == null) {
-            expandTable = new Vector(INITIALTABLESIZE);
+            expandTable = new Vector<>(INITIALTABLESIZE);
         }
 
         // If anOrder is valid, we want to add it at the beginning of the list
         int offset = (anOrder == RBCollationTables.UNMAPPED) ? 0 : 1;
 
-	int[] valueList = new int[expandChars.length() + offset];
+        int[] valueList = new int[expandChars.length() + offset];
         if (offset == 1) {
             valueList[0] = anOrder;
         }
@@ -527,20 +527,20 @@ final class RBTableBuilder {
         int j = offset;
         for (int i = 0; i < expandChars.length(); i++) {
             char ch0 = expandChars.charAt(i);
-	    char ch1;
-	    int ch;
+            char ch1;
+            int ch;
             if (Character.isHighSurrogate(ch0)) {
-		if (++i == expandChars.length() || 
-		    !Character.isLowSurrogate(ch1=expandChars.charAt(i))) {
-		    //ether we are missing the low surrogate or the next char 
-		    //is not a legal low surrogate, so stop loop
-		    break;
+                if (++i == expandChars.length() ||
+                    !Character.isLowSurrogate(ch1=expandChars.charAt(i))) {
+                    //ether we are missing the low surrogate or the next char
+                    //is not a legal low surrogate, so stop loop
+                    break;
                 }
-		ch = Character.toCodePoint(ch0, ch1);
-		
-	    } else {
-		ch = ch0;
-	    }
+                ch = Character.toCodePoint(ch0, ch1);
+
+            } else {
+                ch = ch0;
+            }
 
             int mapValue = getCharOrder(ch);
 
@@ -552,8 +552,8 @@ final class RBTableBuilder {
             }
         }
         if (j < valueList.length) {
-	    //we had at least one supplementary character, the size of valueList 
-	    //is bigger than it really needs...
+            //we had at least one supplementary character, the size of valueList
+            //is bigger than it really needs...
             int[] tmpBuf = new int[j];
             while (--j >= 0) {
                 tmpBuf[j] = valueList[j];
@@ -575,7 +575,7 @@ final class RBTableBuilder {
             c0 = chars.charAt(i);
             c = Character.isHighSurrogate(c0)
                           ?Character.toCodePoint(c0, chars.charAt(++i))
-	                  :c0; 
+                          :c0;
             contractFlags.put(c, 1);
         }
     }
@@ -610,8 +610,8 @@ final class RBTableBuilder {
     private boolean seAsianSwapping = false;
 
     private UCompactIntArray mapping = null;
-    private Vector   contractTable = null;
-    private Vector   expandTable = null;
+    private Vector<Vector<EntryPair>>   contractTable = null;
+    private Vector<int[]>   expandTable = null;
 
     private short maxSecOrder = 0;
     private short maxTerOrder = 0;
