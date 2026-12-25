@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1997, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -36,18 +36,19 @@ import sun.rmi.transport.LiveRef;
  * implementation of javax.management.remote.rmi.RMIConnector.
  **/
 public class UnicastRef2 extends UnicastRef {
+    private static final long serialVersionUID = 1829537514995881838L;
 
     /**
      * Create a new (empty) Unicast remote reference.
      */
     public UnicastRef2()
     {}
-    
-    /** 
+
+    /**
      * Create a new Unicast RemoteRef.
      */
     public UnicastRef2(LiveRef liveRef) {
-	super(liveRef);
+        super(liveRef);
     }
 
     /**
@@ -55,15 +56,15 @@ public class UnicastRef2 extends UnicastRef {
      */
     public String getRefClass(ObjectOutput out)
     {
-	return "UnicastRef2";
+        return "UnicastRef2";
     }
 
     /**
      * Write out external representation for remote ref.
      */
-    public void writeExternal(ObjectOutput out) throws IOException 
+    public void writeExternal(ObjectOutput out) throws IOException
     {
-	ref.write(out, true);
+        ref.write(out, true);
     }
 
     /**
@@ -72,8 +73,8 @@ public class UnicastRef2 extends UnicastRef {
      * being restored cannot be found.
      */
     public void readExternal(ObjectInput in)
-	throws IOException, ClassNotFoundException
+        throws IOException, ClassNotFoundException
     {
-	ref = LiveRef.read(in, true);
+        ref = LiveRef.read(in, true);
     }
 }

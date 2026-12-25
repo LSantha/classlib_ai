@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -28,14 +28,15 @@ package com.sun.tools.attach;
 /**
  * The exception thrown when an agent cannot be loaded into the target
  * Java virtual machine.
- * 
+ *
  * <p> This exception is thrown by {@link
  * com.sun.tools.attach.VirtualMachine#loadAgent VirtualMachine.loadAgent} or
  * {@link com.sun.tools.attach.VirtualMachine#loadAgentLibrary
- * VirtualMachine.loadAgentLibrary}, {@link 
+ * VirtualMachine.loadAgentLibrary}, {@link
  * com.sun.tools.attach.VirtualMachine#loadAgentPath loadAgentPath} methods
  * if the agent, or agent library, cannot be loaded.
  */
+@jdk.Exported
 public class AgentLoadException extends Exception {
 
     /** use serialVersionUID for interoperability */
@@ -46,7 +47,7 @@ public class AgentLoadException extends Exception {
      * no detail message.
      */
     public AgentLoadException() {
-	super();
+        super();
     }
 
     /**

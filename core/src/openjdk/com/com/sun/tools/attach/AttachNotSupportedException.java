@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,17 +25,18 @@
 
 package com.sun.tools.attach;
 
-import com.sun.tools.attach.spi.AttachProvider;		// for javadoc
+import com.sun.tools.attach.spi.AttachProvider;         // for javadoc
 
 /**
  * Thrown by {@link com.sun.tools.attach.VirtualMachine#attach
  * VirtalMachine.attach} when attempting to attach to a Java virtual machine
  * for which a compatible {@link com.sun.tools.attach.spi.AttachProvider
  * AttachProvider} does not exist. It is also thrown by {@link
- * com.sun.tools.attach.spi.AttachProvider#attachVirtualMachine 
+ * com.sun.tools.attach.spi.AttachProvider#attachVirtualMachine
  * AttachProvider.attachVirtualMachine} if the provider attempts to
  * attach to a Java virtual machine with which it not comptatible.
  */
+@jdk.Exported
 public class AttachNotSupportedException extends Exception {
 
     /** use serialVersionUID for interoperability */
@@ -46,8 +47,8 @@ public class AttachNotSupportedException extends Exception {
      * no detail message.
      */
     public AttachNotSupportedException() {
-	super();
-	
+        super();
+
     }
 
     /**

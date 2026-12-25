@@ -39,7 +39,7 @@ package sun.font;
  * the same script, as defined in the <code>Script</code> class.
  * It implements a simple iterator over an array of characters.
  * The iterator will assign <code>COMMON</code> and <code>INHERITED</code>
- * characters to the same script as the preceeding characters. If the
+ * characters to the same script as the preceding characters. If the
  * COMMON and INHERITED characters are first, they will be assigned to
  * the same script as the following characters.
  *
@@ -157,12 +157,12 @@ public final class ScriptRun
         if (scriptLimit >= textLimit) {
             return false;
         }
-    
+
         scriptCode  = Script.COMMON;
         scriptStart = scriptLimit;
-        
+
         int ch;
-        
+
         while ((ch = nextCodePoint()) != DONE) {
             int sc = ScriptRunData.getScript(ch);
             int pairIndex = sc == Script.COMMON ? getPairIndex(ch) : -1;
@@ -214,7 +214,7 @@ public final class ScriptRun
                 }
 
                 // if this character is a close paired character,
-		// pop it from the stack
+                // pop it from the stack
                 if (pairIndex > 0 && (pairIndex & 1) != 0 && parenSP > 0) {
                     parenSP -= 2;
                 }
@@ -225,7 +225,7 @@ public final class ScriptRun
                 pushback(ch);
 
                 // we're outta here
-                break; 
+                break;
             }
         }
 

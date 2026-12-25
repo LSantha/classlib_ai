@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -31,8 +31,8 @@ import javax.naming.*;
  * The directory service interface, containing
  * methods for examining and updating attributes
  * associated with objects, and for searching the directory.
- * <p>
- * <h4>Names</h4>
+ *
+ * <h1>Names</h1>
  * Each name passed as an argument to a <tt>DirContext</tt> method is relative
  * to that context.  The empty name is used to name the context itself.
  * The name parameter may never be null.
@@ -50,8 +50,8 @@ import javax.naming.*;
  * See <tt>Context</tt> for a discussion on the interpretation of the
  * name argument to the <tt>Context</tt> methods. These same rules
  * apply to the name argument to the <tt>DirContext</tt> methods.
- * <p>
- * <h4>Attribute Models</h4>
+ *
+ * <h1>Attribute Models</h1>
  * There are two basic models of what attributes should be
  * associated with.  First, attributes may be directly associated with a
  * DirContext object.
@@ -80,8 +80,8 @@ import javax.naming.*;
  * JNDI clients are safest when they do not make assumptions about
  * whether an object's attributes are stored as part of the object, or stored
  * within the parent object and associated with the object's name.
- * <p>
- * <h4>Attribute Type Names</h4>
+ *
+ * <h1>Attribute Type Names</h1>
  * In the <tt>getAttributes()</tt> and <tt>search()</tt> methods,
  * you can supply the attributes to return by supplying a list of
  * attribute names (strings).
@@ -112,8 +112,8 @@ import javax.naming.*;
  * <li>description;lang-fr
  * </ul>
  *
- * <p>
- *<h4>Operational Attributes</h4>
+ *
+ *<h1>Operational Attributes</h1>
  *<p>
  * Some directories have the notion of "operational attributes" which are
  * attributes associated with a directory object for administrative
@@ -126,8 +126,8 @@ import javax.naming.*;
  * The attributes returned do <em>not</em> include operational attributes.
  * In order to retrieve operational attributes, you must name them explicitly.
  *
- * <p>
- * <h4>Named Context</h4>
+ *
+ * <h1>Named Context</h1>
  * <p>
  * There are certain methods in which the name must resolve to a context
  * (for example, when searching a single level context). The documentation
@@ -137,8 +137,8 @@ import javax.naming.*;
  * <code>NotContextException</code> is thrown.
  * Aside from these methods, there is no requirement that the
  * <em>named object</em> be a DirContext.
- *<p>
- *<h4>Parameters</h4>
+ *
+ *<h1>Parameters</h1>
  *<p>
  * An <tt>Attributes</tt>, <tt>SearchControls</tt>, or array object
  * passed as a parameter to any method will not be modified by the
@@ -149,8 +149,8 @@ import javax.naming.*;
  * An <tt>Attributes</tt> object returned by any method is owned by
  * the caller.  The caller may subsequently modify it; the service
  * provider will not.
- *<p>
- *<h4>Exceptions</h4>
+ *
+ *<h1>Exceptions</h1>
  *<p>
  * All the methods in this interface can throw a NamingException or
  * any of its subclasses. See NamingException and their subclasses
@@ -172,11 +172,11 @@ public interface DirContext extends Context {
      * type names, and operational attributes.
      *
      * @param name
-     *		the name of the object from which to retrieve attributes
-     * @return	the set of attributes associated with <code>name</code>.
-     *		Returns an empty attribute set if name has no attributes;
-     *		never null.
-     * @throws	NamingException if a naming exception is encountered
+     *          the name of the object from which to retrieve attributes
+     * @return  the set of attributes associated with <code>name</code>.
+     *          Returns an empty attribute set if name has no attributes;
+     *          never null.
+     * @throws  NamingException if a naming exception is encountered
      *
      * @see #getAttributes(String)
      * @see #getAttributes(Name, String[])
@@ -188,13 +188,13 @@ public interface DirContext extends Context {
      * See {@link #getAttributes(Name)} for details.
      *
      * @param name
-     *		the name of the object from which to retrieve attributes
-     * @return	the set of attributes associated with <code>name</code>
+     *          the name of the object from which to retrieve attributes
+     * @return  the set of attributes associated with <code>name</code>
      *
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  NamingException if a naming exception is encountered
      */
     public Attributes getAttributes(String name) throws NamingException;
-	
+
     /**
      * Retrieves selected attributes associated with a named object.
      * See the class description regarding attribute models, attribute
@@ -212,34 +212,34 @@ public interface DirContext extends Context {
      * description.
      *
      * @param name
-     *		the name of the object from which to retrieve attributes
+     *          the name of the object from which to retrieve attributes
      * @param attrIds
-     *		the identifiers of the attributes to retrieve.
-     * 		null indicates that all attributes should be retrieved;
-     *     	an empty array indicates that none should be retrieved.
-     * @return	the requested attributes; never null
+     *          the identifiers of the attributes to retrieve.
+     *          null indicates that all attributes should be retrieved;
+     *          an empty array indicates that none should be retrieved.
+     * @return  the requested attributes; never null
      *
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  NamingException if a naming exception is encountered
      */
     public Attributes getAttributes(Name name, String[] attrIds)
-	    throws NamingException;
+            throws NamingException;
 
     /**
      * Retrieves selected attributes associated with a named object.
      * See {@link #getAttributes(Name, String[])} for details.
      *
      * @param name
-     *		The name of the object from which to retrieve attributes
+     *          The name of the object from which to retrieve attributes
      * @param attrIds
-     *		the identifiers of the attributes to retrieve.
-     * 		null indicates that all attributes should be retrieved;
-     *     	an empty array indicates that none should be retrieved.
-     * @return	the requested attributes; never null
+     *          the identifiers of the attributes to retrieve.
+     *          null indicates that all attributes should be retrieved;
+     *          an empty array indicates that none should be retrieved.
+     * @return  the requested attributes; never null
      *
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  NamingException if a naming exception is encountered
      */
     public Attributes getAttributes(String name, String[] attrIds)
-	    throws NamingException;
+            throws NamingException;
 
     /**
      * This constant specifies to add an attribute with the specified values.
@@ -307,44 +307,44 @@ public interface DirContext extends Context {
      * possible, the modifications are performed atomically.
      *
      * @param name
-     *		the name of the object whose attributes will be updated
+     *          the name of the object whose attributes will be updated
      * @param mod_op
-     *		the modification operation, one of:
-     *			<code>ADD_ATTRIBUTE</code>,
-     *			<code>REPLACE_ATTRIBUTE</code>,
-     *			<code>REMOVE_ATTRIBUTE</code>.
+     *          the modification operation, one of:
+     *                  <code>ADD_ATTRIBUTE</code>,
+     *                  <code>REPLACE_ATTRIBUTE</code>,
+     *                  <code>REMOVE_ATTRIBUTE</code>.
      * @param attrs
-     *		the attributes to be used for the modification; may not be null
+     *          the attributes to be used for the modification; may not be null
      *
-     * @throws	AttributeModificationException if the modification cannot
-     *		be completed successfully
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  AttributeModificationException if the modification cannot
+     *          be completed successfully
+     * @throws  NamingException if a naming exception is encountered
      *
      * @see #modifyAttributes(Name, ModificationItem[])
      */
     public void modifyAttributes(Name name, int mod_op, Attributes attrs)
-	    throws NamingException;
+            throws NamingException;
 
     /**
      * Modifies the attributes associated with a named object.
      * See {@link #modifyAttributes(Name, int, Attributes)} for details.
      *
      * @param name
-     *		the name of the object whose attributes will be updated
+     *          the name of the object whose attributes will be updated
      * @param mod_op
-     *		the modification operation, one of:
-     *			<code>ADD_ATTRIBUTE</code>,
-     *			<code>REPLACE_ATTRIBUTE</code>,
-     *			<code>REMOVE_ATTRIBUTE</code>.
+     *          the modification operation, one of:
+     *                  <code>ADD_ATTRIBUTE</code>,
+     *                  <code>REPLACE_ATTRIBUTE</code>,
+     *                  <code>REMOVE_ATTRIBUTE</code>.
      * @param attrs
-     *		the attributes to be used for the modification; may not be null
+     *          the attributes to be used for the modification; may not be null
      *
-     * @throws	AttributeModificationException if the modification cannot
-     *		be completed successfully
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  AttributeModificationException if the modification cannot
+     *          be completed successfully
+     * @throws  NamingException if a naming exception is encountered
      */
     public void modifyAttributes(String name, int mod_op, Attributes attrs)
-	    throws NamingException;
+            throws NamingException;
 
     /**
      * Modifies the attributes associated with a named object using
@@ -356,20 +356,20 @@ public interface DirContext extends Context {
      * performed atomically.
      *
      * @param name
-     *		the name of the object whose attributes will be updated
+     *          the name of the object whose attributes will be updated
      * @param mods
-     *		an ordered sequence of modifications to be performed;
-     *		may not be null
+     *          an ordered sequence of modifications to be performed;
+     *          may not be null
      *
-     * @throws	AttributeModificationException if the modifications
-     *		cannot be completed successfully
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  AttributeModificationException if the modifications
+     *          cannot be completed successfully
+     * @throws  NamingException if a naming exception is encountered
      *
      * @see #modifyAttributes(Name, int, Attributes)
      * @see ModificationItem
      */
     public void modifyAttributes(Name name, ModificationItem[] mods)
-	    throws NamingException;
+            throws NamingException;
 
     /**
      * Modifies the attributes associated with a named object using
@@ -377,17 +377,17 @@ public interface DirContext extends Context {
      * See {@link #modifyAttributes(Name, ModificationItem[])} for details.
      *
      * @param name
-     *		the name of the object whose attributes will be updated
+     *          the name of the object whose attributes will be updated
      * @param mods
-     *		an ordered sequence of modifications to be performed;
-     *		may not be null
+     *          an ordered sequence of modifications to be performed;
+     *          may not be null
      *
-     * @throws	AttributeModificationException if the modifications
-     *		cannot be completed successfully
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  AttributeModificationException if the modifications
+     *          cannot be completed successfully
+     * @throws  NamingException if a naming exception is encountered
      */
     public void modifyAttributes(String name, ModificationItem[] mods)
-	    throws NamingException;
+            throws NamingException;
 
     /**
      * Binds a name to an object, along with associated attributes.
@@ -399,41 +399,41 @@ public interface DirContext extends Context {
      * <tt>obj</tt> are ignored.
      *
      * @param name
-     *		the name to bind; may not be empty
+     *          the name to bind; may not be empty
      * @param obj
-     *		the object to bind; possibly null
+     *          the object to bind; possibly null
      * @param attrs
-     *		the attributes to associate with the binding
+     *          the attributes to associate with the binding
      *
-     * @throws	NameAlreadyBoundException if name is already bound
-     * @throws	InvalidAttributesException if some "mandatory" attributes
-     *		of the binding are not supplied
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  NameAlreadyBoundException if name is already bound
+     * @throws  InvalidAttributesException if some "mandatory" attributes
+     *          of the binding are not supplied
+     * @throws  NamingException if a naming exception is encountered
      *
      * @see Context#bind(Name, Object)
      * @see #rebind(Name, Object, Attributes)
      */
     public void bind(Name name, Object obj, Attributes attrs)
-	    throws NamingException;
+            throws NamingException;
 
     /**
      * Binds a name to an object, along with associated attributes.
      * See {@link #bind(Name, Object, Attributes)} for details.
      *
      * @param name
-     *		the name to bind; may not be empty
+     *          the name to bind; may not be empty
      * @param obj
-     *		the object to bind; possibly null
+     *          the object to bind; possibly null
      * @param attrs
-     *		the attributes to associate with the binding
+     *          the attributes to associate with the binding
      *
-     * @throws	NameAlreadyBoundException if name is already bound
-     * @throws	InvalidAttributesException if some "mandatory" attributes
-     *		of the binding are not supplied
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  NameAlreadyBoundException if name is already bound
+     * @throws  InvalidAttributesException if some "mandatory" attributes
+     *          of the binding are not supplied
+     * @throws  NamingException if a naming exception is encountered
      */
     public void bind(String name, Object obj, Attributes attrs)
-	    throws NamingException;
+            throws NamingException;
 
     /**
      * Binds a name to an object, along with associated attributes,
@@ -450,21 +450,21 @@ public interface DirContext extends Context {
      * of <tt>obj</tt> are ignored.
      *
      * @param name
-     *		the name to bind; may not be empty
+     *          the name to bind; may not be empty
      * @param obj
-     *		the object to bind; possibly null
+     *          the object to bind; possibly null
      * @param attrs
-     *		the attributes to associate with the binding
+     *          the attributes to associate with the binding
      *
-     * @throws	InvalidAttributesException if some "mandatory" attributes
-     *		of the binding are not supplied
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  InvalidAttributesException if some "mandatory" attributes
+     *          of the binding are not supplied
+     * @throws  NamingException if a naming exception is encountered
      *
      * @see Context#bind(Name, Object)
      * @see #bind(Name, Object, Attributes)
      */
     public void rebind(Name name, Object obj, Attributes attrs)
-	    throws NamingException;
+            throws NamingException;
 
     /**
      * Binds a name to an object, along with associated attributes,
@@ -472,18 +472,18 @@ public interface DirContext extends Context {
      * See {@link #rebind(Name, Object, Attributes)} for details.
      *
      * @param name
-     *		the name to bind; may not be empty
+     *          the name to bind; may not be empty
      * @param obj
-     *		the object to bind; possibly null
+     *          the object to bind; possibly null
      * @param attrs
-     *		the attributes to associate with the binding
+     *          the attributes to associate with the binding
      *
-     * @throws	InvalidAttributesException if some "mandatory" attributes
-     *		of the binding are not supplied
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  InvalidAttributesException if some "mandatory" attributes
+     *          of the binding are not supplied
+     * @throws  NamingException if a naming exception is encountered
      */
     public void rebind(String name, Object obj, Attributes attrs)
-	    throws NamingException;
+            throws NamingException;
 
     /**
      * Creates and binds a new context, along with associated attributes.
@@ -496,38 +496,38 @@ public interface DirContext extends Context {
      * <tt>Context.createSubcontext()</tt>.
      *
      * @param name
-     *		the name of the context to create; may not be empty
+     *          the name of the context to create; may not be empty
      * @param attrs
-     *		the attributes to associate with the newly created context
-     * @return	the newly created context
+     *          the attributes to associate with the newly created context
+     * @return  the newly created context
      *
-     * @throws	NameAlreadyBoundException if the name is already bound
-     * @throws	InvalidAttributesException if <code>attrs</code> does not
-     *		contain all the mandatory attributes required for creation
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  NameAlreadyBoundException if the name is already bound
+     * @throws  InvalidAttributesException if <code>attrs</code> does not
+     *          contain all the mandatory attributes required for creation
+     * @throws  NamingException if a naming exception is encountered
      *
      * @see Context#createSubcontext(Name)
      */
     public DirContext createSubcontext(Name name, Attributes attrs)
-	    throws NamingException;
+            throws NamingException;
 
     /**
      * Creates and binds a new context, along with associated attributes.
      * See {@link #createSubcontext(Name, Attributes)} for details.
      *
      * @param name
-     *		the name of the context to create; may not be empty
+     *          the name of the context to create; may not be empty
      * @param attrs
-     *		the attributes to associate with the newly created context
-     * @return	the newly created context
+     *          the attributes to associate with the newly created context
+     * @return  the newly created context
      *
-     * @throws	NameAlreadyBoundException if the name is already bound
-     * @throws	InvalidAttributesException if <code>attrs</code> does not
-     *		contain all the mandatory attributes required for creation
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  NameAlreadyBoundException if the name is already bound
+     * @throws  InvalidAttributesException if <code>attrs</code> does not
+     *          contain all the mandatory attributes required for creation
+     * @throws  NamingException if a naming exception is encountered
      */
     public DirContext createSubcontext(String name, Attributes attrs)
-	    throws NamingException;
+            throws NamingException;
 
 // -------------------- schema operations
 
@@ -549,10 +549,10 @@ public interface DirContext extends Context {
      * are dependent on the underlying directory.
      *
      * @param name
-     *		the name of the object whose schema is to be retrieved
-     * @return	the schema associated with the context; never null
-     * @throws	OperationNotSupportedException if schema not supported
-     * @throws	NamingException if a naming exception is encountered
+     *          the name of the object whose schema is to be retrieved
+     * @return  the schema associated with the context; never null
+     * @throws  OperationNotSupportedException if schema not supported
+     * @throws  NamingException if a naming exception is encountered
      */
     public DirContext getSchema(Name name) throws NamingException;
 
@@ -561,10 +561,10 @@ public interface DirContext extends Context {
      * See {@link #getSchema(Name)} for details.
      *
      * @param name
-     *		the name of the object whose schema is to be retrieved
-     * @return	the schema associated with the context; never null
-     * @throws	OperationNotSupportedException if schema not supported
-     * @throws	NamingException if a naming exception is encountered
+     *          the name of the object whose schema is to be retrieved
+     * @return  the schema associated with the context; never null
+     * @throws  OperationNotSupportedException if schema not supported
+     * @throws  NamingException if a naming exception is encountered
      */
     public DirContext getSchema(String name) throws NamingException;
 
@@ -593,16 +593,16 @@ public interface DirContext extends Context {
      * all of the named object's class definitions.
      *
      * @param name
-     *		the name of the object whose object class
-     *		definition is to be retrieved
-     * @return	the <tt>DirContext</tt> containing the named
-     *		object's class definitions; never null
+     *          the name of the object whose object class
+     *          definition is to be retrieved
+     * @return  the <tt>DirContext</tt> containing the named
+     *          object's class definitions; never null
      *
-     * @throws	OperationNotSupportedException if schema not supported
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  OperationNotSupportedException if schema not supported
+     * @throws  NamingException if a naming exception is encountered
      */
     public DirContext getSchemaClassDefinition(Name name)
-	    throws NamingException;
+            throws NamingException;
 
     /**
      * Retrieves a context containing the schema objects of the
@@ -610,16 +610,16 @@ public interface DirContext extends Context {
      * See {@link #getSchemaClassDefinition(Name)} for details.
      *
      * @param name
-     *		the name of the object whose object class
-     *		definition is to be retrieved
-     * @return	the <tt>DirContext</tt> containing the named
-     *		object's class definitions; never null
+     *          the name of the object whose object class
+     *          definition is to be retrieved
+     * @return  the <tt>DirContext</tt> containing the named
+     *          object's class definitions; never null
      *
-     * @throws	OperationNotSupportedException if schema not supported
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  OperationNotSupportedException if schema not supported
+     * @throws  NamingException if a naming exception is encountered
      */
     public DirContext getSchemaClassDefinition(String name)
-	    throws NamingException;
+            throws NamingException;
 
 // -------------------- search operations
 
@@ -672,31 +672,31 @@ public interface DirContext extends Context {
      * description.
      *
      * @param name
-     *		the name of the context to search
+     *          the name of the context to search
      * @param matchingAttributes
-     *		the attributes to search for.  If empty or null,
-     *		all objects in the target context are returned.
+     *          the attributes to search for.  If empty or null,
+     *          all objects in the target context are returned.
      * @param attributesToReturn
-     *		the attributes to return.  null indicates that
-     *		all attributes are to be returned;
-     *		an empty array indicates that none are to be returned.
+     *          the attributes to return.  null indicates that
+     *          all attributes are to be returned;
+     *          an empty array indicates that none are to be returned.
      * @return
-     *		a non-null enumeration of <tt>SearchResult</tt> objects.
-     *		Each <tt>SearchResult</tt> contains the attributes
-     *		identified by <code>attributesToReturn</code>
-     *		and the name of the corresponding object, named relative
-     * 		to the context named by <code>name</code>.
-     * @throws	NamingException if a naming exception is encountered
+     *          a non-null enumeration of <tt>SearchResult</tt> objects.
+     *          Each <tt>SearchResult</tt> contains the attributes
+     *          identified by <code>attributesToReturn</code>
+     *          and the name of the corresponding object, named relative
+     *          to the context named by <code>name</code>.
+     * @throws  NamingException if a naming exception is encountered
      *
      * @see SearchControls
      * @see SearchResult
      * @see #search(Name, String, Object[], SearchControls)
      */
     public NamingEnumeration<SearchResult>
-	search(Name name,
-	       Attributes matchingAttributes,
-	       String[] attributesToReturn)
-	throws NamingException;
+        search(Name name,
+               Attributes matchingAttributes,
+               String[] attributesToReturn)
+        throws NamingException;
 
     /**
      * Searches in a single context for objects that contain a
@@ -704,19 +704,19 @@ public interface DirContext extends Context {
      * See {@link #search(Name, Attributes, String[])} for details.
      *
      * @param name
-     *		the name of the context to search
+     *          the name of the context to search
      * @param matchingAttributes
-     *		the attributes to search for
+     *          the attributes to search for
      * @param attributesToReturn
-     *		the attributes to return
-     * @return	a non-null enumeration of <tt>SearchResult</tt> objects
-     * @throws	NamingException if a naming exception is encountered
+     *          the attributes to return
+     * @return  a non-null enumeration of <tt>SearchResult</tt> objects
+     * @throws  NamingException if a naming exception is encountered
      */
     public NamingEnumeration<SearchResult>
-	search(String name,
-	       Attributes matchingAttributes,
-	       String[] attributesToReturn)
-	throws NamingException;
+        search(String name,
+               Attributes matchingAttributes,
+               String[] attributesToReturn)
+        throws NamingException;
 
     /**
      * Searches in a single context for objects that contain a
@@ -729,17 +729,17 @@ public interface DirContext extends Context {
      * See {@link #search(Name, Attributes, String[])} for a full description.
      *
      * @param name
-     *		the name of the context to search
+     *          the name of the context to search
      * @param matchingAttributes
-     *		the attributes to search for
-     * @return	an enumeration of <tt>SearchResult</tt> objects
-     * @throws	NamingException if a naming exception is encountered
+     *          the attributes to search for
+     * @return  an enumeration of <tt>SearchResult</tt> objects
+     * @throws  NamingException if a naming exception is encountered
      *
      * @see #search(Name, Attributes, String[])
      */
     public NamingEnumeration<SearchResult>
-	search(Name name, Attributes matchingAttributes)
-	throws NamingException;
+        search(Name name, Attributes matchingAttributes)
+        throws NamingException;
 
     /**
      * Searches in a single context for objects that contain a
@@ -747,15 +747,15 @@ public interface DirContext extends Context {
      * See {@link #search(Name, Attributes)} for details.
      *
      * @param name
-     *		the name of the context to search
+     *          the name of the context to search
      * @param matchingAttributes
-     *		the attributes to search for
-     * @return	an enumeration of <tt>SearchResult</tt> objects
-     * @throws	NamingException if a naming exception is encountered
+     *          the attributes to search for
+     * @return  an enumeration of <tt>SearchResult</tt> objects
+     * @throws  NamingException if a naming exception is encountered
      */
     public NamingEnumeration<SearchResult>
-	search(String name, Attributes matchingAttributes)
-	throws NamingException;
+        search(String name, Attributes matchingAttributes)
+        throws NamingException;
 
     /**
      * Searches in the named context or object for entries that satisfy the
@@ -833,31 +833,31 @@ public interface DirContext extends Context {
      * description.
      *
      * @param name
-     *		the name of the context or object to search
+     *          the name of the context or object to search
      * @param filter
-     *		the filter expression to use for the search; may not be null
+     *          the filter expression to use for the search; may not be null
      * @param cons
-     *		the search controls that control the search.  If null,
-     *		the default search controls are used (equivalent
-     *		to <tt>(new SearchControls())</tt>).
-     * @return	an enumeration of <tt>SearchResult</tt>s of
-     * 		the objects that satisfy the filter; never null
+     *          the search controls that control the search.  If null,
+     *          the default search controls are used (equivalent
+     *          to <tt>(new SearchControls())</tt>).
+     * @return  an enumeration of <tt>SearchResult</tt>s of
+     *          the objects that satisfy the filter; never null
      *
-     * @throws	InvalidSearchFilterException if the search filter specified is
-     *		not supported or understood by the underlying directory
-     * @throws	InvalidSearchControlsException if the search controls
-     * 		contain invalid settings
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  InvalidSearchFilterException if the search filter specified is
+     *          not supported or understood by the underlying directory
+     * @throws  InvalidSearchControlsException if the search controls
+     *          contain invalid settings
+     * @throws  NamingException if a naming exception is encountered
      *
      * @see #search(Name, String, Object[], SearchControls)
      * @see SearchControls
      * @see SearchResult
      */
     public NamingEnumeration<SearchResult>
-	search(Name name,
-	       String filter,
-	       SearchControls cons)
-	throws NamingException;
+        search(Name name,
+               String filter,
+               SearchControls cons)
+        throws NamingException;
 
     /**
      * Searches in the named context or object for entries that satisfy the
@@ -866,27 +866,27 @@ public interface DirContext extends Context {
      * See {@link #search(Name, String, SearchControls)} for details.
      *
      * @param name
-     *		the name of the context or object to search
+     *          the name of the context or object to search
      * @param filter
-     *		the filter expression to use for the search; may not be null
+     *          the filter expression to use for the search; may not be null
      * @param cons
-     *		the search controls that control the search.  If null,
-     *		the default search controls are used (equivalent
-     *		to <tt>(new SearchControls())</tt>).
+     *          the search controls that control the search.  If null,
+     *          the default search controls are used (equivalent
+     *          to <tt>(new SearchControls())</tt>).
      *
-     * @return	an enumeration of <tt>SearchResult</tt>s for
-     * 		the objects that satisfy the filter.
-     * @throws	InvalidSearchFilterException if the search filter specified is
-     *		not supported or understood by the underlying directory
-     * @throws	InvalidSearchControlsException if the search controls
-     * 		contain invalid settings
-     * @throws	NamingException if a naming exception is encountered
+     * @return  an enumeration of <tt>SearchResult</tt>s for
+     *          the objects that satisfy the filter.
+     * @throws  InvalidSearchFilterException if the search filter specified is
+     *          not supported or understood by the underlying directory
+     * @throws  InvalidSearchControlsException if the search controls
+     *          contain invalid settings
+     * @throws  NamingException if a naming exception is encountered
      */
     public NamingEnumeration<SearchResult>
-	search(String name,
-	       String filter,
-	       SearchControls cons)
-	throws NamingException;
+        search(String name,
+               String filter,
+               SearchControls cons)
+        throws NamingException;
 
     /**
      * Searches in the named context or object for entries that satisfy the
@@ -957,43 +957,43 @@ public interface DirContext extends Context {
      * description.
      *
      * @param name
-     *		the name of the context or object to search
+     *          the name of the context or object to search
      * @param filterExpr
-     *		the filter expression to use for the search.
-     *		The expression may contain variables of the
-     *		form "<code>{i}</code>" where <code>i</code>
-     *		is a nonnegative integer.  May not be null.
+     *          the filter expression to use for the search.
+     *          The expression may contain variables of the
+     *          form "<code>{i}</code>" where <code>i</code>
+     *          is a nonnegative integer.  May not be null.
      * @param filterArgs
-     *		the array of arguments to substitute for the variables
-     *		in <code>filterExpr</code>.  The value of
-     *		<code>filterArgs[i]</code> will replace each
-     *		occurrence of "<code>{i}</code>".
-     *		If null, equivalent to an empty array.
+     *          the array of arguments to substitute for the variables
+     *          in <code>filterExpr</code>.  The value of
+     *          <code>filterArgs[i]</code> will replace each
+     *          occurrence of "<code>{i}</code>".
+     *          If null, equivalent to an empty array.
      * @param cons
-     *		the search controls that control the search.  If null,
-     *		the default search controls are used (equivalent
-     *		to <tt>(new SearchControls())</tt>).
-     * @return	an enumeration of <tt>SearchResult</tt>s of the objects
-     *		that satisfy the filter; never null
+     *          the search controls that control the search.  If null,
+     *          the default search controls are used (equivalent
+     *          to <tt>(new SearchControls())</tt>).
+     * @return  an enumeration of <tt>SearchResult</tt>s of the objects
+     *          that satisfy the filter; never null
      *
-     * @throws	ArrayIndexOutOfBoundsException if <tt>filterExpr</tt> contains
-     *		<code>{i}</code> expressions where <code>i</code> is outside
-     *		the bounds of the array <code>filterArgs</code>
-     * @throws	InvalidSearchControlsException if <tt>cons</tt> contains
-     *		invalid settings
-     * @throws	InvalidSearchFilterException if <tt>filterExpr</tt> with
-     *		<tt>filterArgs</tt> represents an invalid search filter
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  ArrayIndexOutOfBoundsException if <tt>filterExpr</tt> contains
+     *          <code>{i}</code> expressions where <code>i</code> is outside
+     *          the bounds of the array <code>filterArgs</code>
+     * @throws  InvalidSearchControlsException if <tt>cons</tt> contains
+     *          invalid settings
+     * @throws  InvalidSearchFilterException if <tt>filterExpr</tt> with
+     *          <tt>filterArgs</tt> represents an invalid search filter
+     * @throws  NamingException if a naming exception is encountered
      *
      * @see #search(Name, Attributes, String[])
      * @see java.text.MessageFormat
      */
     public NamingEnumeration<SearchResult>
-	search(Name name,
-	       String filterExpr,
-	       Object[] filterArgs,
-	       SearchControls cons)
-	throws NamingException;
+        search(Name name,
+               String filterExpr,
+               Object[] filterArgs,
+               SearchControls cons)
+        throws NamingException;
 
     /**
      * Searches in the named context or object for entries that satisfy the
@@ -1002,38 +1002,38 @@ public interface DirContext extends Context {
      * See {@link #search(Name, String, Object[], SearchControls)} for details.
      *
      * @param name
-     *		the name of the context or object to search
+     *          the name of the context or object to search
      * @param filterExpr
-     *		the filter expression to use for the search.
-     *		The expression may contain variables of the
-     *		form "<code>{i}</code>" where <code>i</code>
-     *		is a nonnegative integer.  May not be null.
+     *          the filter expression to use for the search.
+     *          The expression may contain variables of the
+     *          form "<code>{i}</code>" where <code>i</code>
+     *          is a nonnegative integer.  May not be null.
      * @param filterArgs
-     *		the array of arguments to substitute for the variables
-     *		in <code>filterExpr</code>.  The value of
-     *		<code>filterArgs[i]</code> will replace each
-     *		occurrence of "<code>{i}</code>".
-     *		If null, equivalent to an empty array.
+     *          the array of arguments to substitute for the variables
+     *          in <code>filterExpr</code>.  The value of
+     *          <code>filterArgs[i]</code> will replace each
+     *          occurrence of "<code>{i}</code>".
+     *          If null, equivalent to an empty array.
      * @param cons
-     *		the search controls that control the search.  If null,
-     *		the default search controls are used (equivalent
-     *		to <tt>(new SearchControls())</tt>).
-     * @return	an enumeration of <tt>SearchResult</tt>s of the objects
-     *		that satisfy the filter; never null
+     *          the search controls that control the search.  If null,
+     *          the default search controls are used (equivalent
+     *          to <tt>(new SearchControls())</tt>).
+     * @return  an enumeration of <tt>SearchResult</tt>s of the objects
+     *          that satisfy the filter; never null
      *
-     * @throws	ArrayIndexOutOfBoundsException if <tt>filterExpr</tt> contains
-     *		<code>{i}</code> expressions where <code>i</code> is outside
-     *		the bounds of the array <code>filterArgs</code>
-     * @throws	InvalidSearchControlsException if <tt>cons</tt> contains
-     *		invalid settings
-     * @throws	InvalidSearchFilterException if <tt>filterExpr</tt> with
-     *		<tt>filterArgs</tt> represents an invalid search filter
-     * @throws	NamingException if a naming exception is encountered
+     * @throws  ArrayIndexOutOfBoundsException if <tt>filterExpr</tt> contains
+     *          <code>{i}</code> expressions where <code>i</code> is outside
+     *          the bounds of the array <code>filterArgs</code>
+     * @throws  InvalidSearchControlsException if <tt>cons</tt> contains
+     *          invalid settings
+     * @throws  InvalidSearchFilterException if <tt>filterExpr</tt> with
+     *          <tt>filterArgs</tt> represents an invalid search filter
+     * @throws  NamingException if a naming exception is encountered
      */
     public NamingEnumeration<SearchResult>
-	search(String name,
-	       String filterExpr,
-	       Object[] filterArgs,
-	       SearchControls cons)
-	throws NamingException;
+        search(String name,
+               String filterExpr,
+               Object[] filterArgs,
+               SearchControls cons)
+        throws NamingException;
 }
