@@ -689,6 +689,7 @@ clean             Remove all intermediate build results.
                 <exclude name="sun/java2d/opengl/**/*"/>
                 <exclude name="sun/management/snmp/**/*"/>
                 <exclude name="sun/tools/attach/**/*"/>
+                <exclude name="sun/tools/jcmd/**/*"/>
                 <exclude name="sun/tools/jinfo/**/*"/>
                 <exclude name="sun/tools/jps/**/*"/>
                 <exclude name="sun/tools/jmap/**/*"/>
