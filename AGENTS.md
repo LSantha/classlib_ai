@@ -82,9 +82,10 @@ batches (logged in `OPENJDK7-UPGRADE-REPORT.md`, kept in this repo root).
 Workflow for any re-sync:
 
 1. `sh build.sh oj7-compare` (OpenJDK 7 — **the live target**) / `cp-compare`
-   (Classpath) / `sh build.sh oj8-compare` (OpenJDK 8 — the tree behind
-   `core/src/openjdk8`; reports drift only for the shipped file set).
-   Use `oj-compare` only to inspect the legacy 6 baseline; it now
+   (Classpath) / `sh build.sh oj8-compare` (OpenJDK 8 — covers the whole main
+   tree, including the jaxp/jaxws/jaf repos whose classes live under
+   `core/src/openjdk/{com,javax,org,jaxws}`; this report is the 7→8 update
+   worklist). Use `oj-compare` only to inspect the legacy 6 baseline; it now
    reports ~3,076 rows of pure 6→7 drift, so **do not work it**.
 2. Work the `NEEDS_MERGE` rows; **skip green `vm-specific` rows**; treat yellow
    `openjdk7-only` rows as deletion candidates, not auto-imports.

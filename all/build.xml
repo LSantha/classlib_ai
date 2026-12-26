@@ -700,33 +700,19 @@ clean             Remove all intermediate build results.
 
         <delete dir="${build.dir}/openjdk8-compare"/>
         <cp8-compare destdir="${build.dir}/openjdk8-compare" type="openjdk8">
-            <!-- VM-side sources. The jaxws tree and the JAXP-origin
-                 packages (com.sun.xml.internal, org.w3c/org.xml,
-                 javax.xml.* plus JAX-WS/JAF/JAXB companions) are out of
-                 scope for this compare, as they were for oj7: upstream
-                 JDK 8 ships them from the separate jaxws/jaxp repos,
-                 which are not filesets below, so without these excludes
-                 they swamp the report as vm-only rows. com.sun.mirror
-                 and sun.util.resources stay tracked on purpose. -->
+            <!-- VM-side sources. Unlike oj7, the jaxws tree and the
+                 JAXP/JAF-origin packages are IN scope here: the classpathsources
+                 below include the JDK 8 jaxp and jaxws repos, which is where
+                 upstream JDK 8 ships them from. The trees are
+                 com/sun/{xml,codemodel,istack,java_cup,org.apache,activation}
+                 (com fileset), javax/xml.{bind,soap,ws} + javax.{jws,annotation,
+                 activation} (jaxws + jaf repos), javax/xml.* minus crypto and
+                 org.{w3c,xml} (jaxp repo), and org.relaxng (jaxws repo).
+                 javax.xml.crypto stays tracked against the jdk repo: it is the
+                 one javax.xml subpackage that lives in jdk-share. -->
             <vmsources>
                 <fileset dir="${root.dir}/core/src/openjdk/com">
                     <patternset refid="oj8-includes-pattern"/>
-                    <exclude name="com/sun/xml/**"/>
-                    <exclude name="com/sun/codemodel/**"/>
-                    <exclude name="com/sun/istack/**"/>
-                    <exclude name="com/sun/java_cup/**"/>
-                    <exclude name="com/sun/activation/**"/>
-                    <exclude name="com/sun/org/apache/bcel/**"/>
-                    <exclude name="com/sun/org/apache/xerces/**"/>
-                    <exclude name="com/sun/org/apache/xalan/**"/>
-                    <exclude name="com/sun/org/apache/xpath/**"/>
-                    <exclude name="com/sun/org/apache/regexp/**"/>
-                    <exclude name="com/sun/org/apache/xml/internal/dtm/**"/>
-                    <exclude name="com/sun/org/apache/xml/internal/res/**"/>
-                    <exclude name="com/sun/org/apache/xml/internal/resolver/**"/>
-                    <exclude name="com/sun/org/apache/xml/internal/serialize/**"/>
-                    <exclude name="com/sun/org/apache/xml/internal/serializer/**"/>
-                    <exclude name="com/sun/org/apache/xml/internal/utils/**"/>
                     <exclude name="com/sun/imageio/plugins/jpeg/**"/>
                     <!-- JDK 7 apt/mirror API: removed in JDK 8 but kept here
                          because in-tree apt/jxc tools still compile against it. -->
@@ -737,28 +723,9 @@ clean             Remove all intermediate build results.
                 </fileset>
                 <fileset dir="${root.dir}/core/src/openjdk/javax">
                     <patternset refid="oj8-includes-pattern"/>
-                    <!-- javax.xml.crypto stays tracked: it is the one
-                         javax.xml subpackage that lives in jdk-share. -->
-                    <exclude name="javax/xml/*.java"/>
-                    <exclude name="javax/xml/bind/**"/>
-                    <exclude name="javax/xml/ws/**"/>
-                    <exclude name="javax/xml/soap/**"/>
-                    <exclude name="javax/xml/stream/**"/>
-                    <exclude name="javax/xml/transform/**"/>
-                    <exclude name="javax/xml/validation/**"/>
-                    <exclude name="javax/xml/xpath/**"/>
-                    <exclude name="javax/xml/parsers/**"/>
-                    <exclude name="javax/xml/datatype/**"/>
-                    <exclude name="javax/xml/namespace/**"/>
-                    <exclude name="javax/jws/**"/>
-                    <exclude name="javax/activation/**"/>
-                    <exclude name="javax/annotation/**"/>
                 </fileset>
                 <fileset dir="${root.dir}/core/src/openjdk/org">
                     <patternset refid="oj8-includes-pattern"/>
-                    <exclude name="org/w3c/**"/>
-                    <exclude name="org/xml/**"/>
-                    <exclude name="org/relaxng/**"/>
                 </fileset>
                 <fileset dir="${root.dir}/core/src/openjdk/sun">
                     <patternset refid="oj8-includes-pattern"/>
@@ -770,6 +737,9 @@ clean             Remove all intermediate build results.
                          because in-tree apt/jxc tools still compile against it. -->
                     <exclude name="com/sun/mirror/**"/>
                 </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk/jaxws">
+                    <patternset refid="oj8-includes-pattern"/>
+                </fileset>
             </vmsources>
             <vmspecificsources>
             </vmspecificsources>
@@ -779,6 +749,24 @@ clean             Remove all intermediate build results.
                     <patternset refid="oj8-sources-pattern"/>
                 </fileset>
                 <fileset dir="${main.openjdk8.dir}/langtools/src/share/classes/">
+                    <patternset refid="oj8-includes-pattern"/>
+                    <patternset refid="oj8-sources-pattern"/>
+                </fileset>
+                <!-- JAXP repo: com.sun.{java_cup,org.apache,xml.internal},
+                     javax.xml.* (minus crypto), org.{w3c,xml}. -->
+                <fileset dir="${main.openjdk8.dir}/jaxp/src/">
+                    <patternset refid="oj8-includes-pattern"/>
+                    <patternset refid="oj8-sources-pattern"/>
+                </fileset>
+                <!-- JAX-WS repo: com.sun.{codemodel,istack,org.glassfish,tools,
+                     xml}, javax.{annotation,jws,xml.{bind,soap,ws}}, org.relaxng. -->
+                <fileset dir="${main.openjdk8.dir}/jaxws/src/share/jaxws_classes/">
+                    <patternset refid="oj8-includes-pattern"/>
+                    <patternset refid="oj8-sources-pattern"/>
+                </fileset>
+                <!-- JAF repo (bundled with JAX-WS): javax.activation +
+                     com.sun.activation. -->
+                <fileset dir="${main.openjdk8.dir}/jaxws/src/share/jaf_classes/">
                     <patternset refid="oj8-includes-pattern"/>
                     <patternset refid="oj8-sources-pattern"/>
                 </fileset>
