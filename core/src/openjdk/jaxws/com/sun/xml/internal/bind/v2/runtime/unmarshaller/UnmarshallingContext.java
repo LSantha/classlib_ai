@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -35,6 +35,8 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.xml.XMLConstants;
 import javax.xml.bind.JAXBElement;
@@ -51,6 +53,7 @@ import com.sun.istack.internal.NotNull;
 import com.sun.istack.internal.Nullable;
 import com.sun.istack.internal.SAXParseException2;
 import com.sun.xml.internal.bind.IDResolver;
+import com.sun.xml.internal.bind.Util;
 import com.sun.xml.internal.bind.api.AccessorException;
 import com.sun.xml.internal.bind.api.ClassResolver;
 import com.sun.xml.internal.bind.unmarshaller.InfosetScanner;
@@ -59,7 +62,8 @@ import com.sun.xml.internal.bind.v2.runtime.AssociationMap;
 import com.sun.xml.internal.bind.v2.runtime.Coordinator;
 import com.sun.xml.internal.bind.v2.runtime.JAXBContextImpl;
 import com.sun.xml.internal.bind.v2.runtime.JaxBeanInfo;
-import com.sun.xml.internal.bind.v2.runtime.ElementBeanInfoImpl;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import org.xml.sax.ErrorHandler;
 import org.xml.sax.SAXException;
@@ -76,6 +80,8 @@ import org.xml.sax.helpers.LocatorImpl;
  */
 public final class UnmarshallingContext extends Coordinator
     implements NamespaceContext, ValidationEventHandler, ErrorHandler, XmlVisitor, XmlVisitor.TextPredictor {
+
+    private static final Logger logger = Logger.getLogger(UnmarshallingContext.class.getName());
 
     /**
      * Root state.
@@ -178,6 +184,14 @@ public final class UnmarshallingContext extends Coordinator
     public @Nullable ClassLoader classLoader;
 
     /**
+     * The variable introduced to avoid reporting n^10 similar errors.
+     * After error is reported counter is decremented. When it became 0 - errors should not be reported any more.
+     *
+     * volatile is required to ensure that concurrent threads will see changed value
+     */
+    private static volatile int errorsCounter = 10;
+
+    /**
      * State information for each element.
      */
     public final class State {
@@ -249,7 +263,7 @@ public final class UnmarshallingContext extends Coordinator
          *
          * {@link State} objects form a doubly linked list.
          */
-        public final State prev;
+        public State prev;
         private State next;
 
         public boolean nil = false;
@@ -261,23 +275,35 @@ public final class UnmarshallingContext extends Coordinator
             return UnmarshallingContext.this;
         }
 
+        @SuppressWarnings("LeakingThisInConstructor")
         private State(State prev) {
             this.prev = prev;
-            if(prev!=null)
+            if (prev!=null) {
                 prev.next = this;
+            }
         }
 
         private void push() {
-            if(next==null)
+            if (logger.isLoggable(Level.FINEST)) {
+                logger.log(Level.FINEST, "State.push");
+            }
+            if (next==null) {
+                assert current == this;
                 allocateMoreStates();
+            }
+            nil = false;
             State n = next;
             n.numNsDecl = nsLen;
             current = n;
         }
 
         private void pop() {
+            if (logger.isLoggable(Level.FINEST)) {
+                logger.log(Level.FINEST, "State.pop");
+            }
             assert prev!=null;
             loader = null;
+            nil = false;
             receiver = null;
             intercepter = null;
             elementDefaultValue = null;
@@ -381,8 +407,26 @@ public final class UnmarshallingContext extends Coordinator
         assert current.next==null;
 
         State s = current;
-        for( int i=0; i<8; i++ )
+        for (int i=0; i<8; i++) {
             s = new State(s);
+        }
+    }
+
+    public void clearStates() {
+        State last = current;
+        while (last.next != null) last = last.next;
+        while (last.prev != null) {
+            last.loader = null;
+            last.nil = false;
+            last.receiver = null;
+            last.intercepter = null;
+            last.elementDefaultValue = null;
+            last.target = null;
+            last = last.prev;
+            last.next.prev = null;
+            last.next = null;
+        }
+        current = last;
     }
 
     /**
@@ -419,9 +463,10 @@ public final class UnmarshallingContext extends Coordinator
         }
     }
 
+    @Override
     public void startDocument(LocatorEx locator, NamespaceContext nsContext) throws SAXException {
         if(locator!=null)
-        this.locator = locator;
+            this.locator = locator;
         this.environmentNamespaceContext = nsContext;
         // reset the object
         result = null;
@@ -432,8 +477,6 @@ public final class UnmarshallingContext extends Coordinator
         isUnmarshalInProgress = true;
         nsLen=0;
 
-        setThreadAffinity();
-
         if(expectedType!=null)
             root.loader = EXPECTED_TYPE_ROOT_LOADER;
         else
@@ -442,6 +485,7 @@ public final class UnmarshallingContext extends Coordinator
         idResolver.startDocument(this);
     }
 
+    @Override
     public void startElement(TagName tagName) throws SAXException {
         pushCoordinator();
         try {
@@ -452,7 +496,6 @@ public final class UnmarshallingContext extends Coordinator
     }
 
     private void _startElement(TagName tagName) throws SAXException {
-
         // remember the current element if we are interested in it.
         // because the inner peer might not be found while we consume
         // the enter element token, we need to keep this information
@@ -470,6 +513,7 @@ public final class UnmarshallingContext extends Coordinator
         current.loader.startElement(current,tagName);
     }
 
+    @Override
     public void text(CharSequence pcdata) throws SAXException {
         State cur = current;
         pushCoordinator();
@@ -486,6 +530,7 @@ public final class UnmarshallingContext extends Coordinator
         }
     }
 
+    @Override
     public final void endElement(TagName tagName) throws SAXException {
         pushCoordinator();
         try {
@@ -510,6 +555,7 @@ public final class UnmarshallingContext extends Coordinator
         }
     }
 
+    @Override
     public void endDocument() throws SAXException {
         runPatchers();
         idResolver.endDocument();
@@ -521,14 +567,13 @@ public final class UnmarshallingContext extends Coordinator
 
         // at the successful completion, scope must be all closed
         assert root==current;
-
-        resetThreadAffinity();
     }
 
     /**
      * You should be always calling this through {@link TextPredictor}.
      */
     @Deprecated
+    @Override
     public boolean expectText() {
         return current.loader.expectText;
     }
@@ -537,10 +582,12 @@ public final class UnmarshallingContext extends Coordinator
      * You should be always getting {@link TextPredictor} from {@link XmlVisitor}.
      */
     @Deprecated
+    @Override
     public TextPredictor getPredictor() {
         return this;
     }
 
+    @Override
     public UnmarshallingContext getContext() {
         return this;
     }
@@ -634,6 +681,7 @@ public final class UnmarshallingContext extends Coordinator
                     event.getLinkedException() ) );
     }
 
+    @Override
     public boolean handleEvent(ValidationEvent event) {
         try {
             // if the handler says "abort", we will not return the object.
@@ -664,6 +712,7 @@ public final class UnmarshallingContext extends Coordinator
         handleEvent(new ValidationEventImpl(ValidationEvent.ERROR,msg,locator.getLocation()));
     }
 
+    @Override
     protected ValidationEventLocator getLocation() {
         return locator.getLocation();
     }
@@ -785,6 +834,7 @@ public final class UnmarshallingContext extends Coordinator
     private String[] nsBind = new String[16];
     private int nsLen=0;
 
+    @Override
     public void startPrefixMapping( String prefix, String uri ) {
         if(nsBind.length==nsLen) {
             // expand the buffer
@@ -795,12 +845,13 @@ public final class UnmarshallingContext extends Coordinator
         nsBind[nsLen++] = prefix;
         nsBind[nsLen++] = uri;
     }
+    @Override
     public void endPrefixMapping( String prefix ) {
         nsLen-=2;
     }
     private String resolveNamespacePrefix( String prefix ) {
         if(prefix.equals("xml"))
-            return "http://www.w3.org/XML/1998/namespace";
+            return XMLConstants.XML_NS_URI;
 
         for( int i=nsLen-2; i>=0; i-=2 ) {
             if(prefix.equals(nsBind[i]))
@@ -850,10 +901,9 @@ public final class UnmarshallingContext extends Coordinator
         return r;
     }
 
-
-    //
     //  NamespaceContext2 implementation
     //
+    @Override
     public Iterator<String> getPrefixes(String uri) {
         // TODO: could be implemented much faster
         // wrap it into unmodifiable list so that the remove method
@@ -885,6 +935,7 @@ public final class UnmarshallingContext extends Coordinator
         return a;
     }
 
+    @Override
     public String getPrefix(String uri) {
         if( uri==null )
             throw new IllegalArgumentException();
@@ -905,6 +956,7 @@ public final class UnmarshallingContext extends Coordinator
         return null;
     }
 
+    @Override
     public String getNamespaceURI(String prefix) {
         if (prefix == null)
             throw new IllegalArgumentException();
@@ -913,8 +965,6 @@ public final class UnmarshallingContext extends Coordinator
 
         return resolveNamespacePrefix(prefix);
     }
-
-
 
 //
 //
@@ -999,8 +1049,6 @@ public final class UnmarshallingContext extends Coordinator
         return scopes[scopeTop-offset];
     }
 
-
-
 //
 //
 //
@@ -1049,8 +1097,9 @@ public final class UnmarshallingContext extends Coordinator
             return getInstance().getJAXBContext().getValidRootNames();
         }
 
+        @Override
         public void receive(State state, Object o) {
-            if(state.backup!=null) {
+             if(state.backup!=null) {
                 ((JAXBElement<Object>)state.backup).setValue(o);
                 o = state.backup;
             }
@@ -1070,6 +1119,7 @@ public final class UnmarshallingContext extends Coordinator
          * Receives the root element and determines how to start
          * unmarshalling.
          */
+        @Override
         public void childElement(UnmarshallingContext.State state, TagName ea) {
             UnmarshallingContext context = state.getContext();
 
@@ -1084,6 +1134,7 @@ public final class UnmarshallingContext extends Coordinator
             state.loader = new XsiNilLoader(context.expectedType.getLoader(null,true));
         }
 
+        @Override
         public void receive(State state, Object o) {
             JAXBElement e = (JAXBElement)state.target;
             e.setValue(o);
@@ -1091,8 +1142,6 @@ public final class UnmarshallingContext extends Coordinator
             state.getContext().result = e;
         }
     }
-
-
 
 //
 // in-place unmarshalling related capabilities
@@ -1149,9 +1198,6 @@ public final class UnmarshallingContext extends Coordinator
             return null;
     }
 
-
-
-
     /**
      * Gets the xmime:contentType value for the current object.
      *
@@ -1183,7 +1229,7 @@ public final class UnmarshallingContext extends Coordinator
 
     /**
      * Allows to access elements which are expected in current state.
-     * Useful for getting elements/attributes for current parent.
+     * Useful for getting elements for current parent.
      *
      * @return
      */
@@ -1192,7 +1238,24 @@ public final class UnmarshallingContext extends Coordinator
         try {
             State s = getCurrentState();
             Loader l = s.loader;
-            return l.getExpectedChildElements();
+            return (l != null) ? l.getExpectedChildElements() : null;
+        } finally {
+            popCoordinator();
+        }
+    }
+
+    /**
+     * Allows to access attributes which are expected in current state.
+     * Useful for getting attributes for current parent.
+     *
+     * @return
+     */
+    public Collection<QName> getCurrentExpectedAttributes() {
+        pushCoordinator();
+        try {
+            State s = getCurrentState();
+            Loader l = s.loader;
+            return (l != null) ? l.getExpectedAttributes() : null;
         } finally {
             popCoordinator();
         }
@@ -1208,5 +1271,29 @@ public final class UnmarshallingContext extends Coordinator
             return (StructureLoader)current.loader;
 
         return null;
+    }
+
+    /**
+     * Based on current {@link Logger} {@link Level} and errorCounter value determines if error should be reported.
+     *
+     * If the method called and return true it is expected that error will be reported. And that's why
+     * errorCounter is automatically decremented during the check.
+     *
+     * NOT THREAD SAFE!!! In case of heave concurrency access several additional errors could be reported. It's not expected to be the
+     * problem. Otherwise add synchronization here.
+     *
+     * @return true in case if {@link Level#FINEST} is set OR we haven't exceed errors reporting limit.
+     */
+    public boolean shouldErrorBeReported() throws SAXException {
+        if (logger.isLoggable(Level.FINEST))
+            return true;
+
+        if (errorsCounter >= 0) {
+            --errorsCounter;
+            if (errorsCounter == 0) // it's possible to miss this because of concurrency. If required add synchronization here
+                handleEvent(new ValidationEventImpl(ValidationEvent.WARNING, Messages.ERRORS_LIMIT_EXCEEDED.format(),
+                        getLocator().getLocation(), null), true);
+        }
+        return errorsCounter >= 0;
     }
 }

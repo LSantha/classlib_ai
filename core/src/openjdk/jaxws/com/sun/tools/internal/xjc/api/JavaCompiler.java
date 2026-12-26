@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.api;
 
 import java.util.Collection;
@@ -29,17 +30,17 @@ import java.util.Map;
 
 import javax.xml.namespace.QName;
 
-import com.sun.mirror.apt.AnnotationProcessorEnvironment;
+import javax.annotation.processing.ProcessingEnvironment;
 
 
 /**
  * Java-to-Schema compiler.
- * 
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 public interface JavaCompiler {
-    
+
     /**
      * Compiles the given annotated Java source code.
      *
@@ -49,7 +50,7 @@ public interface JavaCompiler {
      * closure of types that are referenced by the root types.
      *
      * <p>
-     * Errors will be sent to {@link AnnotationProcessorEnvironment#getMessager()}.
+     * Errors will be sent to {@link javax.annotation.processing.ProcessingEnvironment#getMessager()}.
      *
      * @param rootTypes
      *      The list of types that needs to be bound to XML.
@@ -78,5 +79,5 @@ public interface JavaCompiler {
             Collection<Reference> rootTypes,
             Map<QName, Reference> additionalElementDecls,
             String defaultNamespaceRemap,
-            AnnotationProcessorEnvironment source );
+            ProcessingEnvironment source);
 }

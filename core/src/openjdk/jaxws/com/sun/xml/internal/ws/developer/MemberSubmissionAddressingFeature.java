@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,12 +29,17 @@ import com.sun.xml.internal.ws.api.FeatureConstructor;
 
 import javax.xml.ws.WebServiceFeature;
 
+import com.sun.org.glassfish.gmbal.ManagedAttribute;
+import com.sun.org.glassfish.gmbal.ManagedData;
+
+
 /**
  * Addressing Feature representing MemberSubmission Version.
  *
  * @author Rama Pulavarthi
  */
 
+@ManagedData
 public class MemberSubmissionAddressingFeature extends WebServiceFeature {
     /**
      * Constant value identifying the MemberSubmissionAddressingFeature
@@ -45,7 +50,7 @@ public class MemberSubmissionAddressingFeature extends WebServiceFeature {
      * Constant ID for the <code>required</code> feature parameter
      */
     public static final String IS_REQUIRED = "ADDRESSING_IS_REQUIRED";
-    
+
     private boolean required;
 
     /**
@@ -99,11 +104,12 @@ public class MemberSubmissionAddressingFeature extends WebServiceFeature {
     }
 
 
-
+    @ManagedAttribute
     public String getID() {
         return ID;
     }
 
+    @ManagedAttribute
     public boolean isRequired() {
         return required;
     }
@@ -118,6 +124,7 @@ public class MemberSubmissionAddressingFeature extends WebServiceFeature {
 
     }
 
+    @ManagedAttribute
     public MemberSubmissionAddressing.Validation getValidation() {
         return validation;
     }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.codemodel.internal.writer;
 
 import java.io.FilterOutputStream;
@@ -35,9 +36,9 @@ import com.sun.codemodel.internal.JPackage;
 
 /**
  * Writes all the files into a zip file.
- * 
+ *
  * @author
- * 	Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
+ *      Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 public class ZipCodeWriter extends CodeWriter {
     /**
@@ -51,15 +52,15 @@ public class ZipCodeWriter extends CodeWriter {
             public void close() {}
         };
     }
-    
+
     private final ZipOutputStream zip;
-    
+
     private final OutputStream filter;
-        
+
     public OutputStream openBinary(JPackage pkg, String fileName) throws IOException {
         String name = fileName;
         if(!pkg.isUnnamed())    name = toDirName(pkg)+name;
-        
+
         zip.putNextEntry(new ZipEntry(name));
         return filter;
     }

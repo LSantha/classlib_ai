@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -36,7 +36,6 @@ import javax.xml.stream.XMLStreamException;
 
 import com.sun.xml.internal.bind.api.AccessorException;
 import com.sun.xml.internal.bind.v2.model.core.PropertyKind;
-import com.sun.xml.internal.bind.v2.model.nav.Navigator;
 import com.sun.xml.internal.bind.v2.model.runtime.RuntimeElementInfo;
 import com.sun.xml.internal.bind.v2.model.runtime.RuntimePropertyInfo;
 import com.sun.xml.internal.bind.v2.runtime.property.Property;
@@ -81,10 +80,10 @@ public final class ElementBeanInfoImpl extends JaxBeanInfo<JAXBElement> {
         this.property = PropertyFactory.create(grammar,rei.getProperty());
 
         tagName = rei.getElementName();
-        expectedType = Navigator.REFLECTION.erasure(rei.getContentInMemoryType());
+        expectedType = (Class) Utils.REFLECTION_NAVIGATOR.erasure(rei.getContentInMemoryType());
         scope = rei.getScope()==null ? JAXBElement.GlobalScope.class : rei.getScope().getClazz();
 
-        Class type = Navigator.REFLECTION.erasure(rei.getType());
+        Class type = (Class) Utils.REFLECTION_NAVIGATOR.erasure(rei.getType());
         if(type==JAXBElement.class)
             constructor = null;
         else {
@@ -179,6 +178,18 @@ public final class ElementBeanInfoImpl extends JaxBeanInfo<JAXBElement> {
                 return property.getInfo();
             }
 
+            public boolean isHiddenByOverride() {
+                return false;
+            }
+
+            public void setHiddenByOverride(boolean hidden) {
+                throw new UnsupportedOperationException("Not supported on jaxbelements.");
+            }
+
+            public String getFieldName() {
+                return null;
+            }
+
         };
     }
 
@@ -195,6 +206,7 @@ public final class ElementBeanInfoImpl extends JaxBeanInfo<JAXBElement> {
             this.core = core;
         }
 
+        @Override
         public final void startElement(UnmarshallingContext.State state, TagName ea) throws SAXException {
             state.loader = core;
             state.intercepter = this;
@@ -233,6 +245,7 @@ public final class ElementBeanInfoImpl extends JaxBeanInfo<JAXBElement> {
 
             if (state.nil) {
                 e.setNil(true);
+                state.nil = false;
             }
 
             if(o!=null)
@@ -276,7 +289,7 @@ public final class ElementBeanInfoImpl extends JaxBeanInfo<JAXBElement> {
 
     public final JAXBElement createInstanceFromValue(Object o) throws IllegalAccessException, InvocationTargetException, InstantiationException {
         if(constructor==null)
-        return new JAXBElement(tagName,expectedType,scope,o);
+            return new JAXBElement(tagName,expectedType,scope,o);
         else
             return constructor.newInstance(o);
     }
@@ -323,11 +336,13 @@ public final class ElementBeanInfoImpl extends JaxBeanInfo<JAXBElement> {
         return null;
     }
 
+    @Override
     public void wrapUp() {
         super.wrapUp();
         property.wrapUp();
     }
 
+    @Override
     public void link(JAXBContextImpl grammar) {
         super.link(grammar);
         getLoader(grammar,true);    // make sure to build them, if we hadn't done so

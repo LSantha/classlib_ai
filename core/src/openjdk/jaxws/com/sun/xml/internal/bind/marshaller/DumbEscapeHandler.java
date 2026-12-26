@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.bind.marshaller;
 
 import java.io.IOException;
@@ -30,19 +31,19 @@ import java.io.Writer;
 /**
  * Escape everything above the US-ASCII code range.
  * A fallback position.
- * 
+ *
  * Works with any JDK, any encoding.
- * 
+ *
  * @since 1.0.1
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 public class DumbEscapeHandler implements CharacterEscapeHandler {
-    
+
     private DumbEscapeHandler() {}  // no instanciation please
-    
-    public static final CharacterEscapeHandler theInstance = new DumbEscapeHandler(); 
-    
+
+    public static final CharacterEscapeHandler theInstance = new DumbEscapeHandler();
+
     public void escape(char[] ch, int start, int length, boolean isAttVal, Writer out) throws IOException {
         int limit = start+length;
         for (int i = start; i < limit; i++) {

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.reader.internalizer;
 
 import java.io.IOException;
@@ -37,23 +38,23 @@ import org.xml.sax.SAXException;
 
 
 /**
- * {@link XMLParser} implementation that 
+ * {@link XMLParser} implementation that
  * parses XML from a DOM forest instead of parsing it from
  * its original location.
- * 
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 class DOMForestParser implements XMLParser {
-    
+
     /** DOM forest to be "parsed". */
     private final DOMForest forest;
-    
+
     /** Scanner object will do the actual SAX events generation. */
     private final DOMForestScanner scanner;
-    
+
     private final XMLParser fallbackParser;
-    
+
     /**
      * @param fallbackParser
      *      This parser will be used when DOMForestParser needs to parse
@@ -71,10 +72,10 @@ class DOMForestParser implements XMLParser {
         ErrorHandler errorHandler,
         EntityResolver entityResolver )
         throws SAXException, IOException {
-        
+
         String systemId = source.getSystemId();
         Document dom = forest.get(systemId);
-        
+
         if(dom==null) {
             // if no DOM tree is built for it,
             // let the fall back parser parse the original document.
@@ -84,7 +85,7 @@ class DOMForestParser implements XMLParser {
             fallbackParser.parse( source, contentHandler, errorHandler, entityResolver );
             return;
         }
-        
+
         scanner.scan( dom, contentHandler );
     }
 }

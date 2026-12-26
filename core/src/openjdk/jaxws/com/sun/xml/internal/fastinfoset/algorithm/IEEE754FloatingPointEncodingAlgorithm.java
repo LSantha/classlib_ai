@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,7 +25,6 @@
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
 
-
 package com.sun.xml.internal.fastinfoset.algorithm;
 
 public abstract class IEEE754FloatingPointEncodingAlgorithm extends BuiltInEncodingAlgorithm {
@@ -34,5 +33,5 @@ public abstract class IEEE754FloatingPointEncodingAlgorithm extends BuiltInEncod
 
     public final static int FLOAT_MAX_CHARACTER_SIZE    = 14;
     public final static int DOUBLE_MAX_CHARACTER_SIZE   = 24;
-        
+
 }

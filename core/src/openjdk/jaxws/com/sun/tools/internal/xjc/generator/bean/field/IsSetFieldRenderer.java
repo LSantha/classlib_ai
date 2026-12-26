@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.generator.bean.field;
 
 import com.sun.tools.internal.xjc.generator.bean.ClassOutlineImpl;
@@ -31,12 +32,12 @@ import com.sun.tools.internal.xjc.outline.FieldOutline;
 /**
  * FieldRenderer that wraps another field generator
  * and produces isSetXXX unsetXXX methods.
- * 
+ *
  * <p>
  * This follows the decorator design pattern so that
  * the caller of FieldRenderer can forget about details
  * of the method generation.
- * 
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
@@ -44,11 +45,11 @@ public class IsSetFieldRenderer implements FieldRenderer {
     private final FieldRenderer core;
     private final boolean generateUnSetMethod;
     private final boolean generateIsSetMethod;
-    
-    public IsSetFieldRenderer( 
+
+    public IsSetFieldRenderer(
         FieldRenderer core,
         boolean generateUnSetMethod, boolean generateIsSetMethod ) {
-        
+
         this.core = core;
         this.generateUnSetMethod = generateUnSetMethod;
         this.generateIsSetMethod = generateIsSetMethod;

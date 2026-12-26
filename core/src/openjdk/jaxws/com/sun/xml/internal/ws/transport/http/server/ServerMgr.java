@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.transport.http.server;
 
 import com.sun.net.httpserver.HttpContext;
@@ -31,7 +32,9 @@ import com.sun.xml.internal.ws.server.ServerRtException;
 import java.net.InetSocketAddress;
 import java.net.URL;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.logging.Logger;
@@ -42,15 +45,15 @@ import java.util.logging.Logger;
  * @author Jitendra Kotamraju
  */
 final class ServerMgr {
-    
+
     private static final ServerMgr serverMgr = new ServerMgr();
     private static final Logger logger =
         Logger.getLogger(
             com.sun.xml.internal.ws.util.Constants.LoggingDomain + ".server.http");
     private final Map<InetSocketAddress,ServerState> servers = new HashMap<InetSocketAddress,ServerState>();
-            
+
     private ServerMgr() {}
-    
+
     /**
      * Gets the singleton instance.
      * @return manager instance
@@ -58,7 +61,7 @@ final class ServerMgr {
     static ServerMgr getInstance() {
         return serverMgr;
     }
-    
+
     /*
      * Creates a HttpContext at the given address. If there is already a server
      * it uses that server to create a context. Otherwise, it creates a new
@@ -79,28 +82,42 @@ final class ServerMgr {
                 state = servers.get(inetAddress);
                 if (state == null) {
                     logger.fine("Creating new HTTP Server at "+inetAddress);
-                    server = HttpServer.create(inetAddress, 5);
+                    // Creates server with default socket backlog
+                    server = HttpServer.create(inetAddress, 0);
                     server.setExecutor(Executors.newCachedThreadPool());
                     String path = url.toURI().getPath();
                     logger.fine("Creating HTTP Context at = "+path);
                     HttpContext context = server.createContext(path);
                     server.start();
+
+                    // we have to get actual inetAddress from server, which can differ from the original in some cases.
+                    // e.g. A port number of zero will let the system pick up an ephemeral port in a bind operation,
+                    // or IP: 0.0.0.0 - which is used to monitor network traffic from any valid IP address
+                    inetAddress = server.getAddress();
+
                     logger.fine("HTTP server started = "+inetAddress);
-                    state = new ServerState(server);
+                    state = new ServerState(server, path);
                     servers.put(inetAddress, state);
                     return context;
                 }
             }
             server = state.getServer();
+
+            if (state.getPaths().contains(url.getPath())) {
+              String err = "Context with URL path "+url.getPath()+ " already exists on the server "+server.getAddress();
+              logger.fine(err);
+              throw new IllegalArgumentException(err);
+            }
+
             logger.fine("Creating HTTP Context at = "+url.getPath());
             HttpContext context = server.createContext(url.getPath());
-            state.oneMoreContext();
+            state.oneMoreContext(url.getPath());
             return context;
         } catch(Exception e) {
             throw new ServerRtException("server.rt.err",e );
         }
     }
-    
+
     /*
      * Removes a context. If the server doesn't have anymore contexts, it
      * would stop the server and server is removed from servers Map.
@@ -116,34 +133,42 @@ final class ServerMgr {
                 servers.remove(inetAddress);
             } else {
                 state.getServer().removeContext(context);
-                state.oneLessContext();
+                state.oneLessContext(context.getPath());
             }
         }
     }
-    
+
     private static final class ServerState {
         private final HttpServer server;
         private int instances;
-        
-        ServerState(HttpServer server) {
+        private Set<String> paths = new HashSet<String>();
+
+        ServerState(HttpServer server, String path) {
             this.server = server;
             this.instances = 1;
+            paths.add(path);
         }
-        
+
         public HttpServer getServer() {
             return server;
         }
-        
-        public void oneMoreContext() {
+
+        public void oneMoreContext(String path) {
             ++instances;
+            paths.add(path);
         }
-        
-        public void oneLessContext() {
+
+        public void oneLessContext(String path) {
             --instances;
+            paths.remove(path);
         }
-        
+
         public int noOfContexts() {
             return instances;
+        }
+
+        public Set<String> getPaths() {
+          return paths;
         }
     }
 }

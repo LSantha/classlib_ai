@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.ws.wsdl.parser;
 
 import com.sun.istack.internal.NotNull;
@@ -35,12 +36,8 @@ import com.sun.tools.internal.xjc.util.DOMUtils;
 import com.sun.xml.internal.bind.v2.util.EditDistance;
 import com.sun.xml.internal.ws.util.DOMUtil;
 import com.sun.xml.internal.ws.util.JAXWSUtils;
-import org.w3c.dom.Attr;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.NamedNodeMap;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
+import com.sun.xml.internal.ws.util.xml.XmlUtil;
+import org.w3c.dom.*;
 import org.xml.sax.SAXParseException;
 
 import javax.xml.namespace.NamespaceContext;
@@ -51,10 +48,8 @@ import javax.xml.xpath.XPathFactory;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.Map;
 import java.util.Set;
 
 
@@ -64,26 +59,21 @@ import java.util.Set;
  * @author Vivek Pandey
  */
 public class Internalizer {
-    private static final XPathFactory xpf = XPathFactory.newInstance();
+
+    private static final XPathFactory xpf = XmlUtil.newXPathFactory(true);
     private final XPath xpath = xpf.newXPath();
-    private final WsimportOptions options;
     private final DOMForest forest;
     private final ErrorReceiver errorReceiver;
 
 
     public Internalizer(DOMForest forest, WsimportOptions options, ErrorReceiver errorReceiver) {
         this.forest = forest;
-        this.options = options;
         this.errorReceiver = errorReceiver;
-        }
+    }
 
     public void transform() {
-        Map<Element, Node> targetNodes = new HashMap<Element, Node>();
         for (Element jaxwsBinding : forest.outerMostBindings) {
-            buildTargetNodeMap(jaxwsBinding, jaxwsBinding, targetNodes);
-        }
-        for (Element jaxwsBinding : forest.outerMostBindings) {
-            move(jaxwsBinding, targetNodes);
+            internalize(jaxwsBinding, jaxwsBinding);
         }
     }
 
@@ -94,23 +84,21 @@ public class Internalizer {
         NamedNodeMap atts = bindings.getAttributes();
         for (int i = 0; i < atts.getLength(); i++) {
             Attr a = (Attr) atts.item(i);
-            if (a.getNamespaceURI() != null)
+            if (a.getNamespaceURI() != null) {
                 continue;   // all foreign namespace OK.
-            if (a.getLocalName().equals("node"))
+            }
+            if (a.getLocalName().equals("node")) {
                 continue;
-            if (a.getLocalName().equals("wsdlLocation"))
+            }
+            if (a.getLocalName().equals("wsdlLocation")) {
                 continue;
+            }
 
             // TODO: flag error for this undefined attribute
         }
     }
 
-    /**
-     * Determines the target node of the "bindings" element
-     * by using the inherited target node, then put
-     * the result into the "result" map.
-     */
-    private void buildTargetNodeMap(Element bindings, Node inheritedTarget, Map<Element, Node> result) {
+    private void internalize(Element bindings, Node inheritedTarget) {
         // start by the inherited target
         Node target = inheritedTarget;
 
@@ -122,15 +110,15 @@ public class Internalizer {
             if (bindings.getAttributeNode("wsdlLocation") != null) {
                 wsdlLocation = bindings.getAttribute("wsdlLocation");
 
-            try {
-                // absolutize this URI.
-                // TODO: use the URI class
-                // TODO: honor xml:base
-                wsdlLocation = new URL(new URL(forest.getSystemId(bindings.getOwnerDocument())),
+                try {
+                    // absolutize this URI.
+                    // TODO: use the URI class
+                    // TODO: honor xml:base
+                    wsdlLocation = new URL(new URL(forest.getSystemId(bindings.getOwnerDocument())),
                             wsdlLocation).toExternalForm();
                 } catch (MalformedURLException e) {
-                wsdlLocation = JAXWSUtils.absolutize(JAXWSUtils.getFileOrURLName(wsdlLocation));
-            }
+                    wsdlLocation = JAXWSUtils.absolutize(JAXWSUtils.getFileOrURLName(wsdlLocation));
+                }
             } else {
                 //the node does not have
                 wsdlLocation = forest.getFirstRootDocument();
@@ -165,52 +153,92 @@ public class Internalizer {
         }
 
 
+        NodeList targetNodes = null;
         boolean hasNode = true;
+        boolean isToplevelBinding = isTopLevelBinding(bindings);
         if ((isJAXWSBindings(bindings) || isJAXBBindings(bindings)) && bindings.getAttributeNode("node") != null) {
-            target = evaluateXPathNode(bindings, target, bindings.getAttribute("node"), new NamespaceContextImpl(bindings));
+            targetNodes = evaluateXPathMultiNode(bindings, target, bindings.getAttribute("node"), new NamespaceContextImpl(bindings));
         } else
-        if (isJAXWSBindings(bindings) && (bindings.getAttributeNode("node") == null) && !isTopLevelBinding(bindings)) {
+        if (isJAXWSBindings(bindings) && (bindings.getAttributeNode("node") == null) && !isToplevelBinding) {
             hasNode = false;
         } else
         if (isGlobalBinding(bindings) && !isWSDLDefinition(target) && isTopLevelBinding(bindings.getParentNode())) {
-            target = getWSDLDefintionNode(bindings, target);
+            targetNodes = getWSDLDefintionNode(bindings, target);
         }
 
-        //if target is null it means the xpath evaluation has some problem,
+        //if target is null or empty it means the xpath evaluation has some problem,
         // just return
-        if (target == null)
+        if (targetNodes == null && hasNode && !isToplevelBinding) {
             return;
+        }
 
-        // update the result map
-        if (hasNode)
-            result.put(bindings, target);
+        if (hasNode) {
+            if (targetNodes != null) {
+                for (int i = 0; i < targetNodes.getLength(); i++) {
+                    insertBinding(bindings, targetNodes.item(i));
+                    // look for child <JAXWS:bindings> and process them recursively
+                    Element[] children = getChildElements(bindings);
+                    for (Element child : children) {
+                        if ("bindings".equals(child.getLocalName())) {
+                            internalize(child, targetNodes.item(i));
+                        }
+                    }
+                }
+            }
+        }
+        if (targetNodes == null) {
+            // look for child <JAXWS:bindings> and process them recursively
+            Element[] children = getChildElements(bindings);
 
-        // look for child <JAXWS:bindings> and process them recursively
-        Element[] children = getChildElements(bindings);
-        for (Element child : children)
-            buildTargetNodeMap(child, target, result);
+            for (Element child : children) {
+                internalize(child, target);
+            }
+        }
     }
 
-    private Node getWSDLDefintionNode(Node bindings, Node target) {
-        return evaluateXPathNode(bindings, target, "wsdl:definitions",
+    /**
+     * Moves JAXWS customizations under their respective target nodes.
+     */
+    private void insertBinding(@NotNull Element bindings, @NotNull Node target) {
+        if ("bindings".equals(bindings.getLocalName())) {
+            Element[] children = DOMUtils.getChildElements(bindings);
+            for (Element item : children) {
+                if ("bindings".equals(item.getLocalName())) {
+                    //done
+                } else {
+                    moveUnder(item, (Element) target);
+
+                }
+            }
+        } else {
+            moveUnder(bindings, (Element) target);
+        }
+    }
+
+    private NodeList getWSDLDefintionNode(Node bindings, Node target) {
+        return evaluateXPathMultiNode(bindings, target, "wsdl:definitions",
                 new NamespaceContext() {
+                    @Override
                     public String getNamespaceURI(String prefix) {
-                    return "http://schemas.xmlsoap.org/wsdl/";
-                }
+                        return "http://schemas.xmlsoap.org/wsdl/";
+                    }
 
+                    @Override
                     public String getPrefix(String nsURI) {
-                    throw new UnsupportedOperationException();
-                }
+                        throw new UnsupportedOperationException();
+                    }
 
-                public Iterator getPrefixes(String namespaceURI) {
-                    throw new UnsupportedOperationException();
+                    @Override
+                    public Iterator getPrefixes(String namespaceURI) {
+                        throw new UnsupportedOperationException();
                     }
                 });
     }
 
     private boolean isWSDLDefinition(Node target) {
-        if (target == null)
+        if (target == null) {
             return false;
+        }
         String localName = target.getLocalName();
         String nsURI = target.getNamespaceURI();
         return fixNull(localName).equals("definitions") && fixNull(nsURI).equals("http://schemas.xmlsoap.org/wsdl/");
@@ -233,12 +261,12 @@ public class Internalizer {
             errorReceiver.warning(forest.locatorTable.getStartLocation((Element) bindings), WsdlMessages.INVALID_CUSTOMIZATION_NAMESPACE(bindings.getLocalName()));
             return false;
         }
-        return  (bindings.getNamespaceURI().equals(JAXWSBindingsConstants.NS_JAXWS_BINDINGS) &&
+        return (bindings.getNamespaceURI().equals(JAXWSBindingsConstants.NS_JAXWS_BINDINGS) &&
                 (bindings.getLocalName().equals("package") ||
-                bindings.getLocalName().equals("enableAsyncMapping") ||
-                bindings.getLocalName().equals("enableAdditionalSOAPHeaderMapping") ||
-                bindings.getLocalName().equals("enableWrapperStyle") ||
-                bindings.getLocalName().equals("enableMIMEContent")));
+                        bindings.getLocalName().equals("enableAsyncMapping") ||
+                        bindings.getLocalName().equals("enableAdditionalSOAPHeaderMapping") ||
+                        bindings.getLocalName().equals("enableWrapperStyle") ||
+                        bindings.getLocalName().equals("enableMIMEContent")));
     }
 
     private static Element[] getChildElements(Element parent) {
@@ -246,16 +274,18 @@ public class Internalizer {
         NodeList children = parent.getChildNodes();
         for (int i = 0; i < children.getLength(); i++) {
             Node item = children.item(i);
-            if (!(item instanceof Element)) continue;
-
+            if (!(item instanceof Element)) {
+                continue;
+            }
             if (JAXWSBindingsConstants.NS_JAXWS_BINDINGS.equals(item.getNamespaceURI()) ||
-                    JAXWSBindingsConstants.NS_JAXB_BINDINGS.equals(item.getNamespaceURI()))
+                    JAXWSBindingsConstants.NS_JAXB_BINDINGS.equals(item.getNamespaceURI())) {
                 a.add((Element) item);
+            }
         }
         return a.toArray(new Element[a.size()]);
     }
 
-    private Node evaluateXPathNode(Node bindings, Node target, String expression, NamespaceContext namespaceContext) {
+    private NodeList evaluateXPathMultiNode(Node bindings, Node target, String expression, NamespaceContext namespaceContext) {
         NodeList nlst;
         try {
             xpath.setNamespaceContext(namespaceContext);
@@ -270,46 +300,7 @@ public class Internalizer {
             return null; // abort
         }
 
-        if (nlst.getLength() != 1) {
-            reportError((Element) bindings, WsdlMessages.INTERNALIZER_X_PATH_EVAULATES_TO_TOO_MANY_TARGETS(expression, nlst.getLength()));
-            return null; // abort
-        }
-
-        Node rnode = nlst.item(0);
-        if (!(rnode instanceof Element)) {
-            reportError((Element) bindings, WsdlMessages.INTERNALIZER_X_PATH_EVALUATES_TO_NON_ELEMENT(expression));
-            return null; // abort
-        }
-        return rnode;
-    }
-
-    /**
-     * Moves JAXWS customizations under their respective target nodes.
-     */
-    private void move(Element bindings, Map<Element, Node> targetNodes) {
-        Node target = targetNodes.get(bindings);
-        if (target == null)
-            // this must be the result of an error on the external binding.
-            // recover from the error by ignoring this node
-            return;
-
-        Element[] children = DOMUtils.getChildElements(bindings);
-
-        for (Element item : children) {
-            if ("bindings".equals(item.getLocalName())) {
-            // process child <jaxws:bindings> recursively
-                move(item, targetNodes);
-            } else if (isGlobalBinding(item)) {
-                target = targetNodes.get(item);
-                moveUnder(item, (Element) target);
-            } else {
-                if (!(target instanceof Element)) {
-                    return; // abort
-                }
-                // move this node under the target
-                moveUnder(item, (Element) target);
-            }
-        }
+        return nlst;
     }
 
     private boolean isJAXBBindingElement(Element e) {
@@ -325,7 +316,7 @@ public class Internalizer {
      *
      * @param decl   A JAXWS customization element (e.g., &lt;JAXWS:class>)
      * @param target XML wsdl element under which the declaration should move.
-     *      For example, &lt;xs:element>
+     *               For example, &lt;xs:element>
      */
     private void moveUnder(Element decl, Element target) {
 
@@ -382,9 +373,9 @@ public class Internalizer {
     }
 
     /**
-     *  Copy in-scope namespace declarations of the decl node
-     *  to the decl node itself so that this move won't change
-     *  the in-scope namespace bindings.
+     * Copy in-scope namespace declarations of the decl node
+     * to the decl node itself so that this move won't change
+     * the in-scope namespace bindings.
      */
     private void copyInscopeNSAttributes(Element e) {
         Element p = e;
@@ -395,8 +386,11 @@ public class Internalizer {
                 Attr a = (Attr) atts.item(i);
                 if (Constants.NS_XMLNS.equals(a.getNamespaceURI())) {
                     String prefix;
-                    if (a.getName().indexOf(':') == -1) prefix = "";
-                    else                                prefix = a.getLocalName();
+                    if (a.getName().indexOf(':') == -1) {
+                        prefix = "";
+                    } else {
+                        prefix = a.getLocalName();
+                    }
 
                     if (inscopes.add(prefix) && p != e) {
                         // if this is the first time we see this namespace bindings,
@@ -409,8 +403,9 @@ public class Internalizer {
                 }
             }
 
-            if (p.getParentNode() instanceof Document)
+            if (p.getParentNode() instanceof Document) {
                 break;
+            }
 
             p = (Element) p.getParentNode();
         }
@@ -426,15 +421,17 @@ public class Internalizer {
     public Element refineSchemaTarget(Element target) {
         // look for existing xs:annotation
         Element annotation = DOMUtils.getFirstChildElement(target, Constants.NS_XSD, "annotation");
-        if (annotation == null)
+        if (annotation == null) {
             // none exists. need to make one
             annotation = insertXMLSchemaElement(target, "annotation");
+        }
 
         // then look for appinfo
         Element appinfo = DOMUtils.getFirstChildElement(annotation, Constants.NS_XSD, "appinfo");
-        if (appinfo == null)
+        if (appinfo == null) {
             // none exists. need to make one
             appinfo = insertXMLSchemaElement(annotation, "appinfo");
+        }
 
         return appinfo;
     }
@@ -442,9 +439,10 @@ public class Internalizer {
     public Element refineWSDLTarget(Element target) {
         // look for existing xs:annotation
         Element JAXWSBindings = DOMUtils.getFirstChildElement(target, JAXWSBindingsConstants.NS_JAXWS_BINDINGS, "bindings");
-        if (JAXWSBindings == null)
+        if (JAXWSBindings == null) {
             // none exists. need to make one
             JAXWSBindings = insertJAXWSBindingsElement(target, "bindings");
+        }
         return JAXWSBindings;
     }
 
@@ -459,17 +457,21 @@ public class Internalizer {
         // the namespace binding.
         String qname = parent.getTagName();
         int idx = qname.indexOf(':');
-        if (idx == -1) qname = localName;
-        else qname = qname.substring(0, idx + 1) + localName;
+        if (idx == -1) {
+            qname = localName;
+        } else {
+            qname = qname.substring(0, idx + 1) + localName;
+        }
 
         Element child = parent.getOwnerDocument().createElementNS(Constants.NS_XSD, qname);
 
         NodeList children = parent.getChildNodes();
 
-        if (children.getLength() == 0)
+        if (children.getLength() == 0) {
             parent.appendChild(child);
-        else
+        } else {
             parent.insertBefore(child, children.item(0));
+        }
 
         return child;
     }
@@ -481,21 +483,23 @@ public class Internalizer {
 
         NodeList children = parent.getChildNodes();
 
-        if (children.getLength() == 0)
+        if (children.getLength() == 0) {
             parent.appendChild(child);
-        else
+        } else {
             parent.insertBefore(child, children.item(0));
+        }
 
         return child;
     }
 
-    private static
     @NotNull
-    String fixNull(@Nullable String s) {
-        if (s == null) return "";
-        else        return s;
+    static String fixNull(@Nullable String s) {
+        if (s == null) {
+            return "";
+        } else {
+            return s;
+        }
     }
-
 
     private void reportError(Element errorSource, String formattedMsg) {
         reportError(errorSource, formattedMsg, null);
@@ -505,7 +509,7 @@ public class Internalizer {
                              String formattedMsg, Exception nestedException) {
 
         SAXParseException e = new SAXParseException2(formattedMsg,
-            forest.locatorTable.getStartLocation(errorSource),
+                forest.locatorTable.getStartLocation(errorSource),
                 nestedException);
         errorReceiver.error(e);
     }

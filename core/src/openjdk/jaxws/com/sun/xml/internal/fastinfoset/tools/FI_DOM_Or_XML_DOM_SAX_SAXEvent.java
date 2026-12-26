@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,7 +25,6 @@
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
 
-
 package com.sun.xml.internal.fastinfoset.tools;
 
 import com.sun.xml.internal.fastinfoset.Decoder;
@@ -42,12 +41,12 @@ import javax.xml.transform.sax.SAXResult;
 import org.w3c.dom.Document;
 
 public class FI_DOM_Or_XML_DOM_SAX_SAXEvent extends TransformInputOutput {
-    
+
     public void parse(InputStream document, OutputStream events, String workingDirectory) throws Exception {
         if (!document.markSupported()) {
             document = new BufferedInputStream(document);
         }
-        
+
         document.mark(4);
         boolean isFastInfosetDocument = Decoder.isFastInfosetDocument(document);
         document.reset();
@@ -55,7 +54,7 @@ public class FI_DOM_Or_XML_DOM_SAX_SAXEvent extends TransformInputOutput {
         DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
         dbf.setNamespaceAware(true);
         DocumentBuilder db = dbf.newDocumentBuilder();
-        
+
         Document d;
         if (isFastInfosetDocument) {
             d = db.newDocument();
@@ -67,21 +66,21 @@ public class FI_DOM_Or_XML_DOM_SAX_SAXEvent extends TransformInputOutput {
             }
             d = db.parse(document);
         }
-        
+
         SAXEventSerializer ses = new SAXEventSerializer(events);
-        
+
         TransformerFactory tf = TransformerFactory.newInstance();
         Transformer t = tf.newTransformer();
         t.transform(new DOMSource(d), new SAXResult(ses));
     }
-    
+
     public void parse(InputStream document, OutputStream events) throws Exception {
         parse(document, events, null);
     }
-    
+
     public static void main(String[] args) throws Exception {
         FI_DOM_Or_XML_DOM_SAX_SAXEvent p = new FI_DOM_Or_XML_DOM_SAX_SAXEvent();
         p.parse(args);
-    }    
-    
+    }
+
 }

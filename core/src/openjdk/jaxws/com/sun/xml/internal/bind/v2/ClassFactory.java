@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -30,12 +30,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.ref.WeakReference;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedList;
 import java.util.Map;
-import java.util.Stack;
-import java.util.TreeSet;
 import java.util.WeakHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -64,10 +59,21 @@ public final class ClassFactory {
      * To avoid synchronization among threads, we use {@link ThreadLocal}.
      */
     private static final ThreadLocal<Map<Class, WeakReference<Constructor>>> tls = new ThreadLocal<Map<Class,WeakReference<Constructor>>>() {
+        @Override
         public Map<Class,WeakReference<Constructor>> initialValue() {
             return new WeakHashMap<Class,WeakReference<Constructor>>();
         }
     };
+
+    public static void cleanCache() {
+        if (tls != null) {
+            try {
+                tls.remove();
+            } catch (Exception e) {
+                logger.log(Level.WARNING, "Unable to clean Thread Local cache of classes used in Unmarshaller: {0}", e.getLocalizedMessage());
+            }
+        }
+    }
 
     /**
      * Creates a new instance of the class but throw exceptions without catching it.
@@ -114,7 +120,7 @@ public final class ClassFactory {
 
     /**
      * The same as {@link #create0} but with an error handling to make
-     * the instanciation error fatal.
+     * the instantiation error fatal.
      */
     public static <T> T create( Class<T> clazz ) {
         try {
@@ -175,12 +181,12 @@ public final class ClassFactory {
             errorMsg = eie;
         }
 
-            NoSuchMethodError exp;
-            exp = new NoSuchMethodError(errorMsg.getMessage());
-            exp.initCause(errorMsg);
-            throw exp;
-        }
-    
+        NoSuchMethodError exp;
+        exp = new NoSuchMethodError(errorMsg.getMessage());
+        exp.initCause(errorMsg);
+        throw exp;
+    }
+
     /**
      * Infers the instanciable implementation class that can be assigned to the given field type.
      *
@@ -189,8 +195,6 @@ public final class ClassFactory {
      */
     public static <T> Class<? extends T> inferImplClass(Class<T> fieldType, Class[] knownImplClasses) {
         if(!fieldType.isInterface())
-            // instanciable class?
-            // TODO: check if it has a default constructor
             return fieldType;
 
         for( Class<?> impl : knownImplClasses ) {

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -165,7 +165,9 @@ public final class NamespaceContextImpl implements NamespaceContext2 {
                                 break;
                             }
                         }
-                        current.setTagName(subst, current.elementLocalName, current.getOuterPeer());
+                        if (current.elementLocalName != null) {
+                            current.setTagName(subst, current.elementLocalName, current.getOuterPeer());
+                        }
                         return i;
                     } else {
                         // first, if the previous URI assigned to "" is
@@ -175,11 +177,15 @@ public final class NamespaceContextImpl implements NamespaceContext2 {
                             if(knownURIs[j].equals(oldUri)) {
                                 current.defaultPrefixIndex = i;
                                 current.oldDefaultNamespaceUriIndex = j;
-                                assert owner.knownUri2prefixIndexMap[j]==current.defaultPrefixIndex;
+                                // assert commented out; too strict/not valid any more
+                                // assert owner.knownUri2prefixIndexMap[j]==current.defaultPrefixIndex;
                                 // update the table to point to the prefix we'll declare
                                 owner.knownUri2prefixIndexMap[j] = size;
                                 break;
                             }
+                        }
+                        if (current.elementLocalName!=null) {
+                                                current.setTagName(size, current.elementLocalName, current.getOuterPeer());
                         }
 
                         put(nsUris[i],null);
@@ -195,7 +201,7 @@ public final class NamespaceContextImpl implements NamespaceContext2 {
             for( int i=size-1; i>=0; i-- ) {
                 String p = prefixes[i];
                 if(nsUris[i].equals(uri)) {
-                    if(!requirePrefix || p.length()>0)
+                    if (!requirePrefix || p.length()>0)
                         return i;
                     // declared but this URI is bound to empty. Look further
                 }
@@ -258,7 +264,7 @@ public final class NamespaceContextImpl implements NamespaceContext2 {
             if(size==1)
                 prefix = "";    // if this is the first user namespace URI we see, use "".
             else {
-                // otherwise make up an unique name 
+                // otherwise make up an unique name
                 prefix = makeUniquePrefix();
             }
         }

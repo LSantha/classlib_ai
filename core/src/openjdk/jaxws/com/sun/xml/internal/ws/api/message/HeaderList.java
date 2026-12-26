@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,36 +22,33 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.api.message;
+
+import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Set;
+
+import javax.xml.namespace.QName;
+import javax.xml.ws.WebServiceException;
 
 import com.sun.istack.internal.NotNull;
 import com.sun.istack.internal.Nullable;
-import com.sun.xml.internal.ws.addressing.WsaTubeHelper;
 import com.sun.xml.internal.ws.api.SOAPVersion;
 import com.sun.xml.internal.ws.api.WSBinding;
 import com.sun.xml.internal.ws.api.addressing.AddressingVersion;
-import com.sun.xml.internal.ws.api.addressing.OneWayFeature;
 import com.sun.xml.internal.ws.api.addressing.WSEndpointReference;
-import com.sun.xml.internal.ws.api.model.wsdl.WSDLBoundOperation;
 import com.sun.xml.internal.ws.api.model.wsdl.WSDLPort;
-import com.sun.xml.internal.ws.api.pipe.Pipe;
 import com.sun.xml.internal.ws.api.pipe.Codec;
-import com.sun.xml.internal.ws.message.RelatesToHeader;
-import com.sun.xml.internal.ws.message.StringHeader;
+import com.sun.xml.internal.ws.api.pipe.Pipe;
+import com.sun.xml.internal.ws.binding.SOAPBindingImpl;
 import com.sun.xml.internal.ws.protocol.soap.ClientMUTube;
 import com.sun.xml.internal.ws.protocol.soap.ServerMUTube;
-import com.sun.xml.internal.ws.resources.AddressingMessages;
-import com.sun.xml.internal.ws.resources.ClientMessages;
-
-import javax.xml.namespace.QName;
-import javax.xml.stream.XMLStreamException;
-import javax.xml.ws.WebServiceException;
-import java.util.ArrayList;
-import java.util.BitSet;
-import java.util.Collection;
-import java.util.Iterator;
-import java.util.NoSuchElementException;
-import java.util.Set;
+import java.util.Arrays;
 
 /**
  * A list of {@link Header}s on a {@link Message}.
@@ -107,14 +104,15 @@ import java.util.Set;
  *
  * <p>
  * Intuitively speaking, at the end of the day, if a header is not
- * understood but {@link Header#isIgnorable(SOAPVersion, Set)} is false, a bad thing
+ * understood but {@link Header#isIgnorable(SOAPVersion, java.util.Set)} is false, a bad thing
  * will happen. The actual implementation of the checking is more complicated,
  * for that see {@link ClientMUTube}/{@link ServerMUTube}.
  *
  * @see Message#getHeaders()
  */
-public final class HeaderList extends ArrayList<Header> {
+public class HeaderList extends ArrayList<Header> implements MessageHeaders {
 
+    private static final long serialVersionUID = -6358045781349627237L;
     /**
      * Bit set to keep track of which headers are understood.
      * <p>
@@ -131,17 +129,23 @@ public final class HeaderList extends ArrayList<Header> {
      */
     private BitSet moreUnderstoodBits = null;
 
-    private String to = null;
-    private String action = null;
-    private WSEndpointReference replyTo = null;
-    private WSEndpointReference faultTo = null;
-    private String messageId;
-
+    private SOAPVersion soapVersion;
 
     /**
+     * This method is deprecated - instead use this one:
+     * public HeaderList(SOAPVersion)
      * Creates an empty {@link HeaderList}.
      */
+    @Deprecated
     public HeaderList() {
+    }
+
+    /**
+     * Creates an empty {@link HeaderList} with the given soap version
+     * @param soapVersion
+     */
+    public HeaderList(SOAPVersion soapVersion) {
+        this.soapVersion = soapVersion;
     }
 
     /**
@@ -150,28 +154,49 @@ public final class HeaderList extends ArrayList<Header> {
     public HeaderList(HeaderList that) {
         super(that);
         this.understoodBits = that.understoodBits;
-        if(that.moreUnderstoodBits!=null)
-            this.moreUnderstoodBits = (BitSet)that.moreUnderstoodBits.clone();
-        this.to = that.to;
-        this.action = that.action;
-        this.replyTo = that.replyTo;
-        this.faultTo = that.faultTo;
-        this.messageId = that.messageId;
+        if (that.moreUnderstoodBits != null) {
+            this.moreUnderstoodBits = (BitSet) that.moreUnderstoodBits.clone();
+        }
+    }
+
+    public HeaderList(MessageHeaders that) {
+        super(that.asList());
+        if (that instanceof HeaderList) {
+            HeaderList hThat = (HeaderList) that;
+            this.understoodBits = hThat.understoodBits;
+            if (hThat.moreUnderstoodBits != null) {
+                this.moreUnderstoodBits = (BitSet) hThat.moreUnderstoodBits.clone();
+            }
+        } else {
+            Set<QName> understood = that.getUnderstoodHeaders();
+            if (understood != null) {
+                for (QName qname : understood) {
+                    understood(qname);
+                }
+            }
+        }
     }
 
     /**
-     * The number of total headers.
+     * The total number of headers.
      */
+    @Override
     public int size() {
         return super.size();
     }
 
+    @Override
+    public boolean hasHeaders() {
+        return !isEmpty();
+    }
+
     /**
      * Adds all the headers.
+     * @deprecated throws UnsupportedOperationException from some HeaderList implementations - better iterate over items one by one
      */
+    @Deprecated
     public void addAll(Header... headers) {
-        for (Header header : headers)
-            add(header);
+        addAll(Arrays.asList(headers));
     }
 
     /**
@@ -182,6 +207,7 @@ public final class HeaderList extends ArrayList<Header> {
      *
      * @see #understood(int)
      */
+    @Override
     public Header get(int index) {
         return super.get(index);
     }
@@ -191,13 +217,18 @@ public final class HeaderList extends ArrayList<Header> {
      * <a href="#MU">"understood"</a>.
      */
     public void understood(int index) {
-        assert index<size();    // check that index is in range
-        if(index<32)
-            understoodBits |= 1<<index;
-        else {
-            if(moreUnderstoodBits==null)
+        // check that index is in range
+        if (index >= size()) {
+            throw new ArrayIndexOutOfBoundsException(index);
+        }
+
+        if (index < 32) {
+            understoodBits |= 1 << index;
+        } else {
+            if (moreUnderstoodBits == null) {
                 moreUnderstoodBits = new BitSet();
-            moreUnderstoodBits.set(index-32);
+            }
+            moreUnderstoodBits.set(index - 32);
         }
     }
 
@@ -206,13 +237,18 @@ public final class HeaderList extends ArrayList<Header> {
      * was <a href="#MU">"understood"</a>.
      */
     public boolean isUnderstood(int index) {
-        assert index<size();    // check that index is in range
-        if(index<32)
-            return understoodBits == (understoodBits|(1<<index));
-        else {
-            if(moreUnderstoodBits==null)
+        // check that index is in range
+        if (index >= size()) {
+            throw new ArrayIndexOutOfBoundsException(index);
+        }
+
+        if (index < 32) {
+            return understoodBits == (understoodBits | (1 << index));
+        } else {
+            if (moreUnderstoodBits == null) {
                 return false;
-            return moreUnderstoodBits.get(index-32);
+            }
+            return moreUnderstoodBits.get(index - 32);
         }
     }
 
@@ -220,7 +256,7 @@ public final class HeaderList extends ArrayList<Header> {
      * Marks the specified {@link Header} as <a href="#MU">"understood"</a>.
      *
      * @deprecated
-     * By the deifnition of {@link ArrayList}, this operation requires
+     * By the definition of {@link ArrayList}, this operation requires
      * O(n) search of the array, and thus inherently inefficient.
      *
      * Because of this, if you are developing a {@link Pipe} for
@@ -230,10 +266,11 @@ public final class HeaderList extends ArrayList<Header> {
      *      if the given header is not {@link #contains(Object) contained}
      *      in this header.
      */
+    @Override
     public void understood(@NotNull Header header) {
         int sz = size();
-        for( int i=0; i<sz; i++ ) {
-            if(get(i)==header) {
+        for (int i = 0; i < sz; i++) {
+            if (get(i) == header) {
                 understood(i);
                 return;
             }
@@ -249,13 +286,15 @@ public final class HeaderList extends ArrayList<Header> {
      *      be marked as <a href="#MU">"understood"</a>.
      * @return null if not found.
      */
+    @Override
     public @Nullable Header get(@NotNull String nsUri, @NotNull String localName, boolean markAsUnderstood) {
         int len = size();
-        for( int i=0; i<len; i++ ) {
+        for (int i = 0; i < len; i++) {
             Header h = get(i);
-            if(h.getLocalPart().equals(localName) && h.getNamespaceURI().equals(nsUri)) {
-                if(markAsUnderstood)
+            if (h.getLocalPart().equals(localName) && h.getNamespaceURI().equals(nsUri)) {
+                if (markAsUnderstood) {
                     understood(i);
+                }
                 return h;
             }
         }
@@ -267,7 +306,7 @@ public final class HeaderList extends ArrayList<Header> {
      *      Use {@link #get(String, String, boolean)}
      */
     public Header get(String nsUri, String localName) {
-        return get(nsUri,localName,true);
+        return get(nsUri, localName, true);
     }
 
     /**
@@ -279,16 +318,19 @@ public final class HeaderList extends ArrayList<Header> {
      * @return null
      *      if not found.
      */
+    @Override
     public @Nullable Header get(@NotNull QName name, boolean markAsUnderstood) {
-        return get(name.getNamespaceURI(),name.getLocalPart(),markAsUnderstood);
+        return get(name.getNamespaceURI(), name.getLocalPart(), markAsUnderstood);
     }
 
     /**
      * @deprecated
      *      Use {@link #get(QName)}
      */
-    public @Nullable Header get(@NotNull QName name) {
-        return get(name,true);
+    public
+    @Nullable
+    Header get(@NotNull QName name) {
+        return get(name, true);
     }
 
     /**
@@ -296,7 +338,7 @@ public final class HeaderList extends ArrayList<Header> {
      *      Use {@link #getHeaders(String, String, boolean)}
      */
     public Iterator<Header> getHeaders(final String nsUri, final String localName) {
-        return getHeaders(nsUri,localName,true);
+        return getHeaders(nsUri, localName, true);
     }
 
     /**
@@ -309,26 +351,35 @@ public final class HeaderList extends ArrayList<Header> {
      *      from {@link Iterator#next()}.
      * @return empty iterator if not found.
      */
-    public @NotNull Iterator<Header> getHeaders(@NotNull final String nsUri, @NotNull final String localName, final boolean markAsUnderstood) {
+    public
+    @NotNull
+    @Override
+    Iterator<Header> getHeaders(@NotNull final String nsUri, @NotNull final String localName, final boolean markAsUnderstood) {
         return new Iterator<Header>() {
+
             int idx = 0;
             Header next;
+
+            @Override
             public boolean hasNext() {
-                if(next==null)
+                if (next == null) {
                     fetch();
-                return next!=null;
+                }
+                return next != null;
             }
 
+            @Override
             public Header next() {
-                if(next==null) {
+                if (next == null) {
                     fetch();
-                    if(next==null)
+                    if (next == null) {
                         throw new NoSuchElementException();
+                    }
                 }
 
-                if(markAsUnderstood) {
-                    assert get(idx-1)==next;
-                    understood(idx-1);
+                if (markAsUnderstood) {
+                    assert get(idx - 1) == next;
+                    understood(idx - 1);
                 }
 
                 Header r = next;
@@ -337,15 +388,16 @@ public final class HeaderList extends ArrayList<Header> {
             }
 
             private void fetch() {
-                while(idx<size()) {
+                while (idx < size()) {
                     Header h = get(idx++);
-                    if(h.getLocalPart().equals(localName) && h.getNamespaceURI().equals(nsUri)) {
+                    if (h.getLocalPart().equals(localName) && h.getNamespaceURI().equals(nsUri)) {
                         next = h;
                         break;
                     }
                 }
             }
 
+            @Override
             public void remove() {
                 throw new UnsupportedOperationException();
             }
@@ -355,16 +407,21 @@ public final class HeaderList extends ArrayList<Header> {
     /**
      * @see #getHeaders(String, String, boolean)
      */
-    public @NotNull Iterator<Header> getHeaders(@NotNull QName headerName, final boolean markAsUnderstood) {
-        return getHeaders(headerName.getNamespaceURI(),headerName.getLocalPart(),markAsUnderstood);
+    public
+    @NotNull
+    @Override
+    Iterator<Header> getHeaders(@NotNull QName headerName, final boolean markAsUnderstood) {
+        return getHeaders(headerName.getNamespaceURI(), headerName.getLocalPart(), markAsUnderstood);
     }
 
     /**
      * @deprecated
      *      use {@link #getHeaders(String, boolean)}.
      */
-    public @NotNull Iterator<Header> getHeaders(@NotNull final String nsUri) {
-        return getHeaders(nsUri,true);
+    public
+    @NotNull
+    Iterator<Header> getHeaders(@NotNull final String nsUri) {
+        return getHeaders(nsUri, true);
     }
 
     /**
@@ -378,26 +435,35 @@ public final class HeaderList extends ArrayList<Header> {
      * @return
      *      empty iterator if not found.
      */
-    public @NotNull Iterator<Header> getHeaders(@NotNull final String nsUri, final boolean markAsUnderstood) {
+    public
+    @NotNull
+    @Override
+    Iterator<Header> getHeaders(@NotNull final String nsUri, final boolean markAsUnderstood) {
         return new Iterator<Header>() {
+
             int idx = 0;
             Header next;
+
+            @Override
             public boolean hasNext() {
-                if(next==null)
+                if (next == null) {
                     fetch();
-                return next!=null;
+                }
+                return next != null;
             }
 
+            @Override
             public Header next() {
-                if(next==null) {
+                if (next == null) {
                     fetch();
-                    if(next==null)
+                    if (next == null) {
                         throw new NoSuchElementException();
+                    }
                 }
 
-                if(markAsUnderstood) {
-                    assert get(idx-1)==next;
-                    understood(idx-1);
+                if (markAsUnderstood) {
+                    assert get(idx - 1) == next;
+                    understood(idx - 1);
                 }
 
                 Header r = next;
@@ -406,44 +472,20 @@ public final class HeaderList extends ArrayList<Header> {
             }
 
             private void fetch() {
-                while(idx<size()) {
+                while (idx < size()) {
                     Header h = get(idx++);
-                    if(h.getNamespaceURI().equals(nsUri)) {
+                    if (h.getNamespaceURI().equals(nsUri)) {
                         next = h;
                         break;
                     }
                 }
             }
 
+            @Override
             public void remove() {
                 throw new UnsupportedOperationException();
             }
         };
-    }
-
-    /**
-     * Gets the first {@link Header} of the specified name targeted at the
-     * current implicit role.
-     *
-     * @param name name of the header
-     * @param markUnderstood
-     *      If this parameter is true, the returned headers will
-     *      be marked as <a href="#MU">"understood"</a> when they are returned
-     *      from {@link Iterator#next()}.
-     * @return null if header not found
-     */
-    private Header getFirstHeader(QName name, boolean markUnderstood, SOAPVersion sv) {
-        if (sv == null)
-            throw new IllegalArgumentException(AddressingMessages.NULL_SOAP_VERSION());
-
-        Iterator<Header> iter = getHeaders(name.getNamespaceURI(), name.getLocalPart(), markUnderstood);
-        while (iter.hasNext()) {
-            Header h = iter.next();
-            if (h.getRole(sv).equals(sv.implicitRole))
-                return h;
-        }
-
-        return null;
     }
 
     /**
@@ -458,19 +500,7 @@ public final class HeaderList extends ArrayList<Header> {
      * @return Value of WS-Addressing To header, anonymous URI if no header is present
      */
     public String getTo(AddressingVersion av, SOAPVersion sv) {
-        if (to != null)
-            return to;
-        if (av == null)
-            throw new IllegalArgumentException(AddressingMessages.NULL_ADDRESSING_VERSION());
-
-        Header h = getFirstHeader(av.toTag, true, sv);
-        if (h != null) {
-            to = h.getStringContent();
-        } else {
-            to = av.anonymousUri;
-        }
-
-        return to;
+        return AddressingUtils.getTo(this, av, sv);
     }
 
     /**
@@ -485,17 +515,7 @@ public final class HeaderList extends ArrayList<Header> {
      * @return Value of WS-Addressing Action header, null if no header is present
      */
     public String getAction(@NotNull AddressingVersion av, @NotNull SOAPVersion sv) {
-        if (action!= null)
-            return action;
-        if (av == null)
-            throw new IllegalArgumentException(AddressingMessages.NULL_ADDRESSING_VERSION());
-
-        Header h = getFirstHeader(av.actionTag, true, sv);
-        if (h != null) {
-            action = h.getStringContent();
-        }
-
-        return action;
+        return AddressingUtils.getAction(this, av, sv);
     }
 
     /**
@@ -510,23 +530,7 @@ public final class HeaderList extends ArrayList<Header> {
      * @return Value of WS-Addressing ReplyTo header, null if no header is present
      */
     public WSEndpointReference getReplyTo(@NotNull AddressingVersion av, @NotNull SOAPVersion sv) {
-        if (replyTo!=null)
-            return replyTo;
-        if (av == null)
-            throw new IllegalArgumentException(AddressingMessages.NULL_ADDRESSING_VERSION());
-
-        Header h = getFirstHeader(av.replyToTag, true, sv);
-        if (h != null) {
-            try {
-                replyTo = h.readAsEPR(av);
-            } catch (XMLStreamException e) {
-                throw new WebServiceException(AddressingMessages.REPLY_TO_CANNOT_PARSE(), e);
-            }
-        } else {
-            replyTo = av.anonymousEpr;
-        }
-
-        return replyTo;
+        return AddressingUtils.getReplyTo(this, av, sv);
     }
 
     /**
@@ -541,22 +545,7 @@ public final class HeaderList extends ArrayList<Header> {
      * @return Value of WS-Addressing FaultTo header, null if no header is present
      */
     public WSEndpointReference getFaultTo(@NotNull AddressingVersion av, @NotNull SOAPVersion sv) {
-        if (faultTo != null)
-            return faultTo;
-
-        if (av == null)
-            throw new IllegalArgumentException(AddressingMessages.NULL_ADDRESSING_VERSION());
-
-        Header h = getFirstHeader(av.faultToTag, true, sv);
-        if (h != null) {
-            try {
-                faultTo = h.readAsEPR(av);
-            } catch (XMLStreamException e) {
-                throw new WebServiceException(AddressingMessages.FAULT_TO_CANNOT_PARSE(), e);
-            }
-        }
-
-        return faultTo;
+        return AddressingUtils.getFaultTo(this, av, sv);
     }
 
     /**
@@ -571,18 +560,22 @@ public final class HeaderList extends ArrayList<Header> {
      * @return Value of WS-Addressing MessageID header, null if no header is present
      */
     public String getMessageID(@NotNull AddressingVersion av, @NotNull SOAPVersion sv) {
-        if (messageId != null)
-            return messageId;
+        return AddressingUtils.getMessageID(this, av, sv);
+    }
 
-        if (av == null)
-            throw new IllegalArgumentException(AddressingMessages.NULL_ADDRESSING_VERSION());
-
-        Header h = getFirstHeader(av.messageIDTag, true, sv);
-        if (h != null) {
-            messageId = h.getStringContent();
-        }
-
-        return messageId;
+    /**
+     * Returns the value of WS-Addressing <code>RelatesTo</code> header. The <code>version</code>
+     * identifies the WS-Addressing version and the header returned is targeted at
+     * the current implicit role. Caches the value for subsequent invocation.
+     * Duplicate <code>RelatesTo</code> headers are detected earlier.
+     *
+     * @param av WS-Addressing version
+     * @param sv SOAP version
+     * @throws WebServiceException if either <code>av</code> or <code>sv</code> is null.
+     * @return Value of WS-Addressing RelatesTo header, null if no header is present
+     */
+    public String getRelatesTo(@NotNull AddressingVersion av, @NotNull SOAPVersion sv) {
+        return AddressingUtils.getRelatesTo(this, av, sv);
     }
 
     /**
@@ -600,20 +593,14 @@ public final class HeaderList extends ArrayList<Header> {
      * @param sv SOAP version
      * @param oneway Indicates if the message exchange pattern is oneway
      * @param action Action Message Addressing Property value
+     * @param mustUnderstand to indicate if the addressing headers are set with mustUnderstand attribute
      */
+    public void fillRequestAddressingHeaders(Packet packet, AddressingVersion av, SOAPVersion sv, boolean oneway, String action, boolean mustUnderstand) {
+        AddressingUtils.fillRequestAddressingHeaders(this, packet, av, sv, oneway, action, mustUnderstand);
+    }
+
     public void fillRequestAddressingHeaders(Packet packet, AddressingVersion av, SOAPVersion sv, boolean oneway, String action) {
-        fillCommonAddressingHeaders(packet, av, sv, action);
-
-        // wsa:ReplyTo
-        // null or "true" is equivalent to request/response MEP
-        if (!oneway) {
-            WSEndpointReference epr = av.anonymousEpr;
-            add(epr.createHeader(av.replyToTag));
-
-            // wsa:MessageID
-            Header h = new StringHeader(av.messageIDTag, packet.getMessage().getID(av, sv));
-            add(h);
-        }
+        AddressingUtils.fillRequestAddressingHeaders(this, packet, av, sv, oneway, action);
     }
 
     /**
@@ -636,91 +623,7 @@ public final class HeaderList extends ArrayList<Header> {
      * @param packet request packet
      */
     public void fillRequestAddressingHeaders(WSDLPort wsdlPort, @NotNull WSBinding binding, Packet packet) {
-        if (binding == null)
-            throw new IllegalArgumentException(AddressingMessages.NULL_BINDING());
-
-        AddressingVersion addressingVersion = binding.getAddressingVersion();
-        //seiModel is passed as null as it is not needed.
-        WsaTubeHelper wsaHelper = addressingVersion.getWsaHelper(wsdlPort, null, binding);
-
-        // wsa:Action
-        String action = wsaHelper.getEffectiveInputAction(packet);
-        if (action == null || action.equals("")) {
-            throw new WebServiceException(ClientMessages.INVALID_SOAP_ACTION());
-        }
-        boolean oneway = !packet.expectReply;
-        if (wsdlPort != null) {
-            // if WSDL has <wsaw:Anonymous>prohibited</wsaw:Anonymous>, then throw an error
-            // as anonymous ReplyTo MUST NOT be added in that case. BindingProvider need to
-            // disable AddressingFeature and MemberSubmissionAddressingFeature and hand-craft
-            // the SOAP message with non-anonymous ReplyTo/FaultTo.
-            if (!oneway && packet.getMessage() != null && packet.getMessage().getOperation(wsdlPort) != null && packet.getMessage().getOperation(wsdlPort).getAnonymous() == WSDLBoundOperation.ANONYMOUS.prohibited)
-            {
-                throw new WebServiceException(AddressingMessages.WSAW_ANONYMOUS_PROHIBITED());
-            }
-        }
-        if (!binding.isFeatureEnabled(OneWayFeature.class)) {
-            // standard oneway
-            fillRequestAddressingHeaders(packet, addressingVersion, binding.getSOAPVersion(), oneway, action);
-        } else {
-            // custom oneway
-            fillRequestAddressingHeaders(packet, addressingVersion, binding.getSOAPVersion(), binding.getFeature(OneWayFeature.class), action);
-        }
-    }
-
-    private void fillRequestAddressingHeaders(@NotNull Packet packet, @NotNull AddressingVersion av, @NotNull SOAPVersion sv, @NotNull OneWayFeature of, @NotNull String action) {
-        fillCommonAddressingHeaders(packet, av, sv, action);
-
-        // wsa:ReplyTo
-        if (of.getReplyTo() != null) {
-            add(of.getReplyTo().createHeader(av.replyToTag));
-
-            // add wsa:MessageID only for non-null ReplyTo
-            Header h = new StringHeader(av.messageIDTag, packet.getMessage().getID(av, sv));
-            add(h);
-        }
-
-        // wsa:From
-        if (of.getFrom() != null) {
-            add(of.getFrom().createHeader(av.fromTag));
-        }
-
-        // wsa:RelatesTo
-        if (of.getRelatesToID() != null) {
-            add(new RelatesToHeader(av.relatesToTag, of.getRelatesToID()));
-        }
-    }
-
-    /**
-     * Creates wsa:To, wsa:Action and wsa:MessageID header on the client
-     *
-     * @param packet request packet
-     * @param av WS-Addressing version
-     * @param sv SOAP version
-     * @param action Action Message Addressing Property value
-     * @throws IllegalArgumentException if any of the parameters is null.
-     */
-    private void fillCommonAddressingHeaders(Packet packet, @NotNull AddressingVersion av, @NotNull SOAPVersion sv, @NotNull String action) {
-        if (packet == null)
-            throw new IllegalArgumentException(AddressingMessages.NULL_PACKET());
-
-        if (av == null)
-            throw new IllegalArgumentException(AddressingMessages.NULL_ADDRESSING_VERSION());
-
-        if (sv == null)
-            throw new IllegalArgumentException(AddressingMessages.NULL_SOAP_VERSION());
-
-        if (action == null)
-            throw new IllegalArgumentException(AddressingMessages.NULL_ACTION());
-
-        // wsa:To
-        StringHeader h = new StringHeader(av.toTag, packet.endpointAddress.toString());
-        add(h);
-
-        // wsa:Action
-        packet.soapAction = action;
-        h = new StringHeader(av.actionTag, action);
-        add(h);
+        AddressingUtils.fillRequestAddressingHeaders(this, wsdlPort, binding, packet);
     }
 
     /**
@@ -732,43 +635,220 @@ public final class HeaderList extends ArrayList<Header> {
      * is inserted.
      *
      * @return
-     *      always true. Don't use the return value.      
+     *      always true. Don't use the return value.
      */
+    @Override
     public boolean add(Header header) {
         return super.add(header);
     }
 
     /**
-     * @deprecated
-     *      {@link HeaderList} is monotonic and you can't remove anything.
+     * Removes the first {@link Header} of the specified name.
+     * @param nsUri namespace URI of the header to remove
+     * @param localName local part of the FQN of the header to remove
+     *
+     * @return null if not found.
      */
-    // to allow this, we need to implement the resizing of understoodBits
+    public
+    @Nullable
+    @Override
+    Header remove(@NotNull String nsUri, @NotNull String localName) {
+        int len = size();
+        for (int i = 0; i < len; i++) {
+            Header h = get(i);
+            if (h.getLocalPart().equals(localName) && h.getNamespaceURI().equals(nsUri)) {
+                return remove(i);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Replaces an existing {@link Header} or adds a new {@link Header}.
+     *
+     * <p>
+     * Order doesn't matter in headers, so this method
+     * does not make any guarantee as to where the new header
+     * is inserted.
+     *
+     * @return
+     *      always true. Don't use the return value.
+     */
+    @Override
+    public boolean addOrReplace(Header header) {
+        for (int i=0; i < size(); i++) {
+          Header hdr = get(i);
+          if (hdr.getNamespaceURI().equals(header.getNamespaceURI()) &&
+              hdr.getLocalPart().equals(header.getLocalPart())) {
+            // Put the new header in the old position. Call super versions
+            // internally to avoid UnsupportedOperationException
+            removeInternal(i);
+            addInternal(i, header);
+            return true;
+          }
+        }
+        return add(header);
+    }
+
+    @Override
+    public void replace(Header old, Header header) {
+        for (int i=0; i < size(); i++) {
+            Header hdr = get(i);
+            if (hdr.getNamespaceURI().equals(header.getNamespaceURI()) &&
+                hdr.getLocalPart().equals(header.getLocalPart())) {
+              // Put the new header in the old position. Call super versions
+              // internally to avoid UnsupportedOperationException
+              removeInternal(i);
+              addInternal(i, header);
+              return;
+            }
+          }
+
+          throw new IllegalArgumentException();
+    }
+
+    protected void addInternal(int index, Header header) {
+        super.add(index, header);
+    }
+
+    protected Header removeInternal(int index) {
+        return super.remove(index);
+    }
+
+    /**
+     * Removes the first {@link Header} of the specified name.
+     *
+     * @param name fully qualified name of the header to remove
+     *
+     * @return null if not found.
+     */
+    public
+    @Nullable
+    @Override
+    Header remove(@NotNull QName name) {
+        return remove(name.getNamespaceURI(), name.getLocalPart());
+    }
+
+    /**
+     * Removes the first {@link Header} of the specified name.
+     *
+     * @param index index of the header to remove
+     *
+     * @return removed header
+     */
+    @Override
     public Header remove(int index) {
-        throw new UnsupportedOperationException();
+        removeUnderstoodBit(index);
+        return super.remove(index);
     }
 
     /**
-     * @deprecated
-     *      {@link HeaderList} is monotonic and you can't remove anything.
+     * Removes the "understood" bit for header on the position specified by {@code index} parameter
+     * from the set of understood header bits.
+     *
+     * @param index position of the bit to remove
      */
+    private void removeUnderstoodBit(int index) {
+        assert index < size();
+
+        if (index < 32) {
+            /**
+             * Let
+             *   R be the bit to be removed
+             *   M be a more significant "upper" bit than bit R
+             *   L be a less significant "lower" bit than bit R
+             *
+             * Then following 3 lines of code produce these results:
+             *
+             *   old understoodBits = MMMMMMMMMMMMRLLLLLLLLLLLLLLLLLLL
+             *
+             *   shiftedUpperBits   = 0MMMMMMMMMMMM0000000000000000000
+             *
+             *   lowerBits          = 0000000000000LLLLLLLLLLLLLLLLLLL
+             *
+             *   new understoodBits = 0MMMMMMMMMMMMLLLLLLLLLLLLLLLLLLL
+             *
+             * The R bit is removed and all the upper bits are shifted right (unsigned)
+             */
+            int shiftedUpperBits = understoodBits >>> -31 + index << index;
+            int lowerBits = understoodBits << -index >>> 31 - index >>> 1;
+            understoodBits = shiftedUpperBits | lowerBits;
+
+            if (moreUnderstoodBits != null && moreUnderstoodBits.cardinality() > 0) {
+                if (moreUnderstoodBits.get(0)) {
+                    understoodBits |= 0x80000000;
+                }
+
+                moreUnderstoodBits.clear(0);
+                for (int i = moreUnderstoodBits.nextSetBit(1); i > 0; i = moreUnderstoodBits.nextSetBit(i + 1)) {
+                    moreUnderstoodBits.set(i - 1);
+                    moreUnderstoodBits.clear(i);
+                }
+            }
+        } else if (moreUnderstoodBits != null && moreUnderstoodBits.cardinality() > 0) {
+            index -= 32;
+            moreUnderstoodBits.clear(index);
+            for (int i = moreUnderstoodBits.nextSetBit(index); i >= 1; i = moreUnderstoodBits.nextSetBit(i + 1)) {
+                moreUnderstoodBits.set(i - 1);
+                moreUnderstoodBits.clear(i);
+            }
+        }
+
+        // remove bit set if the new size will be < 33 => we fit all bits into int
+        if (size() - 1 <= 33 && moreUnderstoodBits != null) {
+            moreUnderstoodBits = null;
+        }
+    }
+
+    /**
+     * Removes a single instance of the specified element from this
+     * header list, if it is present.  More formally,
+     * removes a header <tt>h</tt> such that <tt>(o==null ? h==null :
+     * o.equals(h))</tt>, if the header list contains one or more such
+     * headers.  Returns <tt>true</tt> if the list contained the
+     * specified element (or equivalently, if the list changed as a
+     * result of the call).<p>
+     *
+     * @param o element to be removed from this list, if present.
+     * @return <tt>true</tt> if the list contained the specified element.
+     * @see #remove(javax.xml.namespace.QName)
+     */
+    @Override
     public boolean remove(Object o) {
-        throw new UnsupportedOperationException();
+        if (o != null) {
+            for (int index = 0; index < this.size(); index++) {
+                if (o.equals(this.get(index))) {
+                    remove(index);
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    public Header remove(Header h) {
+        if (remove((Object) h)) {
+            return h;
+        } else {
+            return null;
+        }
     }
 
     /**
-     * @deprecated
-     *      {@link HeaderList} is monotonic and you can't remove anything.
+     * Creates a copy.
+     *
+     * This handles null {@link HeaderList} correctly.
+     *
+     * @param original
+     *      Can be null, in which case null will be returned.
      */
-    public boolean removeAll(Collection<?> c) {
-        throw new UnsupportedOperationException();
-    }
-
-    /**
-     * @deprecated
-     *      {@link HeaderList} is monotonic and you can't remove anything.
-     */
-    public boolean retainAll(Collection<?> c) {
-        throw new UnsupportedOperationException();
+    public static HeaderList copy(MessageHeaders original) {
+        if (original == null) {
+            return null;
+        } else {
+            return new HeaderList(original);
+        }
     }
 
     /**
@@ -780,15 +860,117 @@ public final class HeaderList extends ArrayList<Header> {
      *      Can be null, in which case null will be returned.
      */
     public static HeaderList copy(HeaderList original) {
-        if(original==null)
-            return null;
-        else
-            return new HeaderList(original);
+        return copy((MessageHeaders) original);
     }
 
     public void readResponseAddressingHeaders(WSDLPort wsdlPort, WSBinding binding) {
         // read Action
-        String action = getAction(binding.getAddressingVersion(), binding.getSOAPVersion());
+//        String wsaAction = getAction(binding.getAddressingVersion(), binding.getSOAPVersion());
         // TODO: validate client-inbound Action
+    }
+
+    @Override
+    public void understood(QName name) {
+       get(name, true);
+    }
+
+    @Override
+    public void understood(String nsUri, String localName) {
+        get(nsUri, localName, true);
+    }
+
+    @Override
+    public Set<QName> getUnderstoodHeaders() {
+        Set<QName> understoodHdrs = new HashSet<QName>();
+        for (int i = 0; i < size(); i++) {
+            if (isUnderstood(i)) {
+                Header header = get(i);
+                understoodHdrs.add(new QName(header.getNamespaceURI(), header.getLocalPart()));
+            }
+        }
+        return understoodHdrs;
+//        throw new UnsupportedOperationException("getUnderstoodHeaders() is not implemented by HeaderList");
+    }
+
+    @Override
+    public boolean isUnderstood(Header header) {
+        return isUnderstood(header.getNamespaceURI(), header.getLocalPart());
+    }
+
+    @Override
+    public boolean isUnderstood(String nsUri, String localName) {
+        for (int i = 0; i < size(); i++) {
+            Header h = get(i);
+            if (h.getLocalPart().equals(localName) && h.getNamespaceURI().equals(nsUri)) {
+                return isUnderstood(i);
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean isUnderstood(QName name) {
+        return isUnderstood(name.getNamespaceURI(), name.getLocalPart());
+    }
+
+    @Override
+    public Set<QName> getNotUnderstoodHeaders(Set<String> roles, Set<QName> knownHeaders, WSBinding binding) {
+        Set<QName> notUnderstoodHeaders = null;
+        if (roles == null) {
+            roles = new HashSet<String>();
+        }
+        SOAPVersion effectiveSoapVersion = getEffectiveSOAPVersion(binding);
+        roles.add(effectiveSoapVersion.implicitRole);
+        for (int i = 0; i < size(); i++) {
+            if (!isUnderstood(i)) {
+                Header header = get(i);
+                if (!header.isIgnorable(effectiveSoapVersion, roles)) {
+                    QName qName = new QName(header.getNamespaceURI(), header.getLocalPart());
+                    if (binding == null) {
+                        //if binding is null, no further checks needed...we already
+                        //know this header is not understood from the isUnderstood
+                        //check above
+                        if (notUnderstoodHeaders == null) {
+                            notUnderstoodHeaders = new HashSet<QName>();
+                        }
+                        notUnderstoodHeaders.add(qName);
+                    } else {
+                        // if the binding is not null, see if the binding can understand it
+                        if (binding instanceof SOAPBindingImpl && !((SOAPBindingImpl) binding).understandsHeader(qName)) {
+                            if (!knownHeaders.contains(qName)) {
+                                //logger.info("Element not understood=" + qName);
+                                if (notUnderstoodHeaders == null) {
+                                    notUnderstoodHeaders = new HashSet<QName>();
+                                }
+                                notUnderstoodHeaders.add(qName);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return notUnderstoodHeaders;
+    }
+
+    private SOAPVersion getEffectiveSOAPVersion(WSBinding binding) {
+        SOAPVersion mySOAPVersion = (soapVersion != null) ? soapVersion : binding.getSOAPVersion();
+        if (mySOAPVersion == null) {
+            mySOAPVersion = SOAPVersion.SOAP_11;
+        }
+        return mySOAPVersion;
+    }
+
+    public void setSoapVersion(SOAPVersion soapVersion) {
+       this.soapVersion = soapVersion;
+    }
+
+    @Override
+    public Iterator<Header> getHeaders() {
+        return iterator();
+    }
+
+    @Override
+    public List<Header> asList() {
+        return this;
     }
 }

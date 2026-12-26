@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,7 +23,6 @@
  * questions.
  */
 
-
 package com.sun.xml.internal.xsom;
 
 import java.util.Iterator;
@@ -35,7 +34,7 @@ import com.sun.xml.internal.xsom.visitor.XSWildcardVisitor;
 /**
  * Wildcard schema component (used for both attribute wildcard
  * and element wildcard.)
- * 
+ *
  * XSWildcard interface can always be downcasted to either
  * Any, Other, or Union.
  */
@@ -46,7 +45,7 @@ public interface XSWildcard extends XSComponent, XSTerm
     static final int SKIP = 3;
     /**
      * Gets the processing mode.
-     * 
+     *
      * @return
      *      Either LAX, STRICT, or SKIP.
      */
@@ -55,7 +54,7 @@ public interface XSWildcard extends XSComponent, XSTerm
     /**
      * Returns true if the specified namespace URI is valid
      * wrt this wildcard.
-     * 
+     *
      * @param namespaceURI
      *      Use the empty string to test the default no-namespace.
      */

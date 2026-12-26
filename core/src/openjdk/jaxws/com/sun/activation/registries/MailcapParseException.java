@@ -23,18 +23,18 @@
  * questions.
  */
 
-package	com.sun.activation.registries;
+package com.sun.activation.registries;
 
 /**
- *	A class to encapsulate Mailcap parsing related exceptions
+ *      A class to encapsulate Mailcap parsing related exceptions
  */
 public class MailcapParseException extends Exception {
 
     public MailcapParseException() {
-	super();
+        super();
     }
 
     public MailcapParseException(String inInfo) {
-	super(inInfo);
+        super(inInfo);
     }
 }

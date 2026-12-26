@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -49,7 +49,7 @@ public final class ListTransducedAccessorImpl<BeanT,ListT,ItemT,PackT> extends D
      */
     private final Lister<BeanT,ListT,ItemT,PackT> lister;
     /**
-     * {@link Accessor} to get/set the list. 
+     * {@link Accessor} to get/set the list.
      */
     private final Accessor<BeanT,ListT> acc;
 

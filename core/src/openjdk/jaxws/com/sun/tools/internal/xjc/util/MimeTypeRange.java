@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -131,7 +131,7 @@ public class MimeTypeRange {
         StringBuilder sb = new StringBuilder(majorType+'/'+subType);
         if(q!=1)
             sb.append("; q=").append(q);
-        
+
         for( Map.Entry<String,String> p : parameters.entrySet() ) {
             // I'm too lazy to quote the value
             sb.append("; ").append(p.getKey()).append('=').append(p.getValue());

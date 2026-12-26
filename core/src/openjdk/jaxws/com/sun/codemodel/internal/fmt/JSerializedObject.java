@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -39,7 +39,7 @@ import com.sun.codemodel.internal.JResourceFile;
 public class JSerializedObject extends JResourceFile {
 
     private final Object obj;
-    
+
     /**
      * @exception   IOException
      *      If the serialization fails, this exception is thrown
@@ -48,9 +48,9 @@ public class JSerializedObject extends JResourceFile {
         super(name);
         this.obj = obj;
     }
-    
+
     /**
-     * called by JPackage to serialize the object 
+     * called by JPackage to serialize the object
      */
     protected void build( OutputStream os ) throws IOException {
         // serialize the obj into a ByteArrayOutputStream

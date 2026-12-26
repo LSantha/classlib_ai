@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,13 +23,12 @@
  * questions.
  */
 
-
 package com.sun.tools.internal.ws.processor.modeler;
 
 import com.sun.tools.internal.ws.processor.model.Model;
 
 /**
- * A Modeler is used to create a Model of a Web Service from a particular Web 
+ * A Modeler is used to create a Model of a Web Service from a particular Web
  * Web Service description such as a WSDL
  *
  * @author WS Development Team

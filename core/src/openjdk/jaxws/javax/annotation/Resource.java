@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2004, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -63,20 +63,29 @@ public @interface Resource {
     String name() default "";
 
     /**
+     * The name of the resource that the reference points to. It can
+     * link to any compatible resource using the global JNDI names.
+     *
+     * @since Common Annotations 1.1
+     */
+
+    String lookup() default "";
+
+    /**
      * The Java type of the resource.  For field annotations,
      * the default is the type of the field.  For method annotations,
      * the default is the type of the JavaBeans property.
      * For class annotations, there is no default and this must be
      * specified.
      */
-    Class type() default java.lang.Object.class;
+    Class<?> type() default java.lang.Object.class;
 
     /**
      * The two possible authentication types for a resource.
      */
     enum AuthenticationType {
-	    CONTAINER,
-	    APPLICATION
+            CONTAINER,
+            APPLICATION
     }
 
     /**

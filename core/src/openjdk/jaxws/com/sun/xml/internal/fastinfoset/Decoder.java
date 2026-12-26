@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -24,6 +24,7 @@
  *
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
+
 package com.sun.xml.internal.fastinfoset;
 
 import com.sun.xml.internal.fastinfoset.alphabet.BuiltInRestrictedAlphabets;
@@ -50,7 +51,7 @@ import com.sun.xml.internal.org.jvnet.fastinfoset.FastInfosetParser;
 /**
  * Abstract decoder for developing concrete encoders.
  *
- * Concrete implementations extending Decoder will utilize methods on Decoder 
+ * Concrete implementations extending Decoder will utilize methods on Decoder
  * to decode XML infoset according to the Fast Infoset standard. It is the
  * responsibility of the concrete implementation to ensure that methods are
  * invoked in the correct order to correctly decode a valid fast infoset
@@ -62,48 +63,48 @@ import com.sun.xml.internal.org.jvnet.fastinfoset.FastInfosetParser;
  * methods that take org.sax.xml.DefaultHandler as a parameter.
  *
  * <p>
- * Buffering of octets that are read from an {@link java.io.InputStream} is 
+ * Buffering of octets that are read from an {@link java.io.InputStream} is
  * supported in a similar manner to a {@link java.io.BufferedInputStream}.
  * Combining buffering with decoding enables better performance.
  *
  * <p>
- * More than one fast infoset document may be decoded from the 
+ * More than one fast infoset document may be decoded from the
  * {@link java.io.InputStream}.
  */
 public abstract class Decoder implements FastInfosetParser {
 
     private static final char[] XML_NAMESPACE_NAME_CHARS =
             EncodingConstants.XML_NAMESPACE_NAME.toCharArray();
-    
+
     private static final char[] XMLNS_NAMESPACE_PREFIX_CHARS =
             EncodingConstants.XMLNS_NAMESPACE_PREFIX.toCharArray();
-    
+
     private static final char[] XMLNS_NAMESPACE_NAME_CHARS =
             EncodingConstants.XMLNS_NAMESPACE_NAME.toCharArray();
-    
+
     /**
      * String interning system property.
      */
     public static final String STRING_INTERNING_SYSTEM_PROPERTY =
-        "com.sun.xml.internal.fastinfoset.parser.string-interning";
+            "com.sun.xml.internal.fastinfoset.parser.string-interning";
 
     /**
      * Internal buffer size interning system property.
      */
     public static final String BUFFER_SIZE_SYSTEM_PROPERTY =
-        "com.sun.xml.internal.fastinfoset.parser.buffer-size";
+            "com.sun.xml.internal.fastinfoset.parser.buffer-size";
 
     private static boolean _stringInterningSystemDefault = false;
-    
+
     private static int _bufferSizeSystemDefault = 1024;
 
     static {
         String p = System.getProperty(STRING_INTERNING_SYSTEM_PROPERTY,
-            Boolean.toString(_stringInterningSystemDefault));
+                Boolean.toString(_stringInterningSystemDefault));
         _stringInterningSystemDefault = Boolean.valueOf(p).booleanValue();
 
         p = System.getProperty(BUFFER_SIZE_SYSTEM_PROPERTY,
-            Integer.toString(_bufferSizeSystemDefault));
+                Integer.toString(_bufferSizeSystemDefault));
         try {
             int i = Integer.valueOf(p).intValue();
             if (i > 0) {
@@ -126,31 +127,31 @@ public abstract class Decoder implements FastInfosetParser {
     /**
      * The map of URIs to referenced vocabularies.
      */
-    private Map _externalVocabularies;    
+    private Map _externalVocabularies;
 
     /**
      * True if can parse fragments.
      */
     protected boolean _parseFragments;
-    
+
     /**
      * True if needs to close underlying input stream.
      */
     protected boolean _needForceStreamClose;
-    
+
     /**
      * True if the vocabulary is internally created by decoder.
      */
     private boolean _vIsInternal;
-    
+
     /**
-     * The list of Notation Information Items that are part of the 
+     * The list of Notation Information Items that are part of the
      * Document Information Item.
      */
     protected List _notations;
 
     /**
-     * The list of Unparsed Entity Information Items that are part of the 
+     * The list of Unparsed Entity Information Items that are part of the
      * Document Information Item.
      */
     protected List _unparsedEntities;
@@ -159,7 +160,7 @@ public abstract class Decoder implements FastInfosetParser {
      * The map of URIs to registered encoding algorithms.
      */
     protected Map _registeredEncodingAlgorithms = new HashMap();
-    
+
     /**
      * The vocabulary used for decoding.
      */
@@ -169,12 +170,12 @@ public abstract class Decoder implements FastInfosetParser {
      * The prefix table of the vocabulary.
      */
     protected PrefixArray _prefixTable;
-    
+
     /**
      * The element name table of the vocabulary.
      */
     protected QualifiedNameArray _elementNameTable;
-    
+
     /**
      * The attribute name table of the vocabulary.
      */
@@ -225,14 +226,14 @@ public abstract class Decoder implements FastInfosetParser {
      * The size of the internal buffer.
      */
     protected int _bufferSize = _bufferSizeSystemDefault;
-    
+
     /**
      * The internal buffer used for decoding.
      */
     protected byte[] _octetBuffer = new byte[_bufferSizeSystemDefault];
 
     /**
-     * A mark into the internal buffer used for decoding encoded algorithm 
+     * A mark into the internal buffer used for decoding encoded algorithm
      * or restricted alphabet data.
      */
     protected int _octetBufferStart;
@@ -266,7 +267,7 @@ public abstract class Decoder implements FastInfosetParser {
      * Helper class that checks for duplicate attribute information items.
      */
     protected DuplicateAttributeVerifier _duplicateAttributeVerifier = new DuplicateAttributeVerifier();
-    
+
     /**
      * Default constructor for the Decoder.
      */
@@ -280,23 +281,23 @@ public abstract class Decoder implements FastInfosetParser {
         _vIsInternal = true;
     }
 
-    
+
     // FastInfosetParser interface
-        
+
     /**
      * {@inheritDoc}
      */
     public void setStringInterning(boolean stringInterning) {
         _stringInterning = stringInterning;
-    } 
-    
+    }
+
     /**
      * {@inheritDoc}
      */
     public boolean getStringInterning() {
         return _stringInterning;
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -305,14 +306,14 @@ public abstract class Decoder implements FastInfosetParser {
             _bufferSize = bufferSize;
         }
     }
-    
+
     /**
      * {@inheritDoc}
      */
     public int getBufferSize() {
         return _bufferSize;
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -322,14 +323,14 @@ public abstract class Decoder implements FastInfosetParser {
             _registeredEncodingAlgorithms = new HashMap();
         }
     }
-    
+
     /**
      * {@inheritDoc}
      */
     public Map getRegisteredEncodingAlgorithms() {
         return _registeredEncodingAlgorithms;
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -349,37 +350,37 @@ public abstract class Decoder implements FastInfosetParser {
     public Map getExternalVocabularies() {
         return _externalVocabularies;
     }
-    
+
     /**
      * {@inheritDoc}
      */
     public void setParseFragments(boolean parseFragments) {
         _parseFragments = parseFragments;
     }
-    
+
     /**
      * {@inheritDoc}
      */
     public boolean getParseFragments() {
         return _parseFragments;
     }
-    
+
     /**
      * {@inheritDoc}
      */
     public void setForceStreamClose(boolean needForceStreamClose) {
         _needForceStreamClose = needForceStreamClose;
     }
-    
+
     /**
      * {@inheritDoc}
      */
     public boolean getForceStreamClose() {
         return _needForceStreamClose;
     }
-    
+
 // End FastInfosetParser interface
-    
+
     /**
      * Reset the decoder for reuse decoding another XML infoset.
      */
@@ -422,14 +423,16 @@ public abstract class Decoder implements FastInfosetParser {
             decodeInitialVocabulary();
         } else if (b != 0) {
             throw new IOException(CommonResourceBundle.getInstance().
-                getString("message.optinalValues"));
+                    getString("message.optinalValues"));
         }
     }
 
     protected final void decodeAdditionalData() throws FastInfosetException, IOException {
-        for (int i = 0; i < decodeNumberOfItemsOfSequence(); i++) {
-            String URI = decodeNonEmptyOctetStringOnSecondBitAsUtf8String();
-            
+        final int noOfItems = decodeNumberOfItemsOfSequence();
+
+        for (int i = 0; i < noOfItems; i++) {
+            /*String URI = */decodeNonEmptyOctetStringOnSecondBitAsUtf8String();
+
             decodeNonEmptyOctetStringLengthOnSecondBit();
             ensureOctetBufferSize();
             _octetBufferStart = _octetBufferOffset;
@@ -508,42 +511,48 @@ public abstract class Decoder implements FastInfosetParser {
                     getInstance().getString("message.noExternalVocabularies"));
         }
 
-        String externalVocabularyURI = 
+        String externalVocabularyURI =
                 decodeNonEmptyOctetStringOnSecondBitAsUtf8String();
-        
+
         Object o = _externalVocabularies.get(externalVocabularyURI);
         if (o instanceof ParserVocabulary) {
-            _v.setReferencedVocabulary(externalVocabularyURI, 
+            _v.setReferencedVocabulary(externalVocabularyURI,
                     (ParserVocabulary)o, false);
         } else if (o instanceof com.sun.xml.internal.org.jvnet.fastinfoset.ExternalVocabulary) {
-            com.sun.xml.internal.org.jvnet.fastinfoset.ExternalVocabulary v = 
+            com.sun.xml.internal.org.jvnet.fastinfoset.ExternalVocabulary v =
                     (com.sun.xml.internal.org.jvnet.fastinfoset.ExternalVocabulary)o;
             ParserVocabulary pv = new ParserVocabulary(v.vocabulary);
-            
+
             _externalVocabularies.put(externalVocabularyURI, pv);
-            _v.setReferencedVocabulary(externalVocabularyURI, 
+            _v.setReferencedVocabulary(externalVocabularyURI,
                     pv, false);
-        } else {            
+        } else {
             throw new FastInfosetException(CommonResourceBundle.getInstance().
-                    getString("message.externalVocabularyNotRegistered", 
+                    getString("message.externalVocabularyNotRegistered",
                     new Object[]{externalVocabularyURI}));
-        }        
+        }
     }
 
     private void decodeTableItems(StringArray array) throws FastInfosetException, IOException {
-        for (int i = 0; i < decodeNumberOfItemsOfSequence(); i++) {
+        final int noOfItems = decodeNumberOfItemsOfSequence();
+
+        for (int i = 0; i < noOfItems; i++) {
             array.add(decodeNonEmptyOctetStringOnSecondBitAsUtf8String());
         }
     }
 
     private void decodeTableItems(PrefixArray array) throws FastInfosetException, IOException {
-        for (int i = 0; i < decodeNumberOfItemsOfSequence(); i++) {
+        final int noOfItems = decodeNumberOfItemsOfSequence();
+
+        for (int i = 0; i < noOfItems; i++) {
             array.add(decodeNonEmptyOctetStringOnSecondBitAsUtf8String());
         }
     }
-    
+
     private void decodeTableItems(ContiguousCharArrayArray array) throws FastInfosetException, IOException {
-        for (int i = 0; i < decodeNumberOfItemsOfSequence(); i++) {
+        final int noOfItems = decodeNumberOfItemsOfSequence();
+
+        for (int i = 0; i < noOfItems; i++) {
             switch(decodeNonIdentifyingStringOnFirstBit()) {
                 case NISTRING_STRING:
                     array.add(_charBuffer, _charBufferLength);
@@ -553,9 +562,11 @@ public abstract class Decoder implements FastInfosetParser {
             }
         }
     }
-    
+
     private void decodeTableItems(CharArrayArray array) throws FastInfosetException, IOException {
-        for (int i = 0; i < decodeNumberOfItemsOfSequence(); i++) {
+        final int noOfItems = decodeNumberOfItemsOfSequence();
+
+        for (int i = 0; i < noOfItems; i++) {
             switch(decodeNonIdentifyingStringOnFirstBit()) {
                 case NISTRING_STRING:
                     array.add(new CharArray(_charBuffer, 0, _charBufferLength, true));
@@ -567,7 +578,9 @@ public abstract class Decoder implements FastInfosetParser {
     }
 
     private void decodeTableItems(QualifiedNameArray array, boolean isAttribute) throws FastInfosetException, IOException {
-        for (int i = 0; i < decodeNumberOfItemsOfSequence(); i++) {
+        final int noOfItems = decodeNumberOfItemsOfSequence();
+
+        for (int i = 0; i < noOfItems; i++) {
             final int b = read();
 
             String prefix = "";
@@ -576,14 +589,14 @@ public abstract class Decoder implements FastInfosetParser {
                 prefixIndex = decodeIntegerIndexOnSecondBit();
                 prefix = _v.prefix.get(prefixIndex);
             }
-            
+
             String namespaceName = "";
             int namespaceNameIndex = -1;
             if ((b & EncodingConstants.NAME_SURROGATE_NAME_FLAG) > 0) {
                 namespaceNameIndex = decodeIntegerIndexOnSecondBit();
-                namespaceName = _v.prefix.get(prefixIndex);
+                namespaceName = _v.namespaceName.get(namespaceNameIndex);
             }
-            
+
             if (namespaceName == "" && prefix != "") {
                 throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.missingNamespace"));
             }
@@ -591,8 +604,8 @@ public abstract class Decoder implements FastInfosetParser {
             final int localNameIndex = decodeIntegerIndexOnSecondBit();
             final String localName = _v.localName.get(localNameIndex);
 
-            QualifiedName qualifiedName = new QualifiedName(prefix, namespaceName, localName, 
-                    prefixIndex, namespaceNameIndex, localNameIndex, 
+            QualifiedName qualifiedName = new QualifiedName(prefix, namespaceName, localName,
+                    prefixIndex, namespaceNameIndex, localNameIndex,
                     _charBuffer);
             if (isAttribute) {
                 qualifiedName.createAttributeValues(DuplicateAttributeVerifier.MAP_SIZE);
@@ -604,9 +617,9 @@ public abstract class Decoder implements FastInfosetParser {
     private int decodeNumberOfItemsOfSequence() throws IOException {
         final int b = read();
         if (b < 128) {
-            return b;
+            return b + 1;
         } else {
-            return ((b & 0x0F) << 16) | (read() << 8) | read();
+            return (((b & 0x0F) << 16) | (read() << 8) | read()) + 129;
         }
     }
 
@@ -622,9 +635,9 @@ public abstract class Decoder implements FastInfosetParser {
             String name = decodeIdentifyingNonEmptyStringOnFirstBit(_v.otherNCName);
 
             String system_identifier = ((_b & EncodingConstants.NOTATIONS_SYSTEM_IDENTIFIER_FLAG) > 0)
-                ? decodeIdentifyingNonEmptyStringOnFirstBit(_v.otherURI) : "";
+            ? decodeIdentifyingNonEmptyStringOnFirstBit(_v.otherURI) : "";
             String public_identifier = ((_b & EncodingConstants.NOTATIONS_PUBLIC_IDENTIFIER_FLAG) > 0)
-                ? decodeIdentifyingNonEmptyStringOnFirstBit(_v.otherURI) : "";
+            ? decodeIdentifyingNonEmptyStringOnFirstBit(_v.otherURI) : "";
 
             Notation notation = new Notation(name, system_identifier, public_identifier);
             _notations.add(notation);
@@ -649,7 +662,7 @@ public abstract class Decoder implements FastInfosetParser {
             String system_identifier = decodeIdentifyingNonEmptyStringOnFirstBit(_v.otherURI);
 
             String public_identifier = ((_b & EncodingConstants.UNPARSED_ENTITIES_PUBLIC_IDENTIFIER_FLAG) > 0)
-                ? decodeIdentifyingNonEmptyStringOnFirstBit(_v.otherURI) : "";
+            ? decodeIdentifyingNonEmptyStringOnFirstBit(_v.otherURI) : "";
 
             String notation_name = decodeIdentifyingNonEmptyStringOnFirstBit(_v.otherNCName);
 
@@ -666,7 +679,7 @@ public abstract class Decoder implements FastInfosetParser {
     protected final String decodeCharacterEncodingScheme() throws FastInfosetException, IOException {
         return decodeNonEmptyOctetStringOnSecondBitAsUtf8String();
     }
-    
+
     protected final String decodeVersion() throws FastInfosetException, IOException {
         switch(decodeNonIdentifyingStringOnFirstBit()) {
             case NISTRING_STRING:
@@ -687,7 +700,7 @@ public abstract class Decoder implements FastInfosetParser {
 
     protected final QualifiedName decodeEIIIndexMedium() throws FastInfosetException, IOException {
         final int i = (((_b & EncodingConstants.INTEGER_3RD_BIT_MEDIUM_MASK) << 8) | read())
-            + EncodingConstants.INTEGER_3RD_BIT_SMALL_LIMIT;
+        + EncodingConstants.INTEGER_3RD_BIT_SMALL_LIMIT;
         return _v.elementName._array[i];
     }
 
@@ -696,11 +709,11 @@ public abstract class Decoder implements FastInfosetParser {
         if ((_b & EncodingConstants.INTEGER_3RD_BIT_LARGE_LARGE_FLAG) == 0x20) {
             // EII large index
             i = (((_b & EncodingConstants.INTEGER_3RD_BIT_LARGE_MASK) << 16) | (read() << 8) | read())
-                + EncodingConstants.INTEGER_3RD_BIT_MEDIUM_LIMIT;
+            + EncodingConstants.INTEGER_3RD_BIT_MEDIUM_LIMIT;
         } else {
             // EII large large index
             i = (((read() & EncodingConstants.INTEGER_3RD_BIT_LARGE_LARGE_MASK) << 16) | (read() << 8) | read())
-                + EncodingConstants.INTEGER_3RD_BIT_LARGE_LIMIT;
+            + EncodingConstants.INTEGER_3RD_BIT_LARGE_LIMIT;
         }
         return _v.elementName._array[i];
     }
@@ -712,39 +725,39 @@ public abstract class Decoder implements FastInfosetParser {
             // no prefix, no namespace
             case 0:
                 return q.set(
-                        "", 
-                        "", 
+                        "",
+                        "",
                         decodeIdentifyingNonEmptyStringOnFirstBit(_v.localName),
                         -1,
                         -1,
                         _identifier,
                         null);
-            // no prefix, namespace
+                // no prefix, namespace
             case 1:
                 return q.set(
                         "",
-                        decodeIdentifyingNonEmptyStringIndexOnFirstBitAsNamespaceName(false), 
+                        decodeIdentifyingNonEmptyStringIndexOnFirstBitAsNamespaceName(false),
                         decodeIdentifyingNonEmptyStringOnFirstBit(_v.localName),
                         -1,
                         _namespaceNameIndex,
                         _identifier,
                         null);
-            // prefix, no namespace
+                // prefix, no namespace
             case 2:
                 throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.qNameMissingNamespaceName"));
-            // prefix, namespace
+                // prefix, namespace
             case 3:
                 return q.set(
-                        decodeIdentifyingNonEmptyStringIndexOnFirstBitAsPrefix(true), 
-                        decodeIdentifyingNonEmptyStringIndexOnFirstBitAsNamespaceName(true), 
+                        decodeIdentifyingNonEmptyStringIndexOnFirstBitAsPrefix(true),
+                        decodeIdentifyingNonEmptyStringIndexOnFirstBitAsNamespaceName(true),
                         decodeIdentifyingNonEmptyStringOnFirstBit(_v.localName),
                         _prefixIndex,
                         _namespaceNameIndex,
                         _identifier,
                         _charBuffer);
             default:
-                throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingEII"));                
-        }        
+                throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingEII"));
+        }
     }
 
     protected static final int NISTRING_STRING              = 0;
@@ -773,9 +786,9 @@ public abstract class Decoder implements FastInfosetParser {
             {
                 _addToTable = (b & EncodingConstants.NISTRING_ADD_TO_TABLE_FLAG) > 0;
                 final int length = (read() << 24) |
-                    (read() << 16) |
-                    (read() << 8) |
-                    read();
+                        (read() << 16) |
+                        (read() << 8) |
+                        read();
                 _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT;
                 decodeUtf8StringAsCharBuffer();
                 return NISTRING_STRING;
@@ -794,9 +807,9 @@ public abstract class Decoder implements FastInfosetParser {
             {
                 _addToTable = (b & EncodingConstants.NISTRING_ADD_TO_TABLE_FLAG) > 0;
                 final int length = (read() << 24) |
-                    (read() << 16) |
-                    (read() << 8) |
-                    read();
+                        (read() << 16) |
+                        (read() << 8) |
+                        read();
                 _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT;
                 decodeUtf16StringAsCharBuffer();
                 return NISTRING_STRING;
@@ -810,7 +823,7 @@ public abstract class Decoder implements FastInfosetParser {
                 _identifier |= (b2 & 0xF0) >> 4;
 
                 decodeOctetsOnFifthBitOfNonIdentifyingStringOnFirstBit(b2);
-                
+
                 decodeRestrictedAlphabetAsCharBuffer();
                 return NISTRING_STRING;
             }
@@ -830,11 +843,11 @@ public abstract class Decoder implements FastInfosetParser {
                 return NISTRING_INDEX;
             case DecoderStateTables.NISTRING_INDEX_MEDIUM:
                 _integer = (((b & EncodingConstants.INTEGER_2ND_BIT_MEDIUM_MASK) << 8) | read())
-                    + EncodingConstants.INTEGER_2ND_BIT_SMALL_LIMIT;
+                + EncodingConstants.INTEGER_2ND_BIT_SMALL_LIMIT;
                 return NISTRING_INDEX;
             case DecoderStateTables.NISTRING_INDEX_LARGE:
                 _integer = (((b & EncodingConstants.INTEGER_2ND_BIT_LARGE_MASK) << 16) | (read() << 8) | read())
-                    + EncodingConstants.INTEGER_2ND_BIT_MEDIUM_LIMIT;
+                + EncodingConstants.INTEGER_2ND_BIT_MEDIUM_LIMIT;
                 return NISTRING_INDEX;
             case DecoderStateTables.NISTRING_EMPTY:
                 return NISTRING_EMPTY_STRING;
@@ -856,9 +869,9 @@ public abstract class Decoder implements FastInfosetParser {
                 break;
             case DecoderStateTables.NISTRING_UTF8_LARGE_LENGTH:
                 final int length = (read() << 24) |
-                    (read() << 16) |
-                    (read() << 8) |
-                    read();
+                        (read() << 16) |
+                        (read() << 8) |
+                        read();
                 _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_5TH_BIT_MEDIUM_LIMIT;
                 break;
             default:
@@ -876,20 +889,20 @@ public abstract class Decoder implements FastInfosetParser {
             case 0:
                 _octetBufferLength = 1;
                 break;
-            // Small length
+                // Small length
             case 1:
                 _octetBufferLength = 2;
                 break;
-            // Medium length
+                // Medium length
             case 2:
                 _octetBufferLength = read() + EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_SMALL_LIMIT;
                 break;
-            // Large length
+                // Large length
             case 3:
                 _octetBufferLength = (read() << 24) |
-                    (read() << 16) |
-                    (read() << 8) |
-                    read();
+                        (read() << 16) |
+                        (read() << 8) |
+                        read();
                 _octetBufferLength += EncodingConstants.OCTET_STRING_LENGTH_7TH_BIT_MEDIUM_LIMIT;
                 break;
         }
@@ -922,9 +935,9 @@ public abstract class Decoder implements FastInfosetParser {
             case DecoderStateTables.ISTRING_LARGE_LENGTH:
             {
                 final int length = (read() << 24) |
-                    (read() << 16) |
-                    (read() << 8) |
-                    read();
+                        (read() << 16) |
+                        (read() << 8) |
+                        read();
                 _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_2ND_BIT_MEDIUM_LIMIT;
                 final String s = (_stringInterning) ? decodeUtf8StringAsString().intern() : decodeUtf8StringAsString();
                 _identifier = table.add(s) - 1;
@@ -935,11 +948,11 @@ public abstract class Decoder implements FastInfosetParser {
                 return table._array[_identifier];
             case DecoderStateTables.ISTRING_INDEX_MEDIUM:
                 _identifier = (((b & EncodingConstants.INTEGER_2ND_BIT_MEDIUM_MASK) << 8) | read())
-                    + EncodingConstants.INTEGER_2ND_BIT_SMALL_LIMIT;
+                + EncodingConstants.INTEGER_2ND_BIT_SMALL_LIMIT;
                 return table._array[_identifier];
             case DecoderStateTables.ISTRING_INDEX_LARGE:
                 _identifier = (((b & EncodingConstants.INTEGER_2ND_BIT_LARGE_MASK) << 16) | (read() << 8) | read())
-                    + EncodingConstants.INTEGER_2ND_BIT_MEDIUM_LIMIT;
+                + EncodingConstants.INTEGER_2ND_BIT_MEDIUM_LIMIT;
                 return table._array[_identifier];
             default:
                 throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingIdentifyingString"));
@@ -947,7 +960,7 @@ public abstract class Decoder implements FastInfosetParser {
     }
 
     protected int _prefixIndex;
-    
+
     /*
      * C.13
      */
@@ -958,13 +971,13 @@ public abstract class Decoder implements FastInfosetParser {
             {
                 _octetBufferLength = EncodingConstants.XML_NAMESPACE_PREFIX_LENGTH;
                 decodeUtf8StringAsCharBuffer();
-                
+
                 if (_charBuffer[0] == 'x' &&
                         _charBuffer[1] == 'm' &&
                         _charBuffer[2] == 'l') {
                     throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.prefixIllegal"));
                 }
-                
+
                 final String s = (_stringInterning) ? new String(_charBuffer, 0, _charBufferLength).intern() :
                     new String(_charBuffer, 0, _charBufferLength);
                 _prefixIndex = _v.prefix.add(s);
@@ -974,7 +987,7 @@ public abstract class Decoder implements FastInfosetParser {
             {
                 _octetBufferLength = EncodingConstants.XMLNS_NAMESPACE_PREFIX_LENGTH;
                 decodeUtf8StringAsCharBuffer();
-                
+
                 if (_charBuffer[0] == 'x' &&
                         _charBuffer[1] == 'm' &&
                         _charBuffer[2] == 'l' &&
@@ -982,7 +995,7 @@ public abstract class Decoder implements FastInfosetParser {
                         _charBuffer[4] == 's') {
                     throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.xmlns"));
                 }
-                
+
                 final String s = (_stringInterning) ? new String(_charBuffer, 0, _charBufferLength).intern() :
                     new String(_charBuffer, 0, _charBufferLength);
                 _prefixIndex = _v.prefix.add(s);
@@ -1007,9 +1020,9 @@ public abstract class Decoder implements FastInfosetParser {
             case DecoderStateTables.ISTRING_LARGE_LENGTH:
             {
                 final int length = (read() << 24) |
-                    (read() << 16) |
-                    (read() << 8) |
-                    read();
+                        (read() << 16) |
+                        (read() << 8) |
+                        read();
                 _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_2ND_BIT_MEDIUM_LIMIT;
                 final String s = (_stringInterning) ? decodeUtf8StringAsString().intern() : decodeUtf8StringAsString();
                 _prefixIndex = _v.prefix.add(s);
@@ -1024,7 +1037,7 @@ public abstract class Decoder implements FastInfosetParser {
                         throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.wrongNamespaceName"));
                     }
                     return EncodingConstants.XML_NAMESPACE_PREFIX;
-                } else {                    
+                } else {
                     throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.missingNamespaceName"));
                 }
             case DecoderStateTables.ISTRING_INDEX_SMALL:
@@ -1032,17 +1045,17 @@ public abstract class Decoder implements FastInfosetParser {
                 return _v.prefix._array[_prefixIndex - 1];
             case DecoderStateTables.ISTRING_INDEX_MEDIUM:
                 _prefixIndex = (((b & EncodingConstants.INTEGER_2ND_BIT_MEDIUM_MASK) << 8) | read())
-                    + EncodingConstants.INTEGER_2ND_BIT_SMALL_LIMIT;
+                + EncodingConstants.INTEGER_2ND_BIT_SMALL_LIMIT;
                 return _v.prefix._array[_prefixIndex - 1];
             case DecoderStateTables.ISTRING_INDEX_LARGE:
                 _prefixIndex = (((b & EncodingConstants.INTEGER_2ND_BIT_LARGE_MASK) << 16) | (read() << 8) | read())
-                    + EncodingConstants.INTEGER_2ND_BIT_MEDIUM_LIMIT;
+                + EncodingConstants.INTEGER_2ND_BIT_MEDIUM_LIMIT;
                 return _v.prefix._array[_prefixIndex - 1];
             default:
                 throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingIdentifyingStringForPrefix"));
         }
     }
-    
+
     /*
      * C.13
      */
@@ -1058,7 +1071,7 @@ public abstract class Decoder implements FastInfosetParser {
                         throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.wrongNamespaceName"));
                     }
                     return EncodingConstants.XML_NAMESPACE_PREFIX;
-                } else {                    
+                } else {
                     throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.missingNamespaceName"));
                 }
             case DecoderStateTables.ISTRING_INDEX_SMALL:
@@ -1066,19 +1079,19 @@ public abstract class Decoder implements FastInfosetParser {
                 return _v.prefix._array[_prefixIndex - 1];
             case DecoderStateTables.ISTRING_INDEX_MEDIUM:
                 _prefixIndex = (((b & EncodingConstants.INTEGER_2ND_BIT_MEDIUM_MASK) << 8) | read())
-                    + EncodingConstants.INTEGER_2ND_BIT_SMALL_LIMIT;
+                + EncodingConstants.INTEGER_2ND_BIT_SMALL_LIMIT;
                 return _v.prefix._array[_prefixIndex - 1];
             case DecoderStateTables.ISTRING_INDEX_LARGE:
                 _prefixIndex = (((b & EncodingConstants.INTEGER_2ND_BIT_LARGE_MASK) << 16) | (read() << 8) | read())
-                    + EncodingConstants.INTEGER_2ND_BIT_MEDIUM_LIMIT;
+                + EncodingConstants.INTEGER_2ND_BIT_MEDIUM_LIMIT;
                 return _v.prefix._array[_prefixIndex - 1];
             default:
                 throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingIdentifyingStringForPrefix"));
         }
     }
-    
+
     protected int _namespaceNameIndex;
-    
+
     /*
      * C.13
      */
@@ -1098,11 +1111,11 @@ public abstract class Decoder implements FastInfosetParser {
             {
                 _octetBufferLength = EncodingConstants.XMLNS_NAMESPACE_NAME_LENGTH;
                 decodeUtf8StringAsCharBuffer();
-                
+
                 if (compareCharsWithCharBufferFromEndToStart(XMLNS_NAMESPACE_NAME_CHARS)) {
                     throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.xmlnsConnotBeBoundToPrefix"));
                 }
-                
+
                 final String s = (_stringInterning) ? new String(_charBuffer, 0, _charBufferLength).intern() :
                     new String(_charBuffer, 0, _charBufferLength);
                 _namespaceNameIndex = _v.namespaceName.add(s);
@@ -1112,11 +1125,11 @@ public abstract class Decoder implements FastInfosetParser {
             {
                 _octetBufferLength = EncodingConstants.XML_NAMESPACE_NAME_LENGTH;
                 decodeUtf8StringAsCharBuffer();
-                
+
                 if (compareCharsWithCharBufferFromEndToStart(XML_NAMESPACE_NAME_CHARS)) {
                     throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.illegalNamespaceName"));
                 }
-                
+
                 final String s = (_stringInterning) ? new String(_charBuffer, 0, _charBufferLength).intern() :
                     new String(_charBuffer, 0, _charBufferLength);
                 _namespaceNameIndex = _v.namespaceName.add(s);
@@ -1132,9 +1145,9 @@ public abstract class Decoder implements FastInfosetParser {
             case DecoderStateTables.ISTRING_LARGE_LENGTH:
             {
                 final int length = (read() << 24) |
-                    (read() << 16) |
-                    (read() << 8) |
-                    read();
+                        (read() << 16) |
+                        (read() << 8) |
+                        read();
                 _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_2ND_BIT_MEDIUM_LIMIT;
                 final String s = (_stringInterning) ? decodeUtf8StringAsString().intern() : decodeUtf8StringAsString();
                 _namespaceNameIndex = _v.namespaceName.add(s);
@@ -1147,22 +1160,22 @@ public abstract class Decoder implements FastInfosetParser {
                 } else {
                     throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.namespaceWithoutPrefix"));
                 }
-            case DecoderStateTables.ISTRING_INDEX_SMALL: 
+            case DecoderStateTables.ISTRING_INDEX_SMALL:
                 _namespaceNameIndex = b & EncodingConstants.INTEGER_2ND_BIT_SMALL_MASK;
                 return _v.namespaceName._array[_namespaceNameIndex - 1];
             case DecoderStateTables.ISTRING_INDEX_MEDIUM:
                 _namespaceNameIndex = (((b & EncodingConstants.INTEGER_2ND_BIT_MEDIUM_MASK) << 8) | read())
-                    + EncodingConstants.INTEGER_2ND_BIT_SMALL_LIMIT;
+                + EncodingConstants.INTEGER_2ND_BIT_SMALL_LIMIT;
                 return _v.namespaceName._array[_namespaceNameIndex - 1];
             case DecoderStateTables.ISTRING_INDEX_LARGE:
                 _namespaceNameIndex = (((b & EncodingConstants.INTEGER_2ND_BIT_LARGE_MASK) << 16) | (read() << 8) | read())
-                    + EncodingConstants.INTEGER_2ND_BIT_MEDIUM_LIMIT;
+                + EncodingConstants.INTEGER_2ND_BIT_MEDIUM_LIMIT;
                 return _v.namespaceName._array[_namespaceNameIndex - 1];
             default:
                 throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingForNamespaceName"));
         }
     }
-    
+
     /*
      * C.13
      */
@@ -1176,32 +1189,32 @@ public abstract class Decoder implements FastInfosetParser {
                 } else {
                     throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.namespaceWithoutPrefix"));
                 }
-            case DecoderStateTables.ISTRING_INDEX_SMALL: 
+            case DecoderStateTables.ISTRING_INDEX_SMALL:
                 _namespaceNameIndex = b & EncodingConstants.INTEGER_2ND_BIT_SMALL_MASK;
                 return _v.namespaceName._array[_namespaceNameIndex - 1];
             case DecoderStateTables.ISTRING_INDEX_MEDIUM:
                 _namespaceNameIndex = (((b & EncodingConstants.INTEGER_2ND_BIT_MEDIUM_MASK) << 8) | read())
-                    + EncodingConstants.INTEGER_2ND_BIT_SMALL_LIMIT;
+                + EncodingConstants.INTEGER_2ND_BIT_SMALL_LIMIT;
                 return _v.namespaceName._array[_namespaceNameIndex - 1];
             case DecoderStateTables.ISTRING_INDEX_LARGE:
                 _namespaceNameIndex = (((b & EncodingConstants.INTEGER_2ND_BIT_LARGE_MASK) << 16) | (read() << 8) | read())
-                    + EncodingConstants.INTEGER_2ND_BIT_MEDIUM_LIMIT;
+                + EncodingConstants.INTEGER_2ND_BIT_MEDIUM_LIMIT;
                 return _v.namespaceName._array[_namespaceNameIndex - 1];
             default:
                 throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingForNamespaceName"));
         }
     }
-    
+
     private boolean compareCharsWithCharBufferFromEndToStart(char[] c) {
         int i = _charBufferLength ;
         while (--i >= 0) {
             if (c[i] != _charBuffer[i]) {
                 return false;
             }
-        }        
+        }
         return true;
     }
-    
+
     /*
      * C.22
      */
@@ -1233,9 +1246,9 @@ public abstract class Decoder implements FastInfosetParser {
             case DecoderStateTables.ISTRING_LARGE_LENGTH:
             {
                 final int length = (read() << 24) |
-                    (read() << 16) |
-                    (read() << 8) |
-                    read();
+                        (read() << 16) |
+                        (read() << 8) |
+                        read();
                 _octetBufferLength = length + EncodingConstants.OCTET_STRING_LENGTH_2ND_BIT_MEDIUM_LIMIT;
                 break;
             }
@@ -1246,21 +1259,21 @@ public abstract class Decoder implements FastInfosetParser {
                 throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.decodingNonEmptyOctet"));
         }
     }
-    
+
     /*
      * C.25
      */
     protected final int decodeIntegerIndexOnSecondBit() throws FastInfosetException, IOException {
-        final int b = read();
+        final int b = read() | 0x80;
         switch(DecoderStateTables.ISTRING(b)) {
             case DecoderStateTables.ISTRING_INDEX_SMALL:
                 return b & EncodingConstants.INTEGER_2ND_BIT_SMALL_MASK;
             case DecoderStateTables.ISTRING_INDEX_MEDIUM:
                 return (((b & EncodingConstants.INTEGER_2ND_BIT_MEDIUM_MASK) << 8) | read())
-                    + EncodingConstants.INTEGER_2ND_BIT_SMALL_LIMIT;
+                + EncodingConstants.INTEGER_2ND_BIT_SMALL_LIMIT;
             case DecoderStateTables.ISTRING_INDEX_LARGE:
                 return (((b & EncodingConstants.INTEGER_2ND_BIT_LARGE_MASK) << 16) | (read() << 8) | read())
-                    + EncodingConstants.INTEGER_2ND_BIT_MEDIUM_LIMIT;
+                + EncodingConstants.INTEGER_2ND_BIT_MEDIUM_LIMIT;
             case DecoderStateTables.ISTRING_SMALL_LENGTH:
             case DecoderStateTables.ISTRING_MEDIUM_LENGTH:
             case DecoderStateTables.ISTRING_LARGE_LENGTH:
@@ -1284,7 +1297,7 @@ public abstract class Decoder implements FastInfosetParser {
             if (ca == null) {
                 throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.alphabetNotPresent", new Object[]{Integer.valueOf(_identifier)}));
             }
-            decodeAlphabetOctetsAsCharBuffer(ca.ch);            
+            decodeAlphabetOctetsAsCharBuffer(ca.ch);
         } else {
             // Reserved built-in algorithms for future use
             // TODO should use sax property to decide if event will be
@@ -1292,12 +1305,12 @@ public abstract class Decoder implements FastInfosetParser {
             throw new FastInfosetException(CommonResourceBundle.getInstance().getString("message.alphabetIdentifiersReserved"));
         }
     }
-    
+
     protected final String decodeRestrictedAlphabetAsString() throws FastInfosetException, IOException {
         decodeRestrictedAlphabetAsCharBuffer();
         return new String(_charBuffer, 0, _charBufferLength);
     }
-    
+
     protected final String decodeRAOctetsAsString(char[] restrictedAlphabet) throws FastInfosetException, IOException {
         decodeAlphabetOctetsAsCharBuffer(restrictedAlphabet);
         return new String(_charBuffer, 0, _charBufferLength);
@@ -1309,21 +1322,21 @@ public abstract class Decoder implements FastInfosetParser {
         if (_charBuffer.length < characters) {
             _charBuffer = new char[characters];
         }
-        
+
         int v = 0;
         for (int i = 0; i < _octetBufferLength - 1; i++) {
             v = _octetBuffer[_octetBufferStart++] & 0xFF;
             _charBuffer[_charBufferLength++] = restrictedAlphabet[v >> 4];
-            _charBuffer[_charBufferLength++] = restrictedAlphabet[v & 0x0F];            
+            _charBuffer[_charBufferLength++] = restrictedAlphabet[v & 0x0F];
         }
-        v = _octetBuffer[_octetBufferStart++] & 0xFF;            
+        v = _octetBuffer[_octetBufferStart++] & 0xFF;
         _charBuffer[_charBufferLength++] = restrictedAlphabet[v >> 4];
         v &= 0x0F;
         if (v != 0x0F) {
             _charBuffer[_charBufferLength++] = restrictedAlphabet[v & 0x0F];
         }
     }
-    
+
     protected final void decodeAlphabetOctetsAsCharBuffer(char[] restrictedAlphabet) throws FastInfosetException, IOException {
         if (restrictedAlphabet.length < 2) {
             throw new IllegalArgumentException(CommonResourceBundle.getInstance().getString("message.alphabetMustContain2orMoreChars"));
@@ -1334,7 +1347,7 @@ public abstract class Decoder implements FastInfosetParser {
             bitsPerCharacter++;
         }
         final int terminatingValue = (1 << bitsPerCharacter) - 1;
-        
+
         int characters = (_octetBufferLength << 3) / bitsPerCharacter;
         if (characters == 0) {
             throw new IOException("");
@@ -1344,7 +1357,7 @@ public abstract class Decoder implements FastInfosetParser {
         if (_charBuffer.length < characters) {
             _charBuffer = new char[characters];
         }
-        
+
         resetBits();
         for (int i = 0; i < characters; i++) {
             int value = readBits(bitsPerCharacter);
@@ -1360,11 +1373,11 @@ public abstract class Decoder implements FastInfosetParser {
     }
 
     private int _bitsLeftInOctet;
-    
+
     private void resetBits() {
         _bitsLeftInOctet = 0;
     }
-    
+
     private int readBits(int bits) throws IOException {
         int value = 0;
         while (bits > 0) {
@@ -1375,10 +1388,10 @@ public abstract class Decoder implements FastInfosetParser {
             int bit = ((_b & (1 << --_bitsLeftInOctet)) > 0) ? 1 : 0;
             value |= (bit << --bits);
         }
-        
+
         return value;
     }
-    
+
     protected final void decodeUtf8StringAsCharBuffer() throws IOException {
         ensureOctetBufferSize();
         decodeUtf8StringIntoCharBuffer();
@@ -1388,7 +1401,7 @@ public abstract class Decoder implements FastInfosetParser {
         ensureOctetBufferSize();
         decodeUtf8StringIntoCharBuffer(ch, offset);
     }
-    
+
     protected final String decodeUtf8StringAsString() throws IOException {
         decodeUtf8StringAsCharBuffer();
         return new String(_charBuffer, 0, _charBufferLength);
@@ -1419,7 +1432,7 @@ public abstract class Decoder implements FastInfosetParser {
                 System.arraycopy(_octetBuffer, _octetBufferOffset, _octetBuffer, 0, octetsInBuffer);
             }
             _octetBufferOffset = 0;
-            
+
             // Read as many octets as possible to fill the buffer
             final int octetsRead = _s.read(_octetBuffer, octetsInBuffer, _octetBuffer.length - octetsInBuffer);
             if (octetsRead < 0) {
@@ -1434,7 +1447,7 @@ public abstract class Decoder implements FastInfosetParser {
             }
         }
     }
-    
+
     private void repeatedRead() throws IOException {
         // Check if the number of octets that have been read is not enough
         while (_octetBufferEnd < _octetBufferLength) {
@@ -1446,12 +1459,12 @@ public abstract class Decoder implements FastInfosetParser {
             _octetBufferEnd += octetsRead;
         }
     }
-    
+
     protected final void decodeUtf8StringIntoCharBuffer() throws IOException {
         if (_charBuffer.length < _octetBufferLength) {
             _charBuffer = new char[_octetBufferLength];
         }
-        
+
         _charBufferLength = 0;
         final int end = _octetBufferLength + _octetBufferOffset;
         int b1;
@@ -1462,7 +1475,7 @@ public abstract class Decoder implements FastInfosetParser {
             } else {
                 decodeTwoToFourByteUtf8Character(b1, end);
             }
-        }        
+        }
     }
 
     protected final void decodeUtf8StringIntoCharBuffer(char[] ch, int offset) throws IOException {
@@ -1479,7 +1492,7 @@ public abstract class Decoder implements FastInfosetParser {
         }
         _charBufferLength -= offset;
     }
-    
+
     private void decodeTwoToFourByteUtf8Character(int b1, int end) throws IOException {
         switch(DecoderStateTables.UTF8(b1)) {
             case DecoderStateTables.UTF8_TWO_BYTES:
@@ -1494,11 +1507,11 @@ public abstract class Decoder implements FastInfosetParser {
                 }
 
                 // Character guaranteed to be in [0x20, 0xD7FF] range
-                // since a character encoded in two bytes will be in the 
+                // since a character encoded in two bytes will be in the
                 // range [0x80, 0x1FFF]
                 _charBuffer[_charBufferLength++] = (char) (
-                    ((b1 & 0x1F) << 6)
-                    | (b2 & 0x3F));
+                        ((b1 & 0x1F) << 6)
+                        | (b2 & 0x3F));
                 break;
             }
             case DecoderStateTables.UTF8_THREE_BYTES:
@@ -1524,7 +1537,7 @@ public abstract class Decoder implements FastInfosetParser {
                 decodeUtf8StringIllegalState();
         }
     }
-    
+
     private void decodeTwoToFourByteUtf8Character(char ch[], int b1, int end) throws IOException {
         switch(DecoderStateTables.UTF8(b1)) {
             case DecoderStateTables.UTF8_TWO_BYTES:
@@ -1537,7 +1550,7 @@ public abstract class Decoder implements FastInfosetParser {
                 if ((b2 & 0xC0) != 0x80) {
                     decodeUtf8StringIllegalState();
                 }
-                
+
                 // Character guaranteed to be in [0x20, 0xD7FF] range
                 // since a character encoded in two bytes will be in the
                 // range [0x80, 0x1FFF]
@@ -1569,7 +1582,7 @@ public abstract class Decoder implements FastInfosetParser {
                 decodeUtf8StringIllegalState();
         }
     }
-    
+
     protected final void decodeUtf8NCNameIntoCharBuffer() throws IOException {
         _charBufferLength = 0;
         if (_charBuffer.length < _octetBufferLength) {
@@ -1609,8 +1622,8 @@ public abstract class Decoder implements FastInfosetParser {
                 }
 
                 final char c = (char) (
-                    ((b1 & 0x1F) << 6)
-                    | (b2 & 0x3F));
+                        ((b1 & 0x1F) << 6)
+                        | (b2 & 0x3F));
                 if (XMLChar.isNCNameStart(c)) {
                     _charBuffer[_charBufferLength++] = c;
                 } else {
@@ -1634,14 +1647,14 @@ public abstract class Decoder implements FastInfosetParser {
                     _charBuffer[_charBufferLength++] = _utf8_lowSurrogate;
                 } else {
                     decodeUtf8NCNameIllegalState();
-                }                
+                }
                 break;
             }
             case DecoderStateTables.UTF8_NCNAME_NCNAME_CHAR:
             default:
                 decodeUtf8NCNameIllegalState();
         }
-        
+
     }
 
     private void decodeUtf8NCNameTwoToFourByteCharacters(int b1, int end) throws IOException {
@@ -1658,8 +1671,8 @@ public abstract class Decoder implements FastInfosetParser {
                 }
 
                 final char c = (char) (
-                    ((b1 & 0x1F) << 6)
-                    | (b2 & 0x3F));
+                        ((b1 & 0x1F) << 6)
+                        | (b2 & 0x3F));
                 if (XMLChar.isNCName(c)) {
                     _charBuffer[_charBufferLength++] = c;
                 } else {
@@ -1683,14 +1696,14 @@ public abstract class Decoder implements FastInfosetParser {
                     _charBuffer[_charBufferLength++] = _utf8_lowSurrogate;
                 } else {
                     decodeUtf8NCNameIllegalState();
-                }                
+                }
                 break;
             }
             default:
                 decodeUtf8NCNameIllegalState();
         }
     }
-    
+
     private char decodeUtf8ThreeByteChar(int end, int b1) throws IOException {
         // Decode byte 2
         if (end == _octetBufferOffset) {
@@ -1698,8 +1711,8 @@ public abstract class Decoder implements FastInfosetParser {
         }
         final int b2 = _octetBuffer[_octetBufferOffset++] & 0xFF;
         if ((b2 & 0xC0) != 0x80
-            || (b1 == 0xED && b2 >= 0xA0)
-            || ((b1 & 0x0F) == 0 && (b2 & 0x20) == 0)) {
+                || (b1 == 0xED && b2 >= 0xA0)
+                || ((b1 & 0x0F) == 0 && (b2 & 0x20) == 0)) {
             decodeUtf8StringIllegalState();
         }
 
@@ -1713,14 +1726,14 @@ public abstract class Decoder implements FastInfosetParser {
         }
 
         return (char) (
-            (b1 & 0x0F) << 12
-            | (b2 & 0x3F) << 6
-            | (b3 & 0x3F));
+                (b1 & 0x0F) << 12
+                | (b2 & 0x3F) << 6
+                | (b3 & 0x3F));
     }
 
     private char _utf8_highSurrogate;
     private char _utf8_lowSurrogate;
-    
+
     private int decodeUtf8FourByteChar(int end, int b1) throws IOException {
         // Decode byte 2
         if (end == _octetBufferOffset) {
@@ -1728,7 +1741,7 @@ public abstract class Decoder implements FastInfosetParser {
         }
         final int b2 = _octetBuffer[_octetBufferOffset++] & 0xFF;
         if ((b2 & 0xC0) != 0x80
-            || ((b2 & 0x30) == 0 && (b1 & 0x07) == 0)) {
+                || ((b2 & 0x30) == 0 && (b1 & 0x07) == 0)) {
             decodeUtf8StringIllegalState();
         }
 
@@ -1757,10 +1770,10 @@ public abstract class Decoder implements FastInfosetParser {
         final int wwww = uuuuu - 1;
 
         _utf8_highSurrogate = (char) (0xD800 |
-             ((wwww << 6) & 0x03C0) | ((b2 << 2) & 0x003C) |
-             ((b3 >> 4) & 0x0003));
+                ((wwww << 6) & 0x03C0) | ((b2 << 2) & 0x003C) |
+                ((b3 >> 4) & 0x0003));
         _utf8_lowSurrogate = (char) (0xDC00 | ((b3 << 6) & 0x03C0) | (b4 & 0x003F));
-        
+
         return XMLChar.supplemental(_utf8_highSurrogate, _utf8_lowSurrogate);
     }
 
@@ -1787,7 +1800,7 @@ public abstract class Decoder implements FastInfosetParser {
             // TODO check c is a valid Char character
             _charBuffer[i] = c;
         }
-        
+
     }
 
     protected String createQualifiedNameString(String second) {
@@ -1804,13 +1817,13 @@ public abstract class Decoder implements FastInfosetParser {
             second.getChars(0, l2, _charBuffer, l1 + 1);
             return new String(_charBuffer, 0, total);
         } else {
-            StringBuffer b = new StringBuffer(new String(first));
+            StringBuilder b = new StringBuilder(new String(first));
             b.append(':');
             b.append(second);
             return b.toString();
         }
     }
-    
+
     protected final int read() throws IOException {
         if (_octetBufferOffset < _octetBufferEnd) {
             return _octetBuffer[_octetBufferOffset++] & 0xFF;
@@ -1830,11 +1843,11 @@ public abstract class Decoder implements FastInfosetParser {
             _s.close();
         }
     }
-    
+
     protected final int peek() throws IOException {
         return peek(null);
     }
-    
+
     protected final int peek(OctetBufferListener octetBufferListener) throws IOException {
         if (_octetBufferOffset < _octetBufferEnd) {
             return _octetBuffer[_octetBufferOffset] & 0xFF;
@@ -1842,7 +1855,7 @@ public abstract class Decoder implements FastInfosetParser {
             if (octetBufferListener != null) {
                 octetBufferListener.onBeforeOctetBufferOverwrite();
             }
-            
+
             _octetBufferEnd = _s.read(_octetBuffer);
             if (_octetBufferEnd < 0) {
                 throw new EOFException(CommonResourceBundle.getInstance().getString("message.EOF"));
@@ -1852,7 +1865,7 @@ public abstract class Decoder implements FastInfosetParser {
             return _octetBuffer[0] & 0xFF;
         }
     }
-    
+
     protected final int peek2(OctetBufferListener octetBufferListener) throws IOException {
         if (_octetBufferOffset + 1 < _octetBufferEnd) {
             return _octetBuffer[_octetBufferOffset + 1] & 0xFF;
@@ -1860,23 +1873,23 @@ public abstract class Decoder implements FastInfosetParser {
             if (octetBufferListener != null) {
                 octetBufferListener.onBeforeOctetBufferOverwrite();
             }
-            
+
             int offset = 0;
             if (_octetBufferOffset < _octetBufferEnd) {
                 _octetBuffer[0] = _octetBuffer[_octetBufferOffset];
                 offset = 1;
             }
             _octetBufferEnd = _s.read(_octetBuffer, offset, _octetBuffer.length - offset);
-            
+
             if (_octetBufferEnd < 0) {
                 throw new EOFException(CommonResourceBundle.getInstance().getString("message.EOF"));
             }
-            
+
             _octetBufferOffset = 0;
             return _octetBuffer[1] & 0xFF;
         }
     }
-    
+
     protected class EncodingAlgorithmInputStream extends InputStream {
 
         public int read() throws IOException {
@@ -1897,7 +1910,7 @@ public abstract class Decoder implements FastInfosetParser {
             if (b == null) {
                 throw new NullPointerException();
             } else if ((off < 0) || (off > b.length) || (len < 0) ||
-                       ((off + len) > b.length) || ((off + len) < 0)) {
+                    ((off + len) > b.length) || ((off + len) < 0)) {
                 throw new IndexOutOfBoundsException();
             } else if (len == 0) {
                 return 0;
@@ -1922,17 +1935,17 @@ public abstract class Decoder implements FastInfosetParser {
     protected final boolean _isFastInfosetDocument() throws IOException {
         // Fill up the octet buffer
         peek();
-        
+
         _octetBufferLength = EncodingConstants.BINARY_HEADER.length;
         ensureOctetBufferSize();
         _octetBufferOffset += _octetBufferLength;
-        
+
         // Check for binary header
         if (_octetBuffer[0] != EncodingConstants.BINARY_HEADER[0] ||
                 _octetBuffer[1] != EncodingConstants.BINARY_HEADER[1] ||
                 _octetBuffer[2] != EncodingConstants.BINARY_HEADER[2] ||
                 _octetBuffer[3] != EncodingConstants.BINARY_HEADER[3]) {
-                     
+
             // Check for each form of XML declaration
             for (int i = 0; i < EncodingConstants.XML_DECLARATION_VALUES.length; i++) {
                 _octetBufferLength = EncodingConstants.XML_DECLARATION_VALUES[i].length - _octetBufferOffset;
@@ -1940,12 +1953,12 @@ public abstract class Decoder implements FastInfosetParser {
                 _octetBufferOffset += _octetBufferLength;
 
                 // Check XML declaration
-                if (arrayEquals(_octetBuffer, 0, 
-                        EncodingConstants.XML_DECLARATION_VALUES[i], 
+                if (arrayEquals(_octetBuffer, 0,
+                        EncodingConstants.XML_DECLARATION_VALUES[i],
                         EncodingConstants.XML_DECLARATION_VALUES[i].length)) {
                     _octetBufferLength = EncodingConstants.BINARY_HEADER.length;
                     ensureOctetBufferSize();
-                    
+
                     // Check for binary header
                     if (_octetBuffer[_octetBufferOffset++] != EncodingConstants.BINARY_HEADER[0] ||
                             _octetBuffer[_octetBufferOffset++] != EncodingConstants.BINARY_HEADER[1] ||
@@ -1958,7 +1971,7 @@ public abstract class Decoder implements FastInfosetParser {
                     }
                 }
             }
-            
+
             return false;
         }
 
@@ -1972,17 +1985,19 @@ public abstract class Decoder implements FastInfosetParser {
                 return false;
             }
         }
-        
+
         return true;
     }
 
     static public boolean isFastInfosetDocument(InputStream s) throws IOException {
         // TODO
         // Check for <?xml declaration with 'finf' encoding
+        final int headerSize = 4;
 
-        final byte[] header = new byte[4];
-        s.read(header);
-        if (header[0] != EncodingConstants.BINARY_HEADER[0] ||
+        final byte[] header = new byte[headerSize];
+        final int readBytesCount = s.read(header);
+        if (readBytesCount < headerSize ||
+                header[0] != EncodingConstants.BINARY_HEADER[0] ||
                 header[1] != EncodingConstants.BINARY_HEADER[1] ||
                 header[2] != EncodingConstants.BINARY_HEADER[2] ||
                 header[3] != EncodingConstants.BINARY_HEADER[3]) {

@@ -23,11 +23,11 @@
  * questions.
  */
 
-package	com.sun.activation.registries;
+package com.sun.activation.registries;
 
 /**
- *	A tokenizer for strings in the form of "foo/bar; prop1=val1; ... ".
- *	Useful for parsing MIME content types.
+ *      A tokenizer for strings in the form of "foo/bar; prop1=val1; ... ".
+ *      Useful for parsing MIME content types.
  */
 public class MailcapTokenizer {
 
@@ -45,15 +45,15 @@ public class MailcapTokenizer {
      *  @parameter  inputString the string to tokenize
      */
     public MailcapTokenizer(String inputString) {
-	data = inputString;
-	dataIndex = 0;
-	dataLength = inputString.length();
+        data = inputString;
+        dataIndex = 0;
+        dataLength = inputString.length();
 
-	currentToken = START_TOKEN;
-	currentTokenValue = "";
+        currentToken = START_TOKEN;
+        currentTokenValue = "";
 
-	isAutoquoting = false;
-	autoquoteChar = ';';
+        isAutoquoting = false;
+        autoquoteChar = ';';
     }
 
     /**
@@ -67,7 +67,7 @@ public class MailcapTokenizer {
      *  This is required for handling command strings in a mailcap entry.
      */
     public void setIsAutoquoting(boolean value) {
-	isAutoquoting = value;
+        isAutoquoting = value;
     }
 
     /**
@@ -76,40 +76,40 @@ public class MailcapTokenizer {
      *  @returns    The current token value
      */
     public int getCurrentToken() {
-	return currentToken;
+        return currentToken;
     }
 
     /*
      *  Get a String that describes the given token.
      */
     public static String nameForToken(int token) {
-	String name = "really unknown";
+        String name = "really unknown";
 
-	switch(token) {
-	    case UNKNOWN_TOKEN:
-		name = "unknown";
-		break;
-	    case START_TOKEN:
-		name = "start";
-		break;
-	    case STRING_TOKEN:
-		name = "string";
-		break;
-	    case EOI_TOKEN:
-		name = "EOI";
-		break;
-	    case SLASH_TOKEN:
-		name = "'/'";
-		break;
-	    case SEMICOLON_TOKEN:
-		name = "';'";
-		break;
-	    case EQUALS_TOKEN:
-		name = "'='";
-		break;
-	}
+        switch(token) {
+            case UNKNOWN_TOKEN:
+                name = "unknown";
+                break;
+            case START_TOKEN:
+                name = "start";
+                break;
+            case STRING_TOKEN:
+                name = "string";
+                break;
+            case EOI_TOKEN:
+                name = "EOI";
+                break;
+            case SLASH_TOKEN:
+                name = "'/'";
+                break;
+            case SEMICOLON_TOKEN:
+                name = "';'";
+                break;
+            case EQUALS_TOKEN:
+                name = "'='";
+                break;
+        }
 
-	return name;
+        return name;
     }
 
     /*
@@ -118,7 +118,7 @@ public class MailcapTokenizer {
      *  @returns    A String containing the current token value
      */
     public String getCurrentTokenValue() {
-	return currentTokenValue;
+        return currentTokenValue;
     }
     /*
      *  Process the next token.
@@ -170,101 +170,101 @@ public class MailcapTokenizer {
     }
 
     private void processStringToken() {
-	//  capture the initial index
-	int initialIndex = dataIndex;
+        //  capture the initial index
+        int initialIndex = dataIndex;
 
-	//  skip to 1st non string token character
-	while ((dataIndex < dataLength) &&
-		isStringTokenChar(data.charAt(dataIndex))) {
-	    ++dataIndex;
-	}
+        //  skip to 1st non string token character
+        while ((dataIndex < dataLength) &&
+                isStringTokenChar(data.charAt(dataIndex))) {
+            ++dataIndex;
+        }
 
-	currentToken = STRING_TOKEN;
-	currentTokenValue = data.substring(initialIndex, dataIndex);
+        currentToken = STRING_TOKEN;
+        currentTokenValue = data.substring(initialIndex, dataIndex);
     }
 
     private void processAutoquoteToken() {
-	//  capture the initial index
-	int initialIndex = dataIndex;
+        //  capture the initial index
+        int initialIndex = dataIndex;
 
-	//  now skip to the 1st non-escaped autoquote termination character
+        //  now skip to the 1st non-escaped autoquote termination character
         //  XXX - doesn't actually consider escaping
-	boolean foundTerminator = false;
-	while ((dataIndex < dataLength) && !foundTerminator) {
-	    char c = data.charAt(dataIndex);
-	    if (c != autoquoteChar) {
-		++dataIndex;
-	    } else {
-		foundTerminator = true;
-	    }
-	}
+        boolean foundTerminator = false;
+        while ((dataIndex < dataLength) && !foundTerminator) {
+            char c = data.charAt(dataIndex);
+            if (c != autoquoteChar) {
+                ++dataIndex;
+            } else {
+                foundTerminator = true;
+            }
+        }
 
-	currentToken = STRING_TOKEN;
-	currentTokenValue =
-	    fixEscapeSequences(data.substring(initialIndex, dataIndex));
+        currentToken = STRING_TOKEN;
+        currentTokenValue =
+            fixEscapeSequences(data.substring(initialIndex, dataIndex));
     }
 
     private static boolean isSpecialChar(char c) {
-	boolean lAnswer = false;
+        boolean lAnswer = false;
 
-	switch(c) {
-	    case '(':
-	    case ')':
-	    case '<':
-	    case '>':
-	    case '@':
-	    case ',':
-	    case ';':
-	    case ':':
-	    case '\\':
-	    case '"':
-	    case '/':
-	    case '[':
-	    case ']':
-	    case '?':
-	    case '=':
-		lAnswer = true;
-		break;
-	}
+        switch(c) {
+            case '(':
+            case ')':
+            case '<':
+            case '>':
+            case '@':
+            case ',':
+            case ';':
+            case ':':
+            case '\\':
+            case '"':
+            case '/':
+            case '[':
+            case ']':
+            case '?':
+            case '=':
+                lAnswer = true;
+                break;
+        }
 
-	return lAnswer;
+        return lAnswer;
     }
 
     private static boolean isControlChar(char c) {
-	return Character.isISOControl(c);
+        return Character.isISOControl(c);
     }
 
     private static boolean isWhiteSpaceChar(char c) {
-	return Character.isWhitespace(c);
+        return Character.isWhitespace(c);
     }
 
     private static boolean isStringTokenChar(char c) {
-	return !isSpecialChar(c) && !isControlChar(c) && !isWhiteSpaceChar(c);
+        return !isSpecialChar(c) && !isControlChar(c) && !isWhiteSpaceChar(c);
     }
 
     private static String fixEscapeSequences(String inputString) {
-	int inputLength = inputString.length();
-	StringBuffer buffer = new StringBuffer();
-	buffer.ensureCapacity(inputLength);
+        int inputLength = inputString.length();
+        StringBuffer buffer = new StringBuffer();
+        buffer.ensureCapacity(inputLength);
 
-	for (int i = 0; i < inputLength; ++i) {
-	    char currentChar = inputString.charAt(i);
-	    if (currentChar != '\\') {
-		buffer.append(currentChar);
-	    } else {
-		if (i < inputLength - 1) {
-		    char nextChar = inputString.charAt(i + 1);
-		    buffer.append(nextChar);
+        for (int i = 0; i < inputLength; ++i) {
+            char currentChar = inputString.charAt(i);
+            if (currentChar != '\\') {
+                buffer.append(currentChar);
+            } else {
+                if (i < inputLength - 1) {
+                    char nextChar = inputString.charAt(i + 1);
+                    buffer.append(nextChar);
 
-		    //  force a skip over the next character too
-		    ++i;
-		} else {
-		    buffer.append(currentChar);
-		}
-	    }
-	}
+                    //  force a skip over the next character too
+                    ++i;
+                } else {
+                    buffer.append(currentChar);
+                }
+            }
+        }
 
-	return buffer.toString();
+        return buffer.toString();
     }
 
     private String  data;
@@ -277,45 +277,45 @@ public class MailcapTokenizer {
 
     /*
     public static void main(String[] args) {
-	for (int i = 0; i < args.length; ++i) {
-	    MailcapTokenizer tokenizer = new MailcapTokenizer(args[i]);
+        for (int i = 0; i < args.length; ++i) {
+            MailcapTokenizer tokenizer = new MailcapTokenizer(args[i]);
 
-	    System.out.println("Original: |" + args[i] + "|");
+            System.out.println("Original: |" + args[i] + "|");
 
-	    int currentToken = tokenizer.nextToken();
-	    while (currentToken != EOI_TOKEN) {
-		switch(currentToken) {
-		    case UNKNOWN_TOKEN:
-			System.out.println("  Unknown Token:           |" + tokenizer.getCurrentTokenValue() + "|");
-			break;
-		    case START_TOKEN:
-			System.out.println("  Start Token:             |" + tokenizer.getCurrentTokenValue() + "|");
-			break;
-		    case STRING_TOKEN:
-			System.out.println("  String Token:            |" + tokenizer.getCurrentTokenValue() + "|");
-			break;
-		    case EOI_TOKEN:
-			System.out.println("  EOI Token:               |" + tokenizer.getCurrentTokenValue() + "|");
-			break;
-		    case SLASH_TOKEN:
-			System.out.println("  Slash Token:             |" + tokenizer.getCurrentTokenValue() + "|");
-			break;
-		    case SEMICOLON_TOKEN:
-			System.out.println("  Semicolon Token:         |" + tokenizer.getCurrentTokenValue() + "|");
-			break;
-		    case EQUALS_TOKEN:
-			System.out.println("  Equals Token:            |" + tokenizer.getCurrentTokenValue() + "|");
-			break;
-		    default:
-			System.out.println("  Really Unknown Token:    |" + tokenizer.getCurrentTokenValue() + "|");
-			break;
-		}
+            int currentToken = tokenizer.nextToken();
+            while (currentToken != EOI_TOKEN) {
+                switch(currentToken) {
+                    case UNKNOWN_TOKEN:
+                        System.out.println("  Unknown Token:           |" + tokenizer.getCurrentTokenValue() + "|");
+                        break;
+                    case START_TOKEN:
+                        System.out.println("  Start Token:             |" + tokenizer.getCurrentTokenValue() + "|");
+                        break;
+                    case STRING_TOKEN:
+                        System.out.println("  String Token:            |" + tokenizer.getCurrentTokenValue() + "|");
+                        break;
+                    case EOI_TOKEN:
+                        System.out.println("  EOI Token:               |" + tokenizer.getCurrentTokenValue() + "|");
+                        break;
+                    case SLASH_TOKEN:
+                        System.out.println("  Slash Token:             |" + tokenizer.getCurrentTokenValue() + "|");
+                        break;
+                    case SEMICOLON_TOKEN:
+                        System.out.println("  Semicolon Token:         |" + tokenizer.getCurrentTokenValue() + "|");
+                        break;
+                    case EQUALS_TOKEN:
+                        System.out.println("  Equals Token:            |" + tokenizer.getCurrentTokenValue() + "|");
+                        break;
+                    default:
+                        System.out.println("  Really Unknown Token:    |" + tokenizer.getCurrentTokenValue() + "|");
+                        break;
+                }
 
-		currentToken = tokenizer.nextToken();
-	    }
+                currentToken = tokenizer.nextToken();
+            }
 
-	    System.out.println("");
-	}
+            System.out.println("");
+        }
     }
     */
 }

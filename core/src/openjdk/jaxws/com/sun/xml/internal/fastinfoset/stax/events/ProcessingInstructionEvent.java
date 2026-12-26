@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,7 +25,6 @@
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
 
-
 package com.sun.xml.internal.fastinfoset.stax.events ;
 
 import javax.xml.stream.XMLStreamConstants;
@@ -33,40 +32,40 @@ import javax.xml.stream.events.ProcessingInstruction;
 
 
 public class ProcessingInstructionEvent extends EventBase implements ProcessingInstruction {
-    
+
     private String targetName;
     private String _data;
-    
+
     public ProcessingInstructionEvent() {
         init();
     }
-    
+
     public ProcessingInstructionEvent(String targetName, String data) {
         this.targetName = targetName;
         _data = data;
         init();
-    }    
-    
+    }
+
     protected void init() {
         setEventType(XMLStreamConstants.PROCESSING_INSTRUCTION);
     }
-    
+
     public String getTarget() {
         return targetName;
     }
-    
+
     public void setTarget(String targetName) {
         this.targetName = targetName;
     }
-    
+
     public void setData(String data) {
         _data = data;
     }
-    
+
     public String getData() {
         return _data;
     }
-    
+
     public String toString() {
         if(_data != null && targetName != null)
             return "<?" + targetName + " " + _data + "?>";
@@ -77,5 +76,5 @@ public class ProcessingInstructionEvent extends EventBase implements ProcessingI
         else
             return "<??>";
     }
-    
+
 }

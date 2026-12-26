@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,9 +22,11 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.ws.processor.modeler.wsdl;
 
 import com.sun.codemodel.internal.JType;
+import com.sun.istack.internal.NotNull;
 import com.sun.istack.internal.SAXParseException2;
 import com.sun.tools.internal.ws.api.wsdl.TWSDLExtensible;
 import com.sun.tools.internal.ws.processor.generator.Names;
@@ -48,11 +50,12 @@ import com.sun.tools.internal.ws.wsdl.document.mime.MIMEContent;
 import com.sun.tools.internal.ws.wsdl.document.schema.SchemaKinds;
 import com.sun.tools.internal.ws.wsdl.document.soap.*;
 import com.sun.tools.internal.ws.wsdl.framework.*;
+import com.sun.tools.internal.ws.wsdl.parser.MetadataFinder;
 import com.sun.tools.internal.ws.wsdl.parser.WSDLParser;
 import com.sun.tools.internal.xjc.api.S2JJAXBModel;
 import com.sun.tools.internal.xjc.api.TypeAndAnnotation;
 import com.sun.tools.internal.xjc.api.XJC;
-import com.sun.xml.internal.bind.api.JAXBRIContext;
+import com.sun.xml.internal.ws.spi.db.BindingHelper;
 import com.sun.xml.internal.ws.util.xml.XmlUtil;
 import org.xml.sax.InputSource;
 import org.xml.sax.Locator;
@@ -76,11 +79,11 @@ public class WSDLModeler extends WSDLModelerBase {
     //map of wsdl:operation QName to <soapenv:Body> child, as per BP it must be unique in a port
     private final Map<QName, Operation> uniqueBodyBlocks = new HashMap<QName, Operation>();
     private final QName VOID_BODYBLOCK = new QName("");
-    private ClassNameCollector classNameCollector;
+    private final ClassNameCollector classNameCollector;
     private final String explicitDefaultPackage;
 
-    public WSDLModeler(WsimportOptions options, ErrorReceiver receiver) {
-        super(options, receiver);
+    public WSDLModeler(WsimportOptions options, ErrorReceiver receiver, MetadataFinder forest) {
+        super(options, receiver,forest);
         this.classNameCollector = new ClassNameCollector();
         this.explicitDefaultPackage = options.defaultPackage;
     }
@@ -92,60 +95,64 @@ public class WSDLModeler extends WSDLModelerBase {
 
     private JAXBModelBuilder jaxbModelBuilder;
 
+    @Override
     public Model buildModel() {
         try {
-
-            parser = new WSDLParser(options, errReceiver);
+            parser = new WSDLParser(options, errReceiver, forest);
             parser.addParserListener(new ParserListener() {
+                @Override
                 public void ignoringExtension(Entity entity, QName name, QName parent) {
                     if (parent.equals(WSDLConstants.QNAME_TYPES)) {
                         // check for a schema element with the wrong namespace URI
                         if (name.getLocalPart().equals("schema")
-                            && !name.getNamespaceURI().equals("")) {
+                                && !name.getNamespaceURI().equals("")) {
                             warning(entity, ModelerMessages.WSDLMODELER_WARNING_IGNORING_UNRECOGNIZED_SCHEMA_EXTENSION(name.getNamespaceURI()));
                         }
                     }
 
                 }
 
+                @Override
                 public void doneParsingEntity(QName element, Entity entity) {
                 }
             });
 
             document = parser.parse();
-            if (document == null || document.getDefinitions() == null)
+            if (document == null || document.getDefinitions() == null) {
                 return null;
-            
-            document.validateLocally();
-            forest = parser.getDOMForest();
+            }
 
+            document.validateLocally();
             Model model = internalBuildModel(document);
-            if(model == null || errReceiver.hadError())
-                return null;                    
+            if (model == null || errReceiver.hadError()) {
+                return null;
+            }
             //ClassNameCollector classNameCollector = new ClassNameCollector();
             classNameCollector.process(model);
             if (classNameCollector.getConflictingClassNames().isEmpty()) {
-                if(errReceiver.hadError())
+                if (errReceiver.hadError()) {
                     return null;
+                }
                 return model;
             }
             // do another pass, this time with conflict resolution enabled
             model = internalBuildModel(document);
-            
+
             classNameCollector.process(model);
             if (classNameCollector.getConflictingClassNames().isEmpty()) {
                 // we're done
-                if(errReceiver.hadError())
+                if (errReceiver.hadError()) {
                     return null;
+                }
                 return model;
             }
             // give up
-            StringBuffer conflictList = new StringBuffer();
+            StringBuilder conflictList = new StringBuilder();
             boolean first = true;
             for (Iterator iter =
-                classNameCollector.getConflictingClassNames().iterator();
-                iter.hasNext();
-                ) {
+                    classNameCollector.getConflictingClassNames().iterator();
+                 iter.hasNext();
+                    ) {
                 if (!first) {
                     conflictList.append(", ");
                 } else {
@@ -176,23 +183,22 @@ public class WSDLModeler extends WSDLModelerBase {
         buildJAXBModel(document);
 
         QName modelName =
-            new QName(
-                document.getDefinitions().getTargetNamespaceURI(),
-                document.getDefinitions().getName() == null
-                    ? "model"
-                    : document.getDefinitions().getName());
+                new QName(
+                        document.getDefinitions().getTargetNamespaceURI(),
+                        document.getDefinitions().getName() == null
+                                ? "model"
+                                : document.getDefinitions().getName());
         Model model = new Model(modelName, document.getDefinitions());
         model.setJAXBModel(getJAXBModelBuilder().getJAXBModel());
-        
+
         // This fails with the changed classname (WSDLModeler to WSDLModeler11 etc.)
         // with this source comaptibility change the WSDL Modeler class name is changed. Right now hardcoding the
         // modeler class name to the same one being checked in WSDLGenerator.
 
         model.setProperty(
-            ModelProperties.PROPERTY_MODELER_NAME,
-            ModelProperties.WSDL_MODELER_NAME);
+                ModelProperties.PROPERTY_MODELER_NAME,
+                ModelProperties.WSDL_MODELER_NAME);
 
-        _javaTypes = new JavaSimpleTypeCreator();
         _javaExceptions = new HashMap<String, JavaException>();
         _bindingNameToPortMap = new HashMap<QName, Port>();
 
@@ -200,16 +206,15 @@ public class WSDLModeler extends WSDLModelerBase {
         model.setTargetNamespaceURI(document.getDefinitions().getTargetNamespaceURI());
 
         setDocumentationIfPresent(model,
-            document.getDefinitions().getDocumentation());
+                document.getDefinitions().getDocumentation());
 
         boolean hasServices = document.getDefinitions().services().hasNext();
         if (hasServices) {
             for (Iterator iter = document.getDefinitions().services();
-                iter.hasNext();
-                ) {
+                 iter.hasNext();
+                    ) {
                 processService((com.sun.tools.internal.ws.wsdl.document.Service) iter.next(),
-                                model, document);
-                hasServices = true;
+                        model, document);
             }
         } else {
             // emit a warning if there are no service definitions
@@ -223,25 +228,24 @@ public class WSDLModeler extends WSDLModelerBase {
      * @see WSDLModelerBase#processService(Service, Model, WSDLDocument)
      */
     protected void processService(com.sun.tools.internal.ws.wsdl.document.Service wsdlService, Model model, WSDLDocument document) {
-        String serviceInterface = "";
         QName serviceQName = getQNameOf(wsdlService);
-        serviceInterface = getServiceInterfaceName(serviceQName, wsdlService);
+        String serviceInterface = getServiceInterfaceName(serviceQName, wsdlService);
         if (isConflictingServiceClassName(serviceInterface)) {
             serviceInterface += "_Service";
         }
         Service service =
-            new Service(
-                serviceQName,
+                new Service(
+                        serviceQName,
                         new JavaInterface(serviceInterface, serviceInterface + "Impl"), wsdlService);
 
         setDocumentationIfPresent(service, wsdlService.getDocumentation());
         boolean hasPorts = false;
         for (Iterator iter = wsdlService.ports(); iter.hasNext();) {
             boolean processed =
-                processPort(
+                    processPort(
                             (com.sun.tools.internal.ws.wsdl.document.Port) iter.next(),
-                    service,
-                    document);
+                            service,
+                            document);
             hasPorts = hasPorts || processed;
         }
         if (!hasPorts) {
@@ -256,7 +260,7 @@ public class WSDLModeler extends WSDLModelerBase {
      * @see WSDLModelerBase#processPort(WSDLPort, Service, WSDLDocument)
      */
     protected boolean processPort(com.sun.tools.internal.ws.wsdl.document.Port wsdlPort,
-            Service service, WSDLDocument document) {
+                                  Service service, WSDLDocument document) {
         try {
 
             //clear the  unique block map
@@ -273,32 +277,33 @@ public class WSDLModeler extends WSDLModelerBase {
                 if(options.isExtensionMode()){
                     warning(wsdlPort, ModelerMessages.WSDLMODELER_WARNING_NO_SOAP_ADDRESS(wsdlPort.getName()));
                 }else{
-                // not a SOAP port, ignore it
+                    // not a SOAP port, ignore it
                     warning(wsdlPort, ModelerMessages.WSDLMODELER_WARNING_IGNORING_NON_SOAP_PORT_NO_ADDRESS(wsdlPort.getName()));
-                return false;
+                    return false;
+                }
             }
+            if (soapAddress != null) {
+                port.setAddress(soapAddress.getLocation());
             }
-            if(soapAddress != null)
-            port.setAddress(soapAddress.getLocation());
             Binding binding = wsdlPort.resolveBinding(document);
             QName bindingName = getQNameOf(binding);
             PortType portType = binding.resolvePortType(document);
 
             port.setProperty(
-                ModelProperties.PROPERTY_WSDL_PORT_NAME,
-                getQNameOf(wsdlPort));
+                    ModelProperties.PROPERTY_WSDL_PORT_NAME,
+                    getQNameOf(wsdlPort));
             port.setProperty(
-                ModelProperties.PROPERTY_WSDL_PORT_TYPE_NAME,
-                getQNameOf(portType));
+                    ModelProperties.PROPERTY_WSDL_PORT_TYPE_NAME,
+                    getQNameOf(portType));
             port.setProperty(
-                ModelProperties.PROPERTY_WSDL_BINDING_NAME,
-                bindingName);
+                    ModelProperties.PROPERTY_WSDL_BINDING_NAME,
+                    bindingName);
 
             boolean isProvider = isProvider(wsdlPort);
             if (_bindingNameToPortMap.containsKey(bindingName) && !isProvider) {
                 // this binding has been processed before
                 Port existingPort =
-                    _bindingNameToPortMap.get(bindingName);
+                        _bindingNameToPortMap.get(bindingName);
                 port.setOperations(existingPort.getOperations());
                 port.setJavaInterface(existingPort.getJavaInterface());
                 port.setStyle(existingPort.getStyle());
@@ -307,38 +312,38 @@ public class WSDLModeler extends WSDLModelerBase {
                 // find out the SOAP binding extension, if any
                 SOAPBinding soapBinding =
                         (SOAPBinding) getExtensionOfType(binding, SOAPBinding.class);
-                
+
                 if (soapBinding == null) {
-                    soapBinding = 
+                    soapBinding =
                             (SOAPBinding) getExtensionOfType(binding, SOAP12Binding.class);
                     if (soapBinding == null) {
                         if(!options.isExtensionMode()){
-                        // cannot deal with non-SOAP ports
+                            // cannot deal with non-SOAP ports
                             warning(wsdlPort, ModelerMessages.WSDLMODELER_WARNING_IGNORING_NON_SOAP_PORT(wsdlPort.getName()));
-                        return false;
+                            return false;
                         }else{
                             warning(wsdlPort, ModelerMessages.WSDLMODELER_WARNING_NON_SOAP_PORT(wsdlPort.getName()));
-                    }
+                        }
                     }else{
-                    // we can only do soap1.2 if extensions are on
+                        // we can only do soap1.2 if extensions are on
                         if (options.isExtensionMode()) {
                             warning(wsdlPort, ModelerMessages.WSDLMODELER_WARNING_PORT_SOAP_BINDING_12(wsdlPort.getName()));
-                    } else {
+                        } else {
                             warning(wsdlPort, ModelerMessages.WSDLMODELER_WARNING_IGNORING_SOAP_BINDING_12(wsdlPort.getName()));
-                        return false;
-                    }                                        
-                }
+                            return false;
+                        }
+                    }
                 }
 
                 if (soapBinding != null  && (soapBinding.getTransport() == null
-                    || (!soapBinding.getTransport().equals(
+                        || (!soapBinding.getTransport().equals(
                         SOAPConstants.URI_SOAP_TRANSPORT_HTTP) && !soapBinding.getTransport().equals(
                         SOAP12Constants.URI_SOAP_TRANSPORT_HTTP)))) {
                     if (!options.isExtensionMode()) {
-                    // cannot deal with non-HTTP ports
+                        // cannot deal with non-HTTP ports
                         warning(wsdlPort, ModelerMessages.WSDLMODELER_WARNING_IGNORING_SOAP_BINDING_NON_HTTP_TRANSPORT(wsdlPort.getName()));
-                    return false;
-                }
+                        return false;
+                    }
 
                 }
 
@@ -355,7 +360,7 @@ public class WSDLModeler extends WSDLModelerBase {
                 }
 
                 if(soapBinding != null){
-                port.setStyle(soapBinding.getStyle());
+                    port.setStyle(soapBinding.getStyle());
                 }
 
                 boolean hasOverloadedOperations = false;
@@ -371,13 +376,13 @@ public class WSDLModeler extends WSDLModelerBase {
                     operationNames.add(operation.getName());
 
                     for (Iterator itr = binding.operations();
-                        iter.hasNext();
-                        ) {
+                         iter.hasNext();
+                            ) {
                         BindingOperation bindingOperation =
                                 (BindingOperation) itr.next();
                         if (operation
-                            .getName()
-                            .equals(bindingOperation.getName())) {
+                                .getName()
+                                .equals(bindingOperation.getName())) {
                             break;
                         } else if (!itr.hasNext()) {
                             error(bindingOperation, ModelerMessages.WSDLMODELER_INVALID_BINDING_OPERATION_NOT_FOUND(operation.getName(), bindingOperation.getName()));
@@ -392,28 +397,28 @@ public class WSDLModeler extends WSDLModelerBase {
                             (BindingOperation) iter.next();
 
                     com.sun.tools.internal.ws.wsdl.document.Operation portTypeOperation =
-                        null;
+                            null;
                     Set operations =
-                        portType.getOperationsNamed(bindingOperation.getName());
-                    if (operations.size() == 0) {
+                            portType.getOperationsNamed(bindingOperation.getName());
+                    if (operations.isEmpty()) {
                         // the WSDL document is invalid
                         error(bindingOperation, ModelerMessages.WSDLMODELER_INVALID_BINDING_OPERATION_NOT_IN_PORT_TYPE(bindingOperation.getName(), binding.getName()));
                     } else if (operations.size() == 1) {
                         portTypeOperation =
                                 (com.sun.tools.internal.ws.wsdl.document.Operation) operations
-                                .iterator()
-                                .next();
+                                        .iterator()
+                                        .next();
                     } else {
                         boolean found = false;
                         String expectedInputName =
-                            bindingOperation.getInput().getName();
+                                bindingOperation.getInput().getName();
                         String expectedOutputName =
-                            bindingOperation.getOutput().getName();
+                                bindingOperation.getOutput().getName();
 
                         for (Iterator iter2 = operations.iterator(); iter2.hasNext();) {
                             com.sun.tools.internal.ws.wsdl.document.Operation candidateOperation =
                                     (com.sun.tools.internal.ws.wsdl.document.Operation) iter2
-                                    .next();
+                                            .next();
 
                             if (expectedInputName == null) {
                                 // the WSDL document is invalid
@@ -424,11 +429,11 @@ public class WSDLModeler extends WSDLModelerBase {
                                 error(bindingOperation, ModelerMessages.WSDLMODELER_INVALID_BINDING_OPERATION_MISSING_OUTPUT_NAME(bindingOperation.getName()));
                             }
                             if (expectedInputName
-                                .equals(candidateOperation.getInput().getName())
-                                && expectedOutputName.equals(
+                                    .equals(candidateOperation.getInput().getName())
+                                    && expectedOutputName.equals(
                                     candidateOperation
-                                        .getOutput()
-                                        .getName())) {
+                                            .getOutput()
+                                            .getName())) {
                                 if (found) {
                                     // the WSDL document is invalid
                                     error(bindingOperation, ModelerMessages.WSDLMODELER_INVALID_BINDING_OPERATION_MULTIPLE_MATCHING_OPERATIONS(bindingOperation.getName(), bindingOperation.getName()));
@@ -445,21 +450,21 @@ public class WSDLModeler extends WSDLModelerBase {
                     }
                     if (!isProvider) {
                         this.info =
-                            new ProcessSOAPOperationInfo(
-                                port,
-                                wsdlPort,
-                                portTypeOperation,
-                                bindingOperation,
-                                soapBinding,
-                                document,
-                                hasOverloadedOperations,
-                                headers);
+                                new ProcessSOAPOperationInfo(
+                                        port,
+                                        wsdlPort,
+                                        portTypeOperation,
+                                        bindingOperation,
+                                        soapBinding,
+                                        document,
+                                        hasOverloadedOperations,
+                                        headers);
 
 
                         Operation operation;
-                        if(soapBinding != null)
+                        if (soapBinding != null) {
                             operation = processSOAPOperation();
-                        else{
+                        } else {
                             operation = processNonSOAPOperation();
                         }
                         if (operation != null) {
@@ -494,7 +499,7 @@ public class WSDLModeler extends WSDLModelerBase {
     }
 
     /**
-     * Returns an operation purely from abstract operation 
+     * Returns an operation purely from abstract operation
      */
     private Operation processNonSOAPOperation() {
         Operation operation =
@@ -523,7 +528,7 @@ public class WSDLModeler extends WSDLModelerBase {
         info.operation = operation;
         info.operation.setWSDLPortTypeOperation(info.portTypeOperation);
 
-        Response response = null;
+        Response response;
 
         Message outputMessage = null;
         if (isRequestResponse) {
@@ -534,16 +539,15 @@ public class WSDLModeler extends WSDLModelerBase {
         }
 
         //set the style based on heuristic that message has either all parts defined
-        // using type(RPC) or element(DOCUMENT)       
+        // using type(RPC) or element(DOCUMENT)
         setNonSoapStyle(inputMessage, outputMessage);
 
         // Process parameterOrder and get the parameterList
         List<MessagePart> parameterList = getParameterOrder();
 
-        List<Parameter> params = null;
         boolean unwrappable = isUnwrappable();
         info.operation.setWrapped(unwrappable);
-            params = getDoclitParameters(request, response, parameterList);
+        List<Parameter> params = getDoclitParameters(request, response, parameterList);
         if (!validateParameterName(params)) {
             return null;
         }
@@ -597,25 +601,27 @@ public class WSDLModeler extends WSDLModelerBase {
      *
      * We assume that the message parts could have either all of them with type attribute (RPC)
      * or element (DOCUMENT)
-     * 
+     *
      * Shall this check if parts are mixed and throw error message?
      */
     private void setNonSoapStyle(Message inputMessage, Message outputMessage) {
         SOAPStyle style = SOAPStyle.DOCUMENT;
         for(MessagePart part:inputMessage.getParts()){
-            if(part.getDescriptorKind() == SchemaKinds.XSD_TYPE)
+            if (part.getDescriptorKind() == SchemaKinds.XSD_TYPE) {
                 style = SOAPStyle.RPC;
-            else
+            } else {
                 style = SOAPStyle.DOCUMENT;
+            }
         }
 
         //check the outputMessage parts
         if(outputMessage != null){
             for(MessagePart part:outputMessage.getParts()){
-                if(part.getDescriptorKind() == SchemaKinds.XSD_TYPE)
+                if (part.getDescriptorKind() == SchemaKinds.XSD_TYPE) {
                     style = SOAPStyle.RPC;
-                else
+                } else {
                     style = SOAPStyle.DOCUMENT;
+                }
             }
         }
         info.modelPort.setStyle(style);
@@ -629,12 +635,12 @@ public class WSDLModeler extends WSDLModelerBase {
                 new Operation(new QName(null, info.bindingOperation.getName()), info.bindingOperation);
 
         setDocumentationIfPresent(
-            operation,
-            info.portTypeOperation.getDocumentation());
+                operation,
+                info.portTypeOperation.getDocumentation());
 
         if (info.portTypeOperation.getStyle()
-            != OperationStyle.REQUEST_RESPONSE
-            && info.portTypeOperation.getStyle() != OperationStyle.ONE_WAY) {
+                != OperationStyle.REQUEST_RESPONSE
+                && info.portTypeOperation.getStyle() != OperationStyle.ONE_WAY) {
             if (options.isExtensionMode()) {
                 warning(info.portTypeOperation, ModelerMessages.WSDLMODELER_WARNING_IGNORING_OPERATION_NOT_SUPPORTED_STYLE(info.portTypeOperation.getName()));
                 return null;
@@ -649,7 +655,7 @@ public class WSDLModeler extends WSDLModelerBase {
         // find out the SOAP operation extension, if any
         SOAPOperation soapOperation =
                 (SOAPOperation) getExtensionOfType(info.bindingOperation,
-                SOAPOperation.class);
+                        SOAPOperation.class);
 
         if (soapOperation != null) {
             if (soapOperation.getStyle() != null) {
@@ -663,13 +669,12 @@ public class WSDLModeler extends WSDLModelerBase {
         operation.setStyle(soapStyle);
 
         String uniqueOperationName =
-            getUniqueName(info.portTypeOperation, info.hasOverloadedOperations);
+                getUniqueName(info.portTypeOperation, info.hasOverloadedOperations);
         if (info.hasOverloadedOperations) {
             operation.setUniqueName(uniqueOperationName);
         }
 
         info.operation = operation;
-        info.uniqueOperationName = uniqueOperationName;
 
         //attachment
         SOAPBody soapRequestBody = getSOAPRequestBody();
@@ -684,8 +689,8 @@ public class WSDLModeler extends WSDLModelerBase {
                     warning(soapRequestBody, ModelerMessages.WSDLMODELER_20_RPCENC_NOT_SUPPORTED());
                     processNonSOAPOperation();
                 }else{
-                error(soapRequestBody, ModelerMessages.WSDLMODELER_20_RPCENC_NOT_SUPPORTED());
-            }
+                    error(soapRequestBody, ModelerMessages.WSDLMODELER_20_RPCENC_NOT_SUPPORTED());
+                }
             }
             return processLiteralSOAPOperation(StyleAndUse.RPC_LITERAL);
         }
@@ -695,8 +700,9 @@ public class WSDLModeler extends WSDLModelerBase {
 
     protected Operation processLiteralSOAPOperation(StyleAndUse styleAndUse) {
         //returns false if the operation name is not acceptable
-        if (!applyOperationNameCustomization())
+        if (!applyOperationNameCustomization()) {
             return null;
+        }
 
         boolean isRequestResponse = info.portTypeOperation.getStyle() == OperationStyle.REQUEST_RESPONSE;
         Message inputMessage = getInputMessage();
@@ -710,7 +716,7 @@ public class WSDLModeler extends WSDLModelerBase {
         }
 
 
-        Response response = null;
+        Response response;
 
         SOAPBody soapResponseBody = null;
         Message outputMessage = null;
@@ -727,9 +733,9 @@ public class WSDLModeler extends WSDLModelerBase {
 
         //ignore operation if there are more than one root part
         if (!validateMimeParts(getMimeParts(info.bindingOperation.getInput())) ||
-                !validateMimeParts(getMimeParts(info.bindingOperation.getOutput())))
+                !validateMimeParts(getMimeParts(info.bindingOperation.getOutput()))) {
             return null;
-
+        }
 
         if (!validateBodyParts(info.bindingOperation)) {
             // BP 1.1
@@ -738,16 +744,18 @@ public class WSDLModeler extends WSDLModelerBase {
 
             // R2203   An rpc-literal binding in a DESCRIPTION MUST refer, in its soapbind:body element(s),
             // only to wsdNl:part element(s) that have been defined using the type attribute.
-            if (isOperationDocumentLiteral(styleAndUse))
-                if (options.isExtensionMode())
+            if (isOperationDocumentLiteral(styleAndUse)) {
+                if (options.isExtensionMode()) {
                     warning(info.portTypeOperation, ModelerMessages.WSDLMODELER_WARNING_IGNORING_OPERATION_CANNOT_HANDLE_TYPE_MESSAGE_PART(info.portTypeOperation.getName()));
-                else
+                } else {
                     error(info.portTypeOperation, ModelerMessages.WSDLMODELER_INVALID_DOCLITOPERATION(info.portTypeOperation.getName()));
-            else if (isOperationRpcLiteral(styleAndUse)) {
-                if (options.isExtensionMode())
+                }
+            } else if (isOperationRpcLiteral(styleAndUse)) {
+                if (options.isExtensionMode()) {
                     warning(info.portTypeOperation, ModelerMessages.WSDLMODELER_WARNING_IGNORING_OPERATION_CANNOT_HANDLE_ELEMENT_MESSAGE_PART(info.portTypeOperation.getName()));
-                else
+                } else {
                     error(info.portTypeOperation, ModelerMessages.WSDLMODELER_INVALID_RPCLITOPERATION(info.portTypeOperation.getName()));
+                }
             }
             return null;
         }
@@ -756,8 +764,9 @@ public class WSDLModeler extends WSDLModelerBase {
         List<MessagePart> parameterList = getParameterOrder();
 
         //binding is invalid in the wsdl, ignore the operation.
-        if (!setMessagePartsBinding(styleAndUse))
+        if (!setMessagePartsBinding(styleAndUse)) {
             return null;
+        }
 
         List<Parameter> params = null;
         boolean unwrappable = isUnwrappable();
@@ -818,9 +827,7 @@ public class WSDLModeler extends WSDLModelerBase {
         }
 
         Iterator<Block> bb = request.getBodyBlocks();
-        QName body = VOID_BODYBLOCK;
-        QName opName = null;
-
+        QName body;
         Operation thatOp;
         if (bb.hasNext()) {
             body = bb.next().getName();
@@ -845,7 +852,7 @@ public class WSDLModeler extends WSDLModelerBase {
         if (options.additionalHeaders) {
             List<Parameter> additionalHeaders = new ArrayList<Parameter>();
             if (inputMessage != null) {
-                for (MessagePart part : getAdditionHeaderParts(inputMessage, true)) {
+                for (MessagePart part : getAdditionHeaderParts(info.bindingOperation, inputMessage, true)) {
                     QName name = part.getDescriptor();
                     JAXBType jaxbType = getJAXBType(part);
                     Block block = new Block(name, jaxbType, part);
@@ -859,7 +866,7 @@ public class WSDLModeler extends WSDLModelerBase {
 
             if (isRequestResponse && outputMessage != null) {
                 List<Parameter> outParams = new ArrayList<Parameter>();
-                for (MessagePart part : getAdditionHeaderParts(outputMessage, false)) {
+                for (MessagePart part : getAdditionHeaderParts(info.bindingOperation,outputMessage, false)) {
                     QName name = part.getDescriptor();
                     JAXBType jaxbType = getJAXBType(part);
                     Block block = new Block(name, jaxbType, part);
@@ -883,7 +890,7 @@ public class WSDLModeler extends WSDLModelerBase {
                         definitiveParameterList.add(outParam);
                     }
                 }
-        }
+            }
         }
 
         // faults with duplicate names
@@ -907,13 +914,15 @@ public class WSDLModeler extends WSDLModelerBase {
 
 
     private boolean validateParameterName(List<Parameter> params) {
-        if (options.isExtensionMode())
+        if (options.isExtensionMode()) {
             return true;
+        }
 
         Message msg = getInputMessage();
         for (Parameter param : params) {
-            if (param.isOUT())
+            if (param.isOUT()) {
                 continue;
+            }
             if (param.getCustomName() != null) {
                 if (Names.isJavaReservedWord(param.getCustomName())) {
                     error(param.getEntity(), ModelerMessages.WSDLMODELER_INVALID_OPERATION_JAVA_RESERVED_WORD_NOT_ALLOWED_CUSTOM_NAME(info.operation.getName(), param.getCustomName()));
@@ -940,8 +949,9 @@ public class WSDLModeler extends WSDLModelerBase {
         if (isRequestResponse) {
             msg = getOutputMessage();
             for (Parameter param : params) {
-                if (param.isIN())
+                if (param.isIN()) {
                     continue;
+                }
                 if (param.getCustomName() != null) {
                     if (Names.isJavaReservedWord(param.getCustomName())) {
                         error(param.getEntity(), ModelerMessages.WSDLMODELER_INVALID_OPERATION_JAVA_RESERVED_WORD_NOT_ALLOWED_CUSTOM_NAME(info.operation.getName(), param.getCustomName()));
@@ -951,15 +961,17 @@ public class WSDLModeler extends WSDLModelerBase {
                 }
                 //process doclit wrapper style
                 if (param.isEmbedded() && !(param.getBlock().getType() instanceof RpcLitStructure)) {
-                    if (param.isReturn())
+                    if (param.isReturn()) {
                         continue;
+                    }
                     if (!param.getName().equals("return") && Names.isJavaReservedWord(param.getName())) {
                         error(param.getEntity(), ModelerMessages.WSDLMODELER_INVALID_OPERATION_JAVA_RESERVED_WORD_NOT_ALLOWED_WRAPPER_STYLE(info.operation.getName(), param.getName(), param.getBlock().getName()));
                         return false;
                     }
                 } else {
-                    if (param.isReturn())
+                    if (param.isReturn()) {
                         continue;
+                    }
 
                     //non-wrapper style and rpclit
                     if (Names.isJavaReservedWord(param.getName())) {
@@ -977,21 +989,24 @@ public class WSDLModeler extends WSDLModelerBase {
         //first we look at binding operation
         JAXWSBinding jaxwsCustomization = (JAXWSBinding) getExtensionOfType(info.bindingOperation, JAXWSBinding.class);
         Boolean mimeContentMapping = (jaxwsCustomization != null) ? jaxwsCustomization.isEnableMimeContentMapping() : null;
-        if (mimeContentMapping != null)
+        if (mimeContentMapping != null) {
             return mimeContentMapping;
+        }
 
         //then in wsdl:binding
         Binding binding = info.port.resolveBinding(info.document);
         jaxwsCustomization = (JAXWSBinding) getExtensionOfType(binding, JAXWSBinding.class);
         mimeContentMapping = (jaxwsCustomization != null) ? jaxwsCustomization.isEnableMimeContentMapping() : null;
-        if (mimeContentMapping != null)
+        if (mimeContentMapping != null) {
             return mimeContentMapping;
+        }
 
         //at last look in wsdl:definitions
         jaxwsCustomization = (JAXWSBinding) getExtensionOfType(info.document.getDefinitions(), JAXWSBinding.class);
         mimeContentMapping = (jaxwsCustomization != null) ? jaxwsCustomization.isEnableMimeContentMapping() : null;
-        if (mimeContentMapping != null)
+        if (mimeContentMapping != null) {
             return mimeContentMapping;
+        }
         return false;
     }
 
@@ -1000,10 +1015,11 @@ public class WSDLModeler extends WSDLModelerBase {
         String operationName = (jaxwsCustomization != null) ? ((jaxwsCustomization.getMethodName() != null) ? jaxwsCustomization.getMethodName().getName() : null) : null;
         if (operationName != null) {
             if (Names.isJavaReservedWord(operationName)) {
-                if (options.isExtensionMode())
+                if (options.isExtensionMode()) {
                     warning(info.portTypeOperation, ModelerMessages.WSDLMODELER_WARNING_IGNORING_OPERATION_JAVA_RESERVED_WORD_NOT_ALLOWED_CUSTOMIZED_OPERATION_NAME(info.operation.getName(), operationName));
-                else
+                } else {
                     error(info.portTypeOperation, ModelerMessages.WSDLMODELER_INVALID_OPERATION_JAVA_RESERVED_WORD_NOT_ALLOWED_CUSTOMIZED_OPERATION_NAME(info.operation.getName(), operationName));
+                }
                 return false;
             }
 
@@ -1011,10 +1027,11 @@ public class WSDLModeler extends WSDLModelerBase {
         }
 
         if (Names.isJavaReservedWord(info.operation.getJavaMethodName())) {
-            if (options.isExtensionMode())
+            if (options.isExtensionMode()) {
                 warning(info.portTypeOperation, ModelerMessages.WSDLMODELER_WARNING_IGNORING_OPERATION_JAVA_RESERVED_WORD_NOT_ALLOWED_OPERATION_NAME(info.operation.getName()));
-            else
+            } else {
                 error(info.portTypeOperation, ModelerMessages.WSDLMODELER_INVALID_OPERATION_JAVA_RESERVED_WORD_NOT_ALLOWED_OPERATION_NAME(info.operation.getName()));
+            }
             return false;
         }
         return true;
@@ -1022,8 +1039,9 @@ public class WSDLModeler extends WSDLModelerBase {
 
     protected String getAsyncOperationName(Operation operation) {
         String name = operation.getCustomizedName();
-        if (name == null)
+        if (name == null) {
             name = operation.getUniqueName();
+        }
         return name;
     }
 
@@ -1032,32 +1050,36 @@ public class WSDLModeler extends WSDLModelerBase {
      */
     private void addAsyncOperations(Operation syncOperation, StyleAndUse styleAndUse) {
         Operation operation = createAsyncOperation(syncOperation, styleAndUse, AsyncOperationType.POLLING);
-        if (operation != null)
+        if (operation != null) {
             info.modelPort.addOperation(operation);
+        }
 
         operation = createAsyncOperation(syncOperation, styleAndUse, AsyncOperationType.CALLBACK);
-        if (operation != null)
+        if (operation != null) {
             info.modelPort.addOperation(operation);
+        }
     }
 
     private Operation createAsyncOperation(Operation syncOperation, StyleAndUse styleAndUse, AsyncOperationType asyncType) {
         boolean isRequestResponse = info.portTypeOperation.getStyle() == OperationStyle.REQUEST_RESPONSE;
-        if (!isRequestResponse)
+        if (!isRequestResponse) {
             return null;
+        }
 
         //create async operations
         AsyncOperation operation = new AsyncOperation(info.operation, info.bindingOperation);
 
         //creation the async operation name: operationName+Async or customized name
         //operation.setName(new QName(operation.getName().getNamespaceURI(), getAsyncOperationName(info.portTypeOperation, operation)));
-        if (asyncType.equals(AsyncOperationType.CALLBACK))
+        if (asyncType.equals(AsyncOperationType.CALLBACK)) {
             operation.setUniqueName(info.operation.getUniqueName() + "_async_callback");
-        else if (asyncType.equals(AsyncOperationType.POLLING))
+        } else if (asyncType.equals(AsyncOperationType.POLLING)) {
             operation.setUniqueName(info.operation.getUniqueName() + "_async_polling");
+        }
 
         setDocumentationIfPresent(
-            operation,
-            info.portTypeOperation.getDocumentation());
+                operation,
+                info.portTypeOperation.getDocumentation());
 
         operation.setAsyncType(asyncType);
         operation.setSOAPAction(info.operation.getSOAPAction());
@@ -1067,15 +1089,10 @@ public class WSDLModeler extends WSDLModelerBase {
 
         Message inputMessage = getInputMessage();
         Request request = new Request(inputMessage, errReceiver);
-        Response response = new Response(null, errReceiver);
 
-        SOAPBody soapResponseBody = null;
-        Message outputMessage = null;
-        if (isRequestResponse) {
-            soapResponseBody = getSOAPResponseBody();
-            outputMessage = getOutputMessage();
-            response = new Response(outputMessage, errReceiver);
-        }
+        SOAPBody soapResponseBody = getSOAPResponseBody();
+        Message outputMessage = getOutputMessage();
+        Response response = new Response(outputMessage, errReceiver);
 
         // Process parameterOrder and get the parameterList
         java.util.List<String> parameterList = getAsynParameterOrder();
@@ -1141,35 +1158,31 @@ public class WSDLModeler extends WSDLModelerBase {
         // handle headers
         int numOfOutMsgParts = outputParts.size();
 
-        if (isRequestResponse) {
-            if (numOfOutMsgParts == 1) {
-                MessagePart part = outputParts.get(0);
-                if (isOperationDocumentLiteral(styleAndUse)) {
-                    JAXBType type = getJAXBType(part);
-                    operation.setResponseBean(type);
-                } else if (isOperationRpcLiteral(styleAndUse)) {
-                    String operationName = info.bindingOperation.getName();
-                    Block resBlock = null;
-                    if (isRequestResponse && outputMessage != null) {
-                        resBlock = info.operation.getResponse().getBodyBlocksMap().get(new QName(getResponseNamespaceURI(soapResponseBody),
-                                operationName + "Response"));
-                    }
-                    RpcLitStructure resBean = (resBlock == null) ? null : (RpcLitStructure) resBlock.getType();
-                    List<RpcLitMember> members = resBean.getRpcLitMembers();
+        if (numOfOutMsgParts == 1) {
+            MessagePart part = outputParts.get(0);
+            if (isOperationDocumentLiteral(styleAndUse)) {
+                JAXBType type = getJAXBType(part);
+                operation.setResponseBean(type);
+            } else if (isOperationRpcLiteral(styleAndUse)) {
+                String operationName = info.bindingOperation.getName();
+                Block resBlock = info.operation.getResponse().getBodyBlocksMap().get(new QName(getResponseNamespaceURI(soapResponseBody),
+                        operationName + "Response"));
 
-                    operation.setResponseBean(members.get(0));
-                }
-            } else {
-                //create response bean
-                String nspace = "";
-                QName responseBeanName = new QName(nspace, getAsyncOperationName(info.operation) + "Response");
-                JAXBType responseBeanType = jaxbModelBuilder.getJAXBType(responseBeanName);
-                if(responseBeanType == null){
-                    error(info.operation.getEntity(), ModelerMessages.WSDLMODELER_RESPONSEBEAN_NOTFOUND(info.operation.getName()));
-                }                
-                operation.setResponseBean(responseBeanType);
+                RpcLitStructure resBean = (RpcLitStructure) resBlock.getType();
+                List<RpcLitMember> members = resBean.getRpcLitMembers();
+                operation.setResponseBean(members.get(0));
             }
+        } else {
+            //create response bean
+            String nspace = "";
+            QName responseBeanName = new QName(nspace, getAsyncOperationName(info.operation) + "Response");
+            JAXBType responseBeanType = getJAXBModelBuilder().getJAXBType(responseBeanName);
+            if (responseBeanType == null) {
+                error(info.operation.getEntity(), ModelerMessages.WSDLMODELER_RESPONSEBEAN_NOTFOUND(info.operation.getName()));
+            }
+            operation.setResponseBean(responseBeanType);
         }
+
         QName respBeanName = new QName(soapResponseBody.getNamespace(), getAsyncOperationName(info.operation) + "Response");
         Block block = new Block(respBeanName, operation.getResponseBeanType(), outputMessage);
         JavaType respJavaType = operation.getResponseBeanJavaType();
@@ -1180,28 +1193,23 @@ public class WSDLModeler extends WSDLModelerBase {
         operation.setProperty(WSDL_RESULT_PARAMETER, respParam.getName());
 
 
-        List<String> definitiveParameterList = new ArrayList<String>();
         int parameterOrderPosition = 0;
         for (String name : parameterList) {
-            Parameter inParameter = null;
-
-            inParameter = ModelerUtils.getParameter(name, inParameters);
+            Parameter inParameter = ModelerUtils.getParameter(name, inParameters);
             if (inParameter == null) {
-                if (options.isExtensionMode())
+                if (options.isExtensionMode()) {
                     warning(info.operation.getEntity(), ModelerMessages.WSDLMODELER_WARNING_IGNORING_OPERATION_PART_NOT_FOUND(info.operation.getName().getLocalPart(), name));
-                else
+                } else {
                     error(info.operation.getEntity(), ModelerMessages.WSDLMODELER_ERROR_PART_NOT_FOUND(info.operation.getName().getLocalPart(), name));
+                }
                 return null;
             }
             request.addParameter(inParameter);
             inParameter.setParameterIndex(parameterOrderPosition);
-            definitiveParameterList.add(name);
             parameterOrderPosition++;
         }
 
-        if (isRequestResponse) {
-            operation.setResponse(response);
-        }
+        operation.setResponse(response);
 
         //  add callback handlerb Parameter to request
         if (operation.getAsyncType().equals(AsyncOperationType.CALLBACK)) {
@@ -1221,30 +1229,30 @@ public class WSDLModeler extends WSDLModelerBase {
         JAXWSBinding jaxwsCustomization = (JAXWSBinding) getExtensionOfType(wsdlOperation, JAXWSBinding.class);
         Boolean isAsync = (jaxwsCustomization != null) ? jaxwsCustomization.isEnableAsyncMapping() : null;
 
-        if (isAsync != null)
+        if (isAsync != null) {
             return isAsync;
+        }
 
         // then into wsdl:portType
-        QName portTypeName = new QName(portType.getDefining().getTargetNamespaceURI(), portType.getName());
-        if (portTypeName != null) {
-            jaxwsCustomization = (JAXWSBinding) getExtensionOfType(portType, JAXWSBinding.class);
-            isAsync = (jaxwsCustomization != null) ? jaxwsCustomization.isEnableAsyncMapping() : null;
-            if (isAsync != null)
-                return isAsync;
+        jaxwsCustomization = (JAXWSBinding) getExtensionOfType(portType, JAXWSBinding.class);
+        isAsync = (jaxwsCustomization != null) ? jaxwsCustomization.isEnableAsyncMapping() : null;
+        if (isAsync != null) {
+            return isAsync;
         }
 
         //then wsdl:definitions
         jaxwsCustomization = (JAXWSBinding) getExtensionOfType(document.getDefinitions(), JAXWSBinding.class);
         isAsync = (jaxwsCustomization != null) ? jaxwsCustomization.isEnableAsyncMapping() : null;
-        if (isAsync != null)
+        if (isAsync != null) {
             return isAsync;
+        }
         return false;
     }
 
-    protected void handleLiteralSOAPHeaders(Request request, Response response, Iterator headerParts, Set duplicateNames, List<String> definitiveParameterList, boolean processRequest) {
-        QName headerName = null;
-        Block headerBlock = null;
-        JAXBType jaxbType = null;
+    protected void handleLiteralSOAPHeaders(Request request, Response response, Iterator headerParts, Set duplicateNames, @NotNull List<String> definitiveParameterList, boolean processRequest) {
+        QName headerName;
+        Block headerBlock;
+        JAXBType jaxbType;
         int parameterOrderPosition = definitiveParameterList.size();
         while (headerParts.hasNext()) {
             MessagePart part = (MessagePart) headerParts.next();
@@ -1268,25 +1276,21 @@ public class WSDLModeler extends WSDLModelerBase {
             Parameter parameter = ModelerUtils.createParameter(part.getName(), jaxbType, headerBlock);
             parameter.setParameterIndex(parameterOrderPosition);
             setCustomizedParameterName(info.bindingOperation, headerMessage, part, parameter, false);
-            if (processRequest && definitiveParameterList != null) {
+            if (processRequest) {
                 request.addParameter(parameter);
                 definitiveParameterList.add(parameter.getName());
             } else {
-                if (definitiveParameterList != null) {
-                    for (Iterator iterInParams = definitiveParameterList.iterator(); iterInParams.hasNext();) {
-                        String inParamName =
-                                (String) iterInParams.next();
-                        if (inParamName.equals(parameter.getName())) {
-                            Parameter inParam = request.getParameterByName(inParamName);
-                            parameter.setLinkedParameter(inParam);
-                            inParam.setLinkedParameter(parameter);
-                            //its in/out parameter, input and output parameter have the same order position.
-                            parameter.setParameterIndex(inParam.getParameterIndex());
-                        }
+                for (String inParamName : definitiveParameterList) {
+                    if (inParamName.equals(parameter.getName())) {
+                        Parameter inParam = request.getParameterByName(inParamName);
+                        parameter.setLinkedParameter(inParam);
+                        inParam.setLinkedParameter(parameter);
+                        //its in/out parameter, input and output parameter have the same order position.
+                        parameter.setParameterIndex(inParam.getParameterIndex());
                     }
-                    if (!definitiveParameterList.contains(parameter.getName())) {
-                        definitiveParameterList.add(parameter.getName());
-                    }
+                }
+                if (!definitiveParameterList.contains(parameter.getName())) {
+                    definitiveParameterList.add(parameter.getName());
                 }
                 response.addParameter(parameter);
             }
@@ -1313,71 +1317,85 @@ public class WSDLModeler extends WSDLModelerBase {
                 error(bindingFault, ModelerMessages.WSDLMODELER_INVALID_BINDING_FAULT_NOT_FOUND(bindingFault.getName(), info.bindingOperation.getName()));
 
             }
+        }
+        for ( com.sun.tools.internal.ws.wsdl.document.Fault portTypeFault : info.portTypeOperation.faults()) {
 
+            BindingFault bindingFault = null ;
+            for(BindingFault bFault: info.bindingOperation.faults()) {
+                if (bFault.getName().equals(portTypeFault.getName())) {
+                    bindingFault = bFault;
+                }
+            }
+
+            if(bindingFault == null) {
+                warning(portTypeFault,ModelerMessages.WSDLMODELER_INVALID_PORT_TYPE_FAULT_NOT_FOUND(portTypeFault.getName(),info.portTypeOperation.getName()));
+            }
             // wsdl:fault message name is used to create the java exception name later on
             String faultName = getFaultClassName(portTypeFault);
             Fault fault = new Fault(faultName, portTypeFault);
             fault.setWsdlFaultName(portTypeFault.getName());
             setDocumentationIfPresent(fault, portTypeFault.getDocumentation());
+            if (bindingFault != null) {
+                //get the soapbind:fault from wsdl:fault in the binding
+                SOAPFault soapFault = (SOAPFault) getExtensionOfType(bindingFault, SOAPFault.class);
 
-            //get the soapbind:fault from wsdl:fault in the binding
-            SOAPFault soapFault = (SOAPFault) getExtensionOfType(bindingFault, SOAPFault.class);
-
-            // The WSDL document is invalid, can't have wsdl:fault without soapbind:fault
-            if (soapFault == null) {
-                if(options.isExtensionMode()){
-                    warning(bindingFault, ModelerMessages.WSDLMODELER_INVALID_BINDING_FAULT_OUTPUT_MISSING_SOAP_FAULT(bindingFault.getName(), info.bindingOperation.getName()));
-                    soapFault = new SOAPFault(new LocatorImpl());
-                }else{
-                    error(bindingFault, ModelerMessages.WSDLMODELER_INVALID_BINDING_FAULT_OUTPUT_MISSING_SOAP_FAULT(bindingFault.getName(), info.bindingOperation.getName()));
+                // The WSDL document is invalid, can't have wsdl:fault without soapbind:fault
+                if (soapFault == null) {
+                    if (options.isExtensionMode()) {
+                        warning(bindingFault, ModelerMessages.WSDLMODELER_INVALID_BINDING_FAULT_OUTPUT_MISSING_SOAP_FAULT(bindingFault.getName(), info.bindingOperation.getName()));
+                        soapFault = new SOAPFault(new LocatorImpl());
+                    } else {
+                        error(bindingFault, ModelerMessages.WSDLMODELER_INVALID_BINDING_FAULT_OUTPUT_MISSING_SOAP_FAULT(bindingFault.getName(), info.bindingOperation.getName()));
+                    }
                 }
-            }
 
-            //the soapbind:fault must have use="literal" or no use attribute, in that case its assumed "literal"
-            if (!soapFault.isLiteral()) {
-                if (options.isExtensionMode())
-                    warning(soapFault, ModelerMessages.WSDLMODELER_WARNING_IGNORING_FAULT_NOT_LITERAL(bindingFault.getName(), info.bindingOperation.getName()));
-                else
-                    error(soapFault, ModelerMessages.WSDLMODELER_INVALID_OPERATION_FAULT_NOT_LITERAL(bindingFault.getName(), info.bindingOperation.getName()));
-                continue;
-            }
+                //the soapbind:fault must have use="literal" or no use attribute, in that case its assumed "literal"
+                if (!soapFault.isLiteral()) {
+                    if (options.isExtensionMode()) {
+                        warning(soapFault, ModelerMessages.WSDLMODELER_WARNING_IGNORING_FAULT_NOT_LITERAL(bindingFault.getName(), info.bindingOperation.getName()));
+                    } else {
+                        error(soapFault, ModelerMessages.WSDLMODELER_INVALID_OPERATION_FAULT_NOT_LITERAL(bindingFault.getName(), info.bindingOperation.getName()));
+                    }
+                    continue;
+                }
 
-            // the soapFault name must be present
-            if (soapFault.getName() == null) {
-                warning(bindingFault, ModelerMessages.WSDLMODELER_INVALID_BINDING_FAULT_NO_SOAP_FAULT_NAME(bindingFault.getName(), info.bindingOperation.getName()));
-            } else if (!soapFault.getName().equals(bindingFault.getName())) {
-                warning(soapFault, ModelerMessages.WSDLMODELER_INVALID_BINDING_FAULT_WRONG_SOAP_FAULT_NAME(soapFault.getName(), bindingFault.getName(), info.bindingOperation.getName()));
-            } else if (soapFault.getNamespace() != null) {
-                warning(soapFault, ModelerMessages.WSDLMODELER_WARNING_R_2716_R_2726("soapbind:fault", soapFault.getName()));
-            }
+                // the soapFault name must be present
+                if (soapFault.getName() == null) {
+                    warning(bindingFault, ModelerMessages.WSDLMODELER_INVALID_BINDING_FAULT_NO_SOAP_FAULT_NAME(bindingFault.getName(), info.bindingOperation.getName()));
+                } else if (!soapFault.getName().equals(bindingFault.getName())) {
+                    warning(soapFault, ModelerMessages.WSDLMODELER_INVALID_BINDING_FAULT_WRONG_SOAP_FAULT_NAME(soapFault.getName(), bindingFault.getName(), info.bindingOperation.getName()));
+                } else if (soapFault.getNamespace() != null) {
+                    warning(soapFault, ModelerMessages.WSDLMODELER_WARNING_R_2716_R_2726("soapbind:fault", soapFault.getName()));
+                }
 
-            String faultNamespaceURI = soapFault.getNamespace();
-            if (faultNamespaceURI == null) {
-                faultNamespaceURI = portTypeFault.getMessage().getNamespaceURI();
             }
 
             com.sun.tools.internal.ws.wsdl.document.Message faultMessage = portTypeFault.resolveMessage(info.document);
             Iterator iter2 = faultMessage.parts();
             if (!iter2.hasNext()) {
                 // the WSDL document is invalid
-                error(faultMessage, ModelerMessages.WSDLMODELER_INVALID_BINDING_FAULT_EMPTY_MESSAGE(bindingFault.getName(), faultMessage.getName()));
+                error(faultMessage, ModelerMessages.WSDLMODELER_INVALID_BINDING_FAULT_EMPTY_MESSAGE(portTypeFault.getName(), faultMessage.getName()));
             }
             MessagePart faultPart = (MessagePart) iter2.next();
             QName faultQName = faultPart.getDescriptor();
 
             // Don't include fault messages with non-unique soap:fault names
             if (duplicateNames.contains(faultQName)) {
-                warning(faultPart, ModelerMessages.WSDLMODELER_DUPLICATE_FAULT_SOAP_NAME(bindingFault.getName(), info.portTypeOperation.getName(), faultPart.getName()));
+                warning(faultPart, ModelerMessages.WSDLMODELER_DUPLICATE_FAULT_SOAP_NAME(portTypeFault.getName(), info.portTypeOperation.getName(), faultPart.getName()));
                 continue;
             }
 
             if (iter2.hasNext()) {
                 // the WSDL document is invalid
-                error(faultMessage, ModelerMessages.WSDLMODELER_INVALID_BINDING_FAULT_MESSAGE_HAS_MORE_THAN_ONE_PART(bindingFault.getName(), faultMessage.getName()));
+                error(faultMessage, ModelerMessages.WSDLMODELER_INVALID_BINDING_FAULT_MESSAGE_HAS_MORE_THAN_ONE_PART(portTypeFault.getName(), faultMessage.getName()));
             }
 
             if (faultPart.getDescriptorKind() != SchemaKinds.XSD_ELEMENT) {
-                error(faultPart, ModelerMessages.WSDLMODELER_INVALID_MESSAGE_PART_MUST_HAVE_ELEMENT_DESCRIPTOR(faultMessage.getName(), faultPart.getName()));
+                if (options.isExtensionMode()) {
+                    warning(faultPart, ModelerMessages.WSDLMODELER_INVALID_MESSAGE_PART_MUST_HAVE_ELEMENT_DESCRIPTOR(faultMessage.getName(), faultPart.getName()));
+                } else {
+                    error(faultPart, ModelerMessages.WSDLMODELER_INVALID_MESSAGE_PART_MUST_HAVE_ELEMENT_DESCRIPTOR(faultMessage.getName(), faultPart.getName()));
+                }
             }
 
             JAXBType jaxbType = getJAXBType(faultPart);
@@ -1389,8 +1407,9 @@ public class WSDLModeler extends WSDLModelerBase {
             fault.setBlock(faultBlock);
             //createParentFault(fault);
             //createSubfaults(fault);
-            if (!response.getFaultBlocksMap().containsKey(faultBlock.getName()))
+            if (!response.getFaultBlocksMap().containsKey(faultBlock.getName())) {
                 response.addFaultBlock(faultBlock);
+            }
             info.operation.addFault(fault);
         }
     }
@@ -1400,34 +1419,35 @@ public class WSDLModeler extends WSDLModelerBase {
         if (jaxwsBinding != null) {
             CustomName className = jaxwsBinding.getClassName();
             if (className != null) {
-                return className.getName();
+                return makePackageQualified(className.getName());
             }
         }
-        return portTypeFault.getMessage().getLocalPart();
+        return makePackageQualified(BindingHelper.mangleNameToClassName(portTypeFault.getMessage().getLocalPart()));
     }
 
     protected boolean setMessagePartsBinding(StyleAndUse styleAndUse) {
         SOAPBody inBody = getSOAPRequestBody();
         Message inMessage = getInputMessage();
-        if (!setMessagePartsBinding(inBody, inMessage, styleAndUse, true))
+        if (!setMessagePartsBinding(inBody, inMessage, styleAndUse, true)) {
             return false;
+        }
 
         if (isRequestResponse()) {
             SOAPBody outBody = getSOAPResponseBody();
             Message outMessage = getOutputMessage();
-            if (!setMessagePartsBinding(outBody, outMessage, styleAndUse, false))
+            if (!setMessagePartsBinding(outBody, outMessage, styleAndUse, false)) {
                 return false;
+            }
         }
         return true;
     }
 
     //returns false if the wsdl is invalid and operation should be ignored
     protected boolean setMessagePartsBinding(SOAPBody body, Message message, StyleAndUse styleAndUse, boolean isInput) {
-        List<MessagePart> parts = new ArrayList<MessagePart>();
 
         //get Mime parts
-        List<MessagePart> mimeParts = null;
-        List<MessagePart> headerParts = null;
+        List<MessagePart> mimeParts;
+        List<MessagePart> headerParts;
         List<MessagePart> bodyParts = getBodyParts(body, message);
 
         if (isInput) {
@@ -1454,10 +1474,11 @@ public class WSDLModeler extends WSDLModelerBase {
                 if (mimeParts.contains(mPart) || headerParts.contains(mPart) || boundToFault(mPart.getName())) {
                     //throw error that a part cant be bound multiple times, not ignoring operation, if there
                     //is conflict it will fail latter
-                    if (options.isExtensionMode())
+                    if (options.isExtensionMode()) {
                         warning(mPart, ModelerMessages.WSDLMODELER_WARNING_BINDING_OPERATION_MULTIPLE_PART_BINDING(info.bindingOperation.getName(), mPart.getName()));
-                    else
+                    } else {
                         error(mPart, ModelerMessages.WSDLMODELER_INVALID_BINDING_OPERATION_MULTIPLE_PART_BINDING(info.bindingOperation.getName(), mPart.getName()));
+                    }
                 }
                 bodyParts.add(mPart);
             }
@@ -1468,23 +1489,21 @@ public class WSDLModeler extends WSDLModelerBase {
             MessagePart mPart = (MessagePart) iter.next();
             if (mimeParts.contains(mPart)) {
                 mPart.setBindingExtensibilityElementKind(MessagePart.WSDL_MIME_BINDING);
-                parts.add(mPart);
             } else if (headerParts.contains(mPart)) {
                 mPart.setBindingExtensibilityElementKind(MessagePart.SOAP_HEADER_BINDING);
-                parts.add(mPart);
             } else if (bodyParts.contains(mPart)) {
                 mPart.setBindingExtensibilityElementKind(MessagePart.SOAP_BODY_BINDING);
-                parts.add(mPart);
             } else {
                 mPart.setBindingExtensibilityElementKind(MessagePart.PART_NOT_BOUNDED);
             }
         }
 
         if (isOperationDocumentLiteral(styleAndUse) && bodyParts.size() > 1) {
-            if (options.isExtensionMode())
+            if (options.isExtensionMode()) {
                 warning(message, ModelerMessages.WSDLMODELER_WARNING_OPERATION_MORE_THAN_ONE_PART_IN_MESSAGE(info.portTypeOperation.getName()));
-            else
+            } else {
                 error(message, ModelerMessages.WSDLMODELER_INVALID_OPERATION_MORE_THAN_ONE_PART_IN_MESSAGE(info.portTypeOperation.getName()));
+            }
             return false;
         }
         return true;
@@ -1492,8 +1511,9 @@ public class WSDLModeler extends WSDLModelerBase {
 
     private boolean boundToFault(String partName) {
         for (BindingFault bindingFault : info.bindingOperation.faults()) {
-            if (partName.equals(bindingFault.getName()))
+            if (partName.equals(bindingFault.getName())) {
                 return true;
+            }
         }
         return false;
     }
@@ -1518,14 +1538,15 @@ public class WSDLModeler extends WSDLModelerBase {
         return null;
     }
 
-    private List<MessagePart> getAdditionHeaderParts(Message message, boolean isInput){
+    List<MessagePart> getAdditionHeaderParts(BindingOperation bindingOperation,Message message, boolean isInput){
         List<MessagePart> headerParts = new ArrayList<MessagePart>();
         List<MessagePart> parts = message.getParts();
-        List<MessagePart> headers = getHeaderParts(isInput);
+        List<MessagePart> headers = getHeaderParts(bindingOperation, isInput);
 
         for(MessagePart part: headers){
-            if(parts.contains(part))
+            if (parts.contains(part)) {
                 continue;
+            }
             headerParts.add(part);
         }
         return headerParts;
@@ -1534,7 +1555,7 @@ public class WSDLModeler extends WSDLModelerBase {
     private List<MessagePart> getHeaderPartsFromMessage(Message message, boolean isInput) {
         List<MessagePart> headerParts = new ArrayList<MessagePart>();
         Iterator<MessagePart> parts = message.parts();
-        List<MessagePart> headers = getHeaderParts(isInput);
+        List<MessagePart> headers = getHeaderParts(info.bindingOperation, isInput);
         while (parts.hasNext()) {
             MessagePart part = parts.next();
             if (headers.contains(part)) {
@@ -1545,52 +1566,59 @@ public class WSDLModeler extends WSDLModelerBase {
     }
 
     private Message getHeaderMessage(MessagePart part, TWSDLExtensible ext) {
-        Iterator<SOAPHeader> headers =  getHeaderExtensions(ext).iterator();
+        Iterator<SOAPHeader> headers = getHeaderExtensions(ext).iterator();
         while (headers.hasNext()) {
             SOAPHeader header = headers.next();
-            if (!header.isLiteral())
+            if (!header.isLiteral()) {
                 continue;
-            com.sun.tools.internal.ws.wsdl.document.Message headerMessage = findMessage(header.getMessage(), info);
-            if (headerMessage == null)
+            }
+            com.sun.tools.internal.ws.wsdl.document.Message headerMessage = findMessage(header.getMessage(), document);
+            if (headerMessage == null) {
                 continue;
+            }
 
             MessagePart headerPart = headerMessage.getPart(header.getPart());
-            if (headerPart == part)
+            if (headerPart == part) {
                 return headerMessage;
+            }
         }
         return null;
     }
 
-    private List<MessagePart> getHeaderParts(boolean isInput) {
+    private List<MessagePart> getHeaderParts(BindingOperation bindingOperation, boolean isInput) {
         TWSDLExtensible ext;
         if (isInput) {
-            ext = info.bindingOperation.getInput();
+            ext = bindingOperation.getInput();
         } else {
-            ext = info.bindingOperation.getOutput();
+            ext = bindingOperation.getOutput();
         }
 
         List<MessagePart> parts = new ArrayList<MessagePart>();
-        Iterator<SOAPHeader> headers =  getHeaderExtensions(ext).iterator();
+        Iterator<SOAPHeader> headers = getHeaderExtensions(ext).iterator();
         while (headers.hasNext()) {
             SOAPHeader header = headers.next();
             if (!header.isLiteral()) {
-                error(header, ModelerMessages.WSDLMODELER_INVALID_HEADER_NOT_LITERAL(header.getPart(), info.bindingOperation.getName()));
+                error(header, ModelerMessages.WSDLMODELER_INVALID_HEADER_NOT_LITERAL(header.getPart(), bindingOperation.getName()));
             }
 
             if (header.getNamespace() != null) {
-                warning(header, ModelerMessages.WSDLMODELER_WARNING_R_2716_R_2726("soapbind:header", info.bindingOperation.getName()));
+                warning(header, ModelerMessages.WSDLMODELER_WARNING_R_2716_R_2726("soapbind:header", bindingOperation.getName()));
             }
-            com.sun.tools.internal.ws.wsdl.document.Message headerMessage = findMessage(header.getMessage(), info);
+            com.sun.tools.internal.ws.wsdl.document.Message headerMessage = findMessage(header.getMessage(),document);
             if (headerMessage == null) {
-                error(header, ModelerMessages.WSDLMODELER_INVALID_HEADER_CANT_RESOLVE_MESSAGE(header.getMessage(), info.bindingOperation.getName()));
+                error(header, ModelerMessages.WSDLMODELER_INVALID_HEADER_CANT_RESOLVE_MESSAGE(header.getMessage(), bindingOperation.getName()));
             }
 
             MessagePart part = headerMessage.getPart(header.getPart());
             if (part == null) {
-                error(header, ModelerMessages.WSDLMODELER_INVALID_HEADER_NOT_FOUND(header.getPart(), info.bindingOperation.getName()));
+                error(header, ModelerMessages.WSDLMODELER_INVALID_HEADER_NOT_FOUND(header.getPart(), bindingOperation.getName()));
             }
             if (part.getDescriptorKind() != SchemaKinds.XSD_ELEMENT) {
-                error(part, ModelerMessages.WSDLMODELER_INVALID_HEADER_MESSAGE_PART_MUST_HAVE_ELEMENT_DESCRIPTOR(part.getName(), info.bindingOperation.getName()));
+                if (options.isExtensionMode()) {
+                    warning(part, ModelerMessages.WSDLMODELER_INVALID_HEADER_MESSAGE_PART_MUST_HAVE_ELEMENT_DESCRIPTOR(part.getName(), bindingOperation.getName()));
+                } else {
+                    error(part, ModelerMessages.WSDLMODELER_INVALID_HEADER_MESSAGE_PART_MUST_HAVE_ELEMENT_DESCRIPTOR(part.getName(), bindingOperation.getName()));
+                }
             }
             part.setBindingExtensibilityElementKind(MessagePart.SOAP_HEADER_BINDING);
             parts.add(part);
@@ -1611,10 +1639,10 @@ public class WSDLModeler extends WSDLModelerBase {
      * @return Returns a JAXBType object
      */
     private JAXBType getJAXBType(MessagePart part) {
-        JAXBType type = null;
+        JAXBType type;
         QName name = part.getDescriptor();
         if (part.getDescriptorKind().equals(SchemaKinds.XSD_ELEMENT)) {
-            type = jaxbModelBuilder.getJAXBType(name);
+            type = getJAXBModelBuilder().getJAXBType(name);
             if(type == null){
                 error(part, ModelerMessages.WSDLMODELER_JAXB_JAVATYPE_NOTFOUND(name, part.getName()));
             }
@@ -1624,15 +1652,16 @@ public class WSDLModeler extends WSDLModelerBase {
             if (typeAnno == null) {
                 error(part, ModelerMessages.WSDLMODELER_JAXB_JAVATYPE_NOTFOUND(name, part.getName()));
             }
-            JavaType javaType = new  JavaSimpleType(new JAXBTypeAndAnnotation(typeAnno));
+            JavaType javaType = new JavaSimpleType(new JAXBTypeAndAnnotation(typeAnno));
             type = new JAXBType(new QName("", part.getName()), javaType);
         }
         return type;
     }
 
     private List<Parameter> getDoclitParameters(Request req, Response res, List<MessagePart> parameterList) {
-        if (parameterList.size() == 0)
+        if (parameterList.isEmpty()) {
             return new ArrayList<Parameter>();
+        }
         List<Parameter> params = new ArrayList<Parameter>();
         Message inMsg = getInputMessage();
         Message outMsg = getOutputMessage();
@@ -1657,15 +1686,14 @@ public class WSDLModeler extends WSDLModelerBase {
                         res.addBodyBlock(block);
                     }
                 } else if (ModelerUtils.isUnbound(part)) {
-                    if (part.isIN())
+                    if (part.isIN()) {
                         req.addUnboundBlock(block);
-                    else if (part.isOUT())
+                    } else if (part.isOUT()) {
                         res.addUnboundBlock(block);
-                    else if (part.isINOUT()) {
+                    } else if (part.isINOUT()) {
                         req.addUnboundBlock(block);
                         res.addUnboundBlock(block);
                     }
-
                 }
                 if (part.isIN() || part.isINOUT()) {
                     params = ModelerUtils.createUnwrappedParameters(jaxbStructType, block);
@@ -1703,30 +1731,30 @@ public class WSDLModeler extends WSDLModelerBase {
                         res.addHeaderBlock(block);
                     }
                 } else if (ModelerUtils.isBoundToMimeContent(part)) {
-                    List<MIMEContent> mimeContents = null;
+                    List<MIMEContent> mimeContents;
 
                     if (part.isIN()) {
                         mimeContents = getMimeContents(info.bindingOperation.getInput(),
-                                        getInputMessage(), part.getName());
+                                getInputMessage(), part.getName());
                         jaxbType = getAttachmentType(mimeContents, part);
                         block = new Block(jaxbType.getName(), jaxbType, part);
                         req.addAttachmentBlock(block);
                     } else if (part.isOUT()) {
                         mimeContents = getMimeContents(info.bindingOperation.getOutput(),
-                                        getOutputMessage(), part.getName());
+                                getOutputMessage(), part.getName());
                         jaxbType = getAttachmentType(mimeContents, part);
                         block = new Block(jaxbType.getName(), jaxbType, part);
                         res.addAttachmentBlock(block);
                     } else if (part.isINOUT()) {
                         mimeContents = getMimeContents(info.bindingOperation.getInput(),
-                                        getInputMessage(), part.getName());
+                                getInputMessage(), part.getName());
                         jaxbType = getAttachmentType(mimeContents, part);
                         block = new Block(jaxbType.getName(), jaxbType, part);
                         req.addAttachmentBlock(block);
                         res.addAttachmentBlock(block);
 
                         mimeContents = getMimeContents(info.bindingOperation.getOutput(),
-                                        getOutputMessage(), part.getName());
+                                getOutputMessage(), part.getName());
                         JAXBType outJaxbType = getAttachmentType(mimeContents, part);
 
                         String inType = jaxbType.getJavaType().getType().getName();
@@ -1737,10 +1765,9 @@ public class WSDLModeler extends WSDLModelerBase {
                         if ((((inTa != null) && (outTa != null) && inTa.equals(outTa))) && !inType.equals(outType)) {
                             String javaType = "javax.activation.DataHandler";
 
-                            S2JJAXBModel jaxbModel = getJAXBModelBuilder().getJAXBModel().getS2JJAXBModel();
+                            //S2JJAXBModel jaxbModel = getJAXBModelBuilder().getJAXBModel().getS2JJAXBModel();
                             //JCodeModel cm = jaxbModel.generateCode(null, errReceiver);
-                            JType jt = null;
-                            jt = options.getCodeModel().ref(javaType);
+                            JType jt = options.getCodeModel().ref(javaType);
                             JAXBTypeAndAnnotation jaxbTa = jaxbType.getJavaType().getType();
                             jaxbTa.setType(jt);
                         }
@@ -1763,10 +1790,11 @@ public class WSDLModeler extends WSDLModelerBase {
                     param.setParameterIndex(pIndex++);
                 }
 
-                if (part.isIN())
+                if (part.isIN()) {
                     setCustomizedParameterName(info.portTypeOperation, inMsg, part, param, false);
-                else if (outMsg != null)
+                } else if (outMsg != null) {
                     setCustomizedParameterName(info.portTypeOperation, outMsg, part, param, false);
+                }
 
                 params.add(param);
             }
@@ -1774,7 +1802,7 @@ public class WSDLModeler extends WSDLModelerBase {
         if (unwrappable && (outParams != null)) {
             int index = params.size();
             for (Parameter param : outParams) {
-                if (JAXBRIContext.mangleNameToVariableName(param.getName()).equals("return")) {
+                if (BindingHelper.mangleNameToVariableName(param.getName()).equals("return")) {
                     param.setParameterIndex(-1);
                 } else {
                     Parameter inParam = ModelerUtils.getParameter(param.getName(), params);
@@ -1785,8 +1813,12 @@ public class WSDLModeler extends WSDLModelerBase {
                         String outJavaType = param.getTypeName();
                         TypeAndAnnotation inTa = inParam.getType().getJavaType().getType().getTypeAnn();
                         TypeAndAnnotation outTa = param.getType().getJavaType().getType().getTypeAnn();
-                        if (inElementName.getLocalPart().equals(outElementName.getLocalPart()) && inJavaType.equals(outJavaType) &&
-                                (inTa == null || outTa == null || inTa.equals(outTa))) {
+                        QName inRawTypeName = ModelerUtils.getRawTypeName(inParam);
+                        QName outRawTypeName = ModelerUtils.getRawTypeName(param);
+                        if (inElementName.getLocalPart().equals(outElementName.getLocalPart()) &&
+                                inJavaType.equals(outJavaType) &&
+                                (inTa == null || outTa == null || inTa.equals(outTa)) &&
+                                (inRawTypeName == null || outRawTypeName == null || inRawTypeName.equals(outRawTypeName))) {
                             inParam.setMode(Mode.INOUT);
                             continue;
                         }
@@ -1810,13 +1842,14 @@ public class WSDLModeler extends WSDLModelerBase {
         S2JJAXBModel jaxbModel = ((RpcLitStructure) reqBlock.getType()).getJaxbModel().getS2JJAXBModel();
         List<Parameter> inParams = ModelerUtils.createRpcLitParameters(inMsg, reqBlock, jaxbModel, errReceiver);
         List<Parameter> outParams = null;
-        if (outMsg != null)
+        if (outMsg != null) {
             outParams = ModelerUtils.createRpcLitParameters(outMsg, resBlock, jaxbModel, errReceiver);
+        }
 
         //create parameters for header and mime parts
         int index = 0;
         for (MessagePart part : paramList) {
-             Parameter param = null;
+            Parameter param = null;
             if (ModelerUtils.isBoundToSOAPBody(part)) {
                 if (part.isIN()) {
                     param = ModelerUtils.getParameter(part.getName(), inParams);
@@ -1837,13 +1870,14 @@ public class WSDLModeler extends WSDLModelerBase {
                     res.addHeaderBlock(headerBlock);
                 }
             } else if (ModelerUtils.isBoundToMimeContent(part)) {
-                List<MIMEContent> mimeContents = null;
-                if (part.isIN() || part.isINOUT())
+                List<MIMEContent> mimeContents;
+                if (part.isIN() || part.isINOUT()) {
                     mimeContents = getMimeContents(info.bindingOperation.getInput(),
                             getInputMessage(), part.getName());
-                else
+                } else {
                     mimeContents = getMimeContents(info.bindingOperation.getOutput(),
                             getOutputMessage(), part.getName());
+                }
 
                 JAXBType type = getAttachmentType(mimeContents, part);
                 //create Parameters in request or response
@@ -1856,15 +1890,14 @@ public class WSDLModeler extends WSDLModelerBase {
                     res.addAttachmentBlock(mimeBlock);
                 } else if (part.isINOUT()) {
                     mimeContents = getMimeContents(info.bindingOperation.getOutput(),
-                                    getOutputMessage(), part.getName());
+                            getOutputMessage(), part.getName());
                     JAXBType outJaxbType = getAttachmentType(mimeContents, part);
 
                     String inType = type.getJavaType().getType().getName();
                     String outType = outJaxbType.getJavaType().getType().getName();
                     if (!inType.equals(outType)) {
                         String javaType = "javax.activation.DataHandler";
-                        JType jt = null;
-                        jt = options.getCodeModel().ref(javaType);
+                        JType jt = options.getCodeModel().ref(javaType);
                         JAXBTypeAndAnnotation jaxbTa = type.getJavaType().getType();
                         jaxbTa.setType(jt);
                     }
@@ -1896,10 +1929,11 @@ public class WSDLModeler extends WSDLModelerBase {
             }
         }
         for (Parameter param : params) {
-            if (param.isIN())
+            if (param.isIN()) {
                 setCustomizedParameterName(info.portTypeOperation, inMsg, inMsg.getPart(param.getName()), param, false);
-            else if (outMsg != null)
+            } else if (outMsg != null) {
                 setCustomizedParameterName(info.portTypeOperation, outMsg, outMsg.getPart(param.getName()), param, false);
+            }
         }
         return params;
     }
@@ -1907,20 +1941,22 @@ public class WSDLModeler extends WSDLModelerBase {
     private List<Parameter> getRequestParameters(Request request, List<String> parameterList) {
         Message inputMessage = getInputMessage();
         //there is no input message, return zero parameters
-        if (inputMessage != null && !inputMessage.parts().hasNext())
+        if (inputMessage != null && !inputMessage.parts().hasNext()) {
             return new ArrayList<Parameter>();
+        }
 
         List<Parameter> inParameters = null;
-        QName reqBodyName = null;
-        Block reqBlock = null;
-        JAXBType jaxbReqType = null;
+        QName reqBodyName;
+        Block reqBlock;
+        JAXBType jaxbReqType;
         boolean unwrappable = isUnwrappable();
         boolean doneSOAPBody = false;
         //setup request parameters
         for (String inParamName : parameterList) {
             MessagePart part = inputMessage.getPart(inParamName);
-            if (part == null)
+            if (part == null) {
                 continue;
+            }
             reqBodyName = part.getDescriptor();
             jaxbReqType = getJAXBType(part);
             if (unwrappable) {
@@ -1945,7 +1981,7 @@ public class WSDLModeler extends WSDLModelerBase {
                     request.addHeaderBlock(reqBlock);
                 } else if (ModelerUtils.isBoundToMimeContent(part)) {
                     List<MIMEContent> mimeContents = getMimeContents(info.bindingOperation.getInput(),
-                        getInputMessage(), part.getName());
+                            getInputMessage(), part.getName());
                     jaxbReqType = getAttachmentType(mimeContents, part);
                     //reqBlock = new Block(new QName(part.getName()), jaxbReqType);
                     reqBlock = new Block(jaxbReqType.getName(), jaxbReqType, part);
@@ -1953,8 +1989,9 @@ public class WSDLModeler extends WSDLModelerBase {
                 } else if (ModelerUtils.isUnbound(part)) {
                     request.addUnboundBlock(reqBlock);
                 }
-                if (inParameters == null)
+                if (inParameters == null) {
                     inParameters = new ArrayList<Parameter>();
+                }
                 Parameter param = ModelerUtils.createParameter(part.getName(), jaxbReqType, reqBlock);
                 setCustomizedParameterName(info.portTypeOperation, inputMessage, part, param, false);
                 inParameters.add(param);
@@ -1970,25 +2007,29 @@ public class WSDLModeler extends WSDLModelerBase {
      */
     private void setCustomizedParameterName(TWSDLExtensible extension, Message msg, MessagePart part, Parameter param, boolean wrapperStyle) {
         JAXWSBinding jaxwsBinding = (JAXWSBinding) getExtensionOfType(extension, JAXWSBinding.class);
-        if (jaxwsBinding == null)
+        if (jaxwsBinding == null) {
             return;
+        }
         String paramName = part.getName();
         QName elementName = part.getDescriptor();
-        if (wrapperStyle)
+        if (wrapperStyle) {
             elementName = param.getType().getName();
+        }
         String customName = jaxwsBinding.getParameterName(msg.getName(), paramName, elementName, wrapperStyle);
         if (customName != null && !customName.equals("")) {
             param.setCustomName(customName);
         }
     }
 
+    @Override
     protected boolean isConflictingPortClassName(String name) {
         return false;
     }
 
     protected boolean isUnwrappable() {
-        if (!getWrapperStyleCustomization())
+        if (!getWrapperStyleCustomization()) {
             return false;
+        }
 
         com.sun.tools.internal.ws.wsdl.document.Message inputMessage = getInputMessage();
         com.sun.tools.internal.ws.wsdl.document.Message outputMessage = getOutputMessage();
@@ -1996,7 +2037,7 @@ public class WSDLModeler extends WSDLModelerBase {
         // Wrapper style if the operation's input and output messages each contain
         // only a single part
         if ((inputMessage != null && inputMessage.numParts() != 1)
-            || (outputMessage != null && outputMessage.numParts() != 1)) {
+                || (outputMessage != null && outputMessage.numParts() != 1)) {
             return false;
         }
 
@@ -2010,14 +2051,16 @@ public class WSDLModeler extends WSDLModelerBase {
         // is equal to the operation name
         // Wrapper style if the output message part refers to a global element declaration
         if ((inputPart != null && !inputPart.getDescriptor().getLocalPart().equals(operationName)) ||
-            (outputPart != null && outputPart.getDescriptorKind() != SchemaKinds.XSD_ELEMENT))
+                (outputPart != null && outputPart.getDescriptorKind() != SchemaKinds.XSD_ELEMENT)) {
             return false;
+        }
 
         //check to see if either input or output message part not bound to soapbing:body
         //in that case the operation is not wrapper style
         if (((inputPart != null) && (inputPart.getBindingExtensibilityElementKind() != MessagePart.SOAP_BODY_BINDING)) ||
-                ((outputPart != null) && (outputPart.getBindingExtensibilityElementKind() != MessagePart.SOAP_BODY_BINDING)))
+                ((outputPart != null) && (outputPart.getBindingExtensibilityElementKind() != MessagePart.SOAP_BODY_BINDING))) {
             return false;
+        }
 
         // Wrapper style if the elements referred to by the input and output message parts
         // (henceforth referred to as wrapper elements) are both complex types defined
@@ -2035,11 +2078,12 @@ public class WSDLModeler extends WSDLModelerBase {
             }
             //if there are no output part (oneway), the operation can still be wrapper style
             if (outputPart == null) {
-               return inputWrappable;
+                return inputWrappable;
             }
             JAXBType outputType = getJAXBType(outputPart);
-            if ((inputType != null) && (outputType != null))
+            if ((inputType != null) && (outputType != null)) {
                 return inputType.isUnwrappable() && outputType.isUnwrappable();
+            }
         }
 
         return false;
@@ -2050,26 +2094,29 @@ public class WSDLModeler extends WSDLModelerBase {
         com.sun.tools.internal.ws.wsdl.document.Operation portTypeOperation = info.portTypeOperation;
         JAXWSBinding jaxwsBinding = (JAXWSBinding) getExtensionOfType(portTypeOperation, JAXWSBinding.class);
         if (jaxwsBinding != null) {
-             Boolean isWrappable = jaxwsBinding.isEnableWrapperStyle();
-            if (isWrappable != null)
-                 return isWrappable;
+            Boolean isWrappable = jaxwsBinding.isEnableWrapperStyle();
+            if (isWrappable != null) {
+                return isWrappable;
+            }
         }
 
-        //then into wsdl:portType        
+        //then into wsdl:portType
         PortType portType = info.port.resolveBinding(document).resolvePortType(document);
         jaxwsBinding = (JAXWSBinding) getExtensionOfType(portType, JAXWSBinding.class);
         if (jaxwsBinding != null) {
-             Boolean isWrappable = jaxwsBinding.isEnableWrapperStyle();
-            if (isWrappable != null)
-                 return isWrappable;
+            Boolean isWrappable = jaxwsBinding.isEnableWrapperStyle();
+            if (isWrappable != null) {
+                return isWrappable;
+            }
         }
 
         //then wsdl:definitions
         jaxwsBinding = (JAXWSBinding) getExtensionOfType(document.getDefinitions(), JAXWSBinding.class);
         if (jaxwsBinding != null) {
-             Boolean isWrappable = jaxwsBinding.isEnableWrapperStyle();
-            if (isWrappable != null)
-                 return isWrappable;
+            Boolean isWrappable = jaxwsBinding.isEnableWrapperStyle();
+            if (isWrappable != null) {
+                return isWrappable;
+            }
         }
         return true;
     }
@@ -2078,17 +2125,18 @@ public class WSDLModeler extends WSDLModelerBase {
      * @see WSDLModelerBase#isSingleInOutPart(Set, MessagePart)
      */
     protected boolean isSingleInOutPart(Set inputParameterNames,
-            MessagePart outputPart) {
+                                        MessagePart outputPart) {
         // As of now, we dont have support for in/out in doc-lit. So return false.
         SOAPOperation soapOperation =
-            (SOAPOperation) getExtensionOfType(info.bindingOperation,
-                    SOAPOperation.class);
+                (SOAPOperation) getExtensionOfType(info.bindingOperation,
+                        SOAPOperation.class);
         if ((soapOperation != null) && (soapOperation.isDocument() || info.soapBinding.isDocument())) {
             Iterator iter = getInputMessage().parts();
             while (iter.hasNext()) {
                 MessagePart part = (MessagePart) iter.next();
-                if (outputPart.getName().equals(part.getName()) && outputPart.getDescriptor().equals(part.getDescriptor()))
+                if (outputPart.getName().equals(part.getName()) && outputPart.getDescriptor().equals(part.getDescriptor())) {
                     return true;
+                }
             }
         } else if (soapOperation != null && soapOperation.isRPC() || info.soapBinding.isRPC()) {
             com.sun.tools.internal.ws.wsdl.document.Message inputMessage = getInputMessage();
@@ -2109,11 +2157,13 @@ public class WSDLModeler extends WSDLModelerBase {
         //create parameters for header and mime parts
         for (String paramName : parameterList) {
             MessagePart part = message.getPart(paramName);
-            if (part == null)
+            if (part == null) {
                 continue;
+            }
             if (ModelerUtils.isBoundToSOAPHeader(part)) {
-                if (parameters == null)
+                if (parameters == null) {
                     parameters = new ArrayList<Parameter>();
+                }
                 QName headerName = part.getDescriptor();
                 JAXBType jaxbType = getJAXBType(part);
                 Block headerBlock = new Block(headerName, jaxbType, part);
@@ -2123,8 +2173,9 @@ public class WSDLModeler extends WSDLModelerBase {
                     parameters.add(param);
                 }
             } else if (ModelerUtils.isBoundToMimeContent(part)) {
-                if (parameters == null)
+                if (parameters == null) {
                     parameters = new ArrayList<Parameter>();
+                }
                 List<MIMEContent> mimeContents = getMimeContents(info.bindingOperation.getInput(),
                         getInputMessage(), paramName);
 
@@ -2138,8 +2189,9 @@ public class WSDLModeler extends WSDLModelerBase {
                     parameters.add(param);
                 }
             } else if (ModelerUtils.isUnbound(part)) {
-                if (parameters == null)
+                if (parameters == null) {
                     parameters = new ArrayList<Parameter>();
+                }
                 QName name = part.getDescriptor();
                 JAXBType type = getJAXBType(part);
                 Block unboundBlock = new Block(name, type, part);
@@ -2169,32 +2221,29 @@ public class WSDLModeler extends WSDLModelerBase {
         if (!enableMimeContent()) {
             return getJAXBType(part);
         }
-        String javaType = null;
+        String javaType;
         List<String> mimeTypes = getAlternateMimeTypes(mimeContents);
         if (mimeTypes.size() > 1) {
             javaType = "javax.activation.DataHandler";
         } else {
-           javaType = getJavaTypeForMimeType(mimeTypes.get(0));
+            javaType = getJavaTypeForMimeType(mimeTypes.get(0));
         }
 
         S2JJAXBModel jaxbModel = getJAXBModelBuilder().getJAXBModel().getS2JJAXBModel();
-        JType jt = null;
-        jt = options.getCodeModel().ref(javaType);
+        JType jt = options.getCodeModel().ref(javaType);
         QName desc = part.getDescriptor();
         TypeAndAnnotation typeAnno = null;
 
         if (part.getDescriptorKind() == SchemaKinds.XSD_TYPE) {
             typeAnno = jaxbModel.getJavaType(desc);
-            desc = new QName("", part.getName());            
+            desc = new QName("", part.getName());
         } else if (part.getDescriptorKind() == SchemaKinds.XSD_ELEMENT) {
             typeAnno = getJAXBModelBuilder().getElementTypeAndAnn(desc);
             if(typeAnno == null){
                 error(part, ModelerMessages.WSDLMODELER_JAXB_JAVATYPE_NOTFOUND(part.getDescriptor(), part.getName()));
             }
-            for (Iterator mimeTypeIter = mimeTypes.iterator(); mimeTypeIter.hasNext();) {
-                String mimeType = (String) mimeTypeIter.next();
-                if ((!mimeType.equals("text/xml") &&
-                        !mimeType.equals("application/xml"))) {
+            for (String mimeType : mimeTypes) {
+                if ((!mimeType.equals("text/xml") && !mimeType.equals("application/xml"))) {
                     //According to AP 1.0,
                     //RZZZZ: In a DESCRIPTION, if a wsdl:part element refers to a
                     //global element declaration (via the element attribute of the wsdl:part
@@ -2215,13 +2264,13 @@ public class WSDLModeler extends WSDLModelerBase {
     }
 
     protected void buildJAXBModel(WSDLDocument wsdlDocument) {
-        JAXBModelBuilder jaxbModelBuilder = new JAXBModelBuilder(options, classNameCollector, forest, errReceiver);
+        JAXBModelBuilder tempJaxbModelBuilder = new JAXBModelBuilder(options, classNameCollector, forest, errReceiver);
         //set the java package where wsdl artifacts will be generated
         //if user provided package name  using -p switch (or package property on wsimport ant task)
         //ignore the package customization in the wsdl and schema bidnings
         //formce the -p option only in the first pass
         if (explicitDefaultPackage != null) {
-            jaxbModelBuilder.getJAXBSchemaCompiler().forcePackageName(options.defaultPackage);
+            tempJaxbModelBuilder.getJAXBSchemaCompiler().forcePackageName(options.defaultPackage);
         } else {
             options.defaultPackage = getJavaPackage();
         }
@@ -2229,10 +2278,10 @@ public class WSDLModeler extends WSDLModelerBase {
         //create pseudo schema for async operations(if any) response bean
         List<InputSource> schemas = PseudoSchemaBuilder.build(this, options, errReceiver);
         for (InputSource schema : schemas) {
-            jaxbModelBuilder.getJAXBSchemaCompiler().parseSchema(schema);
+            tempJaxbModelBuilder.getJAXBSchemaCompiler().parseSchema(schema);
         }
-        jaxbModelBuilder.bind();
-        this.jaxbModelBuilder = jaxbModelBuilder;
+        tempJaxbModelBuilder.bind();
+        this.jaxbModelBuilder = tempJaxbModelBuilder;
     }
 
     protected String getJavaPackage() {
@@ -2269,14 +2318,15 @@ public class WSDLModeler extends WSDLModelerBase {
         JavaInterface intf = new JavaInterface(interfaceName);
         for (Operation operation : port.getOperations()) {
             createJavaMethodForOperation(
-                port,
-                operation,
-                intf);
+                    port,
+                    operation,
+                    intf);
 
             for (JavaParameter jParam : operation.getJavaMethod().getParametersList()) {
                 Parameter param = jParam.getParameter();
-                if (param.getCustomName() != null)
+                if (param.getCustomName() != null) {
                     jParam.setName(param.getCustomName());
+                }
             }
         }
 
@@ -2288,22 +2338,17 @@ public class WSDLModeler extends WSDLModelerBase {
         JAXWSBinding jaxwsCust = (JAXWSBinding) getExtensionOfType(wsdlService, JAXWSBinding.class);
         if (jaxwsCust != null && jaxwsCust.getClassName() != null) {
             CustomName name = jaxwsCust.getClassName();
-            if (name != null && !name.equals(""))
-                serviceName = name.getName();
+            if (name != null && !name.getName().equals("")) {
+                return makePackageQualified(name.getName());
+            }
         }
-        String serviceInterface = "";
-        String javaPackageName = options.defaultPackage;
-            serviceInterface = javaPackageName + ".";
-
-        serviceInterface
-                += JAXBRIContext.mangleNameToClassName(serviceName);
-        return serviceInterface;
+        return makePackageQualified(BindingHelper.mangleNameToClassName(serviceName));
     }
 
     protected String getJavaNameOfSEI(Port port) {
         QName portTypeName =
                 (QName) port.getProperty(
-                ModelProperties.PROPERTY_WSDL_PORT_TYPE_NAME);
+                        ModelProperties.PROPERTY_WSDL_PORT_TYPE_NAME);
         PortType pt = (PortType) document.find(Kinds.PORT_TYPE, portTypeName);
         //populate the portType map here. We should get rid of all these properties
         // lets not do it as it may break NB
@@ -2312,20 +2357,20 @@ public class WSDLModeler extends WSDLModelerBase {
         JAXWSBinding jaxwsCust = (JAXWSBinding) getExtensionOfType(pt, JAXWSBinding.class);
         if (jaxwsCust != null && jaxwsCust.getClassName() != null) {
             CustomName name = jaxwsCust.getClassName();
-            if (name != null && !name.equals("")) {
+            if (name != null && !name.getName().equals("")) {
                 return makePackageQualified(name.getName());
             }
         }
 
-        String interfaceName = null;
+        String interfaceName;
         if (portTypeName != null) {
             // got portType information from WSDL, use it to name the interface
             interfaceName =
-                    makePackageQualified(JAXBRIContext.mangleNameToClassName(portTypeName.getLocalPart()));
+                    makePackageQualified(BindingHelper.mangleNameToClassName(portTypeName.getLocalPart()));
         } else {
             // somehow we only got the port name, so we use that
             interfaceName =
-                    makePackageQualified(JAXBRIContext.mangleNameToClassName(port.getName().getLocalPart()));
+                    makePackageQualified(BindingHelper.mangleNameToClassName(port.getName().getLocalPart()));
         }
         return interfaceName;
     }
@@ -2334,28 +2379,13 @@ public class WSDLModeler extends WSDLModelerBase {
                                                    JavaInterface intf) {
         String candidateName = getJavaNameForOperation(operation);
         JavaMethod method = new JavaMethod(candidateName, options, errReceiver);
-        Request request = operation.getRequest();
-        Iterator requestBodyBlocks = request.getBodyBlocks();
-        Block requestBlock =
-            (requestBodyBlocks.hasNext()
-                        ? (Block) request.getBodyBlocks().next()
-                : null);
 
+        assert (operation.getRequest() != null);
         Response response = operation.getResponse();
-        Iterator responseBodyBlocks = null;
-        Block responseBlock;
-        if (response != null) {
-            responseBodyBlocks = response.getBodyBlocks();
-            responseBlock =
-                responseBodyBlocks.hasNext()
-                            ? (Block) response.getBodyBlocks().next()
-                    : null;
-        }
 
         // build a signature of the form "opName%arg1type%arg2type%...%argntype so that we
         // detect overloading conflicts in the generated java interface/classes
-        String signature = candidateName;
-        for (Iterator iter = request.getParameters(); iter.hasNext();) {
+        for (Iterator iter = operation.getRequest().getParameters(); iter.hasNext();) {
             Parameter parameter = (Parameter) iter.next();
 
             if (parameter.getJavaParameter() != null) {
@@ -2364,25 +2394,24 @@ public class WSDLModeler extends WSDLModelerBase {
 
             JavaType parameterType = parameter.getType().getJavaType();
             JavaParameter javaParameter =
-                new JavaParameter(
-                    JAXBRIContext.mangleNameToVariableName(parameter.getName()),
-                    parameterType,
-                    parameter,
-                    parameter.getLinkedParameter() != null);
+                    new JavaParameter(
+                                BindingHelper.mangleNameToVariableName(parameter.getName()),
+                            parameterType,
+                            parameter,
+                            parameter.getLinkedParameter() != null);
             if (javaParameter.isHolder()) {
                 javaParameter.setHolderName(javax.xml.ws.Holder.class.getName());
             }
             method.addParameter(javaParameter);
             parameter.setJavaParameter(javaParameter);
 
-            signature += "%" + parameterType.getName();
         }
 
         if (response != null) {
             String resultParameterName =
                     (String) operation.getProperty(WSDL_RESULT_PARAMETER);
             Parameter resultParameter =
-                response.getParameterByName(resultParameterName);
+                    response.getParameterByName(resultParameterName);
             JavaType returnType = resultParameter.getType().getJavaType();
             method.setReturnType(returnType);
 
@@ -2401,30 +2430,28 @@ public class WSDLModeler extends WSDLModelerBase {
         }
         String candidateName = getJavaNameForOperation(operation);
         JavaMethod method = new JavaMethod(candidateName, options, errReceiver);
-        Request request = operation.getRequest();
         Parameter returnParam = (Parameter) operation.getProperty(WSDL_RESULT_PARAMETER);
         if (returnParam != null) {
             JavaType parameterType = returnParam.getType().getJavaType();
             method.setReturnType(parameterType);
         } else {
-            JavaType ret = new JavaSimpleTypeCreator().VOID_JAVATYPE;
-            method.setReturnType(ret);
+            method.setReturnType(JavaSimpleTypeCreator.VOID_JAVATYPE);
         }
         List<Parameter> parameterOrder = (List<Parameter>) operation.getProperty(WSDL_PARAMETER_ORDER);
         for (Parameter param : parameterOrder) {
             JavaType parameterType = param.getType().getJavaType();
             String name = (param.getCustomName() != null) ? param.getCustomName() : param.getName();
-            name = JAXBRIContext.mangleNameToVariableName(name);
+            name = BindingHelper.mangleNameToVariableName(name);
             //if its a java keyword after name mangling, then we simply put underscore as there is no
             //need to ask user to customize the parameter name if its java keyword
             if(Names.isJavaReservedWord(name)){
                 name = "_"+name;
             }
             JavaParameter javaParameter =
-                new JavaParameter(
+                    new JavaParameter(
                             name,
-                    parameterType,
-                    param,
+                            parameterType,
+                            param,
                             param.isINOUT() || param.isOUT());
             if (javaParameter.isHolder()) {
                 javaParameter.setHolderName(javax.xml.ws.Holder.class.getName());
@@ -2435,10 +2462,10 @@ public class WSDLModeler extends WSDLModelerBase {
         operation.setJavaMethod(method);
         intf.addMethod(method);
 
-        String opName = JAXBRIContext.mangleNameToVariableName(operation.getName().getLocalPart());
+        String opName = BindingHelper.mangleNameToVariableName(operation.getName().getLocalPart());
         for (Iterator iter = operation.getFaults();
-            iter != null && iter.hasNext();
-            ) {
+             iter != null && iter.hasNext();
+                ) {
             Fault fault = (Fault) iter.next();
             createJavaExceptionFromLiteralType(fault, port, opName);
         }
@@ -2455,24 +2482,23 @@ public class WSDLModeler extends WSDLModelerBase {
     protected boolean createJavaExceptionFromLiteralType(Fault fault, com.sun.tools.internal.ws.processor.model.Port port, String operationName) {
         JAXBType faultType = (JAXBType) fault.getBlock().getType();
 
-        String exceptionName =
-                makePackageQualified(JAXBRIContext.mangleNameToClassName(fault.getName()));
+        String exceptionName = fault.getName();
 
         // use fault namespace attribute
         JAXBStructuredType jaxbStruct = new JAXBStructuredType(new QName(
-                                            fault.getBlock().getName().getNamespaceURI(),
-                                            fault.getName()));
+                fault.getBlock().getName().getNamespaceURI(),
+                fault.getName()));
 
         QName memberName = fault.getElementName();
         JAXBElementMember jaxbMember =
-            new JAXBElementMember(memberName, faultType);
+                new JAXBElementMember(memberName, faultType);
         //jaxbMember.setNillable(faultType.isNillable());
 
         String javaMemberName = getLiteralJavaMemberName(fault);
         JavaStructureMember javaMember = new JavaStructureMember(
-                                            javaMemberName,
-                                            faultType.getJavaType(),
-                                            jaxbMember);
+                javaMemberName,
+                faultType.getJavaType(),
+                jaxbMember);
         jaxbMember.setJavaStructureMember(javaMember);
         javaMember.setReadMethod(Names.getJavaMemberReadMethod(javaMember));
         javaMember.setInherited(false);
@@ -2483,11 +2509,11 @@ public class WSDLModeler extends WSDLModelerBase {
             exceptionName += "_Exception";
         }
 
-        JavaException existingJavaException = (JavaException) _javaExceptions.get(exceptionName);
+        JavaException existingJavaException = _javaExceptions.get(exceptionName);
         if (existingJavaException != null) {
             if (existingJavaException.getName().equals(exceptionName)) {
                 if (((JAXBType) existingJavaException.getOwner()).getName().equals(jaxbStruct.getName())
-                    || ModelerUtils.isEquivalentLiteralStructures(jaxbStruct, (JAXBStructuredType) existingJavaException.getOwner())) {
+                        || ModelerUtils.isEquivalentLiteralStructures(jaxbStruct, (JAXBStructuredType) existingJavaException.getOwner())) {
                     // we have mapped this fault already
                     if (faultType instanceof JAXBStructuredType) {
                         fault.getBlock().setType((JAXBType) existingJavaException.getOwner());
@@ -2527,7 +2553,7 @@ public class WSDLModeler extends WSDLModelerBase {
     protected List<MessagePart> getParameterOrder() {
         List<MessagePart> params = new ArrayList<MessagePart>();
         String parameterOrder = info.portTypeOperation.getParameterOrder();
-        java.util.List<String> parameterList = new ArrayList<String>();
+        java.util.List<String> parameterList;
         boolean parameterOrderPresent = false;
         if ((parameterOrder != null) && !(parameterOrder.trim().equals(""))) {
             parameterList = XmlUtil.parseTokenList(parameterOrder);
@@ -2596,7 +2622,6 @@ public class WSDLModeler extends WSDLModelerBase {
                         MessagePart outPart = outputMessage.getPart(param);
                         if (outPart != null) {
                             params.add(outPart);
-                            continue;
                         }
                     }
                 }
@@ -2650,7 +2675,6 @@ public class WSDLModeler extends WSDLModelerBase {
             }
             //parameterOrder attribute is not valid, we ignore it
             warning(info.operation.getEntity(), ModelerMessages.WSDLMODELER_INVALID_PARAMETER_ORDER_INVALID_PARAMETER_ORDER(info.operation.getName().getLocalPart()));
-            parameterOrderPresent = false;
             parameterList.clear();
         }
 
@@ -2674,8 +2698,9 @@ public class WSDLModeler extends WSDLModelerBase {
 
             //append the out parts to the parameterList
             for (MessagePart part : outParts) {
-                if (outParts.size() == 1)
+                if (outParts.size() == 1) {
                     part.setReturn(true);
+                }
                 params.add(part);
             }
         }
@@ -2688,10 +2713,11 @@ public class WSDLModeler extends WSDLModelerBase {
      * @return the Java ClassName for a port
      */
     protected String getClassName(Port port, String suffix) {
-        String prefix = JAXBRIContext.mangleNameToClassName((port.getName().getLocalPart()));
+        String prefix = BindingHelper.mangleNameToClassName((port.getName().getLocalPart()));
         return options.defaultPackage + "." + prefix + suffix;
     }
 
+    @Override
     protected boolean isConflictingServiceClassName(String name) {
         return conflictsWithSEIClass(name) || conflictsWithJAXBClass(name) || conflictsWithExceptionClass(name);
     }
@@ -2711,6 +2737,7 @@ public class WSDLModeler extends WSDLModelerBase {
         return exceptionNames != null && exceptionNames.contains(name);
     }
 
+    @Override
     protected boolean isConflictingExceptionClassName(String name) {
         return conflictsWithSEIClass(name) || conflictsWithJAXBClass(name);
     }
@@ -2724,28 +2751,31 @@ public class WSDLModeler extends WSDLModelerBase {
                 (SOAPBinding) getExtensionOfType(binding, SOAPBinding.class);
 
         //dont process the binding
-        if (soapBinding == null)
-            soapBinding =
-                    (SOAPBinding) getExtensionOfType(binding, SOAP12Binding.class);
-        if (soapBinding == null)
+        if (soapBinding == null) {
+            soapBinding = (SOAPBinding) getExtensionOfType(binding, SOAP12Binding.class);
+        }
+        if (soapBinding == null) {
             return false;
+        }
 
         //if soapbind:binding has no style attribute, the default is DOCUMENT
-        if (soapBinding.getStyle() == null)
+        if (soapBinding.getStyle() == null) {
             soapBinding.setStyle(SOAPStyle.DOCUMENT);
+        }
 
         SOAPStyle opStyle = soapBinding.getStyle();
         for (Iterator iter = binding.operations(); iter.hasNext();) {
             BindingOperation bindingOperation =
                     (BindingOperation) iter.next();
             SOAPOperation soapOperation =
-                (SOAPOperation) getExtensionOfType(bindingOperation,
-                    SOAPOperation.class);
+                    (SOAPOperation) getExtensionOfType(bindingOperation,
+                            SOAPOperation.class);
             if (soapOperation != null) {
                 SOAPStyle currOpStyle = (soapOperation.getStyle() != null) ? soapOperation.getStyle() : soapBinding.getStyle();
                 //dont check for the first operation
-                if (!currOpStyle.equals(opStyle))
+                if (!currOpStyle.equals(opStyle)) {
                     return false;
+                }
             }
         }
         return true;
@@ -2763,8 +2793,8 @@ public class WSDLModeler extends WSDLModelerBase {
     }
 
     protected static void setDocumentationIfPresent(
-        ModelObject obj,
-        Documentation documentation) {
+            ModelObject obj,
+            Documentation documentation) {
         if (documentation != null && documentation.getContent() != null) {
             obj.setJavaDoc(documentation.getContent());
         }

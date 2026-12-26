@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -58,7 +58,7 @@ import javax.xml.namespace.QName;
  * The alternative was to implicitly assume an adapter, and have internal representation of
  * the Entry class ready.
  * But the fact that the key type and the value type changes with the parameterization makes
- * it very difficult to have such a class (especially inside APT, where we can't even generate
+ * it very difficult to have such a class (especially inside Annotation Processing, where we can't even generate
  * classes.)
  *
  * @author Kohsuke Kawaguchi

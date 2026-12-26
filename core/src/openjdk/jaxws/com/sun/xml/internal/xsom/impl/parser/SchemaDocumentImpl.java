@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -108,6 +108,7 @@ public final class SchemaDocumentImpl implements SchemaDocument
         return Collections.<SchemaDocument>unmodifiableSet(referers);
     }
 
+    @Override
     public boolean equals(Object o) {
         SchemaDocumentImpl rhs = (SchemaDocumentImpl) o;
 
@@ -117,9 +118,14 @@ public final class SchemaDocumentImpl implements SchemaDocument
             return false;
         return this.schema==rhs.schema;
     }
+
+    @Override
     public int hashCode() {
-        if(schemaDocumentURI==null)
+        if (schemaDocumentURI==null)
             return super.hashCode();
+        if (schema == null) {
+            return schemaDocumentURI.hashCode();
+        }
         return schemaDocumentURI.hashCode()^this.schema.hashCode();
     }
 }

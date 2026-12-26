@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -114,6 +114,7 @@ final class RuntimeEnumLeafInfoImpl<T extends Enum<T>,B> extends EnumLeafInfoImp
         return false;
     }
 
+    @Override
     public Class getClazz() {
         return clazz;
     }
@@ -134,9 +135,9 @@ final class RuntimeEnumLeafInfoImpl<T extends Enum<T>,B> extends EnumLeafInfoImp
         // TODO: error handling
 
         B b = baseXducer.parse(lexical);
-        if(b==null) {
 
-            return null;
+        if (tokenStringType) {
+            b = (B) ((String)b).trim();
         }
 
         return parseMap.get(b);

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,7 +25,6 @@
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
 
-
 package com.sun.xml.internal.fastinfoset.tools;
 
 import com.sun.xml.internal.org.jvnet.fastinfoset.FastInfosetResult;
@@ -41,7 +40,7 @@ import javax.xml.transform.dom.DOMSource;
 import org.w3c.dom.Document;
 
 public class XML_DOM_SAX_FI extends TransformInputOutput {
-    
+
     public XML_DOM_SAX_FI() {
     }
 
@@ -53,19 +52,19 @@ public class XML_DOM_SAX_FI extends TransformInputOutput {
             db.setEntityResolver(createRelativePathResolver(workingDirectory));
         }
         Document d = db.parse(document);
-        
+
         TransformerFactory tf = TransformerFactory.newInstance();
         Transformer t = tf.newTransformer();
         t.transform(new DOMSource(d), new FastInfosetResult(finf));
     }
-    
+
     public void parse(InputStream document, OutputStream finf) throws Exception {
         parse(document, finf, null);
     }
-    
+
     public static void main(String[] args) throws Exception {
         XML_DOM_SAX_FI p = new XML_DOM_SAX_FI();
         p.parse(args);
-    }    
-    
+    }
+
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,10 +27,10 @@ package com.sun.tools.internal.xjc.reader.xmlschema;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import javax.xml.bind.DatatypeConverter;
 import javax.xml.namespace.QName;
 import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerConfigurationException;
@@ -42,6 +42,7 @@ import com.sun.istack.internal.NotNull;
 import com.sun.istack.internal.Nullable;
 import com.sun.tools.internal.xjc.ErrorReceiver;
 import com.sun.tools.internal.xjc.Options;
+import com.sun.tools.internal.xjc.Plugin;
 import com.sun.tools.internal.xjc.generator.bean.field.FieldRendererFactory;
 import com.sun.tools.internal.xjc.model.CClassInfoParent;
 import com.sun.tools.internal.xjc.model.Model;
@@ -55,8 +56,8 @@ import com.sun.tools.internal.xjc.reader.xmlschema.bindinfo.BISerializable;
 import com.sun.tools.internal.xjc.reader.xmlschema.bindinfo.BindInfo;
 import com.sun.tools.internal.xjc.util.CodeModelClassFactory;
 import com.sun.tools.internal.xjc.util.ErrorReceiverFilter;
-import com.sun.xml.internal.bind.DatatypeConverterImpl;
 import com.sun.xml.internal.bind.api.impl.NameConverter;
+import com.sun.xml.internal.bind.v2.util.XmlFactory;
 import com.sun.xml.internal.xsom.XSAnnotation;
 import com.sun.xml.internal.xsom.XSAttributeUse;
 import com.sun.xml.internal.xsom.XSComponent;
@@ -74,9 +75,9 @@ import org.xml.sax.Locator;
 
 /**
  * Root of the XML Schema binder.
- * 
+ *
  * <div><img src="doc-files/binding_chart.png"/></div>
- * 
+ *
  * @author Kohsuke Kawaguchi
  */
 public class BGMBuilder extends BindingComponent {
@@ -99,7 +100,7 @@ public class BGMBuilder extends BindingComponent {
             Ring.add(CodeModelClassFactory.class,new CodeModelClassFactory(ef));
 
             BGMBuilder builder = new BGMBuilder(opts.defaultPackage,opts.defaultPackage2,
-                opts.isExtensionMode(),opts.getFieldRendererFactory());
+                opts.isExtensionMode(),opts.getFieldRendererFactory(), opts.activePlugins);
             builder._build();
 
             if(ef.hadError())   return null;
@@ -142,22 +143,18 @@ public class BGMBuilder extends BindingComponent {
      */
     private RefererFinder refFinder;
 
+    private List<Plugin> activePlugins;
 
-
-
-    protected BGMBuilder(String defaultPackage1, String defaultPackage2, boolean _inExtensionMode, FieldRendererFactory fieldRendererFactory) {
+    protected BGMBuilder(String defaultPackage1, String defaultPackage2,
+            boolean _inExtensionMode, FieldRendererFactory fieldRendererFactory,
+            List<Plugin> activePlugins) {
         this.inExtensionMode = _inExtensionMode;
         this.defaultPackage1 = defaultPackage1;
         this.defaultPackage2 = defaultPackage2;
         this.fieldRendererFactory = fieldRendererFactory;
-
-        DatatypeConverter.setDatatypeConverter(DatatypeConverterImpl.theInstance);
-
+        this.activePlugins = activePlugins;
         promoteGlobalBindings();
     }
-
-
-
 
     private void _build() {
         // do the binding
@@ -169,6 +166,10 @@ public class BGMBuilder extends BindingComponent {
         Ring.get(UnusedCustomizationChecker.class).run();
 
         Ring.get(ModelChecker.class).check();
+
+        for( Plugin ma : activePlugins )
+            ma.postProcessModel(model, Ring.get(ErrorReceiver.class));
+
     }
 
 
@@ -187,18 +188,20 @@ public class BGMBuilder extends BindingComponent {
             if(gb==null)
                 continue;
 
+            gb.markAsAcknowledged();
+
             if(globalBinding==null) {
                 globalBinding = gb;
-                globalBinding.markAsAcknowledged();
             } else {
-                // acknowledge this customization and report an error
-                // otherwise the user will see "customization is attached to a wrong place" error,
-                // which is incorrect
-                gb.markAsAcknowledged();
-                getErrorReporter().error( gb.getLocation(),
-                    Messages.ERR_MULTIPLE_GLOBAL_BINDINGS);
-                getErrorReporter().error( globalBinding.getLocation(),
-                    Messages.ERR_MULTIPLE_GLOBAL_BINDINGS_OTHER);
+                if (!globalBinding.isEqual(gb)) { // see Issue 687 - this may happen with syntactically imported documents
+                    // acknowledge this customization and report an error
+                    // otherwise the user will see "customization is attached to a wrong place" error,
+                    // which is incorrect
+                    getErrorReporter().error( gb.getLocation(),
+                        Messages.ERR_MULTIPLE_GLOBAL_BINDINGS);
+                    getErrorReporter().error( globalBinding.getLocation(),
+                        Messages.ERR_MULTIPLE_GLOBAL_BINDINGS_OTHER);
+                }
             }
         }
 
@@ -226,7 +229,7 @@ public class BGMBuilder extends BindingComponent {
         }
 
         // obtain the name conversion mode
-        if(globalBinding.nameConverter!=null)
+        if (globalBinding.nameConverter!=null)
             model.setNameConverter(globalBinding.nameConverter);
 
         // attach global conversions to the appropriate simple types
@@ -248,7 +251,7 @@ public class BGMBuilder extends BindingComponent {
      */
     public @NotNull BIGlobalBinding getGlobalBinding() { return globalBinding; }
 
-    
+
     private ParticleBinder particleBinder;
 
     /**
@@ -270,10 +273,6 @@ public class BGMBuilder extends BindingComponent {
      */
     public NameConverter getNameConverter() { return model.getNameConverter(); }
 
-
-
-
-
     /** Fill-in the contents of each classes. */
     private void buildContents() {
         ClassSelector cs = getClassSelector();
@@ -290,8 +289,8 @@ public class BGMBuilder extends BindingComponent {
             getClassSelector().pushClassScope( new CClassInfoParent.Package(
                 getClassSelector().getPackage(s.getTargetNamespace())) );
 
-                checkMultipleSchemaBindings(s);
-                processPackageJavadoc(s);
+            checkMultipleSchemaBindings(s);
+            processPackageJavadoc(s);
             populate(s.getAttGroupDecls(),s);
             populate(s.getAttributeDecls(),s);
             populate(s.getElementDecls(),s);
@@ -461,16 +460,19 @@ public class BGMBuilder extends BindingComponent {
      * Returns true if the component should be processed by purple.
      */
     private final XSFinder toPurple = new XSFinder() {
+        @Override
         public Boolean attributeUse(XSAttributeUse use) {
             // attribute use always maps to a property
             return true;
         }
 
+        @Override
         public Boolean simpleType(XSSimpleType xsSimpleType) {
             // simple type always maps to a type, hence we should take purple
             return true;
         }
 
+        @Override
         public Boolean wildcard(XSWildcard xsWildcard) {
             // attribute wildcards always maps to a property.
             // element wildcards should have been processed with particle binders
@@ -497,8 +499,10 @@ public class BGMBuilder extends BindingComponent {
      */
     public Transformer getIdentityTransformer() {
         try {
-            if(identityTransformer==null)
-                identityTransformer = TransformerFactory.newInstance().newTransformer();
+            if(identityTransformer==null) {
+                TransformerFactory tf = XmlFactory.createTransformerFactory(model.options.disableXmlSecurity);
+                identityTransformer = tf.newTransformer();
+            }
             return identityTransformer;
         } catch (TransformerConfigurationException e) {
             throw new Error(e); // impossible

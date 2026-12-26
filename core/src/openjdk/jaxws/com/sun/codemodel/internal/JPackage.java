@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -41,12 +41,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.Collection;
+import java.util.Collections;
 
 
 /**
  * A Java package.
  */
-public final class JPackage implements JDeclaration, JGenerable, JClassContainer, JAnnotatable, Comparable<JPackage> {
+public final class JPackage implements JDeclaration, JGenerable, JClassContainer, JAnnotatable, Comparable<JPackage>, JDocCommentable {
 
     /**
      * Name of the package.
@@ -65,12 +67,12 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
      * List of resources files inside this package.
      */
     private final Set<JResourceFile> resources = new HashSet<JResourceFile>();
-    
+
     /**
      * All {@link JClass}s in this package keyed the upper case class name.
-     * 
+     *
      * This field is non-null only on Windows, to detect
-     * "Foo" and "foo" as a collision. 
+     * "Foo" and "foo" as a collision.
      */
     private final Map<String,JDefinedClass> upperCaseClassMap;
 
@@ -101,12 +103,12 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
             String msg = "Package name . is not allowed";
             throw new IllegalArgumentException(msg);
         }
-        
+
         if(JCodeModel.isCaseSensitiveFileSystem)
             upperCaseClassMap = null;
         else
             upperCaseClassMap = new HashMap<String,JDefinedClass>();
-        
+
         this.name = name;
     }
 
@@ -114,13 +116,13 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
     public JClassContainer parentContainer() {
         return parent();
     }
-    
+
     /**
      * Gets the parent package, or null if this class is the root package.
      */
     public JPackage parent() {
         if(name.length()==0)    return null;
-        
+
         int idx = name.lastIndexOf('.');
         return owner._package(name.substring(0,idx));
     }
@@ -128,7 +130,7 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
     public boolean isClass() { return false; }
     public boolean isPackage() { return true; }
     public JPackage getPackage() { return this; }
-    
+
     /**
      * Add a class to this package.
      *
@@ -139,7 +141,7 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
      *        Name of class to be added to this package
      *
      * @return Newly generated class
-     * 
+     *
      * @exception JClassAlreadyExistsException
      *      When the specified class/interface was already created.
      */
@@ -152,37 +154,37 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
      * @deprecated
      */
     public JDefinedClass _class( int mods, String name, boolean isInterface ) throws JClassAlreadyExistsException {
-    	return _class(mods,name, isInterface?ClassType.INTERFACE:ClassType.CLASS );
+        return _class(mods,name, isInterface?ClassType.INTERFACE:ClassType.CLASS );
     }
-    
+
     public JDefinedClass _class( int mods, String name, ClassType classTypeVal ) throws JClassAlreadyExistsException {
         if(classes.containsKey(name))
             throw new JClassAlreadyExistsException(classes.get(name));
         else {
             // XXX problems caught in the NC constructor
             JDefinedClass c = new JDefinedClass(this, mods, name, classTypeVal);
-            
+
             if( upperCaseClassMap!=null ) {
                 JDefinedClass dc = upperCaseClassMap.get(name.toUpperCase());
                 if(dc!=null)
                     throw new JClassAlreadyExistsException(dc);
                 upperCaseClassMap.put(name.toUpperCase(),c);
-            }            
+            }
             classes.put(name,c);
             return c;
         }
     }
 
-	/**
-	 * Adds a public class to this package.
-	 */
+        /**
+         * Adds a public class to this package.
+         */
     public JDefinedClass _class(String name) throws JClassAlreadyExistsException {
-		return _class( JMod.PUBLIC, name );
-	}
+                return _class( JMod.PUBLIC, name );
+        }
 
     /**
      * Gets a reference to the already created {@link JDefinedClass}.
-     * 
+     *
      * @return null
      *      If the class is not yet created.
      */
@@ -221,7 +223,7 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
     public JDefinedClass _interface(String name) throws JClassAlreadyExistsException {
         return _interface(JMod.PUBLIC, name);
     }
-    
+
     /**
      * Add an annotationType Declaration to this package
      * @param name
@@ -230,12 +232,12 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
      *      newly created Annotation Type Declaration
      * @exception JClassAlreadyExistsException
      *      When the specified class/interface was already created.
-     
+
      */
     public JDefinedClass _annotationTypeDeclaration(String name) throws JClassAlreadyExistsException {
-    	return _class (JMod.PUBLIC,name,ClassType.ANNOTATION_TYPE_DECL);
+        return _class (JMod.PUBLIC,name,ClassType.ANNOTATION_TYPE_DECL);
     }
-	
+
     /**
      * Add a public enum to this package
      * @param name
@@ -244,10 +246,10 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
      *      newly created Enum
      * @exception JClassAlreadyExistsException
      *      When the specified class/interface was already created.
-     
+
      */
     public JDefinedClass _enum (String name) throws JClassAlreadyExistsException {
-    	return _class (JMod.PUBLIC,name,ClassType.ENUM);
+        return _class (JMod.PUBLIC,name,ClassType.ENUM);
     }
     /**
      * Adds a new resource file to this package.
@@ -256,7 +258,7 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
         resources.add(rsrc);
         return rsrc;
     }
-    
+
     /**
      * Checks if a resource of the given name exists.
      */
@@ -266,11 +268,11 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
                 return true;
         return false;
     }
-    
+
     /**
      * Iterates all resource files in this package.
      */
-    public Iterator propertyFiles() {
+    public Iterator<JResourceFile> propertyFiles() {
         return resources.iterator();
     }
 
@@ -300,7 +302,7 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
         if (upperCaseClassMap != null)
             upperCaseClassMap.remove(c.name().toUpperCase());
     }
-	
+
     /**
      * Reference a class within this package.
      */
@@ -315,7 +317,7 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
 
         return owner.ref(Class.forName(n));
     }
-    
+
     /**
      * Gets a reference to a sub package of this package.
      */
@@ -331,14 +333,14 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
     public Iterator<JDefinedClass> classes() {
         return classes.values().iterator();
     }
-    
+
     /**
      * Checks if a given name is already defined as a class/interface
      */
     public boolean isDefined(String classLocalName) {
-        Iterator itr = classes();
+        Iterator<JDefinedClass> itr = classes();
         while (itr.hasNext()) {
-            if (((JClass)itr.next()).name().equals(classLocalName))
+            if ((itr.next()).name().equals(classLocalName))
                 return true;
         }
 
@@ -354,9 +356,9 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
      * Get the name of this package
      *
      * @return
-     *		The name of this package, or the empty string if this is the
-     *		null package. For example, this method returns strings like
-     *		<code>"java.lang"</code>
+     *          The name of this package, or the empty string if this is the
+     *          null package. For example, this method returns strings like
+     *          <code>"java.lang"</code>
      */
     public String name() {
         return name;
@@ -386,6 +388,11 @@ public final class JPackage implements JDeclaration, JGenerable, JClassContainer
         return TypedAnnotationWriter.create(clazz,this);
     }
 
+    public Collection<JAnnotationUse> annotations() {
+        if (annotations == null)
+            annotations = new ArrayList<JAnnotationUse>();
+        return Collections.unmodifiableList(annotations);
+    }
 
     /**
      * Convert the package name to directory path equivalent

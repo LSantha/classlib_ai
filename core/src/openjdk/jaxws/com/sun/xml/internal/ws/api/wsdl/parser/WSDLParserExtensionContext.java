@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,15 +22,17 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.api.wsdl.parser;
 
 import com.sun.istack.internal.NotNull;
-import com.sun.xml.internal.ws.api.model.wsdl.WSDLModel;
+import com.sun.xml.internal.ws.api.model.wsdl.editable.EditableWSDLModel;
 import com.sun.xml.internal.ws.api.server.Container;
+import com.sun.xml.internal.ws.api.policy.PolicyResolver;
 
 /**
  * Provides contextual information for {@link WSDLParserExtension}s.
- * 
+ *
  * @author Vivek Pandey
  * @author Fabian Ritzmann
  */
@@ -42,10 +44,10 @@ public interface WSDLParserExtensionContext {
     boolean isClientSide();
 
     /**
-     * Gives the {@link WSDLModel}. The WSDLModel may not be complete until
+     * Gives the {@link EditableWSDLModel}. The WSDLModel may not be complete until
      * {@link WSDLParserExtension#finished(WSDLParserExtensionContext)} is called.
      */
-    WSDLModel getWSDLModel();
+    EditableWSDLModel getWSDLModel();
 
     /**
      * Provides the {@link Container} in which this service or client is running.
@@ -54,4 +56,11 @@ public interface WSDLParserExtensionContext {
      * @return The container in which this service or client is running.
      */
     @NotNull Container getContainer();
+
+
+    /**
+     * Provides the PolicyResolver
+     */
+    @NotNull
+    PolicyResolver getPolicyResolver();
 }

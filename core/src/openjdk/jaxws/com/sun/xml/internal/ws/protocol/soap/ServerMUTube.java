@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,13 +22,12 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.protocol.soap;
 
-import com.sun.xml.internal.ws.api.WSBinding;
 import com.sun.xml.internal.ws.api.message.Packet;
 import com.sun.xml.internal.ws.api.pipe.*;
 import com.sun.xml.internal.ws.client.HandlerConfiguration;
-import com.sun.xml.internal.ws.binding.BindingImpl;
 import javax.xml.namespace.QName;
 import java.util.Set;
 
@@ -37,18 +36,27 @@ import java.util.Set;
  */
 
 public class ServerMUTube extends MUTube {
-    
-    private HandlerConfiguration handlerConfig;
-    
-    public ServerMUTube(WSBinding binding, Tube next) {
-        super(binding, next);
-        //On Server, HandlerConfiguration does n't change after publish.
-        handlerConfig = ((BindingImpl)binding).getHandlerConfig();
+
+    private ServerTubeAssemblerContext tubeContext;
+    private final Set<String> roles;
+    private final Set<QName> handlerKnownHeaders;
+
+    public ServerMUTube(ServerTubeAssemblerContext tubeContext, Tube next) {
+        super(tubeContext.getEndpoint().getBinding(), next);
+
+        this.tubeContext = tubeContext;
+
+        //On Server, HandlerConfiguration does n't change after publish, so store locally
+        HandlerConfiguration handlerConfig = binding.getHandlerConfig();
+        roles = handlerConfig.getRoles();
+        handlerKnownHeaders = binding.getKnownHeaders();
     }
 
     protected ServerMUTube(ServerMUTube that, TubeCloner cloner) {
         super(that,cloner);
-        handlerConfig = that.handlerConfig;
+        tubeContext = that.tubeContext;
+        roles = that.roles;
+        handlerKnownHeaders = that.handlerKnownHeaders;
     }
 
     /**
@@ -61,12 +69,12 @@ public class ServerMUTube extends MUTube {
      */
     @Override
     public NextAction processRequest(Packet request) {
-        Set<QName> misUnderstoodHeaders = getMisUnderstoodHeaders(request.getMessage().getHeaders(),
-                handlerConfig.getRoles(),handlerConfig.getKnownHeaders());
+        Set<QName> misUnderstoodHeaders = getMisUnderstoodHeaders(request.getMessage().getHeaders(),roles, handlerKnownHeaders);
         if((misUnderstoodHeaders == null)  || misUnderstoodHeaders.isEmpty()) {
             return doInvoke(super.next, request);
         }
-        return doReturnWith(request.createResponse(createMUSOAPFaultMessage(misUnderstoodHeaders)));
+        return doReturnWith(request.createServerResponse(createMUSOAPFaultMessage(misUnderstoodHeaders),
+                tubeContext.getWsdlModel(), tubeContext.getSEIModel(), tubeContext.getEndpoint().getBinding()));
     }
 
     public ServerMUTube copy(TubeCloner cloner) {

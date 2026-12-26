@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,9 +22,8 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-package com.sun.xml.internal.ws.encoding;
 
-import com.sun.xml.internal.org.jvnet.mimepull.MIMEPart;
+package com.sun.xml.internal.ws.encoding;
 
 import javax.activation.DataSource;
 import java.io.*;
@@ -40,22 +39,30 @@ public class DataSourceStreamingDataHandler extends StreamingDataHandler {
         super(ds);
     }
 
+    @Override
     public InputStream readOnce() throws IOException {
         return getInputStream();
     }
 
+    @Override
     public void moveTo(File file) throws IOException {
         InputStream in = getInputStream();
         OutputStream os = new FileOutputStream(file);
-        byte[] temp = new byte[8192];
-        int len;
-        while((len=in.read(temp)) != -1) {
-            os.write(temp, 0, len);
+        try {
+            byte[] temp = new byte[8192];
+            int len;
+            while((len=in.read(temp)) != -1) {
+                os.write(temp, 0, len);
+            }
+            in.close();
+        } finally {
+            if (os != null) {
+                os.close();
+            }
         }
-        in.close();
-        os.close();
     }
 
+    @Override
     public void close() throws IOException {
         // nothing to do here
     }

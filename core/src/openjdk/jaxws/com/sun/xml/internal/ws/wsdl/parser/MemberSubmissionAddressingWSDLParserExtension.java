@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,13 +27,8 @@ package com.sun.xml.internal.ws.wsdl.parser;
 
 import com.sun.xml.internal.ws.api.addressing.AddressingVersion;
 import com.sun.xml.internal.ws.developer.MemberSubmissionAddressingFeature;
-import com.sun.xml.internal.ws.api.model.wsdl.WSDLBoundOperation;
-import com.sun.xml.internal.ws.api.model.wsdl.WSDLBoundPortType;
 import com.sun.xml.internal.ws.api.model.wsdl.WSDLFeaturedObject;
-import com.sun.xml.internal.ws.api.model.wsdl.WSDLOperation;
-import com.sun.xml.internal.ws.api.model.wsdl.WSDLPort;
-import com.sun.xml.internal.ws.model.wsdl.WSDLBoundPortTypeImpl;
-import com.sun.xml.internal.ws.model.wsdl.WSDLOperationImpl;
+import com.sun.xml.internal.ws.api.model.wsdl.editable.*;
 import com.sun.xml.internal.ws.streaming.XMLStreamReaderUtil;
 
 import javax.xml.namespace.QName;
@@ -46,12 +41,12 @@ import javax.xml.stream.XMLStreamReader;
  */
 public class MemberSubmissionAddressingWSDLParserExtension extends W3CAddressingWSDLParserExtension {
     @Override
-    public boolean bindingElements(WSDLBoundPortType binding, XMLStreamReader reader) {
+    public boolean bindingElements(EditableWSDLBoundPortType binding, XMLStreamReader reader) {
         return addressibleElement(reader, binding);
     }
 
     @Override
-    public boolean portElements(WSDLPort port, XMLStreamReader reader) {
+    public boolean portElements(EditableWSDLPort port, XMLStreamReader reader) {
         return addressibleElement(reader, port);
     }
 
@@ -68,54 +63,21 @@ public class MemberSubmissionAddressingWSDLParserExtension extends W3CAddressing
     }
 
     @Override
-    public boolean bindingOperationElements(WSDLBoundOperation operation, XMLStreamReader reader) {
+    public boolean bindingOperationElements(EditableWSDLBoundOperation operation, XMLStreamReader reader) {
         return false;
     }
 
     @Override
-    public boolean portTypeOperationInput(WSDLOperation o, XMLStreamReader reader) {
-        WSDLOperationImpl impl = (WSDLOperationImpl)o;
-
-        String action = ParserUtil.getAttribute(reader, AddressingVersion.MEMBER.wsdlActionTag);
-        if (action != null) {
-            impl.getInput().setAction(action);
-            impl.getInput().setDefaultAction(false);
-        }
-
-        return false;
-    }
-
-    @Override
-    public boolean portTypeOperationOutput(WSDLOperation o, XMLStreamReader reader) {
-        WSDLOperationImpl impl = (WSDLOperationImpl)o;
-
-        String action = ParserUtil.getAttribute(reader, AddressingVersion.MEMBER.wsdlActionTag);
-        if (action != null) {
-            impl.getOutput().setAction(action);
-        }
-
-        return false;
-    }
-
-    @Override
-    public boolean portTypeOperationFault(WSDLOperation o, XMLStreamReader reader) {
-        WSDLOperationImpl impl = (WSDLOperationImpl)o;
-
-        String action = ParserUtil.getAttribute(reader, AddressingVersion.MEMBER.wsdlActionTag);
-        if (action != null) {
-            String name = ParserUtil.getMandatoryNonEmptyAttribute(reader, "name");
-            impl.getFaultActionMap().put(name, action);
-        }
-
-        return false;
-    }
-
-    @Override
-    protected void patchAnonymousDefault(WSDLBoundPortTypeImpl binding) {
+    protected void patchAnonymousDefault(EditableWSDLBoundPortType binding) {
     }
 
     @Override
     protected String getNamespaceURI() {
         return AddressingVersion.MEMBER.wsdlNsUri;
+    }
+
+    @Override
+    protected QName getWsdlActionTag() {
+        return  AddressingVersion.MEMBER.wsdlActionTag;
     }
 }

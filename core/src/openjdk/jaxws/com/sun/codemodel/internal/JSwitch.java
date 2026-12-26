@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.codemodel.internal;
 
 import java.util.ArrayList;
@@ -42,7 +43,7 @@ public final class JSwitch implements JStatement {
      * vector of JCases.
      */
     private List<JCase> cases = new ArrayList<JCase>();
-    
+
     /**
      * a single default case
      */
@@ -57,7 +58,7 @@ public final class JSwitch implements JStatement {
 
     public JExpression test() { return test; }
 
-    public Iterator cases() { return cases.iterator(); }
+    public Iterator<JCase> cases() { return cases.iterator(); }
 
     public JCase _case( JExpression label ) {
         JCase c = new JCase( label );
@@ -67,12 +68,12 @@ public final class JSwitch implements JStatement {
 
     public JCase _default() {
         // what if (default != null) ???
-        
+
         // default cases statements don't have a label
         defaultCase = new JCase(null, true);
         return defaultCase;
     }
-    
+
     public void state(JFormatter f) {
         if (JOp.hasTopOp(test)) {
             f.p("switch ").g(test).p(" {").nl();

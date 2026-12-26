@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.reader.xmlschema.ct;
 
 
@@ -63,7 +64,7 @@ final class ExtendedComplexTypeBuilder extends AbstractExtendedComplexTypeBuilde
         if (!checkIfExtensionSafe(baseType, ct)) {
             // error. We can't handle any further extension
             errorReceiver.error(ct.getLocator(),
-                Messages.ERR_NO_FURTHER_EXTENSION.format(
+                    Messages.ERR_NO_FURTHER_EXTENSION.format(
                     baseType.getName(), ct.getName() )
             );
             return;
@@ -74,7 +75,7 @@ final class ExtendedComplexTypeBuilder extends AbstractExtendedComplexTypeBuilde
             if (baseTypeFlag == ComplexTypeBindingMode.NORMAL) {
                 // if we have additional explicit content, process them.
                 builder.recordBindingMode(ct,
-                    bgmBuilder.getParticleBinder().checkFallback(explicitContent.asParticle())
+                        bgmBuilder.getParticleBinder().checkFallback(explicitContent.asParticle())
                         ? ComplexTypeBindingMode.FALLBACK_REST
                         : ComplexTypeBindingMode.NORMAL);
 

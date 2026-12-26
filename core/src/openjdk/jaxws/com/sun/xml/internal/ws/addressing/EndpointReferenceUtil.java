@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,8 +25,8 @@
 
 package com.sun.xml.internal.ws.addressing;
 
-import com.sun.istack.internal.NotNull;
 import com.sun.istack.internal.Nullable;
+import com.sun.istack.internal.NotNull;
 import com.sun.xml.internal.stream.buffer.XMLStreamBufferSource;
 import com.sun.xml.internal.stream.buffer.stax.StreamWriterBufferCreator;
 import com.sun.xml.internal.ws.api.addressing.AddressingVersion;
@@ -88,7 +88,8 @@ public class EndpointReferenceUtil {
                     AddressingVersion.W3C.nsUri);
             //write wsa:Address
             writer.writeStartElement(AddressingVersion.W3C.getPrefix(),
-                    W3CAddressingConstants.WSA_ADDRESS_NAME, AddressingVersion.W3C.nsUri);
+                    AddressingVersion.W3C.eprType.address
+                    , AddressingVersion.W3C.nsUri);
             writer.writeCharacters(msEpr.addr.uri);
             writer.writeEndElement();
             //TODO: write extension attributes on wsa:Address
@@ -118,7 +119,7 @@ public class EndpointReferenceUtil {
             if (msEpr.portTypeName != null) {
                 writeW3CMetadata(writer);
                 writer.writeStartElement(AddressingVersion.W3C.getWsdlPrefix(),
-                        W3CAddressingConstants.WSAW_INTERFACENAME_NAME,
+                        AddressingVersion.W3C.eprType.portTypeName ,
                         AddressingVersion.W3C.wsdlNsUri);
                 writer.writeNamespace(AddressingVersion.W3C.getWsdlPrefix(),
                         AddressingVersion.W3C.wsdlNsUri);
@@ -134,14 +135,14 @@ public class EndpointReferenceUtil {
                 writeW3CMetadata(writer);
                 //Write service and Port info
                 writer.writeStartElement(AddressingVersion.W3C.getWsdlPrefix(),
-                        W3CAddressingConstants.WSAW_SERVICENAME_NAME,
+                        AddressingVersion.W3C.eprType.serviceName ,
                         AddressingVersion.W3C.wsdlNsUri);
                 writer.writeNamespace(AddressingVersion.W3C.getWsdlPrefix(),
                         AddressingVersion.W3C.wsdlNsUri);
 
                 String servicePrefix = fixNull(msEpr.serviceName.name.getPrefix());
                 if (msEpr.serviceName.portName != null)
-                    writer.writeAttribute(W3CAddressingConstants.WSAW_ENDPOINTNAME_NAME,
+                    writer.writeAttribute(AddressingVersion.W3C.eprType.portName,
                             msEpr.serviceName.portName);
 
                 writer.writeNamespace(servicePrefix, msEpr.serviceName.name.getNamespaceURI());
@@ -161,8 +162,9 @@ public class EndpointReferenceUtil {
                             e.getLocalName().equals(MemberSubmissionAddressingConstants.MEX_METADATA.getLocalPart())) {
                         NodeList nl = e.getElementsByTagNameNS(WSDLConstants.NS_WSDL,
                                 WSDLConstants.QNAME_DEFINITIONS.getLocalPart());
-                        if(nl != null)
+                        if(nl != null) {
                             wsdlElement = (Element) nl.item(0);
+                        }
                     }
                 }
             }
@@ -171,8 +173,9 @@ public class EndpointReferenceUtil {
                 DOMUtil.serializeNode(wsdlElement, writer);
             }
 
-            if (w3cMetadataWritten)
+            if (w3cMetadataWritten) {
                 writer.writeEndElement();
+            }
             //TODO revisit this
             //write extension elements
             if ((msEpr.elements != null) && (msEpr.elements.size() > 0)) {
@@ -199,20 +202,21 @@ public class EndpointReferenceUtil {
 
     private static boolean w3cMetadataWritten = false;
 
-    private static void writeW3CMetadata(StreamWriterBufferCreator writer) throws XMLStreamException {
-        if (!w3cMetadataWritten) {
-            writer.writeStartElement(AddressingVersion.W3C.getPrefix(), W3CAddressingConstants.WSA_METADATA_NAME, AddressingVersion.W3C.nsUri);
-            w3cMetadataWritten = true;
-        }
-    }
-
+//    private static void writeW3CMetadata(StreamWriterBufferCreator writer) throws XMLStreamException {
+//        if (!w3cMetadataWritten) {
+//            writer.writeStartElement(AddressingVersion.W3C.getPrefix(), AddressingVersion.W3C.eprType.wsdlMetadata.getLocalPart(), AddressingVersion.W3C.nsUri);
+//            w3cMetadataWritten = true;
+//        }
+//    }
+//
     private static MemberSubmissionEndpointReference toMSEpr(W3CEndpointReference w3cEpr) {
         DOMResult result = new DOMResult();
         w3cEpr.writeTo(result);
         Node eprNode = result.getNode();
         Element e = DOMUtil.getFirstElementChild(eprNode);
-        if (e == null)
+        if (e == null) {
             return null;
+        }
 
         MemberSubmissionEndpointReference msEpr = new MemberSubmissionEndpointReference();
 
@@ -221,13 +225,12 @@ public class EndpointReferenceUtil {
             if (nodes.item(i).getNodeType() == Node.ELEMENT_NODE) {
                 Element child = (Element) nodes.item(i);
                 if (child.getNamespaceURI().equals(AddressingVersion.W3C.nsUri) &&
-                        child.getLocalName().equals(W3CAddressingConstants.WSA_ADDRESS_NAME)) {
-                    if (msEpr.addr == null)
+                        child.getLocalName().equals(AddressingVersion.W3C.eprType.address)) {
+                    if (msEpr.addr == null) {
                         msEpr.addr = new MemberSubmissionEndpointReference.Address();
+                    }
                     msEpr.addr.uri = XmlUtil.getTextForNode(child);
 
-                    //now add the attribute extensions
-                    msEpr.addr.attributes = getAttributes(child);
                 } else if (child.getNamespaceURI().equals(AddressingVersion.W3C.nsUri) &&
                         child.getLocalName().equals("ReferenceParameters")) {
                     NodeList refParams = child.getChildNodes();
@@ -241,37 +244,45 @@ public class EndpointReferenceUtil {
                         }
                     }
                 } else if (child.getNamespaceURI().equals(AddressingVersion.W3C.nsUri) &&
-                        child.getLocalName().equals(W3CAddressingConstants.WSA_METADATA_NAME)) {
+                        child.getLocalName().equals(AddressingVersion.W3C.eprType.wsdlMetadata.getLocalPart())) {
                     NodeList metadata = child.getChildNodes();
+                    String wsdlLocation = child.getAttributeNS(W3CAddressingMetadataConstants.WSAM_WSDLI_ATTRIBUTE_NAMESPACE,
+                            W3CAddressingMetadataConstants.WSAM_WSDLI_ATTRIBUTE_LOCALNAME);
+                    Element wsdlDefinitions = null;
                     for (int j = 0; j < metadata.getLength(); j++) {
                         Node node = metadata.item(j);
-                        if (node.getNodeType() != Node.ELEMENT_NODE)
+                        if (node.getNodeType() != Node.ELEMENT_NODE) {
                             continue;
+                        }
 
                         Element elm = (Element) node;
-                        if (elm.getNamespaceURI().equals(AddressingVersion.W3C.wsdlNsUri) &&
-                                elm.getLocalName().equals(W3CAddressingConstants.WSAW_SERVICENAME_NAME)) {
+                        if ((elm.getNamespaceURI().equals(AddressingVersion.W3C.wsdlNsUri) ||
+                                elm.getNamespaceURI().equals(W3CAddressingMetadataConstants.WSAM_NAMESPACE_NAME)) &&
+                                elm.getLocalName().equals(AddressingVersion.W3C.eprType.serviceName)) {
                             msEpr.serviceName = new MemberSubmissionEndpointReference.ServiceNameType();
-                            msEpr.serviceName.portName = elm.getAttribute(W3CAddressingConstants.WSAW_ENDPOINTNAME_NAME);
+                            msEpr.serviceName.portName = elm.getAttribute(AddressingVersion.W3C.eprType.portName);
 
                             String service = elm.getTextContent();
                             String prefix = XmlUtil.getPrefix(service);
                             String name = XmlUtil.getLocalPart(service);
 
                             //if there is no service name then its not a valid EPR but lets continue as its optional anyway
-                            if (name == null)
+                            if (name == null) {
                                 continue;
+                            }
 
                             if (prefix != null) {
                                 String ns = elm.lookupNamespaceURI(prefix);
-                                if (ns != null)
+                                if (ns != null) {
                                     msEpr.serviceName.name = new QName(ns, name, prefix);
+                                }
                             } else {
                                 msEpr.serviceName.name = new QName(null, name);
                             }
                             msEpr.serviceName.attributes = getAttributes(elm);
-                        } else if (elm.getNamespaceURI().equals(AddressingVersion.W3C.wsdlNsUri) &&
-                                elm.getLocalName().equals(W3CAddressingConstants.WSAW_INTERFACENAME_NAME)) {
+                        } else if ((elm.getNamespaceURI().equals(AddressingVersion.W3C.wsdlNsUri) ||
+                                elm.getNamespaceURI().equals(W3CAddressingMetadataConstants.WSAM_NAMESPACE_NAME)) &&
+                                elm.getLocalName().equals(AddressingVersion.W3C.eprType.portTypeName)) {
                             msEpr.portTypeName = new MemberSubmissionEndpointReference.AttributedQName();
 
                             String portType = elm.getTextContent();
@@ -279,31 +290,22 @@ public class EndpointReferenceUtil {
                             String name = XmlUtil.getLocalPart(portType);
 
                             //if there is no portType name then its not a valid EPR but lets continue as its optional anyway
-                            if (name == null)
+                            if (name == null) {
                                 continue;
+                            }
 
                             if (prefix != null) {
                                 String ns = elm.lookupNamespaceURI(prefix);
-                                if (ns != null)
+                                if (ns != null) {
                                     msEpr.portTypeName.name = new QName(ns, name, prefix);
+                                }
                             } else {
                                 msEpr.portTypeName.name = new QName(null, name);
                             }
                             msEpr.portTypeName.attributes = getAttributes(elm);
                         } else if(elm.getNamespaceURI().equals(WSDLConstants.NS_WSDL) &&
                                 elm.getLocalName().equals(WSDLConstants.QNAME_DEFINITIONS.getLocalPart())) {
-                            Document doc = DOMUtil.createDom();
-                            Element mexEl = doc.createElementNS(MemberSubmissionAddressingConstants.MEX_METADATA.getNamespaceURI(),
-                                    MemberSubmissionAddressingConstants.MEX_METADATA.getPrefix()+":"
-                                            +MemberSubmissionAddressingConstants.MEX_METADATA.getLocalPart());
-                            Element metadataEl = doc.createElementNS(MemberSubmissionAddressingConstants.MEX_METADATA_SECTION.getNamespaceURI(),
-                                    MemberSubmissionAddressingConstants.MEX_METADATA_SECTION.getPrefix()+":"
-                                            +MemberSubmissionAddressingConstants.MEX_METADATA_SECTION.getLocalPart());
-                            metadataEl.setAttribute(MemberSubmissionAddressingConstants.MEX_METADATA_DIALECT_ATTRIBUTE,
-                                    MemberSubmissionAddressingConstants.MEX_METADATA_DIALECT_VALUE);
-                            metadataEl.appendChild(elm);
-                            mexEl.appendChild(metadataEl);
-
+                            wsdlDefinitions = elm;
                         } else {
                             //TODO : Revisit this
                             //its extensions in META-DATA and should be copied to extensions in MS EPR
@@ -313,6 +315,42 @@ public class EndpointReferenceUtil {
                             msEpr.elements.add(elm);
                         }
                     }
+
+
+                    Document doc = DOMUtil.createDom();
+                    Element mexEl = doc.createElementNS(MemberSubmissionAddressingConstants.MEX_METADATA.getNamespaceURI(),
+                            MemberSubmissionAddressingConstants.MEX_METADATA.getPrefix() + ":"
+                                    + MemberSubmissionAddressingConstants.MEX_METADATA.getLocalPart());
+                    Element metadataEl = doc.createElementNS(MemberSubmissionAddressingConstants.MEX_METADATA_SECTION.getNamespaceURI(),
+                            MemberSubmissionAddressingConstants.MEX_METADATA_SECTION.getPrefix() + ":"
+                                    + MemberSubmissionAddressingConstants.MEX_METADATA_SECTION.getLocalPart());
+                    metadataEl.setAttribute(MemberSubmissionAddressingConstants.MEX_METADATA_DIALECT_ATTRIBUTE,
+                            MemberSubmissionAddressingConstants.MEX_METADATA_DIALECT_VALUE);
+                    if (wsdlDefinitions == null && wsdlLocation != null && !wsdlLocation.equals("")) {
+                        wsdlLocation = wsdlLocation.trim();
+                        String wsdlTns = wsdlLocation.substring(0, wsdlLocation.indexOf(' '));
+                        wsdlLocation = wsdlLocation.substring(wsdlLocation.indexOf(' ') + 1);
+                        Element wsdlEl = doc.createElementNS(WSDLConstants.NS_WSDL,
+                                WSDLConstants.PREFIX_NS_WSDL + ":"
+                                        + WSDLConstants.QNAME_DEFINITIONS.getLocalPart());
+                        Element wsdlImportEl = doc.createElementNS(WSDLConstants.NS_WSDL,
+                                WSDLConstants.PREFIX_NS_WSDL + ":"
+                                        + WSDLConstants.QNAME_IMPORT.getLocalPart());
+                        wsdlImportEl.setAttribute("namespace", wsdlTns);
+                        wsdlImportEl.setAttribute("location", wsdlLocation);
+                        wsdlEl.appendChild(wsdlImportEl);
+                        metadataEl.appendChild(wsdlEl);
+                    } else if(wsdlDefinitions != null){
+                        metadataEl.appendChild(wsdlDefinitions);
+                    }
+                    mexEl.appendChild(metadataEl);
+
+                    if (msEpr.elements == null) {
+                        msEpr.elements = new ArrayList<Element>();
+                    }
+                    msEpr.elements.add(mexEl);
+
+
                 } else {
                     //its extensions
                     if (msEpr.elements == null) {
@@ -341,18 +379,21 @@ public class EndpointReferenceUtil {
 
         NamedNodeMap nm = node.getAttributes();
         for (int i = 0; i < nm.getLength(); i++) {
-            if (attribs == null)
+            if (attribs == null) {
                 attribs = new HashMap<QName, String>();
+            }
             Node n = nm.item(i);
             String prefix = fixNull(n.getPrefix());
             String ns = fixNull(n.getNamespaceURI());
             String localName = n.getLocalName();
-            if (prefix.equals("xmlns") || prefix.length() == 0 && localName.equals("xmlns"))
+            if (prefix.equals("xmlns") || prefix.length() == 0 && localName.equals("xmlns")) {
                 continue;
+            }
 
             //exclude some attributes
-            if (!localName.equals(W3CAddressingConstants.WSAW_ENDPOINTNAME_NAME))
+            if (!localName.equals(AddressingVersion.W3C.eprType.portName)) {
                 attribs.put(new QName(ns, localName, prefix), n.getNodeValue());
+            }
         }
         return attribs;
     }
@@ -360,8 +401,11 @@ public class EndpointReferenceUtil {
     private static
     @NotNull
     String fixNull(@Nullable String s) {
-        if (s == null) return "";
-        else return s;
+        if (s == null) {
+            return "";
+        } else {
+            return s;
+        }
     }
 
 }

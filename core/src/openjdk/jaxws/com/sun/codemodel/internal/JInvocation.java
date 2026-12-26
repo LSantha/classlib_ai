@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -76,18 +76,18 @@ public final class JInvocation extends JExpressionImpl implements JStatement {
     JInvocation(JExpression object, String name) {
         this( (JGenerable)object, name );
     }
-    
+
     JInvocation(JExpression object, JMethod method) {
         this( (JGenerable)object, method );
     }
-    
+
     /**
      * Invokes a static method on a class.
      */
     JInvocation(JClass type, String name) {
         this( (JGenerable)type, name );
     }
-    
+
     JInvocation(JClass type, JMethod method) {
         this( (JGenerable)type, method );
     }
@@ -98,7 +98,7 @@ public final class JInvocation extends JExpressionImpl implements JStatement {
             throw new IllegalArgumentException("method name contains '.': " + name);
         this.name = name;
     }
-    
+
     private JInvocation(JGenerable object, JMethod method) {
         this.object = object;
         this.method =method;
@@ -107,7 +107,7 @@ public final class JInvocation extends JExpressionImpl implements JStatement {
     /**
      * Invokes a constructor of an object (i.e., creates
      * a new object.)
-     * 
+     *
      * @param c
      *      Type of the object to be created. If this type is
      *      an array type, added arguments are treated as array
@@ -140,6 +140,14 @@ public final class JInvocation extends JExpressionImpl implements JStatement {
         return arg(JExpr.lit(v));
     }
 
+        /**
+         * Returns all arguments of the invocation.
+         * @return
+         *      If there's no arguments, an empty array will be returned.
+         */
+        public JExpression[] listArgs() {
+                return args.toArray(new JExpression[args.size()]);
+        }
 
     public void generate(JFormatter f) {
         if (isConstructor && type.isArray()) {
@@ -153,19 +161,19 @@ public final class JInvocation extends JExpressionImpl implements JStatement {
                 if(name==null)  name=this.method.name();
 
                 if (object != null)
-                f.g(object).p('.').p(name).p('(');
-            else
-                f.id(name).p('(');
+                    f.g(object).p('.').p(name).p('(');
+                else
+                    f.id(name).p('(');
+            }
         }
-        }
-                
+
         f.g(args);
 
         if (isConstructor && type.isArray())
             f.p('}');
-        else 
+        else
             f.p(')');
-            
+
         if( type instanceof JDefinedClass && ((JDefinedClass)type).isAnonymous() ) {
             ((JAnonymousClass)type).declareBody(f);
         }

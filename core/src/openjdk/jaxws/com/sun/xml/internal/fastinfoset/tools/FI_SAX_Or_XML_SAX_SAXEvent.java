@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,7 +25,6 @@
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
 
-
 package com.sun.xml.internal.fastinfoset.tools;
 
 import com.sun.xml.internal.fastinfoset.Decoder;
@@ -40,19 +39,19 @@ import org.xml.sax.InputSource;
 import org.xml.sax.XMLReader;
 
 public class FI_SAX_Or_XML_SAX_SAXEvent extends TransformInputOutput {
-    
+
     public FI_SAX_Or_XML_SAX_SAXEvent() {
     }
-    
+
     public void parse(InputStream document, OutputStream events, String workingDirectory) throws Exception {
         if (!document.markSupported()) {
             document = new BufferedInputStream(document);
         }
-        
+
         document.mark(4);
         boolean isFastInfosetDocument = Decoder.isFastInfosetDocument(document);
         document.reset();
-        
+
         if (isFastInfosetDocument) {
             SAXDocumentParser parser = new SAXDocumentParser();
             SAXEventSerializer ses = new SAXEventSerializer(events);
@@ -64,23 +63,23 @@ public class FI_SAX_Or_XML_SAX_SAXEvent extends TransformInputOutput {
             parserFactory.setNamespaceAware(true);
             SAXParser parser = parserFactory.newSAXParser();
             SAXEventSerializer ses = new SAXEventSerializer(events);
-            
+
             XMLReader reader = parser.getXMLReader();
             reader.setProperty("http://xml.org/sax/properties/lexical-handler", ses);
             reader.setContentHandler(ses);
             if (workingDirectory != null) {
                 reader.setEntityResolver(createRelativePathResolver(workingDirectory));
-        }
+            }
             reader.parse(new InputSource(document));
         }
     }
-    
+
     public void parse(InputStream document, OutputStream events) throws Exception {
         parse(document, events, null);
     }
-    
+
     public static void main(String[] args) throws Exception {
         FI_SAX_Or_XML_SAX_SAXEvent p = new FI_SAX_Or_XML_SAX_SAXEvent();
         p.parse(args);
-    }    
+    }
 }

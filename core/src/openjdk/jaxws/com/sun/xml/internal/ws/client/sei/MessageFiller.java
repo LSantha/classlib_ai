@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,7 +25,6 @@
 
 package com.sun.xml.internal.ws.client.sei;
 
-import com.sun.xml.internal.bind.api.Bridge;
 import com.sun.xml.internal.ws.api.message.Attachment;
 import com.sun.xml.internal.ws.api.message.Headers;
 import com.sun.xml.internal.ws.api.message.Message;
@@ -33,6 +32,8 @@ import com.sun.xml.internal.ws.message.ByteArrayAttachment;
 import com.sun.xml.internal.ws.message.DataHandlerAttachment;
 import com.sun.xml.internal.ws.message.JAXBAttachment;
 import com.sun.xml.internal.ws.model.ParameterImpl;
+import com.sun.xml.internal.ws.spi.db.XMLBridge;
+
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.UUID;
@@ -66,7 +67,7 @@ abstract class MessageFiller {
      * Moves an argument of a method invocation into a {@link Message}.
      */
     abstract void fillIn(Object[] methodArgs, Message msg);
-    
+
     /**
      * Adds a parameter as an MIME attachment to {@link Message}.
      */
@@ -75,7 +76,7 @@ abstract class MessageFiller {
         protected final ValueGetter getter;
         protected final String mimeType;
         private final String contentIdPart;
-        
+
         protected AttachmentFiller(ParameterImpl param, ValueGetter getter) {
             super(param.getIndex());
             this.param = param;
@@ -87,7 +88,7 @@ abstract class MessageFiller {
                 throw new WebServiceException(e);
             }
         }
-        
+
         /**
          * Creates an MessageFiller based on the parameter type
          *
@@ -98,7 +99,7 @@ abstract class MessageFiller {
          *      as a method argument.
          */
         public static MessageFiller createAttachmentFiller(ParameterImpl param, ValueGetter getter) {
-            Class type = (Class)param.getTypeReference().type;
+            Class type = (Class)param.getTypeInfo().type;
             if (DataHandler.class.isAssignableFrom(type) || Source.class.isAssignableFrom(type)) {
                 return new DataHandlerFiller(param, getter);
             } else if (byte[].class==type) {
@@ -109,12 +110,12 @@ abstract class MessageFiller {
                 return new DataHandlerFiller(param, getter);
             }
         }
-        
+
         String getContentId() {
             return contentIdPart+UUID.randomUUID()+"@jaxws.sun.com";
         }
     }
-    
+
     private static class ByteArrayFiller extends AttachmentFiller {
         protected ByteArrayFiller(ParameterImpl param, ValueGetter getter) {
             super(param, getter);
@@ -126,7 +127,7 @@ abstract class MessageFiller {
             msg.getAttachments().add(att);
         }
     }
-    
+
     private static class DataHandlerFiller extends AttachmentFiller {
         protected DataHandlerFiller(ParameterImpl param, ValueGetter getter) {
             super(param, getter);
@@ -139,7 +140,7 @@ abstract class MessageFiller {
             msg.getAttachments().add(att);
         }
     }
-    
+
     private static class JAXBFiller extends AttachmentFiller {
         protected JAXBFiller(ParameterImpl param, ValueGetter getter) {
             super(param, getter);
@@ -147,7 +148,7 @@ abstract class MessageFiller {
         void fillIn(Object[] methodArgs, Message msg) {
             String contentId = getContentId();
             Object obj = getter.get(methodArgs[methodPos]);
-            Attachment att = new JAXBAttachment(contentId, obj, param.getBridge(), mimeType);
+            Attachment att = new JAXBAttachment(contentId, obj, param.getXMLBridge(), mimeType);
             msg.getAttachments().add(att);
         }
     }
@@ -156,10 +157,10 @@ abstract class MessageFiller {
      * Adds a parameter as an header.
      */
     static final class Header extends MessageFiller {
-        private final Bridge bridge;
+        private final XMLBridge bridge;
         private final ValueGetter getter;
 
-        protected Header(int methodPos, Bridge bridge, ValueGetter getter) {
+        protected Header(int methodPos, XMLBridge bridge, ValueGetter getter) {
             super(methodPos);
             this.bridge = bridge;
             this.getter = getter;
@@ -170,7 +171,7 @@ abstract class MessageFiller {
             msg.getHeaders().add(Headers.create(bridge,value));
         }
     }
-    
+
     private static boolean isXMLMimeType(String mimeType){
         return (mimeType.equals("text/xml") || mimeType.equals("application/xml"));
     }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -138,7 +138,7 @@ final class SingleReferenceNodeProperty<BeanT,ValueT> extends PropertyImpl<BeanT
                     public void set(BeanT bean, Object value) throws AccessorException {
                         if(value!=null) {
                             try {
-                            value = ebi.createInstanceFromValue(value);
+                                value = ebi.createInstanceFromValue(value);
                             } catch (IllegalAccessException e) {
                                 throw new AccessorException(e);
                             } catch (InvocationTargetException e) {

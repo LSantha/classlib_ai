@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -21,6 +21,27 @@
  * Please contact Oracle, 500 Oracle Parkway, Redwood Shores, CA 94065 USA
  * or visit www.oracle.com if you need additional information or have any
  * questions.
+ */
+/*
+ * Copyright (C) 2004-2011
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
  */
 package com.sun.xml.internal.rngom.ast.builder;
 
@@ -48,7 +69,7 @@ public interface SchemaBuilder<
      * classes for this {@link SchemaBuilder}. The
      * {@link com.sun.xml.internal.rngom.nc.NameClass}es that are built will then be
      * fed into this {@link SchemaBuilder}to further build RELAX NG patterns.
-     * 
+     *
      * @return always return a non-null valid object. This method can (and
      *         probably should) always return the same object.
      */
@@ -86,7 +107,7 @@ public interface SchemaBuilder<
             Context c, String ns, L loc, A anno) throws BuildException;
 
     /**
-     * 
+     *
      * @param parent
      *      The parent scope. null if there's no parent scope.
      *      For example, if the complete document looks like the following:
@@ -131,7 +152,7 @@ public interface SchemaBuilder<
     P commentAfter(P p, CL comments) throws BuildException;
 
     /**
-     * 
+     *
      * @param current
      *      Current grammar that we are parsing. This is what contains
      *      externalRef.
@@ -169,10 +190,10 @@ public interface SchemaBuilder<
      * skiping comment-related handlings.
      */
     boolean usesComments();
-    
+
     /**
      * Called after all the parsing is done.
-     * 
+     *
      * <p>
      * This hook typically allows as {@link SchemaBuilder} to expand
      * notAllowed (if it's following the simplification as in the spec.)

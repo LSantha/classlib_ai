@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,19 +25,17 @@
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
 
-
-
 package com.sun.xml.internal.fastinfoset.util;
 
 import com.sun.xml.internal.fastinfoset.QualifiedName;
 import com.sun.xml.internal.fastinfoset.CommonResourceBundle;
 
 public class QualifiedNameArray extends ValueArray {
-    
+
     public QualifiedName[] _array;
-    
+
     private QualifiedNameArray _readOnlyArray;
-        
+
     public QualifiedNameArray(int initialCapacity, int maximumCapacity) {
         _array = new QualifiedName[initialCapacity];
         _maximumCapacity = maximumCapacity;
@@ -46,21 +44,29 @@ public class QualifiedNameArray extends ValueArray {
     public QualifiedNameArray() {
         this(DEFAULT_CAPACITY, MAXIMUM_CAPACITY);
     }
-    
+
     public final void clear() {
         _size = _readOnlyArraySize;
     }
 
+    /**
+     * Returns cloned version of internal QualifiedName[].
+     * @return cloned version of internal QualifiedName[].
+     */
     public final QualifiedName[] getArray() {
-        return _array;
+        if (_array == null) return null;
+
+        final QualifiedName[] clonedArray = new QualifiedName[_array.length];
+        System.arraycopy(_array, 0, clonedArray, 0, _array.length);
+        return clonedArray;
     }
-    
+
     public final void setReadOnlyArray(ValueArray readOnlyArray, boolean clear) {
         if (!(readOnlyArray instanceof QualifiedNameArray)) {
             throw new IllegalArgumentException(CommonResourceBundle.getInstance().
                     getString("message.illegalClass", new Object[]{readOnlyArray}));
-        }       
-        
+        }
+
         setReadOnlyArray((QualifiedNameArray)readOnlyArray, clear);
     }
 
@@ -68,11 +74,11 @@ public class QualifiedNameArray extends ValueArray {
         if (readOnlyArray != null) {
             _readOnlyArray = readOnlyArray;
             _readOnlyArraySize = readOnlyArray.getSize();
-                        
+
             if (clear) {
                 clear();
             }
-            
+
             _array = getCompleteArray();
             _size = _readOnlyArraySize;
         }
@@ -80,7 +86,9 @@ public class QualifiedNameArray extends ValueArray {
 
     public final QualifiedName[] getCompleteArray() {
         if (_readOnlyArray == null) {
-            return _array;
+            // Return cloned version of internal _array
+            return getArray();
+//            return _array;
         } else {
             final QualifiedName[] ra = _readOnlyArray.getCompleteArray();
             final QualifiedName[] a = new QualifiedName[_readOnlyArraySize + _array.length];
@@ -88,16 +96,16 @@ public class QualifiedNameArray extends ValueArray {
             return a;
         }
     }
- 
+
     public final QualifiedName getNext() {
         return (_size == _array.length) ? null : _array[_size];
     }
-    
+
     public final void add(QualifiedName s) {
         if (_size == _array.length) {
             resize();
         }
-            
+
        _array[_size++] = s;
     }
 

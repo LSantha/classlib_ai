@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,30 +25,34 @@
 
 package javax.xml.ws;
 
-/** 
- *  Holds a value of type <code>T</code>.
+import java.io.Serializable;
+
+/**
+ * Holds a value of type <code>T</code>.
  *
- *  @since JAX-WS 2.0
-**/
-public final class Holder<T> {
+ * @since JAX-WS 2.0
+ */
+public final class Holder<T> implements Serializable {
 
-  /**
-   * The value contained in the holder.
-   **/
-  public T value;
-    
-  /**
-   * Creates a new holder with a <code>null</code> value.
-   **/
-  public Holder() {
-  }
+    private static final long serialVersionUID = 2623699057546497185L;
 
-  /**
-   * Create a new holder with the specified value.
-   *
-   * @param value The value to be stored in the holder.
-   **/
-  public Holder(T value) {
-      this.value = value;
-  }
+    /**
+     * The value contained in the holder.
+     */
+    public T value;
+
+    /**
+     * Creates a new holder with a <code>null</code> value.
+     */
+    public Holder() {
+    }
+
+    /**
+     * Create a new holder with the specified value.
+     *
+     * @param value The value to be stored in the holder.
+     */
+    public Holder(T value) {
+        this.value = value;
+    }
 }

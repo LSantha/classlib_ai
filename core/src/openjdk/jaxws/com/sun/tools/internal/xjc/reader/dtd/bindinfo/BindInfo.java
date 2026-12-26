@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.reader.dtd.bindinfo;
 
 import java.io.IOException;
@@ -51,6 +52,8 @@ import com.sun.tools.internal.xjc.util.CodeModelClassFactory;
 import com.sun.tools.internal.xjc.util.ErrorReceiverFilter;
 import com.sun.tools.internal.xjc.util.ForkContentHandler;
 
+import com.sun.xml.internal.bind.v2.util.XmlFactory;
+import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.xml.sax.InputSource;
@@ -73,11 +76,11 @@ public class BindInfo
      * precedence over the value specified in the binding file.
      */
     private final String defaultPackage;
-    
+
     public BindInfo(Model model, InputSource source, ErrorReceiver _errorReceiver) throws AbortException {
         this( model, parse(model,source,_errorReceiver), _errorReceiver);
     }
-    
+
     public BindInfo(Model model, Document _dom, ErrorReceiver _errorReceiver) {
         this.model = model;
         this.dom = _dom.getDocumentElement();
@@ -87,7 +90,7 @@ public class BindInfo
         // TODO: decide name converter from the binding file
 
         this.defaultPackage = model.options.defaultPackage;
-        
+
         // copy global customizations to the model
         model.getCustomizations().addAll(getGlobalCustomizations());
 
@@ -99,7 +102,7 @@ public class BindInfo
 
         // add built-in conversions
         BIUserConversion.addBuiltinConversions(this,conversions);
-        
+
         // process conversion declarations
         for( Element cnv : DOMUtil.getChildElements(dom,"conversion")) {
             BIConversion c = new BIUserConversion(this,cnv);
@@ -110,19 +113,19 @@ public class BindInfo
             conversions.put(c.name(),c);
         }
         // TODO: check the uniquness of conversion name
-        
-        
+
+
         // process interface definitions
         for( Element itf : DOMUtil.getChildElements(dom,"interface")) {
             BIInterface c = new BIInterface(itf);
             interfaces.put(c.name(),c);
         }
     }
-    
-    
+
+
     /** CodeModel object that is used by this binding file. */
     final JCodeModel codeModel;
-    
+
     /** Wrap the codeModel object and automate error reporting. */
     final CodeModelClassFactory classFactory;
 
@@ -134,14 +137,14 @@ public class BindInfo
 
     /** Element declarations keyed by names. */
     private final Map<String,BIElement> elements = new HashMap<String,BIElement>();
-    
+
     /** interface declarations keyed by names. */
     private final Map<String,BIInterface> interfaces = new HashMap<String,BIInterface>();
-  
-    
+
+
     /** XJC extension namespace. */
     private static final String XJC_NS = Const.XJC_EXTENSION_URI;
-    
+
 //
 //
 //    Exposed public methods
@@ -156,7 +159,7 @@ public class BindInfo
         if(v==null) v="1";
         return new Long(v);
     }
-    
+
     /** Gets the xjc:superClass customization if it's turned on. */
     public JClass getSuperClass() {
         Element sc = DOMUtil.getElement(dom,XJC_NS,"superClass");
@@ -214,7 +217,7 @@ public class BindInfo
 
     /**
      * Gets the conversion declaration from the binding info.
-     * 
+     *
      * @return
      *        A non-null valid BIConversion object.
      */
@@ -224,10 +227,10 @@ public class BindInfo
             throw new AssertionError("undefined conversion name: this should be checked by the validator before we read it");
         return r;
     }
-    
+
     /**
      * Gets the element declaration from the binding info.
-     * 
+     *
      * @return
      *        If there is no declaration with a given name,
      *        this method returns null.
@@ -239,12 +242,12 @@ public class BindInfo
     public Collection<BIElement> elements() {
         return elements.values();
     }
-    
+
     /** Returns all {@link BIInterface}s in a read-only set. */
     public Collection<BIInterface> interfaces() {
         return interfaces.values();
     }
-    
+
     /**
      * Gets the list of top-level {@link CPluginCustomization}s.
      */
@@ -261,17 +264,17 @@ public class BindInfo
         if(r==null)     r = CCustomizations.EMPTY;
         return new CCustomizations(r);
     }
-    
-    
-    
-    
+
+
+
+
 //
 //
 //    Internal utility methods
 //
 //
-    
-    
+
+
     /** Gets the value from the option element. */
     private String getOption(String attName, String defaultValue) {
         Element opt = DOMUtil.getElement(dom,"options");
@@ -300,9 +303,9 @@ public class BindInfo
             //              /-> extensionChecker -> validator
             //   parser-> -<
             //              \-> DOM builder
-            SAXParserFactory pf = SAXParserFactory.newInstance();
-            pf.setNamespaceAware(true);
-            DOMBuilder builder = new DOMBuilder();
+            SAXParserFactory pf = XmlFactory.createParserFactory(model.options.disableXmlSecurity);
+            DocumentBuilderFactory domFactory = XmlFactory.createDocumentBuilderFactory(model.options.disableXmlSecurity);
+            DOMBuilder builder = new DOMBuilder(domFactory);
 
             ErrorReceiverFilter controller = new ErrorReceiverFilter(receiver);
             validator.setErrorHandler(controller);
@@ -315,7 +318,7 @@ public class BindInfo
             reader.setContentHandler(new ForkContentHandler(checker,builder));
 
             reader.parse(is);
-            
+
             if(controller.hadError())   throw new AbortException();
             return (Document)builder.getDOM();
         } catch( IOException e ) {
@@ -325,7 +328,7 @@ public class BindInfo
         } catch( ParserConfigurationException e ) {
             receiver.error( new SAXParseException2(e.getMessage(),null,e) );
         }
-        
+
         throw new AbortException();
     }
 }

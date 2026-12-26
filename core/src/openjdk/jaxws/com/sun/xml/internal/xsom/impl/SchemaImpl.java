@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,7 +22,6 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-
 
 package com.sun.xml.internal.xsom.impl;
 
@@ -92,7 +91,7 @@ public class SchemaImpl implements XSSchema
     public XSAnnotation getAnnotation() {
         return annotation;
     }
-    
+
     public XSAnnotation getAnnotation(boolean createIfNotExist) {
         if(createIfNotExist && annotation==null)
             annotation = new AnnotationImpl();
@@ -104,13 +103,13 @@ public class SchemaImpl implements XSSchema
     // so this locator might not correctly reflect all the locations
     // where the schema is defined.
     // but partial information would be better than nothing.
-    
+
     private final Locator locator;
     public Locator getLocator() {
         return locator;
     }
-    
-    
+
+
     private final Map<String,XSAttributeDecl> atts = new HashMap<String,XSAttributeDecl>();
     private final Map<String,XSAttributeDecl> attsView = Collections.unmodifiableMap(atts);
     public void addAttributeDecl(XSAttributeDecl newDecl) {
@@ -145,7 +144,7 @@ public class SchemaImpl implements XSSchema
     private final Map<String,XSAttGroupDecl> attGroupsView = Collections.unmodifiableMap(attGroups);
     public void addAttGroupDecl(XSAttGroupDecl newDecl, boolean overwrite) {
         if(overwrite || !attGroups.containsKey(newDecl.getName()))
-        attGroups.put(newDecl.getName(), newDecl);
+            attGroups.put(newDecl.getName(), newDecl);
     }
     public Map<String,XSAttGroupDecl> getAttGroupDecls() {
         return attGroupsView;
@@ -156,8 +155,8 @@ public class SchemaImpl implements XSSchema
     public Iterator<XSAttGroupDecl> iterateAttGroupDecls() {
         return attGroups.values().iterator();
     }
-    
-    
+
+
     private final Map<String,XSNotation> notations = new HashMap<String,XSNotation>();
     private final Map<String,XSNotation> notationsView = Collections.unmodifiableMap(notations);
     public void addNotation( XSNotation newDecl ) {
@@ -177,7 +176,7 @@ public class SchemaImpl implements XSSchema
     private final Map<String,XSModelGroupDecl> modelGroupsView = Collections.unmodifiableMap(modelGroups);
     public void addModelGroupDecl(XSModelGroupDecl newDecl, boolean overwrite) {
         if(overwrite || !modelGroups.containsKey(newDecl.getName()))
-        modelGroups.put(newDecl.getName(), newDecl);
+            modelGroups.put(newDecl.getName(), newDecl);
     }
     public Map<String,XSModelGroupDecl> getModelGroupDecls() {
         return modelGroupsView;
@@ -212,9 +211,9 @@ public class SchemaImpl implements XSSchema
     private final Map<String,XSSimpleType> simpleTypesView = Collections.unmodifiableMap(simpleTypes);
     public void addSimpleType(XSSimpleType newDecl, boolean overwrite) {
         if(overwrite || !simpleTypes.containsKey(newDecl.getName())) {
-        simpleTypes.put(newDecl.getName(), newDecl);
-        allTypes.put(newDecl.getName(), newDecl);
-    }
+            simpleTypes.put(newDecl.getName(), newDecl);
+            allTypes.put(newDecl.getName(), newDecl);
+        }
     }
     public Map<String,XSSimpleType> getSimpleTypes() {
         return simpleTypesView;
@@ -230,9 +229,9 @@ public class SchemaImpl implements XSSchema
     private final Map<String,XSComplexType> complexTypesView = Collections.unmodifiableMap(complexTypes);
     public void addComplexType(XSComplexType newDecl, boolean overwrite) {
         if(overwrite || !complexTypes.containsKey(newDecl.getName())) {
-        complexTypes.put(newDecl.getName(), newDecl);
-        allTypes.put(newDecl.getName(), newDecl);
-    }
+            complexTypes.put(newDecl.getName(), newDecl);
+            allTypes.put(newDecl.getName(), newDecl);
+        }
     }
     public Map<String,XSComplexType> getComplexTypes() {
         return complexTypesView;

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,15 +25,13 @@
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
 
-
-
 package com.sun.xml.internal.fastinfoset.sax;
 
 public class Features {
     public static final String NAMESPACES_FEATURE =
         "http://xml.org/sax/features/namespaces";
-    public static final String NAMESPACE_PREFIXES_FEATURE = 
+    public static final String NAMESPACE_PREFIXES_FEATURE =
         "http://xml.org/sax/features/namespace-prefixes";
-    public static final String STRING_INTERNING_FEATURE = 
+    public static final String STRING_INTERNING_FEATURE =
         "http://xml.org/sax/features/string-interning";
 }

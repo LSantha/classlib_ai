@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -31,7 +31,6 @@ import com.sun.codemodel.internal.JMod;
 import com.sun.codemodel.internal.JPackage;
 import com.sun.tools.internal.xjc.model.CElementInfo;
 import com.sun.tools.internal.xjc.model.Model;
-import com.sun.xml.internal.bind.v2.ContextFactory;
 
 /**
  * {@link ObjectFactoryGenerator} used when we generate
@@ -53,7 +52,7 @@ public final class DualObjectFactoryGenerator extends ObjectFactoryGenerator {
 
         // put the marker so that we can detect missing jaxb.properties
         publicOFG.getObjectFactory().field(JMod.PRIVATE|JMod.STATIC|JMod.FINAL,
-                Void.class, ContextFactory.USE_JAXB_PROPERTIES, JExpr._null());
+                Void.class, "_useJAXBProperties", JExpr._null());
     }
 
     void populate(CElementInfo ei) {

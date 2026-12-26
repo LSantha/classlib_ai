@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc;
 
 import java.io.File;
@@ -37,6 +38,7 @@ import com.sun.codemodel.internal.JCodeModel;
 import com.sun.codemodel.internal.writer.ZipCodeWriter;
 import com.sun.istack.internal.NotNull;
 import com.sun.istack.internal.Nullable;
+import com.sun.istack.internal.tools.DefaultAuthenticator;
 import com.sun.tools.internal.xjc.generator.bean.BeanGenerator;
 import com.sun.tools.internal.xjc.model.Model;
 import com.sun.tools.internal.xjc.outline.Outline;
@@ -58,7 +60,7 @@ import org.xml.sax.SAXParseException;
 
 
 /**
- * CUI of XJC.
+ * Command Line Interface of XJC.
  */
 public class Driver {
 
@@ -80,6 +82,7 @@ public class Driver {
         final Throwable[] ex = new Throwable[1];
 
         Thread th = new Thread() {
+            @Override
             public void run() {
                 try {
                     _main(args);
@@ -152,9 +155,11 @@ public class Driver {
         class Listener extends XJCListener {
             ConsoleErrorReporter cer = new ConsoleErrorReporter(out==null?new PrintStream(new NullStream()):out);
 
+            @Override
             public void generatedFile(String fileName, int count, int total) {
                 message(fileName);
             }
+            @Override
             public void message(String msg) {
                 if(status!=null)
                     status.println(msg);
@@ -208,15 +213,25 @@ public class Driver {
                 listener.message(Messages.format(Messages.VERSION));
                 return -1;
             }
+            if (arg.equals("-fullversion")) {
+                listener.message(Messages.format(Messages.FULLVERSION));
+                return -1;
+            }
         }
 
         final OptionsEx opt = new OptionsEx();
         opt.setSchemaLanguage(Language.XMLSCHEMA);  // disable auto-guessing
         try {
             opt.parseArguments(args);
-        } catch (WeAreDone _) {
+        } catch (WeAreDone e) {
+            if (opt.proxyAuth != null) {
+                DefaultAuthenticator.reset();
+            }
             return -1;
         } catch(BadCommandLineException e) {
+            if (opt.proxyAuth != null) {
+                DefaultAuthenticator.reset();
+            }
             e.initOptions(opt);
             throw e;
         }
@@ -230,9 +245,8 @@ public class Driver {
 
         // set up the context class loader so that the user-specified classes
         // can be loaded from there
-        final ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
-        Thread.currentThread().setContextClassLoader(
-            opt.getUserClassLoader(contextClassLoader));
+        final ClassLoader contextClassLoader = SecureLoader.getContextClassLoader();
+        SecureLoader.setContextClassLoader(opt.getUserClassLoader(contextClassLoader));
 
         // parse a grammar file
         //-----------------------------------------
@@ -244,10 +258,12 @@ public class Driver {
             final boolean[] hadWarning = new boolean[1];
 
             ErrorReceiver receiver = new ErrorReceiverFilter(listener) {
+                @Override
                 public void info(SAXParseException exception) {
                     if(opt.verbose)
                         super.info(exception);
                 }
+                @Override
                 public void warning(SAXParseException exception) {
                     hadWarning[0] = true;
                     if(!opt.quiet)
@@ -298,7 +314,7 @@ public class Driver {
                 }
                 return -1;
             }
-            
+
             Model model = ModelLoader.load( opt, new JCodeModel(), receiver );
 
             if (model == null) {
@@ -392,6 +408,10 @@ public class Driver {
                 listener.message(Messages.format(Messages.STACK_OVERFLOW));
                 return -1;
             }
+        } finally {
+            if (opt.proxyAuth != null) {
+                DefaultAuthenticator.reset();
+            }
         }
     }
 
@@ -423,10 +443,10 @@ public class Driver {
         GBIND
     }
 
-    
+
     /**
      * Command-line arguments processor.
-     * 
+     *
      * <p>
      * This class contains options that only make sense
      * for the command line interface.
@@ -435,11 +455,12 @@ public class Driver {
     {
         /** Operation mode. */
         protected Mode mode = Mode.CODE;
-        
+
         /** A switch that determines the behavior in the BGM mode. */
         public boolean noNS = false;
-        
+
         /** Parse XJC-specific options. */
+        @Override
         public int parseArgument(String[] args, int i) throws BadCommandLineException {
             if (args[i].equals("-noNS")) {
                 noNS = true;
@@ -490,13 +511,12 @@ public class Driver {
      *      {@link Options} object.
      */
     public static void usage( @Nullable Options opts, boolean privateUsage ) {
-        if( privateUsage ) {
+        System.out.println(Messages.format(Messages.DRIVER_PUBLIC_USAGE));
+        if (privateUsage) {
             System.out.println(Messages.format(Messages.DRIVER_PRIVATE_USAGE));
-        } else {
-            System.out.println(Messages.format(Messages.DRIVER_PUBLIC_USAGE));
         }
-        
-        if( opts!=null && opts.getAllPlugins().size()!=0 ) {
+
+        if( opts!=null && !opts.getAllPlugins().isEmpty()) {
             System.out.println(Messages.format(Messages.ADDON_USAGE));
             for (Plugin p : opts.getAllPlugins()) {
                 System.out.println(p.getUsage());

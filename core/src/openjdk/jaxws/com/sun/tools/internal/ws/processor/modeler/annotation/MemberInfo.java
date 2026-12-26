@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,39 +22,30 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.ws.processor.modeler.annotation;
 
-import com.sun.istack.internal.NotNull;
-import com.sun.mirror.declaration.Declaration;
-import com.sun.mirror.type.TypeMirror;
+import javax.lang.model.type.TypeMirror;
 
-import javax.xml.namespace.QName;
 import java.lang.annotation.Annotation;
+import java.util.List;
 
 /**
- *
+ * Note: this class has a natural ordering that is inconsistent with equals.
  * @author  WS Development Team
  */
-public final class MemberInfo implements Comparable<MemberInfo> {
+final class MemberInfo implements Comparable<MemberInfo> {
     private final TypeMirror paramType;
     private final String paramName;
-    private final QName elementName;
-    private final Annotation[] jaxbAnnotations;
-    /**
-     * Use this to look up annotations on this parameter/return type.
-     */
-    private final Declaration decl;
+    private final List<Annotation> jaxbAnnotations;
 
-    public MemberInfo(TypeMirror paramType, String paramName, QName elementName, @NotNull Declaration decl, Annotation... jaxbAnnotations) {
+    public MemberInfo(TypeMirror paramType, String paramName, List<Annotation> jaxbAnnotations) {
         this.paramType = paramType;
         this.paramName = paramName;
-        this.elementName = elementName;
-        this.decl = decl;
         this.jaxbAnnotations = jaxbAnnotations;
     }
 
-
-    public Annotation[] getJaxbAnnotations() {
+    public List<Annotation> getJaxbAnnotations() {
         return jaxbAnnotations;
     }
 
@@ -66,15 +57,23 @@ public final class MemberInfo implements Comparable<MemberInfo> {
         return paramName;
     }
 
-    public QName getElementName() {
-        return elementName;
-    }
-    
-    public @NotNull Declaration getDecl() {
-        return decl;
-    }
-
+    @Override
     public int compareTo(MemberInfo member) {
         return paramName.compareTo(member.paramName);
     }
+
+    @Override
+    public boolean equals(Object o) {
+        return super.equals(o);
+    }
+
+    @Override
+    public int hashCode() {
+        int hash = 5;
+        hash = 47 * hash + (this.paramType != null ? this.paramType.hashCode() : 0);
+        hash = 47 * hash + (this.paramName != null ? this.paramName.hashCode() : 0);
+        hash = 47 * hash + (this.jaxbAnnotations != null ? this.jaxbAnnotations.hashCode() : 0);
+        return hash;
+    }
+
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,6 +29,7 @@ import com.sun.tools.internal.xjc.model.nav.NClass;
 import com.sun.tools.internal.xjc.model.nav.NType;
 import com.sun.xml.internal.bind.v2.model.core.EnumConstant;
 
+import com.sun.xml.internal.xsom.XSComponent;
 import org.xml.sax.Locator;
 
 /**
@@ -36,7 +37,7 @@ import org.xml.sax.Locator;
  *
  * @author Kohsuke Kawaguchi
  */
-public final class CEnumConstant implements EnumConstant<NType,NClass> {
+public final class CEnumConstant implements EnumConstant<NType,NClass>, CCustomizable {
     /** Name of the constant. */
     public final String name;
     /** Javadoc comment. Can be null. */
@@ -46,16 +47,22 @@ public final class CEnumConstant implements EnumConstant<NType,NClass> {
 
     private CEnumLeafInfo parent;
 
+    private final XSComponent source;
+
+    private final CCustomizations customizations;
+
     private final Locator locator;
 
     /**
      * @param name
      */
-    public CEnumConstant(String name, String javadoc, String lexical, Locator loc) {
+    public CEnumConstant(String name, String javadoc, String lexical, XSComponent source, CCustomizations customizations, Locator loc) {
         assert name!=null;
         this.name = name;
         this.javadoc = javadoc;
         this.lexical = lexical;
+        this.source = source;
+        this.customizations = customizations;
         this.locator = loc;
     }
 
@@ -73,6 +80,14 @@ public final class CEnumConstant implements EnumConstant<NType,NClass> {
 
     public String getName() {
         return name;
+    }
+
+    public XSComponent getSchemaComponent() {
+        return source;
+    }
+
+    public CCustomizations getCustomizations() {
+        return customizations;
     }
 
     public Locator getLocator() {

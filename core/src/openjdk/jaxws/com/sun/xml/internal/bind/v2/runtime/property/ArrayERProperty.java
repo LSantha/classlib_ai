@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -97,7 +97,7 @@ abstract class ArrayERProperty<BeanT,ListT,ItemT> extends ArrayProperty<BeanT,Li
         public void startElement(UnmarshallingContext.State state, TagName ea) throws SAXException {
             UnmarshallingContext context = state.getContext();
             context.startScope(1);
-            // inherit the target so that our children can access its target 
+            // inherit the target so that our children can access its target
             state.target = state.prev.target;
 
             // start it now, so that even if there's no children we can still return empty collection
@@ -109,12 +109,15 @@ abstract class ArrayERProperty<BeanT,ListT,ItemT> extends ArrayProperty<BeanT,Li
         @Override
         public void childElement(UnmarshallingContext.State state, TagName ea) throws SAXException {
             ChildLoader child = children.get(ea.uri,ea.local);
-            if(child!=null) {
-                state.loader = child.loader;
-                state.receiver = child.receiver;
-            } else {
-                super.childElement(state,ea);
+            if (child == null) {
+                child = children.get(CATCH_ALL);
             }
+            if (child == null) {
+                super.childElement(state,ea);
+                return;
+            }
+            state.loader = child.loader;
+            state.receiver = child.receiver;
         }
 
         @Override
@@ -153,7 +156,7 @@ abstract class ArrayERProperty<BeanT,ListT,ItemT> extends ArrayProperty<BeanT,Li
     }
 
     /**
-     * Serializses the items of the list.
+     * Serializes the items of the list.
      * This method is invoked after the necessary wrapper tag is produced (if necessary.)
      *
      * @param list
@@ -162,7 +165,7 @@ abstract class ArrayERProperty<BeanT,ListT,ItemT> extends ArrayProperty<BeanT,Li
     protected abstract void serializeListBody(BeanT o, XMLSerializer w, ListT list) throws IOException, XMLStreamException, SAXException, AccessorException;
 
     /**
-     * Creates the unmarshaller to unmarshal the body.
+     * Creates the unmarshaler to unmarshal the body.
      */
     protected abstract void createBodyUnmarshaller(UnmarshallerChain chain, QNameMap<ChildLoader> loaders);
 

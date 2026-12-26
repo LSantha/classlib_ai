@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -39,9 +39,9 @@ import com.sun.istack.internal.NotNull;
 /**
  * Outline object that provides per-{@link CClassInfo} information
  * for filling in methods/fields for a bean.
- * 
+ *
  * This interface is accessible from {@link Outline}
- * 
+ *
  * @author Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 public abstract class ClassOutline {
@@ -99,7 +99,7 @@ public abstract class ClassOutline {
         this.implRef = implRef;
         this.implClass = _implClass;
     }
-    
+
     /**
      * Gets all the {@link FieldOutline}s newly declared
      * in this class.
@@ -111,7 +111,7 @@ public abstract class ClassOutline {
             fr[i] = parent().getField(props.get(i));
         return fr;
     }
-    
+
     /**
      * Returns the super class of this class, if it has the
      * super class and it is also a JAXB-bound class.

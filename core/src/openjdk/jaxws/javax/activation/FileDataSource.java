@@ -70,7 +70,7 @@ public class FileDataSource implements DataSource {
      * @param file the file
      */
     public FileDataSource(File file) {
-	_file = file;	// save the file Object...
+        _file = file;   // save the file Object...
     }
 
     /**
@@ -82,7 +82,7 @@ public class FileDataSource implements DataSource {
      * @param name the system-dependent file name.
      */
     public FileDataSource(String name) {
-	this(new File(name));	// use the file constructor
+        this(new File(name));   // use the file constructor
     }
 
     /**
@@ -94,7 +94,7 @@ public class FileDataSource implements DataSource {
      * @return an InputStream
      */
     public InputStream getInputStream() throws IOException {
-	return new FileInputStream(_file);
+        return new FileInputStream(_file);
     }
 
     /**
@@ -106,7 +106,7 @@ public class FileDataSource implements DataSource {
      * @return an OutputStream
      */
     public OutputStream getOutputStream() throws IOException {
-	return new FileOutputStream(_file);
+        return new FileOutputStream(_file);
     }
 
     /**
@@ -121,11 +121,11 @@ public class FileDataSource implements DataSource {
      * @see javax.activation.FileTypeMap#getDefaultFileTypeMap
      */
     public String getContentType() {
-	// check to see if the type map is null?
-	if (typeMap == null)
-	    return FileTypeMap.getDefaultFileTypeMap().getContentType(_file);
-	else
-	    return typeMap.getContentType(_file);
+        // check to see if the type map is null?
+        if (typeMap == null)
+            return FileTypeMap.getDefaultFileTypeMap().getContentType(_file);
+        else
+            return typeMap.getContentType(_file);
     }
 
     /**
@@ -136,7 +136,7 @@ public class FileDataSource implements DataSource {
      * @see javax.activation.DataSource
      */
     public String getName() {
-	return _file.getName();
+        return _file.getName();
     }
 
     /**
@@ -144,7 +144,7 @@ public class FileDataSource implements DataSource {
      * @return the File object for the file represented by this object.
      */
     public File getFile() {
-	return _file;
+        return _file;
     }
 
     /**
@@ -153,6 +153,6 @@ public class FileDataSource implements DataSource {
      * @param map The FileTypeMap for this object.
      */
     public void setFileTypeMap(FileTypeMap map) {
-	typeMap = map;
+        typeMap = map;
     }
 }

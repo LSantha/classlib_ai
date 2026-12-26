@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 /*
  * @(#)QDecoderStream.java    1.5 02/03/27
  */
@@ -36,7 +37,7 @@ import java.io.InputStream;
 /**
  * This class implements a Q Decoder as defined in RFC 2047
  * for decoding MIME headers. It subclasses the QPDecoderStream class.
- * 
+ *
  * @author John Mani
  */
 
@@ -47,7 +48,7 @@ public class QDecoderStream extends QPDecoderStream {
      * @param in        the input stream
      */
     public QDecoderStream(InputStream in) {
-	super(in);
+        super(in);
     }
 
     /**
@@ -63,21 +64,21 @@ public class QDecoderStream extends QPDecoderStream {
      * @exception  IOException  if an I/O error occurs.
      */
     public int read() throws IOException {
-	int c = in.read();
+        int c = in.read();
 
-	if (c == '_') // Return '_' as ' '
-	    return ' ';
-	else if (c == '=') {
-	    // QP Encoded atom. Get the next two bytes ..
-	    ba[0] = (byte)in.read();
-	    ba[1] = (byte)in.read();
-	    // .. and decode them
-	    try {
-		return ASCIIUtility.parseInt(ba, 0, 2, 16);
-	    } catch (NumberFormatException nex) {
-		throw new IOException("Error in QP stream " + nex.getMessage());
-	    }
-	} else
-	    return c;
+        if (c == '_') // Return '_' as ' '
+            return ' ';
+        else if (c == '=') {
+            // QP Encoded atom. Get the next two bytes ..
+            ba[0] = (byte)in.read();
+            ba[1] = (byte)in.read();
+            // .. and decode them
+            try {
+                return ASCIIUtility.parseInt(ba, 0, 2, 16);
+            } catch (NumberFormatException nex) {
+                throw new IOException("Error in QP stream " + nex.getMessage());
+            }
+        } else
+            return c;
     }
 }

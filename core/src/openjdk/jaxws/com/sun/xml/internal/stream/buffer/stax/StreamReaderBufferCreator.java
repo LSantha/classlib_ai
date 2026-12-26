@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.stream.buffer.stax;
 
 import com.sun.xml.internal.stream.buffer.MutableXMLStreamBuffer;
@@ -68,12 +69,12 @@ public class StreamReaderBufferCreator extends StreamBufferCreator {
      * The stream reader must be positioned at the start of the document
      * or the start of an element.
      * <p>
-     * If the stream is positioned at the start of the document then the 
-     * whole document is stored and after storing the stream will be positioned 
+     * If the stream is positioned at the start of the document then the
+     * whole document is stored and after storing the stream will be positioned
      * at the end of the document.
      * <p>
-     * If the stream is positioned at the start of an element then the 
-     * element and all its children will be stored and after storing the stream 
+     * If the stream is positioned at the start of an element then the
+     * element and all its children will be stored and after storing the stream
      * will be positioned at the next event after the end of the element.
      * <p>
      * @return the mutable stream buffer.
@@ -93,10 +94,10 @@ public class StreamReaderBufferCreator extends StreamBufferCreator {
      * Creates the buffer from a stream reader that is an element fragment.
      * <p>
      * The stream reader will be moved to the position of the next start of
-     * an element if the stream reader is not already positioned at the start 
+     * an element if the stream reader is not already positioned at the start
      * of an element.
      * <p>
-     * The element and all its children will be stored and after storing the stream 
+     * The element and all its children will be stored and after storing the stream
      * will be positioned at the next event after the end of the element.
      * <p>
      * @param storeInScopeNamespaces true if in-scope namespaces of the element
@@ -149,7 +150,7 @@ public class StreamReaderBufferCreator extends StreamBufferCreator {
             default:
                 throw new XMLStreamException("XMLStreamReader not positioned at a document or element");
         }
-        
+
         increaseTreeCount();
     }
 
@@ -214,7 +215,8 @@ public class StreamReaderBufferCreator extends StreamBufferCreator {
                     CharSequence c = reader.getPCDATA();
                     if (c instanceof Base64Data) {
                         storeStructure(T_TEXT_AS_OBJECT);
-                        storeContentObject(((Base64Data)c).clone());
+                        //Instead of clone the Base64Data, the original Base64Data instance is used here to preserve the DataHandler
+                        storeContentObject(c);
                     } else {
                         storeContentCharacters(T_TEXT_AS_CHAR_ARRAY,
                                 reader.getTextCharacters(), reader.getTextStart(),
@@ -333,6 +335,17 @@ public class StreamReaderBufferCreator extends StreamBufferCreator {
     public void storeElement(String nsURI, String localName, String prefix, String[] ns) {
         storeQualifiedName(T_ELEMENT_LN, prefix, nsURI, localName);
         storeNamespaceAttributes(ns);
+    }
+
+    /**
+     * A low level method a create a structure element explicitly. This is
+     * required to support {@link #storeElement} method.
+     *
+     * WARNING: Instead of using this, try other methods(if you don't know what
+     * you are doing).
+     */
+    public void storeEndElement() {
+        storeStructure(T_END);
     }
 
     private void storeNamespaceAttributes(XMLStreamReader reader) {

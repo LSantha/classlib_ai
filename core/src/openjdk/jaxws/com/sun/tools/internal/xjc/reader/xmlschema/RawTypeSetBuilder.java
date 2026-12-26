@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,7 +25,7 @@
 
 package com.sun.tools.internal.xjc.reader.xmlschema;
 
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 import javax.activation.MimeType;
@@ -66,7 +66,7 @@ public class RawTypeSetBuilder implements XSTermVisitor {
     /**
      * @param optional
      *      if this whole property is optional due to the
-     *      occurence constraints on ancestors, set this to true.
+     *      occurrence constraints on ancestors, set this to true.
      *      this will prevent the primitive types to be generated.
      */
     public static RawTypeSet build( XSParticle p, boolean optional ) {
@@ -80,15 +80,14 @@ public class RawTypeSetBuilder implements XSTermVisitor {
         return new RawTypeSet(rtsb.refs,mul);
     }
 
-
     /**
      * To avoid declaring the same element twice for a content model like
      * (A,A), we keep track of element names here while we are building up
      * this instance.
      */
-    private final Set<QName> elementNames = new HashSet<QName>();
+    private final Set<QName> elementNames = new LinkedHashSet<QName>();
 
-    private final Set<RawTypeSet.Ref> refs = new HashSet<RawTypeSet.Ref>();
+    private final Set<RawTypeSet.Ref> refs = new LinkedHashSet<RawTypeSet.Ref>();
 
     protected final BGMBuilder builder = Ring.get(BGMBuilder.class);
 
@@ -274,14 +273,14 @@ public class RawTypeSetBuilder implements XSTermVisitor {
             if((parent.refs.size()>1 || !parent.mul.isAtMostOnce()) && p.id()!=ID.NONE)
                 return RawTypeSet.Mode.MUST_BE_REFERENCE;
             if(parent.refs.size() > 1 && p.getAdapter() != null)
-                    return RawTypeSet.Mode.MUST_BE_REFERENCE;
+                return RawTypeSet.Mode.MUST_BE_REFERENCE;
 
             if(target.hasClass())
                 // if the CElementInfo was explicitly bound to a class (which happen if and only if
                 // the user requested so, then map that to reference property so that the user sees a class
                 return RawTypeSet.Mode.CAN_BE_TYPEREF;
             else
-            return RawTypeSet.Mode.SHOULD_BE_TYPEREF;
+                return RawTypeSet.Mode.SHOULD_BE_TYPEREF;
         }
 
         protected boolean isListOfValues() {
@@ -292,6 +291,7 @@ public class RawTypeSetBuilder implements XSTermVisitor {
             return target.getProperty().id();
         }
 
+        @Override
         protected MimeType getExpectedMimeType() {
             return target.getProperty().getExpectedMimeType();
         }
@@ -371,6 +371,7 @@ public class RawTypeSetBuilder implements XSTermVisitor {
             return target.idUse();
         }
 
+        @Override
         protected MimeType getExpectedMimeType() {
             return target.getExpectedMimeType();
         }

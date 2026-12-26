@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,20 +22,21 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.util;
 
 import org.xml.sax.Locator;
 
 
 /**
- * Other miscellaneous utility methods. 
- * 
+ * Other miscellaneous utility methods.
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 public final class Util {
     private Util() {}   // no instanciation please
-    
+
     /**
      * An easier-to-use version of the System.getProperty method
      * that doesn't throw an exception even if a property cannot be
@@ -43,12 +44,12 @@ public final class Util {
      */
     public static String getSystemProperty( String name ) {
         try {
-            return System.getProperty(name); 
+            return System.getProperty(name);
         } catch( SecurityException e ) {
             return null;
         }
     }
-    
+
     /**
      * Compares if two {@link Locator}s point to the exact same position.
      */

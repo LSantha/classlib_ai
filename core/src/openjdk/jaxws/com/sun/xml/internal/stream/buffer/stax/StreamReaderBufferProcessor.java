@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.stream.buffer.stax;
 
 import com.sun.xml.internal.stream.buffer.AbstractProcessor;
@@ -36,11 +37,7 @@ import javax.xml.namespace.QName;
 import javax.xml.stream.Location;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.NoSuchElementException;
+import java.util.*;
 
 /**
  * A processor of a {@link XMLStreamBuffer} that reads the XML infoset as
@@ -54,7 +51,7 @@ import java.util.NoSuchElementException;
  * When {@link XMLStreamBuffer} contains a multiple tree (AKA "forest"),
  * {@link XMLStreamReader} will behave as if there are multiple root elements
  * (so you'll see {@link #START_ELEMENT} event where you'd normally expect
- * {@link #END_DOCUMENT}.) 
+ * {@link #END_DOCUMENT}.)
  *
  * @author Paul.Sandoz@Sun.Com
  * @author K.Venugopal@sun.com
@@ -174,6 +171,13 @@ public class StreamReaderBufferProcessor extends AbstractProcessor implements XM
                 XMLStreamBufferMark mark = new XMLStreamBufferMark(inscope, this);
                 next();
                 return mark;
+            } else if((s &TYPE_MASK)==T_DOCUMENT) {
+                //move the pointer to next structure.
+                readStructure();
+                //mark the next start element
+                XMLStreamBufferMark mark = new XMLStreamBufferMark(new HashMap<String, String>(_namespaceAIIsEnd), this);
+                next();
+                return mark;
             }
 
             if(next()==END_ELEMENT)
@@ -208,10 +212,10 @@ public class StreamReaderBufferProcessor extends AbstractProcessor implements XM
                     // to push
                     popElementStack(_depth);
                 } else if (_depth == 1) {
-                    _depth--;                    
+                    _depth--;
                 }
         }
-        
+
         _characters = null;
         _charSequence = null;
         while(true) {// loop only if we read STATE_DOCUMENT
@@ -226,17 +230,17 @@ public class StreamReaderBufferProcessor extends AbstractProcessor implements XM
                     final String localName = readStructureString();
                     final String prefix = getPrefixFromQName(readStructureString());
 
-                    processElement(prefix, uri, localName);
+                    processElement(prefix, uri, localName, isInscope(_depth));
                     return _eventType = START_ELEMENT;
                 }
                 case STATE_ELEMENT_P_U_LN:
-                    processElement(readStructureString(), readStructureString(), readStructureString());
+                    processElement(readStructureString(), readStructureString(), readStructureString(),isInscope(_depth));
                     return _eventType = START_ELEMENT;
                 case STATE_ELEMENT_U_LN:
-                    processElement(null, readStructureString(), readStructureString());
+                    processElement(null, readStructureString(), readStructureString(),isInscope(_depth));
                     return _eventType = START_ELEMENT;
                 case STATE_ELEMENT_LN:
-                    processElement(null, null, readStructureString());
+                    processElement(null, null, readStructureString(),isInscope(_depth));
                     return _eventType = START_ELEMENT;
                 case STATE_TEXT_AS_CHAR_ARRAY_SMALL:
                     _textLen = readStructure();
@@ -350,7 +354,7 @@ public class StreamReaderBufferProcessor extends AbstractProcessor implements XM
         }
 
         int eventType = getEventType();
-        StringBuffer content = new StringBuffer();
+        StringBuilder content = new StringBuilder();
         while(eventType != END_ELEMENT ) {
             if(eventType == CHARACTERS
                     || eventType == CDATA
@@ -638,6 +642,7 @@ public class StreamReaderBufferProcessor extends AbstractProcessor implements XM
             return new CharSequenceImpl(_offset + start, length);
         }
 
+        @Override
         public String toString() {
             return new String(_characters, _offset, _length);
         }
@@ -716,21 +721,25 @@ public class StreamReaderBufferProcessor extends AbstractProcessor implements XM
         throw new IllegalStateException("");
     }
 
-    protected void processElement(String prefix, String uri, String localName) {
+    protected void processElement(String prefix, String uri, String localName, boolean inscope) {
         pushElementStack();
         _stackTop.set(prefix, uri, localName);
 
         _attributeCache.clear();
 
         int item = peekStructure();
-        if ((item & TYPE_MASK) == T_NAMESPACE_ATTRIBUTE) {
+        if ((item & TYPE_MASK) == T_NAMESPACE_ATTRIBUTE || inscope) {
             // Skip the namespace declarations on the element
             // they will have been added already
-            item = processNamespaceAttributes(item);
+            item = processNamespaceAttributes(item, inscope);
         }
         if ((item & TYPE_MASK) == T_ATTRIBUTE) {
             processAttributes(item);
         }
+    }
+
+    private boolean isInscope(int depth) {
+        return _buffer.getInscopeNamespaces().size() > 0 && depth ==0;
     }
 
     private void resizeNamespaceAttributes() {
@@ -743,10 +752,11 @@ public class StreamReaderBufferProcessor extends AbstractProcessor implements XM
         _namespaceAIIsNamespaceName = namespaceAIIsNamespaceName;
     }
 
-    private int processNamespaceAttributes(int item){
+    private int processNamespaceAttributes(int item, boolean inscope){
         _stackTop.namespaceAIIsStart = _namespaceAIIsEnd;
+        Set<String> prefixSet = inscope ? new HashSet<String>() : Collections.<String>emptySet();
 
-        do {
+        while((item & TYPE_MASK) == T_NAMESPACE_ATTRIBUTE) {
             if (_namespaceAIIsEnd == _namespaceAIIsPrefix.length) {
                 resizeNamespaceAttributes();
             }
@@ -756,31 +766,61 @@ public class StreamReaderBufferProcessor extends AbstractProcessor implements XM
                     // Undeclaration of default namespace
                     _namespaceAIIsPrefix[_namespaceAIIsEnd] =
                     _namespaceAIIsNamespaceName[_namespaceAIIsEnd++] = "";
+                    if (inscope) {
+                        prefixSet.add("");
+                    }
                     break;
                 case STATE_NAMESPACE_ATTRIBUTE_P:
                     // Undeclaration of namespace
                     _namespaceAIIsPrefix[_namespaceAIIsEnd] = readStructureString();
+                    if (inscope) {
+                        prefixSet.add(_namespaceAIIsPrefix[_namespaceAIIsEnd]);
+                    }
                     _namespaceAIIsNamespaceName[_namespaceAIIsEnd++] = "";
                     break;
                 case STATE_NAMESPACE_ATTRIBUTE_P_U:
                     // Declaration with prefix
                     _namespaceAIIsPrefix[_namespaceAIIsEnd] = readStructureString();
+                    if (inscope) {
+                        prefixSet.add(_namespaceAIIsPrefix[_namespaceAIIsEnd]);
+                    }
                     _namespaceAIIsNamespaceName[_namespaceAIIsEnd++] = readStructureString();
                     break;
                 case STATE_NAMESPACE_ATTRIBUTE_U:
                     // Default declaration
                     _namespaceAIIsPrefix[_namespaceAIIsEnd] = "";
+                    if (inscope) {
+                        prefixSet.add("");
+                    }
                     _namespaceAIIsNamespaceName[_namespaceAIIsEnd++] = readStructureString();
                     break;
             }
             readStructure();
 
             item = peekStructure();
-        } while((item & TYPE_MASK) == T_NAMESPACE_ATTRIBUTE);
+        }
 
+        if (inscope) {
+            for (Map.Entry<String, String> e : _buffer.getInscopeNamespaces().entrySet()) {
+                String key = fixNull(e.getKey());
+                // If the prefix is already written, do not write the prefix
+                if (!prefixSet.contains(key)) {
+                    if (_namespaceAIIsEnd == _namespaceAIIsPrefix.length) {
+                        resizeNamespaceAttributes();
+                    }
+                    _namespaceAIIsPrefix[_namespaceAIIsEnd] = key;
+                    _namespaceAIIsNamespaceName[_namespaceAIIsEnd++] = e.getValue();
+                }
+            }
+        }
         _stackTop.namespaceAIIsEnd = _namespaceAIIsEnd;
 
         return item;
+    }
+
+    private static String fixNull(String s) {
+        if (s == null) return "";
+        else return s;
     }
 
     private void processAttributes(int item){
@@ -833,7 +873,7 @@ public class StreamReaderBufferProcessor extends AbstractProcessor implements XM
         // Move back the position of the namespace index
         _namespaceAIIsEnd = _stack[depth].namespaceAIIsStart;
     }
-    
+
     private final class ElementStackEntry {
         /**
          * Prefix.
@@ -1076,7 +1116,7 @@ public class StreamReaderBufferProcessor extends AbstractProcessor implements XM
             return _buffer.getSystemId();
         }
     }
-    
+
     private static String fixEmptyString(String s) {
         // s must not be null, so no need to check for that. that would be bug.
         if(s.length()==0)   return null;

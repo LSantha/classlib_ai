@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -51,7 +51,7 @@ import java.util.logging.Logger;
 public class HandlerChainsModel {
     private static final Logger logger = Logger.getLogger(
             com.sun.xml.internal.ws.util.Constants.LoggingDomain + ".util");
-    
+
     private Class annotatedClass;
     private List<HandlerChainType> handlerChains;
     private String id;
@@ -59,18 +59,18 @@ public class HandlerChainsModel {
     private HandlerChainsModel(Class annotatedClass) {
         this.annotatedClass = annotatedClass;
     }
-    
+
     private List<HandlerChainType> getHandlerChain() {
         if (handlerChains == null) {
             handlerChains = new ArrayList<HandlerChainType>();
         }
         return handlerChains;
     }
-    
+
     public String getId() {
         return id;
     }
-    
+
     public void setId(String value) {
         this.id = value;
     }
@@ -82,11 +82,11 @@ public class HandlerChainsModel {
         HandlerChainsModel handlerModel = new HandlerChainsModel(annotatedClass);
         List<HandlerChainType> hChains = handlerModel.getHandlerChain();
         XMLStreamReaderUtil.nextElementContent(reader);
-        
+
         while (reader.getName().equals(QNAME_HANDLER_CHAIN)) {
             HandlerChainType hChain = new HandlerChainType();
             XMLStreamReaderUtil.nextElementContent(reader);
-            
+
             if (reader.getName().equals(QNAME_CHAIN_PORT_PATTERN)) {
                 QName portNamePattern = XMLStreamReaderUtil.getElementQName(reader);
                 hChain.setPortNamePattern(portNamePattern);
@@ -109,7 +109,7 @@ public class HandlerChainsModel {
             // process all <handler> elements
             while (reader.getName().equals(QNAME_HANDLER)) {
                 HandlerType handler = new HandlerType();
-                
+
                 XMLStreamReaderUtil.nextContent(reader);
                 if (reader.getName().equals(QNAME_HANDLER_NAME)) {
                     String handlerName =
@@ -117,47 +117,47 @@ public class HandlerChainsModel {
                     handler.setHandlerName(handlerName);
                     XMLStreamReaderUtil.nextContent(reader);
                 }
-                
+
                 // handler class
                 ensureProperName(reader, QNAME_HANDLER_CLASS);
                 String handlerClass =
                         XMLStreamReaderUtil.getElementText(reader).trim();
                 handler.setHandlerClass(handlerClass);
                 XMLStreamReaderUtil.nextContent(reader);
-                
+
                 // init params (ignored)
                 while (reader.getName().equals(QNAME_HANDLER_PARAM)) {
                     skipInitParamElement(reader);
                 }
-                
+
                 // headers (ignored)
                 while (reader.getName().equals(QNAME_HANDLER_HEADER)) {
                     skipTextElement(reader);
                 }
-                
+
                 // roles (not stored per handler)
                 while (reader.getName().equals(QNAME_HANDLER_ROLE)) {
                     List<String> soapRoles = handler.getSoapRoles();
                     soapRoles.add(XMLStreamReaderUtil.getElementText(reader));
                     XMLStreamReaderUtil.nextContent(reader);
                 }
-                
+
                 handlers.add(handler);
-                
+
                 // move past </handler>
                 ensureProperName(reader, QNAME_HANDLER);
                 XMLStreamReaderUtil.nextContent(reader);
             }
-            
+
             // move past </handler-chain>
             ensureProperName(reader, QNAME_HANDLER_CHAIN);
             hChains.add(hChain);
             XMLStreamReaderUtil.nextContent(reader);
         }
-        
+
         return handlerModel;
     }
-    
+
     /**
      * <p>This method is called internally by HandlerAnnotationProcessor,
      * and by
@@ -177,16 +177,16 @@ public class HandlerChainsModel {
         ensureProperName(reader,QNAME_HANDLER_CHAINS);
         String bindingId = wsbinding.getBindingId().toString();
         HandlerAnnotationInfo info = new HandlerAnnotationInfo();
-        
+
         XMLStreamReaderUtil.nextElementContent(reader);
-        
+
         List<Handler> handlerChain = new ArrayList<Handler>();
         Set<String> roles = new HashSet<String>();
-        
+
         while (reader.getName().equals(QNAME_HANDLER_CHAIN)) {
-            
+
             XMLStreamReaderUtil.nextElementContent(reader);
-            
+
             if (reader.getName().equals(QNAME_CHAIN_PORT_PATTERN)) {
                 if (portName == null) {
                     logger.warning("handler chain sepcified for port " +
@@ -221,7 +221,7 @@ public class HandlerChainsModel {
                 if(bindingList.contains(bindingId)){
                     skipThisChain = false;
                 }
-                
+
                 if (skipThisChain) {
                     skipChain(reader);
                     continue;
@@ -241,16 +241,16 @@ public class HandlerChainsModel {
                 }
                 XMLStreamReaderUtil.nextElementContent(reader);
             }
-            
+
             // process all <handler> elements
             while (reader.getName().equals(QNAME_HANDLER)) {
                 Handler handler;
-                
+
                 XMLStreamReaderUtil.nextContent(reader);
                 if (reader.getName().equals(QNAME_HANDLER_NAME)) {
                     skipTextElement(reader);
                 }
-                
+
                 // handler class
                 ensureProperName(reader, QNAME_HANDLER_CLASS);
                 try {
@@ -262,23 +262,23 @@ public class HandlerChainsModel {
                     throw new RuntimeException(e);
                 }
                 XMLStreamReaderUtil.nextContent(reader);
-                
+
                 // init params (ignored)
                 while (reader.getName().equals(QNAME_HANDLER_PARAM)) {
                     skipInitParamElement(reader);
                 }
-                
+
                 // headers (ignored)
                 while (reader.getName().equals(QNAME_HANDLER_HEADER)) {
                     skipTextElement(reader);
                 }
-                
+
                 // roles (not stored per handler)
                 while (reader.getName().equals(QNAME_HANDLER_ROLE)) {
                     roles.add(XMLStreamReaderUtil.getElementText(reader));
                     XMLStreamReaderUtil.nextContent(reader);
                 }
-                
+
                 // call @PostConstruct method on handler if present
                 for (Method method : handler.getClass().getMethods()) {
                     if (method.getAnnotation(PostConstruct.class) == null) {
@@ -291,30 +291,30 @@ public class HandlerChainsModel {
                         throw new RuntimeException(e);
                     }
                 }
-                
+
                 handlerChain.add(handler);
-                
+
                 // move past </handler>
                 ensureProperName(reader, QNAME_HANDLER);
                 XMLStreamReaderUtil.nextContent(reader);
             }
-            
+
             // move past </handler-chain>
             ensureProperName(reader, QNAME_HANDLER_CHAIN);
             XMLStreamReaderUtil.nextContent(reader);
         }
-        
+
         info.setHandlers(handlerChain);
         info.setRoles(roles);
         return info;
     }
-    
+
     public HandlerAnnotationInfo getHandlersForPortInfo(PortInfo info){
-        
+
         HandlerAnnotationInfo handlerInfo = new HandlerAnnotationInfo();
         List<Handler> handlerClassList = new ArrayList<Handler>();
         Set<String> roles = new HashSet<String>();
-        
+
         for(HandlerChainType hchain : handlerChains) {
             boolean hchainMatched = false;
             if((!hchain.isConstraintSet()) ||
@@ -322,7 +322,7 @@ public class HandlerChainsModel {
                     JAXWSUtils.matchQNames(info.getPortName(), hchain.getPortNamePattern()) ||
                     hchain.getProtocolBindings().contains(info.getBindingID()) ){
                 hchainMatched = true;
-                
+
             }
             if(hchainMatched) {
                 for(HandlerType handler : hchain.getHandlers()) {
@@ -336,19 +336,19 @@ public class HandlerChainsModel {
                     } catch (IllegalAccessException e) {
                         throw new RuntimeException(e);
                     }
-                    
+
                     roles.addAll(handler.getSoapRoles());
                 }
-                
+
             }
         }
-        
+
         handlerInfo.setHandlers(handlerClassList);
         handlerInfo.setRoles(roles);
         return handlerInfo;
-        
+
     }
-    
+
     private static Class loadClass(ClassLoader loader, String name) {
         try {
             return Class.forName(name, true, loader);
@@ -358,7 +358,7 @@ public class HandlerChainsModel {
                     name);
         }
     }
-    
+
     private static void callHandlerPostConstruct(Object handlerClass) {
         // call @PostConstruct method on handler if present
         for (Method method : handlerClass.getClass().getMethods()) {
@@ -373,20 +373,20 @@ public class HandlerChainsModel {
             }
         }
     }
-    
+
     private static void skipChain(XMLStreamReader reader) {
         while (XMLStreamReaderUtil.nextContent(reader) !=
                 XMLStreamConstants.END_ELEMENT ||
                 !reader.getName().equals(QNAME_HANDLER_CHAIN)) {}
         XMLStreamReaderUtil.nextElementContent(reader);
     }
-    
+
     private static void skipTextElement(XMLStreamReader reader) {
         XMLStreamReaderUtil.nextContent(reader);
         XMLStreamReaderUtil.nextElementContent(reader);
         XMLStreamReaderUtil.nextElementContent(reader);
     }
-    
+
     private static void skipInitParamElement(XMLStreamReader reader) {
         int state;
         do {
@@ -395,23 +395,23 @@ public class HandlerChainsModel {
                 !reader.getName().equals(QNAME_HANDLER_PARAM));
         XMLStreamReaderUtil.nextElementContent(reader);
     }
-    
+
     private static void ensureProperName(XMLStreamReader reader,
             QName expectedName) {
-        
+
         if (!reader.getName().equals(expectedName)) {
             failWithLocalName("util.parser.wrong.element", reader,
                     expectedName.getLocalPart());
         }
     }
-    
+
     static void ensureProperName(XMLStreamReader reader, String expectedName) {
         if (!reader.getLocalName().equals(expectedName)) {
             failWithLocalName("util.parser.wrong.element", reader,
                     expectedName);
         }
     }
-    
+
     private static void failWithLocalName(String key,
             XMLStreamReader reader, String arg) {
         throw new UtilException(key,
@@ -419,11 +419,11 @@ public class HandlerChainsModel {
             reader.getLocalName(),
             arg );
     }
-    
+
     public static final String PROTOCOL_SOAP11_TOKEN = "##SOAP11_HTTP";
     public static final String PROTOCOL_SOAP12_TOKEN = "##SOAP12_HTTP";
     public static final String PROTOCOL_XML_TOKEN = "##XML_HTTP";
-    
+
     public static final String NS_109 =
             "http://java.sun.com/xml/ns/javaee";
     public static final QName QNAME_CHAIN_PORT_PATTERN =
@@ -452,47 +452,47 @@ public class HandlerChainsModel {
             new QName(NS_109, "soap-header");
     public static final QName QNAME_HANDLER_ROLE =
             new QName(NS_109, "soap-role");
-    
+
     static class HandlerChainType {
         //constraints
         QName serviceNamePattern;
         QName portNamePattern;
         List<String> protocolBindings;
-        
+
         // This flag is set if one of the above constraint is set on handler chain
         boolean constraintSet = false;
-        
+
         List<HandlerType> handlers;
         String id;
-        
-        
+
+
         /** Creates a new instance of HandlerChain */
         public HandlerChainType() {
             protocolBindings = new ArrayList<String>();
         }
-        
+
         public void setServiceNamePattern(QName value) {
             this.serviceNamePattern = value;
             constraintSet = true;
         }
-        
+
         public QName getServiceNamePattern() {
             return serviceNamePattern;
         }
-        
+
         public void setPortNamePattern(QName value) {
             this.portNamePattern = value;
             constraintSet = true;
         }
-        
+
         public QName getPortNamePattern() {
             return portNamePattern;
         }
-        
+
         public List<java.lang.String> getProtocolBindings() {
             return this.protocolBindings;
         }
-        
+
         public void addProtocolBinding(String tokenOrURI){
             /*
             Convert short-form tokens to API's binding ids
@@ -503,18 +503,18 @@ public class HandlerChainsModel {
             protocolBindings.add(binding);
             constraintSet = true;
         }
-        
+
         public boolean isConstraintSet() {
             return constraintSet || !protocolBindings.isEmpty();
         }
         public java.lang.String getId() {
             return id;
         }
-        
+
         public void setId(java.lang.String value) {
             this.id = value;
         }
-        
+
         public List<HandlerType> getHandlers() {
             if (handlers == null) {
                 handlers = new ArrayList<HandlerType>();
@@ -522,42 +522,42 @@ public class HandlerChainsModel {
             return this.handlers;
         }
     }
-    
+
     static class HandlerType {
         String handlerName;
         String handlerClass;
         List<String> soapRoles;
-        
+
         java.lang.String id;
-        
+
         /** Creates a new instance of HandlerComponent */
         public HandlerType() {
         }
-        
+
         public String getHandlerName() {
             return handlerName;
         }
-        
+
         public void setHandlerName(String value) {
             this.handlerName = value;
         }
-        
+
         public String getHandlerClass() {
             return handlerClass;
         }
-        
+
         public void setHandlerClass(String value) {
             this.handlerClass = value;
         }
-        
+
         public java.lang.String getId() {
             return id;
         }
-        
+
         public void setId(java.lang.String value) {
             this.id = value;
         }
-        
+
         public List<String> getSoapRoles() {
             if (soapRoles == null) {
                 soapRoles = new ArrayList<String>();

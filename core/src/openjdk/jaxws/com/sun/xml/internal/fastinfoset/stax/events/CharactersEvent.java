@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,14 +25,11 @@
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
 
-
-
 package com.sun.xml.internal.fastinfoset.stax.events ;
 
 import com.sun.xml.internal.fastinfoset.org.apache.xerces.util.XMLChar;
 import javax.xml.stream.events.Characters;
 
-import com.sun.xml.internal.fastinfoset.stax.events.Util;
 
 public class CharactersEvent extends EventBase implements Characters {
     private String _text;
@@ -40,10 +37,10 @@ public class CharactersEvent extends EventBase implements Characters {
     private boolean isSpace=false;
     private boolean isIgnorable=false;
     private boolean needtoCheck = true;
-    
+
     public CharactersEvent() {
         super(CHARACTERS);
-    }    
+    }
     /**
      *
      * @param data Character Data.
@@ -52,7 +49,7 @@ public class CharactersEvent extends EventBase implements Characters {
         super(CHARACTERS);
         _text = data;
     }
-    
+
     /**
      *
      * @param data Character Data.
@@ -63,18 +60,18 @@ public class CharactersEvent extends EventBase implements Characters {
         _text = data;
         this.isCData = isCData;
     }
-    
+
   /**
    * Get the character data of this event
    */
    public String getData() {
         return _text;
     }
-    
+
     public void setData(String data){
         _text = data;
     }
-    
+
     /**
      *
      * @return boolean returns true if the data is CData
@@ -82,7 +79,7 @@ public class CharactersEvent extends EventBase implements Characters {
     public boolean isCData() {
         return isCData;
     }
-    
+
     /**
      *
      * @return String return the String representation of this event.
@@ -93,7 +90,7 @@ public class CharactersEvent extends EventBase implements Characters {
         else
             return _text;
     }
-    
+
     /**
      * Return true if this is ignorableWhiteSpace.  If
      * this event is ignorableWhiteSpace its event type will
@@ -103,10 +100,10 @@ public class CharactersEvent extends EventBase implements Characters {
     public boolean isIgnorableWhiteSpace() {
         return isIgnorable;
     }
-    
+
     /**
      * Returns true if this set of Characters are all whitespace.  Whitspace inside a document
-     * is reported as CHARACTERS.  This method allows checking of CHARACTERS events to see 
+     * is reported as CHARACTERS.  This method allows checking of CHARACTERS events to see
      * if they are composed of only whitespace characters
      * @return boolean true if this set of Characters are all whitespace
      */
@@ -118,7 +115,7 @@ public class CharactersEvent extends EventBase implements Characters {
         }
         return isSpace;
     }
-    
+
     public void setSpace(boolean isSpace) {
         this.isSpace = isSpace;
         needtoCheck = false;

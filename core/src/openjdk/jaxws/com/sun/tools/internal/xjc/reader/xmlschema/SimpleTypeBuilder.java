@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,12 +22,14 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.reader.xmlschema;
 
 import java.io.StringWriter;
 import java.math.BigInteger;
 import java.text.ParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -37,9 +39,11 @@ import java.util.Set;
 import java.util.Stack;
 
 import javax.activation.MimeTypeParseException;
+import javax.xml.bind.DatatypeConverter;
 
 import com.sun.codemodel.internal.JJavaName;
 import com.sun.codemodel.internal.util.JavadocEscapeWriter;
+import com.sun.xml.internal.bind.v2.WellKnownNamespace;
 import com.sun.tools.internal.xjc.ErrorReceiver;
 import com.sun.tools.internal.xjc.model.CBuiltinLeafInfo;
 import com.sun.tools.internal.xjc.model.CClassInfo;
@@ -60,10 +64,10 @@ import com.sun.tools.internal.xjc.reader.xmlschema.bindinfo.BIProperty;
 import com.sun.tools.internal.xjc.reader.xmlschema.bindinfo.BindInfo;
 import com.sun.tools.internal.xjc.reader.xmlschema.bindinfo.EnumMemberMode;
 import com.sun.tools.internal.xjc.util.MimeTypeRange;
-import com.sun.xml.internal.bind.DatatypeConverterImpl;
-import com.sun.xml.internal.bind.v2.WellKnownNamespace;
+
 import static com.sun.xml.internal.bind.v2.WellKnownNamespace.XML_MIME_URI;
-import com.sun.xml.internal.bind.v2.runtime.SwaRefAdapter;
+
+import com.sun.xml.internal.bind.v2.runtime.SwaRefAdapterMarker;
 import com.sun.xml.internal.xsom.XSAttributeDecl;
 import com.sun.xml.internal.xsom.XSComplexType;
 import com.sun.xml.internal.xsom.XSComponent;
@@ -377,15 +381,6 @@ public final class SimpleTypeBuilder extends BindingComponent {
         }
 
 
-//        // Issue 558 .. ugly fix; see https://wsit-docs.dev.java.net/releases/1-0-FCS/DataBinding5.html and https://jaxb.dev.java.net/issues/show_bug.cgi?id=558
-//        // need to check specification
-//        if (type.isSimpleType() && builder.getGlobalBinding().isSimpleTypeSubstitution() &&
-//                type.isGlobal() && type.getName() != null &&
-//                (type.getName().equals("unsignedInt") || type.getName().equals("unsignedShort") || type.getName().equals("unsignedByte"))) {
-//                // !type.getName().equals("anySimpleType") && !type.getName().equals("string")) {
-//            return (CNonElement) getClassSelector()._bindToClass(type, type.getSimpleBaseType(), false);
-//        }
-
         // if the type is built in, look for the default binding
         if(type.getTargetNamespace().equals(WellKnownNamespace.XML_SCHEMA)) {
             String name = type.getName();
@@ -400,7 +395,7 @@ public final class SimpleTypeBuilder extends BindingComponent {
         if(type.getTargetNamespace().equals(WellKnownNamespace.SWA_URI)) {
             String name = type.getName();
             if(name!=null && name.equals("swaRef"))
-                return CBuiltinLeafInfo.STRING.makeAdapted(SwaRefAdapter.class,false);
+                return CBuiltinLeafInfo.STRING.makeAdapted(SwaRefAdapterMarker.class,false);
         }
 
 
@@ -419,6 +414,8 @@ public final class SimpleTypeBuilder extends BindingComponent {
         return (CNonElement)getClassSelector()._bindToClass(type,null,false);
     }
 
+    private static Set<XSRestrictionSimpleType> reportedEnumMemberSizeWarnings;
+
     /**
      * Returns true if a type-safe enum should be created from
      * the given simple type by default without an explicit &lt;jaxb:enum> customization.
@@ -432,12 +429,28 @@ public final class SimpleTypeBuilder extends BindingComponent {
         if( type.getRedefinedBy()!=null )   return false;
 
         List<XSFacet> facets = type.getDeclaredFacets(XSFacet.FACET_ENUMERATION);
-        if( facets.isEmpty() || facets.size()>builder.getGlobalBinding().getDefaultEnumMemberSizeCap() )
+        if( facets.isEmpty() )
             // if the type itself doesn't have the enumeration facet,
             // it won't be mapped to a type-safe enum.
-            //
-            // if there are too many facets, it's not very useful
             return false;
+
+        if(facets.size() > builder.getGlobalBinding().getDefaultEnumMemberSizeCap()) {
+            // if there are too many facets, it's not very useful
+            // produce warning when simple type is not mapped to enum
+            // see issue https://jaxb.dev.java.net/issues/show_bug.cgi?id=711
+
+            if(reportedEnumMemberSizeWarnings == null)
+                reportedEnumMemberSizeWarnings = new HashSet<XSRestrictionSimpleType>();
+
+            if(!reportedEnumMemberSizeWarnings.contains(type)) {
+                getErrorReporter().warning(type.getLocator(), Messages.WARN_ENUM_MEMBER_SIZE_CAP,
+                        type.getName(), facets.size(), builder.getGlobalBinding().getDefaultEnumMemberSizeCap());
+
+                reportedEnumMemberSizeWarnings.add(type);
+            }
+
+            return false;
+        }
 
         if( !canBeMappedToTypeSafeEnum(type) )
             // we simply can't map this to an enumeration
@@ -464,9 +477,7 @@ public final class SimpleTypeBuilder extends BindingComponent {
         String[] typeNames = new String[] {
             "string", "boolean", "float", "decimal", "double", "anyURI"
         };
-
-        for(String type : typeNames)
-            s.add(type);
+        s.addAll(Arrays.asList(typeNames));
 
         builtinTypeSafeEnumCapableTypes = Collections.unmodifiableSet(s);
     }
@@ -657,9 +668,11 @@ public final class SimpleTypeBuilder extends BindingComponent {
                     // look at the one attached to the facet object
                     mem = builder.getBindInfo(facet).get(BIEnumMember.class);
 
-                if( mem!=null ) {
+                if (mem!=null) {
                     name = mem.name;
-                    mdoc = mem.javadoc;
+                    if (mdoc == null) {
+                        mdoc = mem.javadoc;
+                    }
                 }
 
                 if(name==null) {
@@ -680,7 +693,7 @@ public final class SimpleTypeBuilder extends BindingComponent {
                 return null;    // unable to generate a name
             }
 
-            memberList.add(new CEnumConstant(name,mdoc,facet.getValue().value,facet.getLocator()));
+            memberList.add(new CEnumConstant(name,mdoc,facet.getValue().value,facet,builder.getBindInfo(facet).toCustomizationList(),facet.getLocator()));
         }
         return memberList;
     }
@@ -774,14 +787,14 @@ public final class SimpleTypeBuilder extends BindingComponent {
                 MimeTypeRange mt = MimeTypeRange.merge(types);
 
                 // see spec table I-1 in appendix I section 2.1.1 for bindings
-                if(mt.majorType.equals("image"))
+                if(mt.majorType.equalsIgnoreCase("image"))
                     return CBuiltinLeafInfo.IMAGE.makeMimeTyped(mt.toMimeType());
 
-                if(( mt.majorType.equals("application") || mt.majorType.equals("text"))
+                if(( mt.majorType.equalsIgnoreCase("application") || mt.majorType.equalsIgnoreCase("text"))
                         && isXml(mt.subType))
                     return CBuiltinLeafInfo.XML_SOURCE.makeMimeTyped(mt.toMimeType());
 
-                if((mt.majorType.equals("text") && (mt.subType.equals("plain")) )) {
+                if((mt.majorType.equalsIgnoreCase("text") && (mt.subType.equalsIgnoreCase("plain")) )) {
                     return CBuiltinLeafInfo.STRING.makeMimeTyped(mt.toMimeType());
                 }
 
@@ -835,7 +848,7 @@ public final class SimpleTypeBuilder extends BindingComponent {
         XSFacet me = initiatingType.getFacet(facetName);
         if(me==null)
             return null;
-        BigInteger bi = DatatypeConverterImpl._parseInteger(me.getValue().value);
+        BigInteger bi = DatatypeConverter.parseInteger(me.getValue().value);
         if(offset!=0)
             bi = bi.add(BigInteger.valueOf(offset));
         return bi;

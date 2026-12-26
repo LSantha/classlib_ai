@@ -56,7 +56,7 @@ public class URLDataSource implements DataSource {
      * @param url The URL to be encapsulated in this object.
      */
     public URLDataSource(URL url) {
-	this.url = url;
+        this.url = url;
     }
 
     /**
@@ -71,20 +71,20 @@ public class URLDataSource implements DataSource {
      * @return the content type.
      */
     public String getContentType() {
-	String type = null;
+        String type = null;
 
-	try {
-	    if (url_conn == null)
-		url_conn = url.openConnection();
-	} catch (IOException e) { }
-	
-	if (url_conn != null)
-	    type = url_conn.getContentType();
+        try {
+            if (url_conn == null)
+                url_conn = url.openConnection();
+        } catch (IOException e) { }
 
-	if (type == null)
-	    type = "application/octet-stream";
-	
-	return type;
+        if (url_conn != null)
+            type = url_conn.getContentType();
+
+        if (type == null)
+            type = "application/octet-stream";
+
+        return type;
     }
 
     /**
@@ -94,7 +94,7 @@ public class URLDataSource implements DataSource {
      * @return the result of calling the URL's getFile method.
      */
     public String getName() {
-	return url.getFile();
+        return url.getFile();
     }
 
     /**
@@ -104,7 +104,7 @@ public class URLDataSource implements DataSource {
      * @return the InputStream.
      */
     public InputStream getInputStream() throws IOException {
-	return url.openStream();
+        return url.openStream();
     }
 
     /**
@@ -116,14 +116,14 @@ public class URLDataSource implements DataSource {
      * @return the OutputStream.
      */
     public OutputStream getOutputStream() throws IOException {
-	// get the url connection if it is available
-	url_conn = url.openConnection();
-	
-	if (url_conn != null) {
-	    url_conn.setDoOutput(true);
-	    return url_conn.getOutputStream();
-	} else
-	    return null;
+        // get the url connection if it is available
+        url_conn = url.openConnection();
+
+        if (url_conn != null) {
+            url_conn.setDoOutput(true);
+            return url_conn.getOutputStream();
+        } else
+            return null;
     }
 
     /**
@@ -132,6 +132,6 @@ public class URLDataSource implements DataSource {
      * @return The URL.
      */
     public URL getURL() {
-	return url;
+        return url;
     }
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.reader.dtd.bindinfo;
 
 import java.util.StringTokenizer;
@@ -38,58 +39,58 @@ public final class BIInterface
         this.dom = e;
         name = DOMUtil.getAttribute(e,"name");
         members = parseTokens(DOMUtil.getAttribute(e,"members"));
-        
+
         if(DOMUtil.getAttribute(e,"properties")!=null) {
             fields = parseTokens(DOMUtil.getAttribute(e,"properties"));
             throw new AssertionError("//interface/@properties is not supported");
         } else    // no property was specified
             fields = new String[0];
     }
-    
+
     /** &lt;interface> element in the binding file. */
     private final Element dom;
-    
+
     /** Name of the generated Java interface. */
     private final String name;
-    
+
     /**
      * Gets the name of this interface.
      * This name should also used as the class name.
      */
     public String name() { return name; }
-    
-    
+
+
     private final String[] members;
-    
+
     /**
      * Gets the names of interfaces/classes that implement
      * this interface.
      */
     public String[] members() { return members; }
-    
-    
+
+
     private final String[] fields;
-    
+
     /** Gets the names of fields in this interface. */
     public String[] fields() { return fields; }
-    
-    
+
+
     /** Gets the location where this declaration is declared. */
     public Locator getSourceLocation() {
         return DOMLocator.getLocationInfo(dom);
     }
-    
-    
-    
+
+
+
     /** splits a list into an array of strings. */
     private static String[] parseTokens( String value ) {
         StringTokenizer tokens = new StringTokenizer(value);
-        
+
         String[] r = new String[tokens.countTokens()];
         int i=0;
         while(tokens.hasMoreTokens())
             r[i++] = tokens.nextToken();
-        
+
         return r;
     }
 }

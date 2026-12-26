@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.codemodel.internal.util;
 
 import java.io.FilterWriter;
@@ -31,25 +32,25 @@ import java.io.Writer;
 /**
  * {@link Writer} that escapes characters that are unsafe
  * as Javadoc comments.
- * 
+ *
  * Such characters include '&lt;' and '&amp;'.
- * 
+ *
  * <p>
  * Note that this class doesn't escape other Unicode characters
  * that are typically unsafe. For example, &#x611B; (A kanji
  * that means "love") can be considered as unsafe because
  * javac with English Windows cannot accept this character in the
  * source code.
- * 
+ *
  * <p>
  * If the application needs to escape such characters as well, then
  * they are on their own.
- * 
+ *
  * @author
- * 	Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
+ *      Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 public class JavadocEscapeWriter extends FilterWriter {
-    
+
     public JavadocEscapeWriter( Writer next ) {
         super(next);
     }
@@ -63,7 +64,7 @@ public class JavadocEscapeWriter extends FilterWriter {
         else
             out.write(ch);
     }
-    
+
     public void write(char[] buf, int off, int len) throws IOException {
         for( int i=0; i<len; i++ )
             write(buf[off+i]);
@@ -76,7 +77,7 @@ public class JavadocEscapeWriter extends FilterWriter {
     public void write(String buf, int off, int len) throws IOException {
         write( buf.toCharArray(), off, len );
     }
-    
+
     public void write(String buf) throws IOException {
         write( buf.toCharArray(), 0, buf.length() );
     }

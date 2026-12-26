@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,8 +25,6 @@
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
 
-
-
 package com.sun.xml.internal.fastinfoset.util;
 
 public abstract class ValueArray {
@@ -34,11 +32,11 @@ public abstract class ValueArray {
     public static final int MAXIMUM_CAPACITY = Integer.MAX_VALUE;
 
     protected int _size;
-    
-    protected int _readOnlyArraySize;  
-    
+
+    protected int _readOnlyArraySize;
+
     protected int _maximumCapacity;
-            
+
     public int getSize() {
         return _size;
     }
@@ -46,12 +44,12 @@ public abstract class ValueArray {
     public int getMaximumCapacity() {
         return _maximumCapacity;
     }
-    
+
     public void setMaximumCapacity(int maximumCapacity) {
         _maximumCapacity = maximumCapacity;
     }
-    
+
     public abstract void setReadOnlyArray(ValueArray array, boolean clear);
-    
+
     public abstract void clear();
 }

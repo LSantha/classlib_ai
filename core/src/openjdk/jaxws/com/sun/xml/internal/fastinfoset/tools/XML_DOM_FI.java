@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -24,6 +24,7 @@
  *
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
+
 package com.sun.xml.internal.fastinfoset.tools;
 
 import com.sun.xml.internal.fastinfoset.dom.DOMDocumentSerializer;
@@ -34,7 +35,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.Document;
 
 public class XML_DOM_FI extends TransformInputOutput {
-    
+
     public XML_DOM_FI() {
     }
 
@@ -51,14 +52,14 @@ public class XML_DOM_FI extends TransformInputOutput {
         s.setOutputStream(finf);
         s.serialize(d);
     }
-    
+
     public void parse(InputStream document, OutputStream finf) throws Exception {
         parse(document, finf, null);
     }
-    
+
     public static void main(String[] args) throws Exception {
         XML_DOM_FI p = new XML_DOM_FI();
         p.parse(args);
-    }    
-    
+    }
+
 }

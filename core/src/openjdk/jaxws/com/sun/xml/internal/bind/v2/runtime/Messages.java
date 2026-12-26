@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -56,10 +56,13 @@ enum Messages {
     ELEMENT_NEEDED_BUT_FOUND_DOCUMENT, // 1 arg
     UNKNOWN_CLASS, // 1 arg
     FAILED_TO_GENERATE_SCHEMA, // 0 args
+    ERROR_PROCESSING_SCHEMA, // 0 args
+    ILLEGAL_CONTENT, // 2 args
     ;
 
     private static final ResourceBundle rb = ResourceBundle.getBundle(Messages.class.getName());
 
+    @Override
     public String toString() {
         return format();
     }

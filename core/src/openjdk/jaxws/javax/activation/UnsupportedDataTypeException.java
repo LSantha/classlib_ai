@@ -42,16 +42,16 @@ public class UnsupportedDataTypeException extends IOException {
      * message.
      */
     public UnsupportedDataTypeException() {
-	super();
+        super();
     }
 
     /**
-     * Constructs an UnsupportedDataTypeException with the specified 
+     * Constructs an UnsupportedDataTypeException with the specified
      * message.
-     * 
+     *
      * @param s The detail message.
      */
     public UnsupportedDataTypeException(String s) {
-	super(s);
+        super(s);
     }
 }

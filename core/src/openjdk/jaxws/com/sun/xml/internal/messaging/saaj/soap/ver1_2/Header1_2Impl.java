@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,8 +22,6 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-
-
 
 /**
 *
@@ -49,12 +47,12 @@ import com.sun.xml.internal.messaging.saaj.util.LogDomainConstants;
 
 
 public class Header1_2Impl extends HeaderImpl {
-    
+
     protected static final Logger log =
         Logger.getLogger(
             LogDomainConstants.SOAP_VER1_2_DOMAIN,
             "com.sun.xml.internal.messaging.saaj.soap.ver1_2.LocalStrings");
-        
+
     public Header1_2Impl(SOAPDocumentImpl ownerDocument, String prefix) {
         super(ownerDocument, NameImpl.createHeader1_2Name(prefix));
     }
@@ -113,7 +111,7 @@ public class Header1_2Impl extends HeaderImpl {
     protected SOAPHeaderElement createHeaderElement(Name name)
         throws SOAPException {
         String uri = name.getURI();
-        if (uri == null || uri.equals("")) {          
+        if (uri == null || uri.equals("")) {
             log.severe("SAAJ0413.ver1_2.header.elems.must.be.ns.qualified");
             throw new SOAPExceptionImpl("SOAP 1.2 header elements must be namespace qualified");
         }
@@ -125,7 +123,7 @@ public class Header1_2Impl extends HeaderImpl {
     protected SOAPHeaderElement createHeaderElement(QName name)
         throws SOAPException {
         String uri = name.getNamespaceURI();
-        if (uri == null || uri.equals("")) {          
+        if (uri == null || uri.equals("")) {
             log.severe("SAAJ0413.ver1_2.header.elems.must.be.ns.qualified");
             throw new SOAPExceptionImpl("SOAP 1.2 header elements must be namespace qualified");
         }

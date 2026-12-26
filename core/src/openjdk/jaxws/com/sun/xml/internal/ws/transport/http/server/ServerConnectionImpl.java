@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -37,6 +37,7 @@ import com.sun.xml.internal.ws.transport.http.HttpAdapter;
 import com.sun.xml.internal.ws.transport.http.WSHTTPConnection;
 import com.sun.xml.internal.ws.developer.JAXWSProperties;
 import com.sun.xml.internal.ws.resources.WsservletMessages;
+import com.sun.xml.internal.ws.util.ReadAllStream;
 
 import javax.xml.ws.handler.MessageContext;
 import javax.xml.ws.WebServiceException;
@@ -50,6 +51,7 @@ import java.security.Principal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 
 /**
@@ -63,131 +65,175 @@ final class ServerConnectionImpl extends WSHTTPConnection implements WebServiceC
     private final HttpExchange httpExchange;
     private int status;
     private final HttpAdapter adapter;
-    private boolean outputWritten;
+    private LWHSInputStream in;
+    private OutputStream out;
 
-    
+
     public ServerConnectionImpl(@NotNull HttpAdapter adapter, @NotNull HttpExchange httpExchange) {
         this.adapter = adapter;
         this.httpExchange = httpExchange;
     }
-    
+
     @Override
     @Property(value = {MessageContext.HTTP_REQUEST_HEADERS, Packet.INBOUND_TRANSPORT_HEADERS})
     public @NotNull Map<String,List<String>> getRequestHeaders() {
         return httpExchange.getRequestHeaders();
     }
-    
+
     @Override
     public String getRequestHeader(String headerName) {
         return httpExchange.getRequestHeaders().getFirst(headerName);
     }
-    
+
     @Override
     public void setResponseHeaders(Map<String,List<String>> headers) {
         Headers r = httpExchange.getResponseHeaders();
         r.clear();
         for(Map.Entry <String, List<String>> entry : headers.entrySet()) {
-                        String name = entry.getKey();
-                        List<String> values = entry.getValue();
+            String name = entry.getKey();
+            List<String> values = entry.getValue();
             // ignore headers that interfere with our correct operations
-            if (!name.equalsIgnoreCase("Content-Length") && !name.equalsIgnoreCase("Content-Type")) {
+            if (!"Content-Length".equalsIgnoreCase(name) && !"Content-Type".equalsIgnoreCase(name)) {
                 r.put(name,new ArrayList<String>(values));
-                            }
-                        }
-                    }
+            }
+        }
+    }
+
+    @Override
+        public void setResponseHeader(String key, List<String> value) {
+                httpExchange.getResponseHeaders().put(key, value);
+        }
+
+        @Override
+        public Set<String> getRequestHeaderNames() {
+        return httpExchange.getRequestHeaders().keySet();
+        }
+
+        @Override
+        public List<String> getRequestHeaderValues(String headerName) {
+                return httpExchange.getRequestHeaders().get(headerName);
+        }
+
     @Override
     @Property({MessageContext.HTTP_RESPONSE_HEADERS,Packet.OUTBOUND_TRANSPORT_HEADERS})
     public Map<String,List<String>> getResponseHeaders() {
         return httpExchange.getResponseHeaders();
-                }
+    }
 
     @Override
     public void setContentTypeResponseHeader(@NotNull String value) {
         httpExchange.getResponseHeaders().set("Content-Type",value);
     }
-    
+
     @Override
     public void setStatus(int status) {
         this.status = status;
-        }
+    }
 
     @Override
     @Property(MessageContext.HTTP_RESPONSE_CODE)
     public int getStatus() {
         return status;
     }
-    
+
     public @NotNull InputStream getInput() {
-
-        // Light weight http server's InputStream.close() throws exception if
-        // all the bytes are not read. Work around until it is fixed.
-        return new FilterInputStream(httpExchange.getRequestBody()) {
-            // Workaround for "SJSXP XMLStreamReader.next() closes stream".
-            boolean closed;
-
-            @Override
-            public void close() throws IOException {
-                if (!closed) {
-                    while (read() != -1);
-            	super.close();
-                    closed = true;
-                }
+        if (in == null) {
+            in = new LWHSInputStream(httpExchange.getRequestBody());
         }
-        };
+        return in;
     }
-    
-    public @NotNull OutputStream getOutput() throws IOException {
-        assert !outputWritten;
-        outputWritten = true;
-        
-        List<String> lenHeader = httpExchange.getResponseHeaders().get("Content-Length");
-        int length = (lenHeader != null) ? Integer.parseInt(lenHeader.get(0)) : 0;
-        httpExchange.sendResponseHeaders(getStatus(), length);
 
-        // Light weight http server's OutputStream.close() throws exception if
-        // all the bytes are not read on the client side(StreamMessage on the client
-        // side doesn't read all bytes.
-        return new FilterOutputStream(httpExchange.getResponseBody()) {
-        @Override
-        public void close() throws IOException {           
-                try {
-                    super.close();
-                } catch(IOException ioe) {
-                    // Ignoring purposefully.
-        }
+    // Light weight http server's InputStream.close() throws exception if
+    // all the bytes are not read. Work around until it is fixed.
+    private static class LWHSInputStream extends FilterInputStream {
+        // Workaround for "SJSXP XMLStreamReader.next() closes stream".
+        boolean closed;
+        boolean readAll;
+
+        LWHSInputStream(InputStream in) {
+            super(in);
         }
 
-            // Otherwise, FilterOutpuStream writes byte by byte
-            @Override
-            public void write(byte[] buf, int start, int len) throws IOException {
-                out.write(buf, start, len);
+        void readAll() throws IOException {
+            if (!closed && !readAll) {
+                ReadAllStream all = new ReadAllStream();
+                all.readAll(in, 4000000);
+                in.close();
+                in = all;
+                readAll = true;
             }
-        };
-
         }
+
+        @Override
+        public void close() throws IOException {
+            if (!closed) {
+                readAll();
+                super.close();
+                closed = true;
+            }
+        }
+
+    }
+
+
+    public @NotNull OutputStream getOutput() throws IOException {
+        if (out == null) {
+            String lenHeader = httpExchange.getResponseHeaders().getFirst("Content-Length");
+            int length = (lenHeader != null) ? Integer.parseInt(lenHeader) : 0;
+            httpExchange.sendResponseHeaders(getStatus(), length);
+
+            // Light weight http server's OutputStream.close() throws exception if
+            // all the bytes are not read on the client side(StreamMessage on the client
+            // side doesn't read all bytes.
+            out =  new FilterOutputStream(httpExchange.getResponseBody()) {
+                boolean closed;
+                @Override
+                public void close() throws IOException {
+                    if (!closed) {
+                        closed = true;
+                        // lwhs closes input stream, when you close the output stream
+                        // This causes problems for streaming in one-way cases
+                        in.readAll();
+                        try {
+                            super.close();
+                        } catch(IOException ioe) {
+                            // Ignoring purposefully.
+                        }
+                    }
+                }
+
+                // Otherwise, FilterOutpuStream writes byte by byte
+                @Override
+                public void write(byte[] buf, int start, int len) throws IOException {
+                    out.write(buf, start, len);
+                }
+            };
+        }
+        return out;
+    }
 
     public @NotNull WebServiceContextDelegate getWebServiceContextDelegate() {
         return this;
-        }
+    }
 
     public Principal getUserPrincipal(Packet request) {
         return httpExchange.getPrincipal();
-        }
+    }
 
     public boolean isUserInRole(Packet request, String role) {
         return false;
-        }
+    }
 
     public @NotNull String getEPRAddress(Packet request, WSEndpoint endpoint) {
         //return WSHttpHandler.getRequestAddress(httpExchange);
 
-        PortAddressResolver resolver = adapter.owner.createPortAddressResolver(getBaseAddress());
+        PortAddressResolver resolver = adapter.owner.createPortAddressResolver(getBaseAddress(), endpoint.getImplementationClass());
         String address = resolver.getAddressFor(endpoint.getServiceName(), endpoint.getPortName().getLocalPart());
         if(address==null)
             throw new WebServiceException(WsservletMessages.SERVLET_NO_ADDRESS_AVAILABLE(endpoint.getPortName()));
         return address;
 
-        }
+    }
 
     public String getWSDLAddress(@NotNull Packet request, @NotNull WSEndpoint endpoint) {
         String eprAddress = getEPRAddress(request,endpoint);
@@ -195,20 +241,20 @@ final class ServerConnectionImpl extends WSHTTPConnection implements WebServiceC
             return eprAddress+"?wsdl";
         else
             return null;
-        }
+    }
 
-        @Override
+    @Override
     public boolean isSecure() {
         return (httpExchange instanceof HttpsExchange);
-        }
-        
-        @Override
+    }
+
+    @Override
     @Property(MessageContext.HTTP_REQUEST_METHOD)
     public @NotNull String getRequestMethod() {
         return httpExchange.getRequestMethod();
-        }
+    }
 
-        @Override
+    @Override
     @Property(MessageContext.QUERY_STRING)
     public String getQueryString() {
         URI requestUri = httpExchange.getRequestURI();
@@ -216,9 +262,9 @@ final class ServerConnectionImpl extends WSHTTPConnection implements WebServiceC
         if (query != null)
             return query;
         return null;
-        }
-        
-        @Override
+    }
+
+    @Override
     @Property(MessageContext.PATH_INFO)
     public String getPathInfo() {
         URI requestUri = httpExchange.getRequestURI();
@@ -228,8 +274,8 @@ final class ServerConnectionImpl extends WSHTTPConnection implements WebServiceC
             return reqPath.substring(ctxtPath.length());
         }
         return null;
-        }
-        
+    }
+
     @Property(JAXWSProperties.HTTP_EXCHANGE)
     public HttpExchange getExchange() {
         return httpExchange;
@@ -237,19 +283,60 @@ final class ServerConnectionImpl extends WSHTTPConnection implements WebServiceC
 
     @Override @NotNull
     public String getBaseAddress() {
-        return WSHttpHandler.getRequestAddress(httpExchange);
+        /*
+         * Computes the Endpoint's address from the request. Use "Host" header
+         * so that it has correct address(IP address or someother hostname)
+         * through which the application reached the endpoint.
+         *
+         */
+        StringBuilder strBuf = new StringBuilder();
+        strBuf.append((httpExchange instanceof HttpsExchange) ? "https" : "http");
+        strBuf.append("://");
+
+        String hostHeader = httpExchange.getRequestHeaders().getFirst("Host");
+        if (hostHeader != null) {
+            strBuf.append(hostHeader);   // Uses Host header
+        } else {
+            strBuf.append(httpExchange.getLocalAddress().getHostName());
+            strBuf.append(":");
+            strBuf.append(httpExchange.getLocalAddress().getPort());
+        }
+        //Do not include URL pattern here
+        //strBuf.append(httpExchange.getRequestURI().getPath());
+
+        return strBuf.toString();
+    }
+
+    @Override
+    public String getProtocol() {
+        return httpExchange.getProtocol();
+    }
+
+    @Override
+    public void setContentLengthResponseHeader(int value) {
+        httpExchange.getResponseHeaders().set("Content-Length", ""+value);
     }
 
         @Override
-    public String getProtocol() {
-        return httpExchange.getProtocol();
+        public String getRequestURI() {
+                return httpExchange.getRequestURI().toString();
         }
-        
+
         @Override
-    public void setContentLengthResponseHeader(int value) {
-        httpExchange.getResponseHeaders().set("Content-Length", ""+value);
+        public String getRequestScheme() {
+                return (httpExchange instanceof HttpsExchange) ? "https" : "http";
         }
-        
+
+        @Override
+        public String getServerName() {
+                return httpExchange.getLocalAddress().getHostName();
+        }
+
+        @Override
+        public int getServerPort() {
+                return httpExchange.getLocalAddress().getPort();
+        }
+
     protected PropertyMap getPropertyMap() {
         return model;
     }

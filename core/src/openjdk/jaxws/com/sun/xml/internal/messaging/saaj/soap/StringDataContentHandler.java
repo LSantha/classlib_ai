@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,7 +23,6 @@
  * questions.
  */
 
-
 package com.sun.xml.internal.messaging.saaj.soap;
 
 import java.awt.datatransfer.DataFlavor;
@@ -41,7 +40,7 @@ import com.sun.xml.internal.messaging.saaj.packaging.mime.internet.ContentType;
 public class StringDataContentHandler implements DataContentHandler {
     private static ActivationDataFlavor myDF = new ActivationDataFlavor(
         java.lang.String.class,
-                    "text/plain",
+        "text/plain",
         "Text String");
 
     protected ActivationDataFlavor getDF() {
@@ -70,15 +69,15 @@ public class StringDataContentHandler implements DataContentHandler {
         // which properly ignores Content-Type parameters in comparison
         if (getDF().equals(df))
             return getContent(ds);
-                        else
+        else
             return null;
-                }
+    }
 
     public Object getContent(DataSource ds) throws IOException {
         String enc = null;
         InputStreamReader is = null;
 
-                try {
+        try {
             enc = getCharset(ds.getContentType());
             is = new InputStreamReader(ds.getInputStream(), enc);
         } catch (IllegalArgumentException iex) {
@@ -91,7 +90,7 @@ public class StringDataContentHandler implements DataContentHandler {
              * the expected UnsupportedEncodingException.  Yikes.
              */
             throw new UnsupportedEncodingException(enc);
-            }
+        }
 
         try {
             int pos = 0;
@@ -150,7 +149,7 @@ public class StringDataContentHandler implements DataContentHandler {
         String s = (String)obj;
         osw.write(s, 0, s.length());
         osw.flush();
-        }
+    }
 
     private String getCharset(String type) {
         try {
@@ -162,7 +161,7 @@ public class StringDataContentHandler implements DataContentHandler {
             return MimeUtility.javaCharset(charset);
         } catch (Exception ex) {
             return null;
-    }
+        }
     }
 
 }

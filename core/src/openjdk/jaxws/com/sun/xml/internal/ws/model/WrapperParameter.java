@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,12 +22,13 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.model;
 
-import com.sun.xml.internal.bind.api.CompositeStructure;
-import com.sun.xml.internal.bind.api.TypeReference;
 import com.sun.xml.internal.ws.api.model.JavaMethod;
 import com.sun.xml.internal.ws.api.model.ParameterBinding;
+import com.sun.xml.internal.ws.spi.db.TypeInfo;
+import com.sun.xml.internal.ws.spi.db.WrapperComposite;
 
 import javax.jws.WebParam.Mode;
 import java.util.ArrayList;
@@ -47,19 +48,21 @@ import java.util.List;
  * This parameter is only used for the {@link ParameterBinding#BODY} binding.
  * Other parameters that bind to other parts (such as headers or unbound)
  * will show up directly under {@link JavaMethod}.
- * 
+ *
  * @author Vivek Pandey
  */
 public class WrapperParameter extends ParameterImpl {
     protected final List<ParameterImpl> wrapperChildren = new ArrayList<ParameterImpl>();
 
     // TODO: wrapper parameter doesn't use 'typeRef' --- it only uses tag name.
-    public WrapperParameter(JavaMethodImpl parent, TypeReference typeRef, Mode mode, int index) {
+    public WrapperParameter(JavaMethodImpl parent, TypeInfo typeRef, Mode mode, int index) {
         super(parent, typeRef, mode, index);
+                //chen workaround for document-literal wrapper - new feature on eclipselink API requested
+        typeRef.properties().put(WrapperParameter.class.getName(), this);
     }
 
     /**
-     * 
+     *
      * @deprecated
      *      Why are you calling a method that always return true?
      */
@@ -77,11 +80,12 @@ public class WrapperParameter extends ParameterImpl {
 
     /**
      * Adds a new child parameter.
-     * 
+     *
      * @param wrapperChild
      */
     public void addWrapperChild(ParameterImpl wrapperChild) {
         wrapperChildren.add(wrapperChild);
+        wrapperChild.wrapper = this;
         // must bind to body. see class javadoc
         assert wrapperChild.getBinding()== ParameterBinding.BODY;
     }
@@ -91,14 +95,17 @@ public class WrapperParameter extends ParameterImpl {
     }
 
     @Override
-    void fillTypes(List<TypeReference> types) {
+    void fillTypes(List<TypeInfo> types) {
         super.fillTypes(types);
-        if(getParent().getBinding().isRpcLit()) {
-            // for rpc/lit, we need to individually marshal/unmarshal wrapped values,
-            // so their TypeReference needs to be collected
-            assert getTypeReference().type==CompositeStructure.class;
-            for (ParameterImpl p : wrapperChildren)
-                p.fillTypes(types);
+        if(WrapperComposite.class.equals(getTypeInfo().type)) {
+            for (ParameterImpl p : wrapperChildren) p.fillTypes(types);
         }
+//        if(getParent().getBinding().isRpcLit()) {
+//            // for rpc/lit, we need to individually marshal/unmarshal wrapped values,
+//            // so their TypeReference needs to be collected
+////            assert getTypeReference().type==CompositeStructure.class;
+//            for (ParameterImpl p : wrapperChildren)
+//                p.fillTypes(types);
+//        }
     }
 }

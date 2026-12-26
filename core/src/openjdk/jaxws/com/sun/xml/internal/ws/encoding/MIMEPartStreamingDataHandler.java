@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.encoding;
 
 import com.sun.xml.internal.org.jvnet.mimepull.MIMEPart;
@@ -61,14 +62,17 @@ public class MIMEPartStreamingDataHandler extends StreamingDataHandler {
         ds = (StreamingDataSource)getDataSource();
     }
 
+    @Override
     public InputStream readOnce() throws IOException {
         return ds.readOnce();
     }
 
+    @Override
     public void moveTo(File file) throws IOException {
         ds.moveTo(file);
     }
 
+    @Override
     public void close() throws IOException {
         ds.close();
     }
@@ -80,6 +84,7 @@ public class MIMEPartStreamingDataHandler extends StreamingDataHandler {
             this.part = part;
         }
 
+        @Override
         public InputStream getInputStream() throws IOException {
             return part.read();             //readOnce() ??
         }
@@ -96,14 +101,17 @@ public class MIMEPartStreamingDataHandler extends StreamingDataHandler {
             part.moveTo(file);
         }
 
+        @Override
         public OutputStream getOutputStream() throws IOException {
             return null;
         }
 
+        @Override
         public String getContentType() {
             return part.getContentType();
         }
 
+        @Override
         public String getName() {
             return "";
         }

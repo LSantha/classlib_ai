@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -60,20 +60,19 @@ class AccessorInjector {
             return null;
 
         try {
-            ClassLoader cl = beanClass.getClassLoader();
+            ClassLoader cl = SecureLoader.getClassClassLoader(beanClass);
             if(cl==null)    return null;    // how do I inject classes to this "null" class loader? for now, back off.
 
             Class c = Injector.find(cl,newClassName);
-            if(c==null) {
+            if (c==null) {
                 byte[] image = tailor(templateClassName,newClassName,replacements);
-//                try {
-//                    new FileOutputStream("debug.class").write(image);
-//                } catch (IOException e) {
-//                    e.printStackTrace();
-//                }
-                if(image==null)
+                if (image==null) {
                     return null;
+                }
                 c = Injector.inject(cl,newClassName,image);
+                if (c == null) {
+                    Injector.find(cl, newClassName);
+                }
             }
             return c;
         } catch(SecurityException e) {
@@ -88,7 +87,7 @@ class AccessorInjector {
      * Customizes a class file by replacing constant pools.
      *
      * @param templateClassName
-     *      The resouce that contains the template class file.
+     *      The resource that contains the template class file.
      * @param replacements
      *      A list of pair of strings that specify the substitution
      *      {@code String[]{search_0, replace_0, search_1, replace_1, ..., search_n, replace_n }
@@ -108,5 +107,6 @@ class AccessorInjector {
         return ClassTailor.tailor(resource,templateClassName,newClassName,replacements);
     }
 
-    private static final ClassLoader CLASS_LOADER = AccessorInjector.class.getClassLoader();
+    private static final ClassLoader CLASS_LOADER = SecureLoader.getClassClassLoader(AccessorInjector.class);
+
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -59,7 +59,7 @@ public interface SOAPConstants {
     public static final QName QNAME_OPERATION =
         new QName(NS_WSDL_SOAP, "operation");
     public static final QName QNAME_MUSTUNDERSTAND =
-        new QName(URI_ENVELOPE, "mustUnderstand");   
+        new QName(URI_ENVELOPE, "mustUnderstand");
 
 
     // SOAP encoding QNames
@@ -255,5 +255,5 @@ public interface SOAPConstants {
     // SOAP attributes with non-colonized names
     public static final QName QNAME_ATTR_ID = new QName("", "id");
     public static final QName QNAME_ATTR_HREF = new QName("", "href");
-    
+
 }

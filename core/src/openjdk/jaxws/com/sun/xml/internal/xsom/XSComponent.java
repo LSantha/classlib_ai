@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,7 +23,6 @@
  * questions.
  */
 
-
 package com.sun.xml.internal.xsom;
 
 import com.sun.xml.internal.xsom.parser.SchemaDocument;
@@ -37,7 +36,7 @@ import java.util.Collection;
 
 /**
  * Base interface for all the schema components.
- * 
+ *
  * @author
  *  Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
@@ -126,7 +125,7 @@ public interface XSComponent
      *      components this method returns non-null, even if they are local.
      */
     SchemaDocument getSourceDocument();
-    
+
     /**
      * Evaluates a schema component designator against this schema component
      * and returns the resulting schema components.

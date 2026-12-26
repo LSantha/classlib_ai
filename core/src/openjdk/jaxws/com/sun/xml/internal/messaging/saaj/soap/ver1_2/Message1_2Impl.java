@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,8 +22,6 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-
-
 
 /**
 *
@@ -66,10 +64,10 @@ public class Message1_2Impl extends MessageImpl implements SOAPConstants{
     }
 
     public SOAPPart getSOAPPart()  {
-        if (soapPart == null)
-            soapPart = new SOAPPart1_2Impl(this);
+        if (soapPartImpl == null)
+            soapPartImpl = new SOAPPart1_2Impl(this);
 
-        return soapPart;
+        return soapPartImpl;
     }
 
     protected boolean isCorrectSoapVersion(int contentTypeId) {
@@ -84,5 +82,5 @@ public class Message1_2Impl extends MessageImpl implements SOAPConstants{
        String accept = "application/soap+xml, text/html, image/gif, image/jpeg, *; q=.2, */*; q=.2";
        return acceptFastInfoset ? ("application/soap+fastinfoset, " + accept) : accept;
    }
-    
+
 }

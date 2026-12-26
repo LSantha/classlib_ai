@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,7 +25,6 @@
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
 
-
 package com.sun.xml.internal.fastinfoset.stax.util;
 
 import javax.xml.stream.XMLStreamException;
@@ -36,7 +35,7 @@ import com.sun.xml.internal.fastinfoset.CommonResourceBundle;
 
 public class StAXFilteredParser extends StAXParserWrapper {
     private StreamFilter _filter;
-    
+
     /** Creates a new instance of StAXFilteredParser */
     public StAXFilteredParser() {
     }
@@ -44,7 +43,7 @@ public class StAXFilteredParser extends StAXParserWrapper {
         super(reader);
         _filter = filter;
     }
-    
+
     public void setFilter(StreamFilter filter) {
         _filter = filter;
     }
@@ -64,5 +63,5 @@ public class StAXFilteredParser extends StAXParserWrapper {
         }
         return false;
     }
-    
+
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.generator.bean.field;
 
 import com.sun.codemodel.internal.JAssignmentTarget;
@@ -43,7 +44,7 @@ import com.sun.tools.internal.xjc.model.CPropertyInfo;
 /**
  * Realizes a property as an "indexed property"
  * as specified in the JAXB spec.
- * 
+ *
  * <p>
  * We will generate the following set of methods:
  * <pre>
@@ -52,21 +53,21 @@ import com.sun.tools.internal.xjc.model.CPropertyInfo;
  * void setX(T[] values);
  * void setX( int idx, T value );
  * </pre>
- * 
+ *
  * We still use List as our back storage.
  * This renderer also handles boxing/unboxing if
  * T is a boxed type.
- * 
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 final class ArrayField extends AbstractListField {
-    
+
     class Accessor extends AbstractListField.Accessor {
         protected Accessor( JExpression $target ) {
             super($target);
         }
-        
+
         public void toRawValue(JBlock block, JVar $var) {
             block.assign($var,$target.invoke($getAll));
         }
@@ -81,11 +82,11 @@ final class ArrayField extends AbstractListField {
         }
 
     }
-    
+
     private JMethod $setAll;
-    
+
     private JMethod $getAll;
-    
+
     ArrayField(ClassOutlineImpl context, CPropertyInfo prop) {
         super(context,prop,false);
         generateArray();
@@ -98,13 +99,13 @@ final class ArrayField extends AbstractListField {
         // generate the rest of accessors
         generateAccessors();
     }
-    
+
     public void generateAccessors() {
-        
+
         MethodWriter writer = outline.createMethodWriter();
         Accessor acc = create(JExpr._this());
         JVar $idx,$value; JBlock body;
-        
+
         // [RESULT] T[] getX() {
         //     if( <var>==null )    return new T[0];
         //     T[] retVal = new T[this._return.length] ;
@@ -126,7 +127,7 @@ final class ArrayField extends AbstractListField {
 
         List<Object> returnTypes = listPossibleTypes(prop);
         writer.javadoc().addReturn().append("array of\n").append(returnTypes);
-                        
+
         // [RESULT]
         // ET getX(int idx) {
         //     if( <var>==null )    throw new IndexOutOfBoundsException();
@@ -151,7 +152,7 @@ final class ArrayField extends AbstractListField {
         $getLength.body()._if(acc.ref(true).eq(JExpr._null()))._then()
                 ._return(JExpr.lit(0));
         $getLength.body()._return(acc.ref(true).ref("length"));
-                        
+
         // [RESULT] void setX(ET[] values) {
         //     int len = values.length;
         //     for( int i=0; i<len; i++ )
@@ -160,7 +161,7 @@ final class ArrayField extends AbstractListField {
         $setAll = writer.declareMethod(
             codeModel.VOID,
             "set"+prop.getName(true));
-        
+
         writer.javadoc().append(prop.javadoc);
         $value = writer.addParameter(exposedType.array(),"values");
         JVar $len = $setAll.body().decl(codeModel.INT,"len", $value.ref("length"));
@@ -180,7 +181,7 @@ final class ArrayField extends AbstractListField {
         writer.javadoc().addParam($value)
             .append("allowed objects are\n")
             .append(returnTypes);
-                        
+
         // [RESULT] ET setX(int idx, ET value)
         // <ref>[idx] = value
         JMethod $set = writer.declareMethod(
@@ -190,7 +191,7 @@ final class ArrayField extends AbstractListField {
         $value = writer.addParameter( exposedType, "value" );
 
         writer.javadoc().append(prop.javadoc);
-                        
+
         body = $set.body();
         body._return( JExpr.assign(acc.ref(true).component($idx),
                                    castToImplType(acc.box($value))));
@@ -205,11 +206,11 @@ final class ArrayField extends AbstractListField {
     public JType getRawType() {
         return exposedType.array();
     }
-    
+
     protected JClass getCoreListType() {
         return exposedType.array();
     }
-    
+
     public Accessor create(JExpression targetObject) {
         return new Accessor(targetObject);
     }

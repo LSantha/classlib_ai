@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -44,8 +44,8 @@ import com.sun.xml.internal.bind.v2.runtime.IllegalAnnotationException;
 
 /**
  * Common {@link ElementPropertyInfo} implementation used for both
- * APT and runtime.
- * 
+ * Annotation Processing and runtime.
+ *
  * @author Kohsuke Kawaguchi
  */
 class ElementPropertyInfoImpl<TypeT,ClassDeclT,FieldT,MethodT>
@@ -124,7 +124,8 @@ class ElementPropertyInfoImpl<TypeT,ClassDeclT,FieldT,MethodT>
                     // TODO: handle defaulting in names.
                     QName name = calcXmlName(item);
                     TypeT type = reader().getClassValue(item, "type");
-                    if(type.equals(nav().ref(XmlElement.DEFAULT.class))) type = getIndividualType();
+                    if (nav().isSameType(type, nav().ref(XmlElement.DEFAULT.class)))
+                        type = getIndividualType();
                     if((!nav().isPrimitive(type) || isCollection()) && !item.required())
                         isRequired = false;
                     types.add(createTypeRef(name, type, item.nillable(), getDefaultValue(item.defaultValue()) ));

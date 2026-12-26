@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,7 +23,6 @@
  * questions.
  */
 
-
 package com.sun.xml.internal.xsom.visitor;
 
 import com.sun.xml.internal.xsom.XSAnnotation;
@@ -41,12 +40,12 @@ import com.sun.xml.internal.xsom.impl.XPathImpl;
 
 /**
  * Function object that works on the entire XML Schema components.
- * 
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 public interface XSFunction<T> extends XSContentTypeFunction<T>, XSTermFunction<T> {
-        
+
     T annotation( XSAnnotation ann );
     T attGroupDecl( XSAttGroupDecl decl );
     T attributeDecl( XSAttributeDecl decl );

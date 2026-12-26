@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -30,14 +30,13 @@ import javax.xml.bind.ValidationEventLocator;
 
 /**
  * Default implementation of the PrintConversionEvent interface.
- * 
+ *
  * <p>
  * JAXB providers are allowed to use whatever class that implements
  * the ValidationEvent interface. This class is just provided for a
  * convenience.
  *
- * @author <ul><li>Ryan Shoemaker, Sun Microsystems, Inc.</li></ul> 
- * @version $Revision: 1.1 $
+ * @author <ul><li>Ryan Shoemaker, Sun Microsystems, Inc.</li></ul>
  * @see javax.xml.bind.PrintConversionEvent
  * @see javax.xml.bind.Validator
  * @see javax.xml.bind.ValidationEventHandler
@@ -51,9 +50,9 @@ public class PrintConversionEventImpl
 
     /**
      * Create a new PrintConversionEventImpl.
-     * 
+     *
      * @param _severity The severity value for this event.  Must be one of
-     * ValidationEvent.WARNING, ValidationEvent.ERROR, or 
+     * ValidationEvent.WARNING, ValidationEvent.ERROR, or
      * ValidationEvent.FATAL_ERROR
      * @param _message The text message for this event - may be null.
      * @param _locator The locator object for this event - may be null.
@@ -61,15 +60,15 @@ public class PrintConversionEventImpl
      */
     public PrintConversionEventImpl( int _severity, String _message,
                                       ValidationEventLocator _locator) {
-            
+
         super(_severity, _message, _locator);
     }
 
     /**
      * Create a new PrintConversionEventImpl.
-     * 
+     *
      * @param _severity The severity value for this event.  Must be one of
-     * ValidationEvent.WARNING, ValidationEvent.ERROR, or 
+     * ValidationEvent.WARNING, ValidationEvent.ERROR, or
      * ValidationEvent.FATAL_ERROR
      * @param _message The text message for this event - may be null.
      * @param _locator The locator object for this event - may be null.
@@ -80,7 +79,7 @@ public class PrintConversionEventImpl
     public PrintConversionEventImpl( int _severity, String _message,
                                       ValidationEventLocator _locator,
                                       Throwable _linkedException) {
-            
+
         super(_severity, _message, _locator, _linkedException);
     }
 

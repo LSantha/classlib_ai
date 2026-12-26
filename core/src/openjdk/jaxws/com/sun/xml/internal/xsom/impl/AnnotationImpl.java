@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,7 +23,6 @@
  * questions.
  */
 
-
 package com.sun.xml.internal.xsom.impl;
 
 import com.sun.xml.internal.xsom.XSAnnotation;
@@ -34,7 +33,7 @@ public class AnnotationImpl implements XSAnnotation
 {
     private Object annotation;
     public Object getAnnotation() { return annotation; }
-    
+
     public Object setAnnotation(Object o) {
         Object r = this.annotation;
         this.annotation = o;
@@ -43,7 +42,7 @@ public class AnnotationImpl implements XSAnnotation
 
     private final Locator locator;
     public Locator getLocator() { return locator; }
-    
+
     public AnnotationImpl( Object o, Locator _loc ) {
         this.annotation = o;
         this.locator = _loc;

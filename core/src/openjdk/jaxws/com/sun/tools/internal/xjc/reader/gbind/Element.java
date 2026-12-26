@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -39,7 +39,7 @@ import java.util.Set;
  * Since this package is about a regular expression over element declarations,
  * this represents an XML element declaration (hence the name.)
  *
- * Element needs to be interned, meaning one {@link Element} per one tag name. 
+ * Element needs to be interned, meaning one {@link Element} per one tag name.
  *
  * <p>
  * Implements {@link ElementSet} to represent a self.

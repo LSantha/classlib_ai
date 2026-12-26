@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,8 +22,6 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-
-
 
 /**
 *
@@ -55,7 +53,7 @@ public class SOAPPart1_2Impl extends SOAPPartImpl implements SOAPConstants{
     public SOAPPart1_2Impl(MessageImpl message) {
         super(message);
     }
-    
+
     protected String getContentType() {
         return "application/soap+xml";
     }
@@ -74,10 +72,12 @@ public class SOAPPart1_2Impl extends SOAPPartImpl implements SOAPConstants{
             throw new SOAPException("InputStream does not represent a valid SOAP 1.2 Message");
         }
 
-        if (!omitXmlDecl) {
-            envelope.setOmitXmlDecl("no");
-            envelope.setXmlDecl(parser.getXmlDeclaration());
-            envelope.setCharsetEncoding(parser.getEncoding());
+        if (parser != null) { //can be null if source was a DomSource and not StreamSource
+            if (!omitXmlDecl) {
+                envelope.setOmitXmlDecl("no");
+                envelope.setXmlDecl(parser.getXmlDeclaration());
+                envelope.setCharsetEncoding(parser.getEncoding());
+            }
         }
         return envelope;
 

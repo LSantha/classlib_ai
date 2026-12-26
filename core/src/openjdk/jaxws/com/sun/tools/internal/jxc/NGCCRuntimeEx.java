@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.jxc;
 
 import java.io.File;
@@ -39,7 +40,7 @@ import org.xml.sax.SAXParseException;
 /**
  * Controls the  validating and converting  of values obtained
  * from the config file.
- * 
+ *
  * @author
  *     Bhakti Mehta (bhakti.mehta@sun.com)
  */
@@ -82,10 +83,9 @@ public final class NGCCRuntimeEx extends NGCCRuntime {
      * @return
      *        A list of regular expression patterns {@link Pattern}
      */
-    public List<Pattern> getIncludePatterns(List includeContent ) {
+    public List<Pattern> getIncludePatterns(List<String> includeContent ) {
         List<Pattern> includeRegexList = new ArrayList<Pattern>();
-        for (int i = 0 ; i < includeContent.size(); i ++){
-            String includes = (String)includeContent.get(i);
+        for (String includes : includeContent) {
             String regex = convertToRegex(includes);
             Pattern pattern = Pattern.compile(regex);
             includeRegexList.add(pattern);
@@ -102,10 +102,9 @@ public final class NGCCRuntimeEx extends NGCCRuntime {
      * @return
      *        A list of regular expression patterns {@link Pattern}
      */
-    public List getExcludePatterns(List excludeContent ) {
-        List excludeRegexList = new ArrayList();
-        for (int i = 0 ; i < excludeContent.size(); i ++){
-            String excludes = (String)excludeContent.get(i);
+    public List getExcludePatterns(List<String> excludeContent ) {
+        List<Pattern> excludeRegexList = new ArrayList<Pattern>();
+        for (String excludes : excludeContent) {
             String regex = convertToRegex(excludes);
             Pattern pattern = Pattern.compile(regex);
             excludeRegexList.add(pattern);
@@ -125,17 +124,16 @@ public final class NGCCRuntimeEx extends NGCCRuntime {
 
             for ( int i = 0 ; i < pattern.length(); i ++ ) {
                 char c = pattern.charAt(i);
-                int j = i;
                 nc = ' ';
-                if ((j+1) != pattern.length()) {
-                    nc = pattern.charAt(j+1);
+                if ((i +1) != pattern.length()) {
+                    nc = pattern.charAt(i +1);
                 }
                 //escape single '.'
-                if ((c=='.') && ( nc !='.')){
+                if (c == '.' &&  nc != '.'){
                     regex.append('\\');
                     regex.append('.');
                     //do not allow patterns like a..b
-                } else if ((c=='.') && ( nc =='.')){
+                } else if (c == '.'){
                     continue;
                     // "**" gets replaced by ".*"
                 } else if ((c=='*') && (nc == '*')) {

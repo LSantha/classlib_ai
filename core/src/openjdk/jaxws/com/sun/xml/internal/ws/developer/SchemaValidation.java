@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,19 +22,19 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.developer;
 
 import com.sun.xml.internal.ws.server.DraconianValidationErrorHandler;
 
 import javax.jws.WebService;
-import javax.xml.transform.Source;
-import javax.xml.validation.Schema;
 import javax.xml.ws.spi.WebServiceFeatureAnnotation;
 import java.lang.annotation.Documented;
 import static java.lang.annotation.ElementType.TYPE;
 import java.lang.annotation.Retention;
 import static java.lang.annotation.RetentionPolicy.RUNTIME;
 import java.lang.annotation.Target;
+import java.lang.annotation.ElementType;
 
 /**
  * Validates all request and response messages payload(SOAP:Body) for a {@link WebService}
@@ -58,7 +58,7 @@ import java.lang.annotation.Target;
  * @see SchemaValidationFeature
  */
 @Retention(RUNTIME)
-@Target(TYPE)
+@Target({TYPE, ElementType.METHOD, ElementType.FIELD})
 @Documented
 @WebServiceFeatureAnnotation(id = SchemaValidationFeature.ID, bean = SchemaValidationFeature.class)
 public @interface SchemaValidation {
@@ -70,6 +70,21 @@ public @interface SchemaValidation {
      * a custom implementation of {@link ValidationErrorHandler}.
      */
     Class<? extends ValidationErrorHandler> handler() default DraconianValidationErrorHandler.class;
+
+    /**
+     * Turns validation on/off for inbound messages
+     *
+     * @since JAX-WS RI 2.2.2
+     */
+    boolean inbound() default true;
+
+
+    /**
+     * Turns validation on/off for outbound messages
+     *
+     * @since JAX-WS RI 2.2.2
+     */
+    boolean outbound() default true;
 
     /**
      * Does validation for bound headers in a SOAP message.

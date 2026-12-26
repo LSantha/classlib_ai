@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.handler;
 
 import com.sun.xml.internal.ws.api.BindingID;
@@ -49,11 +50,11 @@ import javax.xml.ws.handler.PortInfo;
  * @author WS Development Team
  */
 public class PortInfoImpl implements PortInfo {
-    
+
     private BindingID bindingId;
     private QName portName;
     private QName serviceName;
-        
+
     /**
      * The class is constructed with the information needed to identify
      * a port. This information cannot be changed later.
@@ -88,7 +89,7 @@ public class PortInfoImpl implements PortInfo {
     public QName getServiceName() {
         return serviceName;
     }
-    
+
     /**
      * Object.equals is overridden here so that PortInfo objects
      * can be compared when using them as keys in the map in
@@ -118,5 +119,5 @@ public class PortInfoImpl implements PortInfo {
     public int hashCode() {
         return bindingId.hashCode();
     }
-    
+
 }

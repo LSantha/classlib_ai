@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,16 +23,20 @@
  * questions.
  */
 
-
 package com.sun.tools.internal.ws.wscompile;
 
 import com.sun.tools.internal.ws.resources.WscompileMessages;
+import com.sun.tools.internal.ws.Invoker;
 
+import javax.annotation.processing.Filer;
 import java.io.File;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.charset.Charset;
+import java.nio.charset.IllegalCharsetNameException;
+import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.StringTokenizer;
@@ -58,7 +62,7 @@ public class Options {
      */
     public boolean keep;
 
-    
+
 
     /**
      * -d
@@ -71,7 +75,24 @@ public class Options {
      */
     public File sourceDir;
 
+    /**
+     * The filer that can use used to write out the generated files
+     */
+    public Filer filer;
+
+    /**
+     * -encoding
+     */
+    public String encoding;
+
     public String classpath = System.getProperty("java.class.path");
+
+    /**
+     * -javacOptions
+     *
+     * @since 2.2.9
+     */
+    public List<String> javacOptions;
 
 
     /**
@@ -79,8 +100,17 @@ public class Options {
      */
     public boolean nocompile;
 
+    /**
+     * If true XML security features when parsing XML documents will be disabled.
+     * The default value is false.
+     *
+     * Boolean
+     * @since 2.2.9
+     */
+    public boolean disableXmlSecurity;
+
     public enum Target {
-        V2_0, V2_1;
+        V2_0, V2_1, V2_2;
 
         /**
          * Returns true if this version is equal or later than the given one.
@@ -99,6 +129,8 @@ public class Options {
                 return Target.V2_0;
             else if (token.equals("2.1"))
                 return Target.V2_1;
+            else if (token.equals("2.2"))
+                return Target.V2_2;
             return null;
         }
 
@@ -111,13 +143,37 @@ public class Options {
                 return "2.0";
             case V2_1:
                 return "2.1";
+            case V2_2:
+                return "2.2";
             default:
                 return null;
             }
         }
+
+        public static Target getDefault() {
+            return V2_2;
+        }
+
+        public static Target getLoadedAPIVersion() {
+            return LOADED_API_VERSION;
+        }
+
+        private static final Target LOADED_API_VERSION;
+
+        static {
+            // check if we are indeed loading JAX-WS 2.2 API
+            if (Invoker.checkIfLoading22API()) {
+                LOADED_API_VERSION = Target.V2_2;
+            } // check if we are indeed loading JAX-WS 2.1 API
+            else if (Invoker.checkIfLoading21API()) {
+                LOADED_API_VERSION = Target.V2_1;
+            } else {
+                LOADED_API_VERSION = Target.V2_0;
+            }
+        }
     }
 
-    public Target target = Target.V2_1;
+    public Target target = Target.V2_2;
 
     /**
      * strictly follow the compatibility rules specified in JAXWS spec
@@ -140,13 +196,6 @@ public class Options {
     public boolean isExtensionMode() {
         return compatibilityMode == EXTENSION;
     }
-
-    /**
-     * Target direcoty when producing files.
-     */
-    public File targetDir = new File(".");
-
-
 
     public boolean debug = false;
 
@@ -174,10 +223,13 @@ public class Options {
     public void removeGeneratedFiles(){
         for(File file : generatedFiles){
             if (file.getName().endsWith(".java")) {
-                file.delete();
+                boolean deleted = file.delete();
+                if (verbose && !deleted) {
+                    System.out.println(MessageFormat.format("{0} could not be deleted.", file));
+                }
             }
         }
-        generatedFiles.clear();        
+        generatedFiles.clear();
     }
 
     /**
@@ -196,7 +248,10 @@ public class Options {
         synchronized (generatedFiles) {
             for (File file : generatedFiles) {
                 if (file.getName().endsWith(".java")) {
-                    file.delete();
+                    boolean deleted = file.delete();
+                    if (verbose && !deleted) {
+                        System.out.println(MessageFormat.format("{0} could not be deleted.", file));
+                    }
                 }
             }
             generatedFiles.clear();
@@ -272,7 +327,10 @@ public class Options {
             if(target == null)
                 throw new BadCommandLineException(WscompileMessages.WSIMPORT_ILLEGAL_TARGET_VERSION(token));
             return 2;
-        }else if (args[i].equals("-d")) {
+        } else if (args[i].equals("-classpath") || args[i].equals("-cp")) {
+            classpath = requireArgument("-classpath", args, ++i) + File.pathSeparator + System.getProperty("java.class.path");
+            return 2;
+        } else if (args[i].equals("-d")) {
             destDir = new File(requireArgument("-d", args, ++i));
             if (!destDir.exists())
                 throw new BadCommandLineException(WscompileMessages.WSCOMPILE_NO_SUCH_DIRECTORY(destDir.getPath()));
@@ -296,8 +354,32 @@ public class Options {
             nocompile = true;
             keep = true;
             return 1;
+        } else if (args[i].equals("-encoding")) {
+            encoding = requireArgument("-encoding", args, ++i);
+            try {
+                if (!Charset.isSupported(encoding)) {
+                    throw new BadCommandLineException(WscompileMessages.WSCOMPILE_UNSUPPORTED_ENCODING(encoding));
+                }
+            } catch (IllegalCharsetNameException icne) {
+                throw new BadCommandLineException(WscompileMessages.WSCOMPILE_UNSUPPORTED_ENCODING(encoding));
+            }
+            return 2;
+        } else if (args[i].equals("-disableXmlSecurity")) {
+            disableXmlSecurity();
+            return 1;
+        } else if (args[i].startsWith("-J")) {
+            if (javacOptions == null) {
+                javacOptions = new ArrayList<String>();
+            }
+            javacOptions.add(args[i].substring(2));
+            return 1;
         }
         return 0;
+    }
+
+    // protected method to allow overriding
+    protected void disableXmlSecurity() {
+        disableXmlSecurity= true;
     }
 
     /**
@@ -311,7 +393,28 @@ public class Options {
         return args[i];
     }
 
-
+    List<String> getJavacOptions(List<String> existingOptions, WsimportListener listener) {
+        List<String> result = new ArrayList<String>();
+        for (String o: javacOptions) {
+            if (o.contains("=") && !o.startsWith("A")) {
+                int i = o.indexOf('=');
+                String key = o.substring(0, i);
+                if (existingOptions.contains(key)) {
+                    listener.message(WscompileMessages.WSCOMPILE_EXISTING_OPTION(key));
+                } else {
+                    result.add(key);
+                    result.add(o.substring(i + 1));
+                }
+            } else {
+                if (existingOptions.contains(o)) {
+                    listener.message(WscompileMessages.WSCOMPILE_EXISTING_OPTION(o));
+                } else {
+                    result.add(o);
+                }
+            }
+        }
+        return result;
+    }
 
     /**
      * Used to signal that we've finished processing.

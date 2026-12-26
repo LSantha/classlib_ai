@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -60,6 +60,8 @@ public class ByteArrayBuffer extends OutputStream {
      */
     private int count;
 
+    private static final int CHUNK_SIZE = 4096;
+
     /**
      * Creates a new byte array output stream. The buffer capacity is
      * initially 32 bytes, though its size increases if necessary.
@@ -104,7 +106,7 @@ public class ByteArrayBuffer extends OutputStream {
             if(sz<0)    return;     // hit EOS
             count += sz;
 
-            
+
             if(cap==sz)
                 ensureCapacity(buf.length*2);   // buffer filled up.
         }
@@ -133,7 +135,18 @@ public class ByteArrayBuffer extends OutputStream {
     }
 
     public final void writeTo(OutputStream out) throws IOException {
-        out.write(buf, 0, count);
+        // Instead of writing out.write(buf, 0, count)
+        // Writing it in chunks that would help larger payloads
+        // Also if out is System.out on windows, it doesn't show on the console
+        // for larger data.
+        int remaining = count;
+        int off = 0;
+        while(remaining > 0) {
+            int chunk = (remaining > CHUNK_SIZE) ? CHUNK_SIZE : remaining;
+            out.write(buf, off, chunk);
+            remaining -= chunk;
+            off += chunk;
+        }
     }
 
     public final void reset() {

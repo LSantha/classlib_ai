@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -263,18 +263,18 @@ class ElementInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M> implements ElementI
             else {
                 XmlAttachmentRef xsa = reader().getMethodAnnotation(XmlAttachmentRef.class,m,this);
                 if(xsa!=null) {
-                    TODO.prototype("in APT swaRefAdapter isn't avaialble, so this returns null");
+                    TODO.prototype("in Annotation Processing swaRefAdapter isn't avaialble, so this returns null");
                     a = new Adapter<T,C>(owner.nav.asDecl(SwaRefAdapter.class),owner.nav);
                 }
             }
         }
         this.adapter = a;
 
-            // T of JAXBElement<T>
+        // T of JAXBElement<T>
         tOfJAXBElementT =
-                methodParams.length>0 ? methodParams[0] // this is more reliable, as it works even for ObjectFactory that sometimes have to return public types
-                : nav().getTypeArgument(baseClass,0); // fall back to infer from the return type if no parameter.
-        
+            methodParams.length>0 ? methodParams[0] // this is more reliable, as it works even for ObjectFactory that sometimes have to return public types
+            : nav().getTypeArgument(baseClass,0); // fall back to infer from the return type if no parameter.
+
         if(adapter==null) {
             T list = nav().getBaseClass(tOfJAXBElementT,nav().asDecl(List.class));
             if(list==null) {
@@ -292,7 +292,7 @@ class ElementInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M> implements ElementI
 
         // scope
         T s = reader().getClassValue(anno,"scope");
-        if(s.equals(nav().ref(XmlElementDecl.GLOBAL.class)))
+        if(nav().isSameType(s, nav().ref(XmlElementDecl.GLOBAL.class)))
             scope = null;
         else {
             // TODO: what happens if there's an error?

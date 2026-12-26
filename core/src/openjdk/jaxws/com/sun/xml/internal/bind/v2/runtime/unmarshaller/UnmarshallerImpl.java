@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.bind.v2.runtime.unmarshaller;
 
 import java.io.IOException;
@@ -55,10 +56,15 @@ import com.sun.xml.internal.bind.api.ClassResolver;
 import com.sun.xml.internal.bind.unmarshaller.DOMScanner;
 import com.sun.xml.internal.bind.unmarshaller.InfosetScanner;
 import com.sun.xml.internal.bind.unmarshaller.Messages;
+import com.sun.xml.internal.bind.v2.ClassFactory;
 import com.sun.xml.internal.bind.v2.runtime.AssociationMap;
 import com.sun.xml.internal.bind.v2.runtime.JAXBContextImpl;
 import com.sun.xml.internal.bind.v2.runtime.JaxBeanInfo;
+import com.sun.xml.internal.bind.v2.util.XmlFactory;
 
+import java.io.Closeable;
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.parsers.SAXParserFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -77,7 +83,7 @@ import org.xml.sax.helpers.DefaultHandler;
  * @author
  *  <a href="mailto:kohsuke.kawaguchi@sun.com">Kohsuke KAWAGUCHI</a>
  */
-public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements ValidationEventHandler
+ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements ValidationEventHandler, Closeable
 {
     /** Owning {@link JAXBContext} */
     protected final JAXBContextImpl context;
@@ -86,7 +92,6 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
      * schema which will be used to validate during calls to unmarshal
      */
     private Schema schema;
-
 
     public final UnmarshallingContext coordinator;
 
@@ -114,10 +119,43 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
         return getUnmarshallerHandler(true,null);
     }
 
+    private XMLReader reader = null;
+
+    /**
+     * Obtains a configured XMLReader.
+     *
+     * This method is used when the client-specified
+     * {@link SAXSource} object doesn't have XMLReader.
+     *
+     * {@link Unmarshaller} is not re-entrant, so we will
+     * only use one instance of XMLReader.
+     *
+     * Overriden in order to fix potential security issue.
+     */
+     @Override
+    protected XMLReader getXMLReader() throws JAXBException {
+         if (reader == null) {
+             try {
+                 SAXParserFactory parserFactory = XmlFactory.createParserFactory(context.disableSecurityProcessing);
+                 // there is no point in asking a validation because
+                 // there is no guarantee that the document will come with
+                 // a proper schemaLocation.
+                 parserFactory.setValidating(false);
+                 reader = parserFactory.newSAXParser().getXMLReader();
+             } catch (ParserConfigurationException e) {
+                 throw new JAXBException(e);
+             } catch (SAXException e) {
+                 throw new JAXBException(e);
+             }
+         }
+         return reader;
+     }
+
     private SAXConnector getUnmarshallerHandler( boolean intern, JaxBeanInfo expectedType ) {
-        XmlVisitor h = createUnmarshallerHandler(null,false,expectedType);
-        if(intern)
+        XmlVisitor h = createUnmarshallerHandler(null, false, expectedType);
+        if (intern) {
             h = new InterningXmlVisitor(h);
+        }
         return new SAXConnector(h,null);
     }
 
@@ -140,11 +178,13 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
         XmlVisitor unmarshaller = coordinator;
 
         // delegate to JAXP 1.3 for validation if the client provided a schema
-        if (schema != null)
+        if (schema != null) {
             unmarshaller = new ValidatingUnmarshaller(schema,unmarshaller);
+        }
 
-        if(attachmentUnmarshaller!=null && attachmentUnmarshaller.isXOPPackage())
+        if(attachmentUnmarshaller!=null && attachmentUnmarshaller.isXOPPackage()) {
             unmarshaller = new MTOMDecorator(this,unmarshaller,attachmentUnmarshaller);
+        }
 
         return unmarshaller;
     }
@@ -160,8 +200,9 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
         }
 
         try {
-            if( reader.getFeature("http://xml.org/sax/features/string-interning") )
+            if (reader.getFeature("http://xml.org/sax/features/string-interning")) {
                 return false;   // no need for intern
+            }
         } catch (SAXException e) {
             // unrecognized/unsupported
         }
@@ -174,10 +215,12 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
     }
 
     protected <T> JAXBElement<T> unmarshal( XMLReader reader, InputSource source, Class<T> expectedType ) throws JAXBException {
-        if(expectedType==null)
+        if(expectedType==null) {
             throw new IllegalArgumentException();
+        }
         return (JAXBElement)unmarshal0(reader,source,getBeanInfo(expectedType));
     }
+
     private Object unmarshal0( XMLReader reader, InputSource source, JaxBeanInfo expectedType ) throws JAXBException {
 
         SAXConnector connector = getUnmarshallerHandler(needsInterning(reader),expectedType);
@@ -199,8 +242,10 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
         try {
             reader.parse(source);
         } catch( IOException e ) {
+            coordinator.clearStates();
             throw new UnmarshalException(e);
         } catch( SAXException e ) {
+            coordinator.clearStates();
             throw createUnmarshalException(e);
         }
 
@@ -217,46 +262,51 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
 
     @Override
     public <T> JAXBElement<T> unmarshal( Source source, Class<T> expectedType ) throws JAXBException {
-        if(source instanceof SAXSource) {
-            SAXSource ss = (SAXSource)source;
+        if (source instanceof SAXSource) {
+            SAXSource ss = (SAXSource) source;
 
-            XMLReader reader = ss.getXMLReader();
-            if( reader == null )
-                reader = getXMLReader();
+            XMLReader locReader = ss.getXMLReader();
+            if (locReader == null) {
+                locReader = getXMLReader();
+            }
 
-            return unmarshal( reader, ss.getInputSource(), expectedType );
+            return unmarshal(locReader, ss.getInputSource(), expectedType);
         }
-        if(source instanceof StreamSource) {
-            return unmarshal( getXMLReader(), streamSourceToInputSource((StreamSource)source), expectedType );
+        if (source instanceof StreamSource) {
+            return unmarshal(getXMLReader(), streamSourceToInputSource((StreamSource) source), expectedType);
         }
-        if(source instanceof DOMSource)
-            return unmarshal( ((DOMSource)source).getNode(), expectedType );
+        if (source instanceof DOMSource) {
+            return unmarshal(((DOMSource) source).getNode(), expectedType);
+        }
 
         // we don't handle other types of Source
         throw new IllegalArgumentException();
     }
 
     public Object unmarshal0( Source source, JaxBeanInfo expectedType ) throws JAXBException {
-        if(source instanceof SAXSource) {
-            SAXSource ss = (SAXSource)source;
+        if (source instanceof SAXSource) {
+            SAXSource ss = (SAXSource) source;
 
-            XMLReader reader = ss.getXMLReader();
-            if( reader == null )
-                reader = getXMLReader();
+            XMLReader locReader = ss.getXMLReader();
+            if (locReader == null) {
+                locReader = getXMLReader();
+            }
 
-            return unmarshal0( reader, ss.getInputSource(), expectedType );
+            return unmarshal0(locReader, ss.getInputSource(), expectedType);
         }
-        if(source instanceof StreamSource) {
-            return unmarshal0( getXMLReader(), streamSourceToInputSource((StreamSource)source), expectedType );
+        if (source instanceof StreamSource) {
+            return unmarshal0(getXMLReader(), streamSourceToInputSource((StreamSource) source), expectedType);
         }
-        if(source instanceof DOMSource)
-            return unmarshal0( ((DOMSource)source).getNode(), expectedType );
+        if (source instanceof DOMSource) {
+            return unmarshal0(((DOMSource) source).getNode(), expectedType);
+        }
 
         // we don't handle other types of Source
         throw new IllegalArgumentException();
     }
 
 
+    @Override
     public final ValidationEventHandler getEventHandler() {
         try {
             return super.getEventHandler();
@@ -277,8 +327,9 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
 
     @Override
     public <T> JAXBElement<T> unmarshal(Node node, Class<T> expectedType) throws JAXBException {
-        if(expectedType==null)
+        if (expectedType == null) {
             throw new IllegalArgumentException();
+        }
         return (JAXBElement)unmarshal0(node,getBeanInfo(expectedType));
     }
 
@@ -299,14 +350,13 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
             InterningXmlVisitor handler = new InterningXmlVisitor(createUnmarshallerHandler(null,false,expectedType));
             scanner.setContentHandler(new SAXConnector(handler,scanner));
 
-            if(node instanceof Element)
+            if(node.getNodeType() == Node.ELEMENT_NODE) {
                 scanner.scan((Element)node);
-            else
-            if(node instanceof Document)
+            } else if(node.getNodeType() == Node.DOCUMENT_NODE) {
                 scanner.scan((Document)node);
-            else
-                // no other type of input is supported
+            } else {
                 throw new IllegalArgumentException("Unexpected node type: "+node);
+            }
 
             Object retVal = handler.getContext().getResult();
             handler.getContext().clearResult();
@@ -323,8 +373,9 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
 
     @Override
     public <T> JAXBElement<T> unmarshal(XMLStreamReader reader, Class<T> expectedType) throws JAXBException {
-        if(expectedType==null)
+        if (expectedType==null) {
             throw new IllegalArgumentException();
+        }
         return (JAXBElement)unmarshal0(reader,getBeanInfo(expectedType));
     }
 
@@ -358,8 +409,9 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
 
     @Override
     public <T> JAXBElement<T> unmarshal(XMLEventReader reader, Class<T> expectedType) throws JAXBException {
-        if(expectedType==null)
+        if(expectedType==null) {
             throw new IllegalArgumentException();
+        }
         return (JAXBElement)unmarshal0(reader,getBeanInfo(expectedType));
     }
 
@@ -387,8 +439,9 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
             // Quick hack until SJSXP fixes 6270116
             boolean isZephyr = reader.getClass().getName().equals("com.sun.xml.internal.stream.XMLReaderImpl");
             XmlVisitor h = createUnmarshallerHandler(null,false,expectedType);
-            if(!isZephyr)
+            if(!isZephyr) {
                 h = new InterningXmlVisitor(h);
+            }
             new StAXEventConnector(reader,h).bridge();
             return h.getContext().getResult();
         } catch (XMLStreamException e) {
@@ -408,13 +461,16 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
         // So we unwrap them here. But we don't want to unwrap too eagerly, because
         // that could throw away some meaningful exception information.
         Throwable ne = e.getNestedException();
-        if(ne instanceof JAXBException)
+        if(ne instanceof JAXBException) {
             return (JAXBException)ne;
-        if(ne instanceof SAXException)
+        }
+        if(ne instanceof SAXException) {
             return new UnmarshalException(ne);
+        }
         return new UnmarshalException(e);
     }
 
+    @Override
     public Object getProperty(String name) throws PropertyException {
         if(name.equals(IDResolver.class.getName())) {
             return idResolver;
@@ -422,6 +478,7 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
         return super.getProperty(name);
     }
 
+    @Override
     public void setProperty(String name, Object value) throws PropertyException {
         if(name.equals(FACTORY)) {
             coordinator.setFactories(value);
@@ -482,30 +539,33 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
 
     @Override
     public <A extends XmlAdapter> void setAdapter(Class<A> type, A adapter) {
-        if(type==null)
+        if (type==null) {
             throw new IllegalArgumentException();
+        }
         coordinator.putAdapter(type,adapter);
     }
 
     @Override
     public <A extends XmlAdapter> A getAdapter(Class<A> type) {
-        if(type==null)
+        if(type==null) {
             throw new IllegalArgumentException();
-        if(coordinator.containsAdapter(type))
-            // so as not to create a new instance when this method is called
+        }
+        if(coordinator.containsAdapter(type)) {
             return coordinator.getAdapter(type);
-        else
+        } else {
             return null;
+        }
     }
 
     // opening up for public use
+    @Override
     public UnmarshalException createUnmarshalException( SAXException e ) {
         return super.createUnmarshalException(e);
     }
 
 
     /**
-     * Default error handling behavior fot {@link Unmarshaller}.
+     * Default error handling behavior for {@link Unmarshaller}.
      */
     public boolean handleEvent(ValidationEvent event) {
         return event.getSeverity()!=ValidationEvent.FATAL_ERROR;
@@ -537,4 +597,23 @@ public final class UnmarshallerImpl extends AbstractUnmarshallerImpl implements 
     public UnmarshallingContext getContext() {
         return coordinator;
     }
+
+    @Override
+    @SuppressWarnings("FinalizeDeclaration")
+    protected void finalize() throws Throwable {
+        try {
+            ClassFactory.cleanCache();
+        } finally {
+            super.finalize();
+        }
+    }
+
+    /**
+     *  Must be called from same thread which created the UnmarshallerImpl instance.
+     * @throws IOException
+     */
+    public void close() throws IOException {
+        ClassFactory.cleanCache();
+    }
+
 }

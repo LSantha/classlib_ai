@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.codemodel.internal;
 
 import java.io.IOException;
@@ -35,21 +36,28 @@ import com.sun.codemodel.internal.util.UnicodeEscapeWriter;
 
 /**
  * Receives generated code and writes to the appropriate storage.
- * 
+ *
  * @author
- * 	Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
+ *      Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 public abstract class CodeWriter {
-    
+
+    /**
+     * Encoding to be used by the writer. Null means platform specific encoding.
+     *
+     * @since 2.5
+     */
+    protected String encoding = null;
+
     /**
      * Called by CodeModel to store the specified file.
      * The callee must allocate a storage to store the specified file.
-     * 
+     *
      * <p>
      * The returned stream will be closed before the next file is
      * stored. So the callee can assume that only one OutputStream
      * is active at any given time.
-     * 
+     *
      * @param   pkg
      *      The package of the file to be written.
      * @param   fileName
@@ -74,7 +82,9 @@ public abstract class CodeWriter {
      *      "Foo.java" or "Bar.properties"
      */
     public Writer openSource( JPackage pkg, String fileName ) throws IOException {
-        final OutputStreamWriter bw = new OutputStreamWriter(openBinary(pkg,fileName));
+        final OutputStreamWriter bw = encoding != null
+                ? new OutputStreamWriter(openBinary(pkg,fileName), encoding)
+                : new OutputStreamWriter(openBinary(pkg,fileName));
 
         // create writer
         try {
@@ -82,6 +92,7 @@ public abstract class CodeWriter {
                 // can't change this signature to Encoder because
                 // we can't have Encoder in method signature
                 private final CharsetEncoder encoder = EncoderFactory.createEncoder(bw.getEncoding());
+                @Override
                 protected boolean requireEscaping(int ch) {
                     // control characters
                     if( ch<0x20 && " \t\r\n".indexOf(ch)==-1 )  return true;

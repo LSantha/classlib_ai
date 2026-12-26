@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,8 +25,6 @@
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
 
-
-
 package com.sun.xml.internal.fastinfoset.tools;
 
 import com.sun.xml.internal.fastinfoset.Decoder;
@@ -40,7 +38,7 @@ import javax.xml.parsers.SAXParserFactory;
 import com.sun.xml.internal.fastinfoset.tools.StAX2SAXReader;
 
 public class FI_StAX_SAX_Or_XML_SAX_SAXEvent extends TransformInputOutput {
-    
+
     public FI_StAX_SAX_Or_XML_SAX_SAXEvent() {
     }
 
@@ -48,11 +46,11 @@ public class FI_StAX_SAX_Or_XML_SAX_SAXEvent extends TransformInputOutput {
         if (!document.markSupported()) {
             document = new BufferedInputStream(document);
         }
-        
+
         document.mark(4);
         boolean isFastInfosetDocument = Decoder.isFastInfosetDocument(document);
         document.reset();
-        
+
         if (isFastInfosetDocument) {
             StAXDocumentParser parser = new StAXDocumentParser();
             parser.setInputStream(document);
@@ -69,10 +67,10 @@ public class FI_StAX_SAX_Or_XML_SAX_SAXEvent extends TransformInputOutput {
             parser.parse(document, ses);
         }
     }
-    
+
     public static void main(String[] args) throws Exception {
         FI_StAX_SAX_Or_XML_SAX_SAXEvent p = new FI_StAX_SAX_Or_XML_SAX_SAXEvent();
         p.parse(args);
-    }    
-    
+    }
+
 }

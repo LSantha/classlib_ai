@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -39,18 +39,19 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import com.sun.codemodel.internal.CodeWriter;
 import com.sun.codemodel.internal.JPackage;
+import com.sun.codemodel.internal.JResourceFile;
 import com.sun.codemodel.internal.writer.FileCodeWriter;
 import com.sun.codemodel.internal.writer.PrologCodeWriter;
+import com.sun.istack.internal.tools.DefaultAuthenticator;
 import com.sun.org.apache.xml.internal.resolver.CatalogManager;
 import com.sun.org.apache.xml.internal.resolver.tools.CatalogResolver;
 import com.sun.tools.internal.xjc.api.ClassNameAllocator;
@@ -59,26 +60,33 @@ import com.sun.tools.internal.xjc.generator.bean.field.FieldRendererFactory;
 import com.sun.tools.internal.xjc.model.Model;
 import com.sun.tools.internal.xjc.reader.Util;
 import com.sun.xml.internal.bind.api.impl.NameConverter;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.nio.charset.Charset;
+import java.nio.charset.IllegalCharsetNameException;
+import java.util.Locale;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import org.xml.sax.EntityResolver;
 import org.xml.sax.InputSource;
 
 /**
  * Global options.
- * 
+ *
  * <p>
  * This class stores invocation configuration for XJC.
- * The configuration in this class shoule be abstract enough so that
+ * The configuration in this class should be abstract enough so that
  * it could be parsed from both command-line or Ant.
  */
 public class Options
 {
     /** If "-debug" is specified. */
     public boolean debugMode;
-    
+
     /** If the "-verbose" option is specified. */
     public boolean verbose;
-    
+
     /** If the "-quiet" option is specified. */
     public boolean quiet;
 
@@ -87,7 +95,25 @@ public class Options
 
     /** No file header comment (to be more friendly with diff.) */
     public boolean noFileHeader;
-    
+
+    /** When on, fixes getter/setter generation to match the Bean Introspection API */
+    public boolean enableIntrospection;
+
+    /** When on, generates content property for types with multiple xs:any derived elements (which is supposed to be correct behaviour) */
+    public boolean contentForWildcard;
+
+    /** Encoding to be used by generated java sources, null for platform default. */
+    public String encoding;
+
+    /**
+     * If true XML security features when parsing XML documents will be disabled.
+     * The default value is false.
+     *
+     * Boolean
+     * @since 2.2.6
+     */
+    public boolean disableXmlSecurity;
+
     /**
      * Check the source schemas with extra scrutiny.
      * The exact meaning depends on the schema language.
@@ -100,12 +126,12 @@ public class Options
      * This generates code that works around issues specific to 1.4 runtime.
      */
     public boolean runtime14 = false;
-    
+
     /**
      * If true, try to resolve name conflicts automatically by assigning mechanical numbers.
      */
     public boolean automaticNameConflictResolution = false;
-    
+
     /**
      * strictly follow the compatibility rules and reject schemas that
      * contain features from App. E.2, use vendor binding extensions
@@ -116,7 +142,7 @@ public class Options
      * binding extensions
      */
     public static final int EXTENSION = 2;
-    
+
     /**
      * this switch determines how carefully the compiler will follow
      * the compatibility rules in the spec. Either <code>STRICT</code>
@@ -128,25 +154,19 @@ public class Options
         return compatibilityMode==EXTENSION;
     }
 
+    private static final Logger logger = com.sun.xml.internal.bind.Util.getClassLogger();
+
     /**
      * Generates output for the specified version of the runtime.
      */
     public SpecVersion target = SpecVersion.LATEST;
 
-    private boolean is2_2 = true;
 
     public Options() {
-        if (is2_2) {
-            try {
-                Class.forName("javax.xml.bind.JAXBPermission");
-            } catch (ClassNotFoundException cnfe) {
-                is2_2 = false;
-            }
-            if (!is2_2) {
-                target = SpecVersion.V2_1;
-            } else {
-                target = SpecVersion.LATEST;
-            }
+        try {
+            Class.forName("javax.xml.bind.JAXBPermission");
+        } catch (ClassNotFoundException cnfe) {
+            target = SpecVersion.V2_1;
         }
     }
 
@@ -158,7 +178,7 @@ public class Options
      * {@link JPackage#addResourceFile(JResourceFile)}.
      */
     public File targetDir = new File(".");
-    
+
     /**
      * Actually stores {@link CatalogResolver}, but the field
      * type is made to {@link EntityResolver} so that XJC can be
@@ -171,7 +191,7 @@ public class Options
      * constants.
      */
     private Language schemaLanguage = null;
-    
+
     /**
      * The -p option that should control the default Java package that
      * will contain the generated code. Null if unspecified.
@@ -188,14 +208,13 @@ public class Options
      * Input schema files as a list of {@link InputSource}s.
      */
     private final List<InputSource> grammars = new ArrayList<InputSource>();
-    
+
     private final List<InputSource> bindFiles = new ArrayList<InputSource>();
-    
+
     // Proxy setting.
     private String proxyHost = null;
     private String proxyPort = null;
-    private String proxyUser = null;
-    private String proxyPassword = null;
+    public String proxyAuth = null;
 
     /**
      * {@link Plugin}s that are enabled in this compilation.
@@ -336,9 +355,8 @@ public class Options
     public List<Plugin> getAllPlugins() {
         if(allPlugins==null) {
             allPlugins = new ArrayList<Plugin>();
-            ClassLoader ucl = getUserClassLoader(getClass().getClassLoader());
-            for( Plugin aug : findServices(Plugin.class,ucl) )
-                allPlugins.add(aug);
+            ClassLoader ucl = getUserClassLoader(SecureLoader.getClassClassLoader(getClass()));
+            allPlugins.addAll(Arrays.asList(findServices(Plugin.class,ucl)));
         }
 
         return allPlugins;
@@ -352,12 +370,12 @@ public class Options
     public void setSchemaLanguage(Language _schemaLanguage) {
         this.schemaLanguage = _schemaLanguage;
     }
-    
+
     /** Input schema files. */
     public InputSource[] getGrammars() {
         return grammars.toArray(new InputSource[grammars.size()]);
     }
-    
+
     /**
      * Adds a new input schema.
      */
@@ -400,18 +418,16 @@ public class Options
 
 
     private InputSource absolutize(InputSource is) {
-        // absolutize all the system IDs in the input,
-        // so that we can map system IDs to DOM trees.
+        // absolutize all the system IDs in the input, so that we can map system IDs to DOM trees.
         try {
-            URL baseURL = new File(".").getCanonicalFile().toURL(); 
+            URL baseURL = new File(".").getCanonicalFile().toURL();
             is.setSystemId( new URL(baseURL,is.getSystemId()).toExternalForm() );
         } catch( IOException e ) {
-            // ignore
+            logger.log(Level.FINE, "{0}, {1}", new Object[]{is.getSystemId(), e.getLocalizedMessage()});
         }
         return is;
     }
 
-    
     /** Input external binding files. */
     public InputSource[] getBindFiles() {
         return bindFiles.toArray(new InputSource[bindFiles.size()]);
@@ -443,16 +459,18 @@ public class Options
      * Gets a classLoader that can load classes specified via the
      * -classpath option.
      */
-    public URLClassLoader getUserClassLoader( ClassLoader parent ) {
+    public ClassLoader getUserClassLoader( ClassLoader parent ) {
+        if (classpaths.isEmpty())
+            return parent;
         return new URLClassLoader(
                 classpaths.toArray(new URL[classpaths.size()]),parent);
     }
 
-    
+
     /**
      * Parses an option <code>args[i]</code> and return
      * the number of tokens consumed.
-     * 
+     *
      * @return
      *      0 if the argument is not understood. Returning 0
      *      will let the caller report an error.
@@ -464,12 +482,12 @@ public class Options
             String a = requireArgument(args[i], args, ++i);
             for (String p : a.split(File.pathSeparator)) {
                 File file = new File(p);
-            try {
-                classpaths.add(file.toURL());
-            } catch (MalformedURLException e) {
-                throw new BadCommandLineException(
-                    Messages.format(Messages.NOT_A_VALID_FILENAME,file),e);
-            }
+                try {
+                    classpaths.add(file.toURL());
+                } catch (MalformedURLException e) {
+                    throw new BadCommandLineException(
+                        Messages.format(Messages.NOT_A_VALID_FILENAME,file),e);
+                }
             }
             return 2;
         }
@@ -520,6 +538,18 @@ public class Options
         }
         if (args[i].equals("-XexplicitAnnotation")) {
             runtime14 = true;
+            return 1;
+        }
+        if (args[i].equals("-enableIntrospection")) {
+            enableIntrospection = true;
+            return 1;
+        }
+        if (args[i].equals("-disableXmlSecurity")) {
+            disableXmlSecurity = true;
+            return 1;
+        }
+        if (args[i].equals("-contentForWildcard")) {
+            contentForWildcard = true;
             return 1;
         }
         if (args[i].equals("-XautoNameResolution")) {
@@ -615,16 +645,6 @@ public class Options
             }
             return 2;
         }
-        if (args[i].equals("-source")) {
-            String version = requireArgument("-source",args,++i);
-            //For source 1.0 the 1.0 Driver is loaded
-            //Hence anything other than 2.0 is defaulted to
-            //2.0
-            if( !version.equals("2.0") && !version.equals("2.1") )
-                throw new BadCommandLineException(
-                    Messages.format(Messages.DEFAULT_VERSION));
-            return 2;
-        }
         if( args[i].equals("-Xtest-class-name-allocator") ) {
             classNameAllocator = new ClassNameAllocator() {
                 public String assignClassName(String packageName, String className) {
@@ -635,13 +655,27 @@ public class Options
             return 1;
         }
 
+        if (args[i].equals("-encoding")) {
+            encoding = requireArgument("-encoding", args, ++i);
+            try {
+                if (!Charset.isSupported(encoding)) {
+                    throw new BadCommandLineException(
+                        Messages.format(Messages.UNSUPPORTED_ENCODING, encoding));
+                }
+            } catch (IllegalCharsetNameException icne) {
+                throw new BadCommandLineException(
+                    Messages.format(Messages.UNSUPPORTED_ENCODING, encoding));
+            }
+            return 2;
+        }
+
         // see if this is one of the extensions
         for( Plugin plugin : getAllPlugins() ) {
             try {
-            if( ('-'+plugin.getOptionName()).equals(args[i]) ) {
-                activePlugins.add(plugin);
-                plugin.onActivated(this);
-                pluginURIs.addAll(plugin.getCustomizationURIs());
+                if( ('-'+plugin.getOptionName()).equals(args[i]) ) {
+                    activePlugins.add(plugin);
+                    plugin.onActivated(this);
+                    pluginURIs.addAll(plugin.getCustomizationURIs());
 
                     // give the plugin a chance to parse arguments to this option.
                     // this is new in 2.1, and due to the backward compatibility reason,
@@ -651,8 +685,8 @@ public class Options
                     if(r!=0)
                         return r;
                     else
-                return 1;
-            }
+                        return 1;
+                }
 
                 int r = plugin.parseArgument(this,args,i);
                 if(r!=0)    return r;
@@ -660,23 +694,34 @@ public class Options
                 throw new BadCommandLineException(e.getMessage(),e);
             }
         }
-        
+
         return 0;   // unrecognized
     }
 
     private void parseProxy(String text) throws BadCommandLineException {
-        // syntax is [user[:password]@]proxyHost:proxyPort
-        String token = "([^@:]+)";
-        Pattern p = Pattern.compile("(?:"+token+"(?:\\:"+token+")?\\@)?"+token+"(?:\\:"+token+")");
+        int i = text.lastIndexOf('@');
+        int j = text.lastIndexOf(':');
 
-        Matcher matcher = p.matcher(text);
-        if(!matcher.matches())
-            throw new BadCommandLineException(Messages.format(Messages.ILLEGAL_PROXY,text));
-
-        proxyUser = matcher.group(1);
-        proxyPassword = matcher.group(2);
-        proxyHost = matcher.group(3);
-        proxyPort = matcher.group(4);
+        if (i > 0) {
+            proxyAuth = text.substring(0, i);
+            if (j > i) {
+                proxyHost = text.substring(i + 1, j);
+                proxyPort = text.substring(j + 1);
+            } else {
+                proxyHost = text.substring(i + 1);
+                proxyPort = "80";
+            }
+        } else {
+            //no auth info
+            if (j < 0) {
+                //no port
+                proxyHost = text;
+                proxyPort = "80";
+            } else {
+                proxyHost = text.substring(0, j);
+                proxyPort = text.substring(j + 1);
+            }
+        }
         try {
             Integer.valueOf(proxyPort);
         } catch (NumberFormatException e) {
@@ -733,10 +778,10 @@ public class Options
         }
         ((CatalogResolver)entityResolver).getCatalog().parseCatalog(catalogFile.getPath());
     }
-    
+
     /**
      * Parses arguments and fill fields of this object.
-     * 
+     *
      * @exception BadCommandLineException
      *      thrown when there's a problem in the command-line arguments
      */
@@ -755,10 +800,10 @@ public class Options
                 if(args[i].endsWith(".jar"))
                     scanEpisodeFile(new File(args[i]));
                 else
-                addFile(args[i],grammars,".xsd");
+                    addFile(args[i],grammars,".xsd");
             }
         }
-        
+
         // configure proxy
         if (proxyHost != null || proxyPort != null) {
             if (proxyHost != null && proxyPort != null) {
@@ -773,17 +818,15 @@ public class Options
                 throw new BadCommandLineException(
                     Messages.format(Messages.MISSING_PROXYPORT));
             }
-            if(proxyUser!=null)
-                System.setProperty("http.proxyUser", proxyUser);
-            if(proxyPassword!=null)
-                System.setProperty("http.proxyPassword", proxyPassword);
-
+            if (proxyAuth != null) {
+                DefaultAuthenticator.getAuthenticator().setProxyAuth(proxyAuth);
+            }
         }
 
-        if (grammars.size() == 0)
+        if (grammars.isEmpty())
             throw new BadCommandLineException(
                 Messages.format(Messages.MISSING_GRAMMAR));
-        
+
         if( schemaLanguage==null )
             schemaLanguage = guessSchemaLanguage();
 
@@ -813,8 +856,8 @@ public class Options
                     Messages.format(Messages.FAILED_TO_LOAD,jar,e.getMessage()), e);
         }
     }
-    
-    
+
+
     /**
      * Guesses the schema language.
      */
@@ -823,16 +866,16 @@ public class Options
         // otherwise, use the file extension.
         // not a good solution, but very easy.
         if ((grammars != null) && (grammars.size() > 0)) {
-        String name = grammars.get(0).getSystemId().toLowerCase();
+            String name = grammars.get(0).getSystemId().toLowerCase();
 
-        if (name.endsWith(".rng"))
-            return Language.RELAXNG;
-        if (name.endsWith(".rnc"))
-            return Language.RELAXNG_COMPACT;
-        if (name.endsWith(".dtd"))
-            return Language.DTD;
-        if (name.endsWith(".wsdl"))
-            return Language.WSDL;
+            if (name.endsWith(".rng"))
+                return Language.RELAXNG;
+            if (name.endsWith(".rnc"))
+                return Language.RELAXNG_COMPACT;
+            if (name.endsWith(".dtd"))
+                return Language.DTD;
+            if (name.endsWith(".wsdl"))
+                return Language.WSDL;
         }
 
         // by default, assume XML Schema
@@ -843,7 +886,7 @@ public class Options
      * Creates a configured CodeWriter that produces files into the specified directory.
      */
     public CodeWriter createCodeWriter() throws IOException {
-        return createCodeWriter(new FileCodeWriter( targetDir, readOnly ));
+        return createCodeWriter(new FileCodeWriter( targetDir, readOnly, encoding ));
     }
 
     /**
@@ -868,10 +911,10 @@ public class Options
                 + Messages.format(Messages.AT)
                 + "' "
                 + Messages.format(Messages.TIME_FORMAT);
-        SimpleDateFormat dateFormat = new SimpleDateFormat(format);
+        SimpleDateFormat dateFormat = new SimpleDateFormat(format, Locale.ENGLISH);
 
         return Messages.format(
-                    Messages.FILE_PROLOG_COMMENT,
+            Messages.FILE_PROLOG_COMMENT,
             dateFormat.format(new Date()));
     }
 
@@ -879,7 +922,7 @@ public class Options
      * If a plugin failed to load, report.
      */
     private static String pluginLoadFailure;
-    
+
     /**
      * Looks for all "META-INF/services/[className]" files and
      * create one instance for each class name found inside this file.
@@ -887,7 +930,7 @@ public class Options
     private static <T> T[] findServices( Class<T> clazz, ClassLoader classLoader ) {
         // if true, print debug output
         final boolean debug = com.sun.tools.internal.xjc.util.Util.getSystemProperty(Options.class,"findServices")!=null;
-        
+
         // if we are running on Mustang or Dolphin, use ServiceLoader
         // so that we can take advantage of JSR-277 module system.
         try {
@@ -926,21 +969,21 @@ public class Options
         if(debug) {
             System.out.println("Looking for "+serviceId+" for add-ons");
         }
-        
+
         // try to find services in CLASSPATH
         try {
             Enumeration<URL> e = classLoader.getResources(serviceId);
             if(e==null) return (T[])Array.newInstance(clazz,0);
-    
+
             ArrayList<T> a = new ArrayList<T>();
             while(e.hasMoreElements()) {
                 URL url = e.nextElement();
                 BufferedReader reader=null;
-                
+
                 if(debug) {
                     System.out.println("Checking "+url+" for an add-on");
                 }
-                
+
                 try {
                     reader = new BufferedReader(new InputStreamReader(url.openStream()));
                     String impl;
@@ -979,7 +1022,7 @@ public class Options
                     }
                 }
             }
-            
+
             return a.toArray((T[])Array.newInstance(clazz,a.size()));
         } catch( Throwable e ) {
             // ignore any error
@@ -997,4 +1040,14 @@ public class Options
     public static String getBuildID() {
         return Messages.format(Messages.BUILD_ID);
     }
+
+    public static String normalizeSystemId(String systemId) {
+        try {
+            systemId = new URI(systemId).normalize().toString();
+        } catch (URISyntaxException e) {
+            // leave the system ID untouched. In my experience URI is often too strict
+        }
+        return systemId;
+    }
+
 }

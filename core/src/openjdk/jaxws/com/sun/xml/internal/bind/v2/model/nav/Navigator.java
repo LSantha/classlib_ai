@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,19 +25,23 @@
 
 package com.sun.xml.internal.bind.v2.model.nav;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.lang.reflect.Type;
 import java.util.Collection;
 
 import com.sun.xml.internal.bind.v2.runtime.Location;
 
 /**
  * Provides unified view of the underlying reflection library,
- * such as {@code java.lang.reflect} and/or APT.
+ * such as {@code java.lang.reflect} and/or Annotation Processing.
  *
  * <p>
  * This interface provides navigation over the reflection model
  * to decouple the caller from any particular implementation.
  * This allows the JAXB RI to reuse much of the code between
- * the compile time (which works on top of APT) and the run-time
+ * the compile time (which works on top of Annotation Processing) and the run-time
  * (which works on top of {@code java.lang.reflect})
  *
  * <p>
@@ -139,7 +143,7 @@ public interface Navigator<T,C,F,M> {
      * Note that this method does not list methods declared on base classes.
      *
      * @return
-     *      can be empty but always non-null. 
+     *      can be empty but always non-null.
      */
     Collection<? extends M> getDeclaredMethods(C clazz);
 
@@ -240,10 +244,6 @@ public interface Navigator<T,C,F,M> {
      */
     T getComponentType(T t);
 
-
-    /** The singleton instance. */
-    public static final ReflectionNavigator REFLECTION = new ReflectionNavigator();
-
     /**
      * Gets the i-th type argument from a parameterized type.
      *
@@ -302,6 +302,11 @@ public interface Navigator<T,C,F,M> {
     boolean isPublicMethod(M method);
 
     /**
+     * Returns true if the method is final.
+     */
+    boolean isFinalMethod(M method);
+
+    /**
      * Returns true if the field is public.
      */
     boolean isPublicField(F field);
@@ -335,7 +340,7 @@ public interface Navigator<T,C,F,M> {
      *
      * @return
      *      can be empty but never null.
-     */ 
+     */
     F[] getEnumConstants(C clazz);
 
     /**
@@ -352,14 +357,14 @@ public interface Navigator<T,C,F,M> {
     String getPackageName(C clazz);
 
     /**
-     * Finds the class/interface/enum/annotation of the given name.
+     * Finds ObjectFactory for the given referencePoint.
      *
      * @param referencePoint
      *      The class that refers to the specified class.
      * @return
      *      null if not found.
      */
-    C findClass(String className, C referencePoint);
+    C loadObjectFactory(C referencePoint, String packageName);
 
     /**
      * Returns true if this method is a bridge method as defined in JLS.
@@ -392,4 +397,12 @@ public interface Navigator<T,C,F,M> {
      * (static classes.)
      */
     boolean isInnerClass(C clazz);
+
+    /**
+     * Checks if types are the same
+     * @param t1 type
+     * @param t2 type
+     * @return true if types are the same
+     */
+    boolean isSameType(T t1, T t2);
 }

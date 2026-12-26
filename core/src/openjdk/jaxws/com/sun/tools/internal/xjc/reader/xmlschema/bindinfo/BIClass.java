@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.reader.xmlschema.bindinfo;
 
 import javax.xml.bind.annotation.XmlAttribute;
@@ -35,13 +36,13 @@ import com.sun.istack.internal.Nullable;
 
 /**
  * Class declaration.
- * 
+ *
  * This customization turns arbitrary schema component into a Java
  * content interface.
- * 
+ *
  * <p>
  * This customization is acknowledged by the ClassSelector.
- * 
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
@@ -52,11 +53,11 @@ public final class BIClass extends AbstractDeclarationImpl {
 
     @XmlAttribute(name="name")
     private String className;
-    
+
     /**
      * Gets the specified class name, or null if not specified.
      * (Not a fully qualified name.)
-     * 
+     *
      * @return
      *      Returns a class name. The caller should <em>NOT</em>
      *      apply XML-to-Java name conversion to the name
@@ -73,10 +74,10 @@ public final class BIClass extends AbstractDeclarationImpl {
             // don't change it
             return className;
     }
-    
+
     @XmlAttribute(name="implClass")
     private String userSpecifiedImplClass;
-    
+
     /**
      * Gets the fully qualified name of the
      * user-specified implementation class, if any.
@@ -85,9 +86,12 @@ public final class BIClass extends AbstractDeclarationImpl {
     public String getUserSpecifiedImplClass() {
         return userSpecifiedImplClass;
     }
-    
+
     @XmlAttribute(name="ref")
     private String ref;
+
+    @XmlAttribute(name="recursive", namespace=Const.XJC_EXTENSION_URI)
+    private String recursive;
 
     /**
      * Reference to the existing class, or null.
@@ -100,6 +104,10 @@ public final class BIClass extends AbstractDeclarationImpl {
         return ref;
     }
 
+    public String getRecursive() {
+        return recursive;
+    }
+
     @XmlElement
     private String javadoc;
     /**
@@ -107,9 +115,9 @@ public final class BIClass extends AbstractDeclarationImpl {
      * Can be null if none is specified.
      */
     public String getJavadoc() { return javadoc; }
-    
+
     public QName getName() { return NAME; }
-    
+
     public void setParent(BindInfo p) {
         super.setParent(p);
         // if this specifies a reference to external class,

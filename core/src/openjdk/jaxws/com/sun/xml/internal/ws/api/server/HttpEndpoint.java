@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,9 +22,11 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.api.server;
 
 import com.sun.istack.internal.NotNull;
+import com.sun.xml.internal.ws.transport.http.HttpAdapter;
 
 /**
  * Light-weight http server transport for {@link WSEndpoint}.
@@ -43,7 +45,7 @@ public abstract class HttpEndpoint {
      * @return transport object for the endpoint
      */
     public static HttpEndpoint create(@NotNull WSEndpoint endpoint) {
-        return new com.sun.xml.internal.ws.transport.http.server.HttpEndpoint(endpoint, null);
+        return new com.sun.xml.internal.ws.transport.http.server.HttpEndpoint(null, HttpAdapter.createAlone(endpoint));
     }
 
     /**

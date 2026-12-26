@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,7 +22,6 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-
 
 package com.sun.xml.internal.messaging.saaj.util;
 
@@ -110,7 +109,7 @@ public final class ByteOutputStream extends OutputStream {
     }
 
     public void write(byte[] b) {
-    	write(b, 0, b.length);
+        write(b, 0, b.length);
     }
 
     /**
@@ -136,7 +135,7 @@ public final class ByteOutputStream extends OutputStream {
     }
 
     /**
-     * Evil buffer reallocation method. 
+     * Evil buffer reallocation method.
      * Don't use it unless you absolutely have to.
      *
      * @deprecated

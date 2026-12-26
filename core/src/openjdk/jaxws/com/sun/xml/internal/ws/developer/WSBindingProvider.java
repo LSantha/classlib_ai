@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,9 +25,12 @@
 
 package com.sun.xml.internal.ws.developer;
 
+import com.sun.istack.internal.NotNull;
+import com.sun.xml.internal.ws.api.ComponentRegistry;
 import com.sun.xml.internal.ws.api.message.Header;
 import com.sun.xml.internal.ws.api.message.Headers;
-
+import com.sun.xml.internal.ws.api.addressing.WSEndpointReference;
+import com.sun.xml.internal.ws.api.client.WSPortInfo;
 import javax.xml.bind.JAXBContext;
 import javax.xml.namespace.QName;
 import javax.xml.ws.BindingProvider;
@@ -36,6 +39,7 @@ import javax.xml.ws.Service;
 import javax.xml.ws.Service.Mode;
 import java.util.List;
 import java.io.Closeable;
+import com.sun.org.glassfish.gmbal.ManagedObjectManager;
 
 /**
  * {@link BindingProvider} with JAX-WS RI's extension methods.
@@ -44,7 +48,7 @@ import java.io.Closeable;
  * @author Jitendra Kotamraju
  * @since 2.1EA3
  */
-public interface WSBindingProvider extends BindingProvider, Closeable {
+public interface WSBindingProvider extends BindingProvider, Closeable, ComponentRegistry {
     /**
      * Sets the out-bound headers to be added to messages sent from
      * this {@link BindingProvider}.
@@ -94,7 +98,7 @@ public interface WSBindingProvider extends BindingProvider, Closeable {
      * @param headers
      *      Can be null or empty.
      * @throws UnsupportedOperationException
-     *      If this {@lini WSBindingProvider} is a {@link Dispatch}
+     *      If this {@link WSBindingProvider} is a {@link Dispatch}
      *      that does not use JAXB.
      */
     void setOutboundHeaders(Object... headers);
@@ -117,4 +121,26 @@ public interface WSBindingProvider extends BindingProvider, Closeable {
      * @param address Address of the service
      */
     void setAddress(String address);
+
+    /**
+     * Similar to {link BindingProvider#getEndpointReference(}, but returns WSEndpointReference that has more
+     * convenience methods
+     *
+     * @return WSEndpointReference of the target servcie endpoint
+     *
+     * @since JAX-WS 2.2
+     */
+    WSEndpointReference getWSEndpointReference();
+
+    /**
+     *
+     * @return WSPortInfo object that captures the port information for which the stub is created.
+     * @since JAX-WS 2.2
+     */
+    WSPortInfo getPortInfo();
+
+    /**
+     * Get the ManagedObjectManager for this provider.
+     */
+    public @NotNull ManagedObjectManager getManagedObjectManager();
 }

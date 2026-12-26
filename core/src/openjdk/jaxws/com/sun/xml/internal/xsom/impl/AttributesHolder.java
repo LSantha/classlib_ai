@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,7 +23,6 @@
  * questions.
  */
 
-
 package com.sun.xml.internal.xsom.impl;
 
 import com.sun.xml.internal.xsom.XSAttGroupDecl;
@@ -45,16 +44,16 @@ import java.util.TreeMap;
 import java.util.LinkedHashMap;
 
 public abstract class AttributesHolder extends DeclarationImpl {
-    
+
     protected AttributesHolder( SchemaDocumentImpl _parent, AnnotationImpl _annon,
-        Locator loc, ForeignAttributesImpl _fa, String _name, boolean _anonymous ) {
-        
+                                Locator loc, ForeignAttributesImpl _fa, String _name, boolean _anonymous ) {
+
         super(_parent,_annon,loc,_fa,_parent.getTargetNamespace(),_name,_anonymous);
     }
-    
+
     /** set the local wildcard. */
     public abstract void setWildcard(WildcardImpl wc);
-    
+
     /**
      * Local attribute use.
      * Use linked hash map to guarantee the iteration order, and make it close to
@@ -91,7 +90,7 @@ public abstract class AttributesHolder extends DeclarationImpl {
     public XSAttributeUse getDeclaredAttributeUse( String nsURI, String localName ) {
         return attributes.get(new UName(nsURI,localName));
     }
-    
+
     public Iterator<AttributeUseImpl> iterateDeclaredAttributeUses() {
         return attributes.values().iterator();
     }
@@ -103,9 +102,9 @@ public abstract class AttributesHolder extends DeclarationImpl {
 
     /** {@link Ref.AttGroup}s that are directly refered from this. */
     protected final Set<Ref.AttGroup> attGroups = new HashSet<Ref.AttGroup>();
-    
+
     public void addAttGroup( Ref.AttGroup a ) { attGroups.add(a); }
-    
+
     // Iterates all AttGroups which are directly referenced from this component
     // this does not iterate att groups referenced from the base type
     public Iterator<XSAttGroupDecl> iterateAttGroups() {

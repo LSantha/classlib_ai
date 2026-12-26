@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.ws.processor.model.jaxb;
 
 import com.sun.tools.internal.xjc.api.Property;
@@ -45,6 +46,11 @@ public class JAXBProperty {
     private QName elementName;
 
     /**
+     * @see Property#rawName()
+     */
+    private QName rawTypeName;
+
+    /**
      * Default constructor for the persistence.
      */
     public JAXBProperty() {}
@@ -56,6 +62,7 @@ public class JAXBProperty {
         this.name = prop.name();
         this.type = new JAXBTypeAndAnnotation(prop.type());
         this.elementName = prop.elementName();
+        this.rawTypeName = prop.rawName();
     }
 
     /**
@@ -65,10 +72,14 @@ public class JAXBProperty {
         return name;
     }
 
+    public QName getRawTypeName() {
+        return rawTypeName;
+    }
+
     public void setName(String name) {
         this.name = name;
     }
-    
+
     public JAXBTypeAndAnnotation getType() {
         return type;
     }

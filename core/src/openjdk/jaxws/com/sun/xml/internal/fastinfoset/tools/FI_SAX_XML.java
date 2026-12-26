@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,8 +25,6 @@
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
 
-
-
 package com.sun.xml.internal.fastinfoset.tools;
 
 import com.sun.xml.internal.org.jvnet.fastinfoset.FastInfosetSource;
@@ -37,17 +35,17 @@ import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.stream.StreamResult;
 
 public class FI_SAX_XML extends TransformInputOutput {
-    
+
     public FI_SAX_XML() {
     }
-    
+
     public void parse(InputStream finf, OutputStream xml) throws Exception {
         Transformer tx = TransformerFactory.newInstance().newTransformer();
         tx.transform(new FastInfosetSource(finf), new StreamResult(xml));
     }
-    
-    public static void main(String[] args) throws Exception {        
+
+    public static void main(String[] args) throws Exception {
         FI_SAX_XML p = new FI_SAX_XML();
         p.parse(args);
-    }    
+    }
 }

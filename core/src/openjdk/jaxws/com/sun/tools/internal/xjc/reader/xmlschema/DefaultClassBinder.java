@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.reader.xmlschema;
 import static com.sun.tools.internal.xjc.reader.xmlschema.BGMBuilder.getName;
 
@@ -65,6 +66,7 @@ import com.sun.xml.internal.xsom.XSModelGroupDecl;
 import com.sun.xml.internal.xsom.XSNotation;
 import com.sun.xml.internal.xsom.XSParticle;
 import com.sun.xml.internal.xsom.XSSchema;
+import com.sun.xml.internal.xsom.XSSchemaSet;
 import com.sun.xml.internal.xsom.XSSimpleType;
 import com.sun.xml.internal.xsom.XSType;
 import com.sun.xml.internal.xsom.XSWildcard;
@@ -84,6 +86,7 @@ final class DefaultClassBinder implements ClassBinder
     protected final BGMBuilder builder = Ring.get(BGMBuilder.class);
     protected final ClassSelector selector = Ring.get(ClassSelector.class);
 
+    protected final XSSchemaSet schemas = Ring.get(XSSchemaSet.class);
 
     public CElement attGroupDecl(XSAttGroupDecl decl) {
         return allow(decl,decl.getName());
@@ -399,9 +402,36 @@ final class DefaultClassBinder implements ClassBinder
      *      if a name is not given by the customization.
      */
     private CElement allow( XSComponent component, String defaultBaseName ) {
+
+        BIClass decl = null;
+
+        if(component instanceof XSComplexType) {
+            XSType complexType = (XSType)component;
+
+            BIClass lastFoundRecursiveBiClass = null;
+
+            if(complexType.getName() != null) {
+                while( ! schemas.getAnyType().equals(complexType)) {
+                    BindInfo bindInfo = builder.getBindInfo(complexType);
+                    BIClass biClass = bindInfo.get(BIClass.class);
+
+                    if(biClass != null && "true".equals(biClass.getRecursive()))
+                        lastFoundRecursiveBiClass = biClass;
+
+                    complexType = complexType.getBaseType();
+                }
+            }
+
+            // use this as biclass for current component
+            decl = lastFoundRecursiveBiClass;
+
+        }
+
         BindInfo bindInfo = builder.getBindInfo(component);
-        BIClass decl=bindInfo.get(BIClass.class);
-        if(decl==null)  return null;
+        if(decl == null) {
+            decl = bindInfo.get(BIClass.class);
+            if(decl==null)  return null;
+        }
 
         decl.markAsAcknowledged();
 

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -50,19 +50,19 @@ public final class NameList {
     /**
      * Local names by their indices. No nulls in this array.
      * Read-only.
-     */ 
+     */
     public final String[] localNames;
 
     /**
      * Number of Names for elements
      */
     public final int numberOfElementNames;
-    
+
     /**
      * Number of Names for attributes
      */
     public final int numberOfAttributeNames;
-    
+
     public NameList(String[] namespaceURIs, boolean[] nsUriCannotBeDefaulted, String[] localNames, int numberElementNames, int numberAttributeNames) {
         this.namespaceURIs = namespaceURIs;
         this.nsUriCannotBeDefaulted = nsUriCannotBeDefaulted;

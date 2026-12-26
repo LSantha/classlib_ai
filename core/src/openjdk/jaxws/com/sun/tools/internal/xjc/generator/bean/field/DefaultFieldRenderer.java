@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,17 +22,16 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.generator.bean.field;
 
 import java.util.ArrayList;
 
 import com.sun.tools.internal.xjc.generator.bean.ClassOutlineImpl;
-import com.sun.tools.internal.xjc.model.CElement;
 import com.sun.tools.internal.xjc.model.CPropertyInfo;
 import com.sun.tools.internal.xjc.model.CReferencePropertyInfo;
 import com.sun.tools.internal.xjc.outline.FieldOutline;
 import java.io.Serializable;
-import java.util.Set;
 
 /**
  * Default implementation of the FieldRendererFactory
@@ -48,7 +47,7 @@ import java.util.Set;
 final class DefaultFieldRenderer implements FieldRenderer {
 
     private final FieldRendererFactory frf;
-    
+
     /**
      * Use {@link FieldRendererFactory#getDefault()}.
      */
@@ -60,14 +59,14 @@ final class DefaultFieldRenderer implements FieldRenderer {
         this.frf = frf;
         this.defaultCollectionFieldRenderer = defaultCollectionFieldRenderer;
     }
-    
+
     private FieldRenderer defaultCollectionFieldRenderer;
 
 
     public FieldOutline generate(ClassOutlineImpl outline, CPropertyInfo prop) {
         return decideRenderer(outline,prop).generate(outline,prop);
     }
-    
+
     private FieldRenderer decideRenderer(ClassOutlineImpl outline, CPropertyInfo prop) {
 
         if (prop instanceof CReferencePropertyInfo) {
@@ -92,11 +91,11 @@ final class DefaultFieldRenderer implements FieldRenderer {
                 // otherwise use the default non-collection field
                 return frf.getSingle();
         }
-        
+
         if( defaultCollectionFieldRenderer==null ) {
             return frf.getList(outline.parent().getCodeModel().ref(ArrayList.class));
         }
-        
+
         // this field is a collection field.
         // use untyped list as the default. This is consistent
         // to the JAXB spec.

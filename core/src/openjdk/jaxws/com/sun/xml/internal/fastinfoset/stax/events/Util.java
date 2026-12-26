@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -32,19 +32,19 @@ import javax.xml.stream.XMLStreamConstants;
 /** A Utility class for the StAX Events implementation.
  */
 public class Util {
-    
+
     /**
      * A string is empty if it's null or contains nothing
      *
      * @param s The string to check.
      */
     public static boolean isEmptyString(String s) {
-        if (s != null && !s.equals("")) 
+        if (s != null && !s.equals(""))
             return false;
         else
             return true;
-    } 
-    
+    }
+
     public final static String getEventTypeString(int eventType) {
         switch (eventType){
             case XMLStreamConstants.START_ELEMENT:
@@ -72,5 +72,5 @@ public class Util {
         }
         return "UNKNOWN_EVENT_TYPE";
     }
-    
+
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -56,7 +56,7 @@ public final class NavigatorImpl implements Navigator<NType,NClass,Void,Void> {
             EagerNType ent = (EagerNType) nt;
             if (base instanceof EagerNClass) {
                 EagerNClass enc = (EagerNClass) base;
-                return create(REFLECTION.getBaseClass(ent.t, enc.c));
+                return create(Utils.REFLECTION_NAVIGATOR.getBaseClass(ent.t, enc.c));
             }
             // lazy class can never be a base type of an eager type
             return null;
@@ -128,6 +128,10 @@ public final class NavigatorImpl implements Navigator<NType,NClass,Void,Void> {
         throw new UnsupportedOperationException();
     }
 
+    public boolean isFinalMethod(Void aVoid) {
+        throw new UnsupportedOperationException();
+    }
+
     public boolean isSubClassOf(NType sub, NType sup) {
         throw new UnsupportedOperationException();
     }
@@ -172,7 +176,7 @@ public final class NavigatorImpl implements Navigator<NType,NClass,Void,Void> {
     public NType getTypeArgument(NType nt, int i) {
         if (nt instanceof EagerNType) {
             EagerNType ent = (EagerNType) nt;
-            return create(REFLECTION.getTypeArgument(ent.t,i));
+            return create(Utils.REFLECTION_NAVIGATOR.getTypeArgument(ent.t,i));
         }
         if (nt instanceof NClassByJClass) {
             NClassByJClass nnt = (NClassByJClass) nt;
@@ -185,7 +189,7 @@ public final class NavigatorImpl implements Navigator<NType,NClass,Void,Void> {
     public boolean isParameterizedType(NType nt) {
         if (nt instanceof EagerNType) {
             EagerNType ent = (EagerNType) nt;
-            return REFLECTION.isParameterizedType(ent.t);
+            return Utils.REFLECTION_NAVIGATOR.isParameterizedType(ent.t);
         }
         if (nt instanceof NClassByJClass) {
             NClassByJClass nnt = (NClassByJClass) nt;
@@ -203,7 +207,7 @@ public final class NavigatorImpl implements Navigator<NType,NClass,Void,Void> {
         return create(primitiveType);
     }
 
-
+    @SuppressWarnings("FinalStaticMethod")
     public static final NType create(Type t) {
         if(t==null)     return null;
         if(t instanceof Class)
@@ -232,17 +236,18 @@ public final class NavigatorImpl implements Navigator<NType,NClass,Void,Void> {
     public Location getClassLocation(final NClass c) {
         // not really needed for XJC but doesn't hurt to have one
         return new Location() {
+            @Override
             public String toString() {
                 return c.fullName();
             }
         };
     }
 
-    public Location getFieldLocation(Void _) {
+    public Location getFieldLocation(Void v) {
         throw new IllegalStateException();
     }
 
-    public Location getMethodLocation(Void _) {
+    public Location getMethodLocation(Void v) {
         throw new IllegalStateException();
     }
 
@@ -299,8 +304,8 @@ public final class NavigatorImpl implements Navigator<NType,NClass,Void,Void> {
         throw new UnsupportedOperationException();
     }
 
-    public NClass findClass(String className, NClass referencePoint) {
-        // TODO: implement this method later
+    @Override
+    public NClass loadObjectFactory(NClass referencePoint, String pkg) {
         throw new UnsupportedOperationException();
     }
 
@@ -322,5 +327,10 @@ public final class NavigatorImpl implements Navigator<NType,NClass,Void,Void> {
 
     public boolean isInnerClass(NClass clazz) {
         throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public boolean isSameType(NType t1, NType t2) {
+         throw new UnsupportedOperationException();
     }
 }

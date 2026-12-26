@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -89,7 +89,7 @@ import com.sun.xml.internal.bind.v2.util.EditDistance;
  *
  * @author Kohsuke Kawaguchi (kk@kohsuke.org)
  */
-class ClassInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M>
+public class ClassInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M>
     implements ClassInfo<T,C>, Element<T,C> {
 
     protected final C clazz;
@@ -171,8 +171,15 @@ class ClassInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M>
             propOrder = DEFAULT_ORDER;
         }
 
+        // obtain XmlAccessorOrder and  set proporder (XmlAccessorOrder can be defined for whole package)
+        // (<xs:all> vs <xs:sequence>)
+        XmlAccessorOrder xao = reader().getPackageAnnotation(XmlAccessorOrder.class, clazz, this);
+        if((xao != null) && (xao.value() == XmlAccessOrder.UNDEFINED)) {
+            propOrder = null;
+        }
+
         // obtain XmlAccessorOrder and  set proporder (<xs:all> vs <xs:sequence>)
-        XmlAccessorOrder xao = reader().getClassAnnotation(XmlAccessorOrder.class, clazz, this);
+        xao = reader().getClassAnnotation(XmlAccessorOrder.class, clazz, this);
         if((xao != null) && (xao.value() == XmlAccessOrder.UNDEFINED)) {
             propOrder = null;
         }
@@ -185,14 +192,13 @@ class ClassInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M>
         // the class must have the default constructor
         if (!hasFactoryConstructor(t)){
             if(!nav().hasDefaultConstructor(clazz)){
-                Messages msg;
-                if(nav().isInnerClass(clazz))
-                    msg = Messages.CANT_HANDLE_INNER_CLASS;
-                else
-                    msg = Messages.NO_DEFAULT_CONSTRUCTOR;
-
-                builder.reportError(new IllegalAnnotationException(
-                    msg.format(nav().getClassName(clazz)), this ));
+                if(nav().isInnerClass(clazz)) {
+                    builder.reportError(new IllegalAnnotationException(
+                        Messages.CANT_HANDLE_INNER_CLASS.format(nav().getClassName(clazz)), this ));
+                } else if (elementName != null) {
+                    builder.reportError(new IllegalAnnotationException(
+                        Messages.NO_DEFAULT_CONSTRUCTOR.format(nav().getClassName(clazz)), this ));
+                }
             }
         }
     }
@@ -207,7 +213,7 @@ class ClassInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M>
                 NonElement<T,C> b = builder.getClassInfo(s, true, this);
                 if(b instanceof ClassInfoImpl) {
                     baseClass = (ClassInfoImpl<T,C,F,M>) b;
-                baseClass.hasSubClasses = true;
+                    baseClass.hasSubClasses = true;
                 } else {
                     baseClass = null;
                 }
@@ -402,7 +408,7 @@ class ClassInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M>
         }
 
         return false;
-    }
+        }
 
     public PropertyInfo<T,C> getProperty(String name) {
         for( PropertyInfo<T,C> p: getProperties() ) {
@@ -535,7 +541,7 @@ class ClassInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M>
                     });
                     boolean isOverriding = (i > (properties.size()-1)) ? false : properties.get(i).hasAnnotation(OverrideAnnotationOf.class);
                     if (!isOverriding) {
-                    builder.reportError(new IllegalAnnotationException(
+                        builder.reportError(new IllegalAnnotationException(
                         Messages.PROPERTY_ORDER_CONTAINS_UNUSED_ENTRY.format(unusedName,nearest),ClassInfoImpl.this));
                     }
                 }
@@ -793,6 +799,10 @@ class ClassInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M>
                     group = PropertyGroup.MAP;
                 else
                     group = PropertyGroup.ELEMENT;
+            } else if (group.equals(PropertyGroup.ELEMENT)) { // see issue 791 - make sure @XmlElement annotated map property is mapped to map
+                if (nav().isSubClassOf( seed.getRawType(), nav().ref(Map.class)) && !seed.hasAnnotation(XmlJavaTypeAdapter.class)) {
+                    group = PropertyGroup.MAP;
+                }
             }
 
             // group determined by now
@@ -946,15 +956,15 @@ class ClassInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M>
                 // checking if the method is overriding others isn't free,
                 // so we don't compute it if it's not necessary.
                 isOverriding = (getter!=null && nav().isOverriding(getter,c))
-                            || (setter!=null && nav().isOverriding(setter,c));
+                            && (setter!=null && nav().isOverriding(setter,c));
             }
 
             if((at==XmlAccessType.PROPERTY && !isOverriding)
-            || (at==XmlAccessType.PUBLIC_MEMBER && isConsideredPublic(getter) && isConsideredPublic(setter) && !isOverriding)
+                || (at==XmlAccessType.PUBLIC_MEMBER && isConsideredPublic(getter) && isConsideredPublic(setter) && !isOverriding)
             || hasAnnotation) {
                 // make sure that the type is consistent
                 if(getter!=null && setter!=null
-                && !nav().getReturnType(getter).equals(nav().getMethodParameters(setter)[0])) {
+                && !nav().isSameType(nav().getReturnType(getter), nav().getMethodParameters(setter)[0])) {
                     // inconsistent
                     builder.reportError(new IllegalAnnotationException(
                         Messages.GETTER_SETTER_INCOMPATIBLE_TYPE.format(
@@ -1005,7 +1015,6 @@ class ClassInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M>
         if(shouldRecurseSuperClass(sc))
             collectGetterSetters(sc,getters,setters);
 
-
         Collection<? extends M> methods = nav().getDeclaredMethods(c);
         Map<String,List<M>> allSetters = new LinkedHashMap<String,List<M>>();
         for( M method : methods ) {
@@ -1022,24 +1031,22 @@ class ClassInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M>
                 continue;
             }
 
-            // don't look at XmlTransient on properties. We'll deal with that later.
-
             // is this a get method?
             String propName = getPropertyNameFromGetMethod(name);
             if(propName!=null && arity==0) {
-                getters.put(propName,method);
+                    getters.put(propName,method);
                 used = true;
             }
 
             // is this a set method?
             propName = getPropertyNameFromSetMethod(name);
             if(propName!=null && arity==1) {
-                List<M> propSetters = allSetters.get(propName);
-                if(null == propSetters){
-                    propSetters = new ArrayList<M>();
-                    allSetters.put(propName, propSetters);
-                }
-                propSetters.add(method);
+                    List<M> propSetters = allSetters.get(propName);
+                    if(null == propSetters){
+                        propSetters = new ArrayList<M>();
+                        allSetters.put(propName, propSetters);
+                    }
+                    propSetters.add(method);
                 used = true; // used check performed later
             }
 
@@ -1059,7 +1066,7 @@ class ClassInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M>
             T getterType = nav().getReturnType(getter);
             for (M setter : propSetters) {
                 T setterType = nav().getMethodParameters(setter)[0];
-                if (setterType.equals(getterType)) {
+                if (nav().isSameType(setterType, getterType)) {
                     setters.put(propName, setter);
                     break;
                 }
@@ -1276,13 +1283,13 @@ class ClassInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M>
         String method = t.factoryMethod();
         T fClass = reader().getClassValue(t, "factoryClass");
         if (method.length() > 0){
-            if(fClass.equals(nav().ref(XmlType.DEFAULT.class))){
+            if(nav().isSameType(fClass, nav().ref(XmlType.DEFAULT.class))){
                 fClass = nav().use(clazz);
             }
             for(M m: nav().getDeclaredMethods(nav().asDecl(fClass))){
                 //- Find the zero-arg public static method with the required return type
                 if (nav().getMethodName(m).equals(method) &&
-                    nav().getReturnType(m).equals(nav().use(clazz)) &&
+                    nav().isSameType(nav().getReturnType(m), nav().use(clazz)) &&
                     nav().getMethodParameters(m).length == 0 &&
                     nav().isStaticMethod(m)){
                     factoryMethod = m;
@@ -1293,7 +1300,7 @@ class ClassInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M>
                 builder.reportError(new IllegalAnnotationException(
                 Messages.NO_FACTORY_METHOD.format(nav().getClassName(nav().asDecl(fClass)), method), this ));
             }
-        } else if(!fClass.equals(nav().ref(XmlType.DEFAULT.class))){
+        } else if(!nav().isSameType(fClass, nav().ref(XmlType.DEFAULT.class))){
             builder.reportError(new IllegalAnnotationException(
                 Messages.FACTORY_CLASS_NEEDS_FACTORY_METHOD.format(nav().getClassName(nav().asDecl(fClass))), this ));
         }
@@ -1304,6 +1311,7 @@ class ClassInfoImpl<T,C,F,M> extends TypeInfoImpl<T,C,F,M>
         return (Method) factoryMethod;
     }
 
+    @Override
     public String toString() {
         return "ClassInfo("+clazz+')';
     }

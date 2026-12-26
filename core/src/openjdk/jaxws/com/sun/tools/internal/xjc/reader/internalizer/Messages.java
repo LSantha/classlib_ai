@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -38,7 +38,7 @@ class Messages
         String text = ResourceBundle.getBundle(Messages.class.getPackage().getName() +".MessageBundle").getString(property);
         return MessageFormat.format(text,args);
     }
-    
+
     static final String ERR_INCORRECT_SCHEMA_REFERENCE = // args:2
         "Internalizer.IncorrectSchemaReference";
     static final String ERR_XPATH_EVAL = // arg:1
@@ -79,4 +79,7 @@ class Messages
         "ERR_FILENAME_IS_NOT_URI";
     static final String ERR_GENERAL_SCHEMA_CORRECTNESS_ERROR = // arg:1
         "ERR_GENERAL_SCHEMA_CORRECTNESS_ERROR";
+    static final String DOMFOREST_INPUTSOURCE_IOEXCEPTION = // arg:2
+        "DOMFOREST_INPUTSOURCE_IOEXCEPTION";
+
 }

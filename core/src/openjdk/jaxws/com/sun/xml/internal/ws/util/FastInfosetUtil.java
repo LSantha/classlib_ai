@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -32,7 +32,7 @@ import javax.xml.stream.XMLStreamReader;
 import java.io.InputStream;
 
 public class FastInfosetUtil {
-    
+
     /**
      * Returns the FI parser allocated for this thread.
      */
@@ -40,8 +40,8 @@ public class FastInfosetUtil {
         // Check if compatible implementation of FI was found
         if (FastInfosetReflection.fiStAXDocumentParser_new == null) {
             throw new XMLReaderException("fastinfoset.noImplementation");
-    }
-    
+        }
+
         try {
             // Do not use StAX pluggable layer for FI
             Object sdp = FastInfosetReflection.fiStAXDocumentParser_new.newInstance();

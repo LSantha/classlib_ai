@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,6 +25,7 @@
 
 package com.sun.xml.internal.bind.api.impl;
 
+import javax.lang.model.SourceVersion;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.StringTokenizer;
@@ -172,7 +173,7 @@ public interface NameConverter
                 token = removeIllegalIdentifierChars( token );
 
                 // this will check for reserved keywords
-                if( !NameUtil.isJavaIdentifier( token ) ) {
+                if (SourceVersion.isKeyword(token.toLowerCase())) {
                     token = '_' + token;
                 }
 
@@ -185,19 +186,16 @@ public interface NameConverter
 
 
         private static String removeIllegalIdentifierChars(String token) {
-            StringBuffer newToken = new StringBuffer();
+            StringBuilder newToken = new StringBuilder(token.length() + 1); // max expected length
             for( int i = 0; i < token.length(); i++ ) {
                 char c = token.charAt( i );
-
-                if( i ==0 && !Character.isJavaIdentifierStart( c ) ) {
-                    // prefix an '_' if the first char is illegal
-                    newToken.append('_').append(c);
-                } else if( !Character.isJavaIdentifierPart( c ) ) {
-                    // replace the char with an '_' if it is illegal
-                    newToken.append( '_' );
+                if (i == 0 && !Character.isJavaIdentifierStart(c)) { // c can't be used as FIRST char
+                    newToken.append('_');
+                }
+                if (!Character.isJavaIdentifierPart(c)) { // c can't be used
+                    newToken.append('_');
                 } else {
-                    // add the legal char
-                    newToken.append( c );
+                    newToken.append(c); // c is valid
                 }
             }
             return newToken.toString();
@@ -262,7 +260,7 @@ public interface NameConverter
     public static final NameConverter smart = new Standard() {
         public String toConstantName( String token ) {
             String name = super.toConstantName(token);
-            if( NameUtil.isJavaIdentifier(name) )
+            if(!SourceVersion.isKeyword(name))
                 return name;
             else
                 return '_'+name;

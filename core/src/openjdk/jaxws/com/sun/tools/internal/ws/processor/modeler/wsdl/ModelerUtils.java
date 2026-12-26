@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.ws.processor.modeler.wsdl;
 
 import com.sun.tools.internal.ws.processor.model.AbstractType;
@@ -106,7 +107,7 @@ class ModelerUtils {
      * @param prop
      * @param jaxbType
      * @param block
-     * @return
+     * @return unwrapped parameter
      */
     private static Parameter createUnwrappedParameter(JAXBProperty prop,
             JAXBType jaxbType, Block block, JAXBStructuredType type,
@@ -171,7 +172,7 @@ class ModelerUtils {
         parameter.setProperty(ModelProperties.PROPERTY_PARAM_MESSAGE_PART_NAME,
                 partName);
         parameter.setEmbedded(false);
-        parameter.setType(jaxbType);        
+        parameter.setType(jaxbType);
         parameter.setTypeName(jaxbType.getJavaType().getType().getName());
         parameter.setBlock(block);
         return parameter;
@@ -223,6 +224,23 @@ class ModelerUtils {
             }
         }
         return false;
+    }
+
+    public static QName getRawTypeName(Parameter parameter) {
+        String name = parameter.getName();
+
+        if (parameter.getType() instanceof JAXBType) {
+            JAXBType jt = (JAXBType)parameter.getType();
+            if (jt.isUnwrappable()) {
+                List<JAXBProperty> props = jt.getWrapperChildren();
+                for(JAXBProperty prop: props) {
+                    if (prop.getName().equals(name)) {
+                        return prop.getRawTypeName();
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     /**

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.bind.v2.runtime;
 
 import java.io.IOException;
@@ -38,13 +39,10 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.TreeSet;
-import java.security.AccessController;
-import java.security.PrivilegedAction;
-
 import javax.xml.bind.Binder;
-import javax.xml.bind.DatatypeConverter;
 import javax.xml.bind.JAXBContext;
 import javax.xml.bind.JAXBElement;
 import javax.xml.bind.JAXBException;
@@ -55,6 +53,8 @@ import javax.xml.bind.Unmarshaller;
 import javax.xml.bind.Validator;
 import javax.xml.bind.annotation.XmlAttachmentRef;
 import javax.xml.bind.annotation.XmlList;
+import javax.xml.bind.annotation.XmlNs;
+import javax.xml.bind.annotation.XmlSchema;
 import javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 import javax.xml.namespace.QName;
 import javax.xml.parsers.DocumentBuilder;
@@ -65,13 +65,12 @@ import javax.xml.transform.Result;
 import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerConfigurationException;
 import javax.xml.transform.TransformerFactory;
-import javax.xml.transform.sax.SAXResult;
 import javax.xml.transform.sax.SAXTransformerFactory;
 import javax.xml.transform.sax.TransformerHandler;
 
 import com.sun.istack.internal.NotNull;
 import com.sun.istack.internal.Pool;
-import com.sun.xml.internal.bind.DatatypeConverterImpl;
+import com.sun.xml.internal.bind.v2.WellKnownNamespace;
 import com.sun.xml.internal.bind.api.AccessorException;
 import com.sun.xml.internal.bind.api.Bridge;
 import com.sun.xml.internal.bind.api.BridgeContext;
@@ -82,7 +81,6 @@ import com.sun.xml.internal.bind.api.RawAccessor;
 import com.sun.xml.internal.bind.api.TypeReference;
 import com.sun.xml.internal.bind.unmarshaller.DOMScanner;
 import com.sun.xml.internal.bind.util.Which;
-import com.sun.xml.internal.bind.v2.WellKnownNamespace;
 import com.sun.xml.internal.bind.v2.model.annotation.RuntimeAnnotationReader;
 import com.sun.xml.internal.bind.v2.model.annotation.RuntimeInlineAnnotationReader;
 import com.sun.xml.internal.bind.v2.model.core.Adapter;
@@ -91,7 +89,6 @@ import com.sun.xml.internal.bind.v2.model.core.Ref;
 import com.sun.xml.internal.bind.v2.model.impl.RuntimeBuiltinLeafInfoImpl;
 import com.sun.xml.internal.bind.v2.model.impl.RuntimeModelBuilder;
 import com.sun.xml.internal.bind.v2.model.nav.Navigator;
-import com.sun.xml.internal.bind.v2.model.nav.ReflectionNavigator;
 import com.sun.xml.internal.bind.v2.model.runtime.RuntimeArrayInfo;
 import com.sun.xml.internal.bind.v2.model.runtime.RuntimeBuiltinLeafInfo;
 import com.sun.xml.internal.bind.v2.model.runtime.RuntimeClassInfo;
@@ -111,6 +108,7 @@ import com.sun.xml.internal.bind.v2.runtime.unmarshaller.UnmarshallingContext;
 import com.sun.xml.internal.bind.v2.schemagen.XmlSchemaGenerator;
 import com.sun.xml.internal.bind.v2.util.EditDistance;
 import com.sun.xml.internal.bind.v2.util.QNameMap;
+import com.sun.xml.internal.bind.v2.util.XmlFactory;
 import com.sun.xml.internal.txw2.output.ResultFactory;
 
 import org.w3c.dom.Document;
@@ -118,7 +116,6 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
-import org.xml.sax.helpers.DefaultHandler;
 
 /**
  * This class provides the implementation of JAXBContext.
@@ -137,7 +134,7 @@ public final class JAXBContextImpl extends JAXBRIContext {
      * whereas {@link JAXBContextImpl} is.
      * Lazily created.
      */
-    private static SAXTransformerFactory tf;
+    private volatile static SAXTransformerFactory tf;
 
     /**
      * Shared instance of {@link DocumentBuilder}.
@@ -220,49 +217,62 @@ public final class JAXBContextImpl extends JAXBRIContext {
      */
     public final boolean retainPropertyInfo;
 
+    /**
+     * Suppress reflection accessor warnings.
+     */
+    public final boolean supressAccessorWarnings;
+
+    /**
+     * Improved xsi type handling.
+     */
+    public final boolean improvedXsiTypeHandling;
+
+    /**
+     * Disable security processing.
+     */
+    public final boolean disableSecurityProcessing;
+
     private WeakReference<RuntimeTypeInfoSet> typeInfoSetCache;
 
-    private @NotNull RuntimeAnnotationReader annotaitonReader;
+    private @NotNull RuntimeAnnotationReader annotationReader;
 
     private /*almost final*/ boolean hasSwaRef;
     private final @NotNull Map<Class,Class> subclassReplacements;
 
     /**
-     * If true, we aim for faster {@link JAXBContext} instanciation performance,
+     * If true, we aim for faster {@link JAXBContext} instantiation performance,
      * instead of going after efficient sustained unmarshalling/marshalling performance.
      *
      * @since 2.0.4
      */
     public final boolean fastBoot;
 
+    private Set<XmlNs> xmlNsSet = null;
+
     /**
+     * Returns declared XmlNs annotations (from package-level annotation XmlSchema
      *
-     * @param typeRefs
-     *      used to build {@link Bridge}s. Can be empty.
-     * @param c14nSupport
-     *      {@link #c14nSupport}.
-     * @param xmlAccessorFactorySupport
-     *      Use custom com.sun.xml.internal.bind.v2.runtime.reflect.Accessor implementation.
+     * @return set of all present XmlNs annotations
      */
-    public JAXBContextImpl(JAXBContextBuilder builder) throws JAXBException {
+    public Set<XmlNs> getXmlNsSet() {
+        return xmlNsSet;
+    }
+
+    private JAXBContextImpl(JAXBContextBuilder builder) throws JAXBException {
 
         this.defaultNsUri = builder.defaultNsUri;
         this.retainPropertyInfo = builder.retainPropertyInfo;
-        this.annotaitonReader = builder.annotationReader;
+        this.annotationReader = builder.annotationReader;
         this.subclassReplacements = builder.subclassReplacements;
         this.c14nSupport = builder.c14nSupport;
         this.classes = builder.classes;
         this.xmlAccessorFactorySupport = builder.xmlAccessorFactorySupport;
         this.allNillable = builder.allNillable;
+        this.supressAccessorWarnings = builder.supressAccessorWarnings;
+        this.improvedXsiTypeHandling = builder.improvedXsiTypeHandling;
+        this.disableSecurityProcessing = builder.disableSecurityProcessing;
 
         Collection<TypeReference> typeRefs = builder.typeRefs;
-
-        AccessController.doPrivileged(new PrivilegedAction<Void>() {
-            public Void run() {
-                DatatypeConverter.setDatatypeConverter(DatatypeConverterImpl.theInstance);
-                return null;
-            }
-        });
 
         boolean fastB;
         try {
@@ -271,8 +281,6 @@ public final class JAXBContextImpl extends JAXBRIContext {
             fastB = false;
         }
         this.fastBoot = fastB;
-
-        System.arraycopy(classes,0,this.classes,0,classes.length);
 
         RuntimeTypeInfoSet typeSet = getTypeInfoSet();
 
@@ -301,11 +309,20 @@ public final class JAXBContextImpl extends JAXBRIContext {
                 typeMap.put( qn, ai );
         }
 
-        for( RuntimeClassInfo ci : typeSet.beans().values() ) {
-            ClassBeanInfoImpl<?> bi = getOrCreate(ci);
+        for( Entry<Class, ? extends RuntimeClassInfo> e : typeSet.beans().entrySet() ) {
+            ClassBeanInfoImpl<?> bi = getOrCreate(e.getValue());
+
+            XmlSchema xs = this.annotationReader.getPackageAnnotation(XmlSchema.class, e.getKey(), null);
+            if(xs != null) {
+                if(xs.xmlns() != null && xs.xmlns().length > 0) {
+                    if(xmlNsSet == null)
+                        xmlNsSet = new HashSet<XmlNs>();
+                    xmlNsSet.addAll(Arrays.asList(xs.xmlns()));
+                }
+            }
 
             if(bi.isElement())
-                rootMap.put( ci.getElementName(), bi );
+                rootMap.put( e.getValue().getElementName(), bi );
 
             for (QName qn : bi.getTypeNames())
                 typeMap.put( qn, bi );
@@ -343,7 +360,7 @@ public final class JAXBContextImpl extends JAXBRIContext {
             beanInfoMap.put( e.getKey(), beanInfoMap.get(e.getValue()) );
 
         // build bridges
-        ReflectionNavigator nav = typeSet.getNavigator();
+        Navigator<Type, Class, Field, Method> nav = typeSet.getNavigator();
 
         for (TypeReference tr : typeRefs) {
             XmlJavaTypeAdapter xjta = tr.get(XmlJavaTypeAdapter.class);
@@ -351,7 +368,7 @@ public final class JAXBContextImpl extends JAXBRIContext {
             XmlList xl = tr.get(XmlList.class);
 
             // eventually compute the in-memory type
-            Class erasedType = nav.erasure(tr.type);
+            Class erasedType = (Class) nav.erasure(tr.type);
 
             if(xjta!=null) {
                 a = new Adapter<Type,Class>(xjta.value(),nav);
@@ -362,7 +379,7 @@ public final class JAXBContextImpl extends JAXBRIContext {
             }
 
             if(a!=null) {
-                erasedType = nav.erasure(a.defaultType);
+                erasedType = (Class) nav.erasure(a.defaultType);
             }
 
             Name name = nameBuilder.createElementName(tr.tagName);
@@ -383,7 +400,7 @@ public final class JAXBContextImpl extends JAXBRIContext {
 
         for (JaxBeanInfo bi : beanInfos.values())
             bi.wrapUp();
-        
+
         // no use for them now
         nameBuilder = null;
         beanInfos = null;
@@ -417,7 +434,7 @@ public final class JAXBContextImpl extends JAXBRIContext {
                 return r;
         }
 
-        final RuntimeModelBuilder builder = new RuntimeModelBuilder(this,annotaitonReader,subclassReplacements,defaultNsUri);
+        final RuntimeModelBuilder builder = new RuntimeModelBuilder(this,annotationReader,subclassReplacements,defaultNsUri);
 
         IllegalAnnotationsException.Builder errorHandler = new IllegalAnnotationsException.Builder();
         builder.setErrorHandler(errorHandler);
@@ -534,6 +551,10 @@ public final class JAXBContextImpl extends JAXBRIContext {
         }
         if(o instanceof Element)
             return beanInfoMap.get(Object.class);   // return the BeanInfo for xs:anyType
+        for( Class c : o.getClass().getInterfaces()) {
+            JaxBeanInfo bi = beanInfoMap.get(c);
+            if(bi!=null)    return bi;
+        }
         return null;
     }
 
@@ -670,25 +691,28 @@ public final class JAXBContextImpl extends JAXBRIContext {
     public int getNumberOfLocalNames() {
         return nameList.localNames.length;
     }
-    
+
     public int getNumberOfElementNames() {
         return nameList.numberOfElementNames;
     }
-    
+
     public int getNumberOfAttributeNames() {
         return nameList.numberOfAttributeNames;
     }
-    
+
     /**
      * Creates a new identity transformer.
      */
-    static Transformer createTransformer() {
+    static Transformer createTransformer(boolean disableSecureProcessing) {
         try {
-            synchronized(JAXBContextImpl.class) {
-                if(tf==null)
-                    tf = (SAXTransformerFactory)TransformerFactory.newInstance();
-                return tf.newTransformer();
+            if (tf==null) {
+                synchronized(JAXBContextImpl.class) {
+                    if (tf==null) {
+                        tf = (SAXTransformerFactory)XmlFactory.createTransformerFactory(disableSecureProcessing);
+                    }
+                }
             }
+            return tf.newTransformer();
         } catch (TransformerConfigurationException e) {
             throw new Error(e); // impossible
         }
@@ -697,13 +721,16 @@ public final class JAXBContextImpl extends JAXBRIContext {
     /**
      * Creates a new identity transformer.
      */
-    public static TransformerHandler createTransformerHandler() {
+    public static TransformerHandler createTransformerHandler(boolean disableSecureProcessing) {
         try {
-            synchronized(JAXBContextImpl.class) {
-                if(tf==null)
-                    tf = (SAXTransformerFactory)TransformerFactory.newInstance();
-                return tf.newTransformerHandler();
+            if (tf==null) {
+                synchronized(JAXBContextImpl.class) {
+                    if (tf==null) {
+                        tf = (SAXTransformerFactory)XmlFactory.createTransformerFactory(disableSecureProcessing);
+                    }
+                }
             }
+            return tf.newTransformerHandler();
         } catch (TransformerConfigurationException e) {
             throw new Error(e); // impossible
         }
@@ -712,12 +739,11 @@ public final class JAXBContextImpl extends JAXBRIContext {
     /**
      * Creates a new DOM document.
      */
-    static Document createDom() {
+    static Document createDom(boolean disableSecurityProcessing) {
         synchronized(JAXBContextImpl.class) {
             if(db==null) {
                 try {
-                    DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
-                    dbf.setNamespaceAware(true);
+                    DocumentBuilderFactory dbf = XmlFactory.createDocumentBuilderFactory(disableSecurityProcessing);
                     db = dbf.newDocumentBuilder();
                 } catch (ParserConfigurationException e) {
                     // impossible
@@ -734,8 +760,8 @@ public final class JAXBContextImpl extends JAXBRIContext {
 
     public UnmarshallerImpl createUnmarshaller() {
         return new UnmarshallerImpl(this,null);
-    }    
-        
+    }
+
     public Validator createValidator() {
         throw new UnsupportedOperationException(Messages.NOT_IMPLEMENTED_IN_2_0.format());
     }
@@ -764,7 +790,7 @@ public final class JAXBContextImpl extends JAXBRIContext {
         XmlJavaTypeAdapter xjta = tr.get(XmlJavaTypeAdapter.class);
         XmlList xl = tr.get(XmlList.class);
 
-        Ref<Type,Class> ref = new Ref<Type,Class>(annotaitonReader, tis.getNavigator(), tr.type, xjta, xl );
+        Ref<Type,Class> ref = new Ref<Type,Class>(annotationReader, tis.getNavigator(), tr.type, xjta, xl );
 
         return tis.getTypeInfo(ref);
     }
@@ -777,11 +803,13 @@ public final class JAXBContextImpl extends JAXBRIContext {
     }
 
     @Override
+    @SuppressWarnings("ThrowableInitCause")
     public void generateSchema(SchemaOutputResolver outputResolver) throws IOException {
         if(outputResolver==null)
             throw new IOException(Messages.NULL_OUTPUT_RESOLVER.format());
 
         final SAXParseException[] e = new SAXParseException[1];
+        final SAXParseException[] w = new SAXParseException[1];
 
         createSchemaGenerator().write(outputResolver, new ErrorListener() {
             public void error(SAXParseException exception) {
@@ -792,16 +820,24 @@ public final class JAXBContextImpl extends JAXBRIContext {
                 e[0] = exception;
             }
 
-            public void warning(SAXParseException exception) {}
+            public void warning(SAXParseException exception) {
+                w[0] = exception;
+            }
+
             public void info(SAXParseException exception) {}
         });
 
-        if(e[0]!=null) {
+        if (e[0]!=null) {
             IOException x = new IOException(Messages.FAILED_TO_GENERATE_SCHEMA.format());
             x.initCause(e[0]);
             throw x;
         }
+        if (w[0]!=null) {
+            IOException x = new IOException(Messages.ERROR_PROCESSING_SCHEMA.format());
+            x.initCause(w[0]);
+            throw x;
         }
+    }
 
     private XmlSchemaGenerator<Type,Class,Field,Method> createSchemaGenerator() {
         RuntimeTypeInfoSet tis;
@@ -838,7 +874,7 @@ public final class JAXBContextImpl extends JAXBRIContext {
                 // this is a special class we introduced for JAX-WS that we *don't* want in the schema
             } else {
                 NonElement<Type,Class> typeInfo = getXmlType(tis,tr);
-                xsdgen.add(tr.tagName, !Navigator.REFLECTION.isPrimitive(tr.type),typeInfo);
+                xsdgen.add(tr.tagName, !tis.getNavigator().isPrimitive(tr.type),typeInfo);
             }
         }
         return xsdgen;
@@ -853,19 +889,6 @@ public final class JAXBContextImpl extends JAXBRIContext {
             // impossible given that JAXBRIContext has been successfully built in the first place
             throw new AssertionError(e);
         }
-    }
-
-    /**
-     * Used for testing.
-     */
-    public SchemaOutputResolver createTestResolver() {
-        return new SchemaOutputResolver() {
-            public Result createOutput(String namespaceUri, String suggestedFileName) {
-                SAXResult r = new SAXResult(new DefaultHandler());
-                r.setSystemId(suggestedFileName);
-                return r;
-            }
-        };
     }
 
     @Override
@@ -1010,6 +1033,7 @@ public final class JAXBContextImpl extends JAXBRIContext {
     public static class JAXBContextBuilder {
 
         private boolean retainPropertyInfo = false;
+        private boolean supressAccessorWarnings = false;
         private String defaultNsUri = "";
         private @NotNull RuntimeAnnotationReader annotationReader = new RuntimeInlineAnnotationReader();
         private @NotNull Map<Class,Class> subclassReplacements = Collections.emptyMap();
@@ -1018,23 +1042,32 @@ public final class JAXBContextImpl extends JAXBRIContext {
         private Collection<TypeReference> typeRefs;
         private boolean xmlAccessorFactorySupport = false;
         private boolean allNillable;
+        private boolean improvedXsiTypeHandling = true;
+        private boolean disableSecurityProcessing = true;
 
         public JAXBContextBuilder() {};
 
         public JAXBContextBuilder(JAXBContextImpl baseImpl) {
+            this.supressAccessorWarnings = baseImpl.supressAccessorWarnings;
             this.retainPropertyInfo = baseImpl.retainPropertyInfo;
             this.defaultNsUri = baseImpl.defaultNsUri;
-            this.annotationReader = baseImpl.annotaitonReader;
+            this.annotationReader = baseImpl.annotationReader;
             this.subclassReplacements = baseImpl.subclassReplacements;
             this.c14nSupport = baseImpl.c14nSupport;
             this.classes = baseImpl.classes;
             this.typeRefs = baseImpl.bridges.keySet();
             this.xmlAccessorFactorySupport = baseImpl.xmlAccessorFactorySupport;
             this.allNillable = baseImpl.allNillable;
+            this.disableSecurityProcessing = baseImpl.disableSecurityProcessing;
         }
 
         public JAXBContextBuilder setRetainPropertyInfo(boolean val) {
             this.retainPropertyInfo = val;
+            return this;
+        }
+
+        public JAXBContextBuilder setSupressAccessorWarnings(boolean val) {
+            this.supressAccessorWarnings = val;
             return this;
         }
 
@@ -1075,6 +1108,16 @@ public final class JAXBContextImpl extends JAXBRIContext {
 
         public JAXBContextBuilder setTypeRefs(Collection<TypeReference> val) {
             this.typeRefs = val;
+            return this;
+        }
+
+        public JAXBContextBuilder setImprovedXsiTypeHandling(boolean val) {
+            this.improvedXsiTypeHandling = val;
+            return this;
+        }
+
+        public JAXBContextBuilder setDisableSecurityProcessing(boolean val) {
+            this.disableSecurityProcessing = val;
             return this;
         }
 

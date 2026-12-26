@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -68,6 +68,7 @@ import com.sun.xml.internal.bind.v2.model.core.ElementPropertyInfo;
 import com.sun.xml.internal.bind.v2.model.core.EnumConstant;
 import com.sun.xml.internal.bind.v2.model.core.EnumLeafInfo;
 import com.sun.xml.internal.bind.v2.model.core.MapPropertyInfo;
+import com.sun.xml.internal.bind.v2.model.core.MaybeElement;
 import com.sun.xml.internal.bind.v2.model.core.NonElement;
 import com.sun.xml.internal.bind.v2.model.core.NonElementRef;
 import com.sun.xml.internal.bind.v2.model.core.PropertyInfo;
@@ -77,6 +78,7 @@ import com.sun.xml.internal.bind.v2.model.core.TypeInfoSet;
 import com.sun.xml.internal.bind.v2.model.core.TypeRef;
 import com.sun.xml.internal.bind.v2.model.core.ValuePropertyInfo;
 import com.sun.xml.internal.bind.v2.model.core.WildcardMode;
+import com.sun.xml.internal.bind.v2.model.impl.ClassInfoImpl;
 import com.sun.xml.internal.bind.v2.model.nav.Navigator;
 import com.sun.xml.internal.bind.v2.runtime.SwaRefAdapter;
 import static com.sun.xml.internal.bind.v2.schemagen.Util.*;
@@ -107,7 +109,7 @@ import com.sun.xml.internal.txw2.TxwException;
 import com.sun.xml.internal.txw2.TypedXmlWriter;
 import com.sun.xml.internal.txw2.output.ResultFactory;
 import com.sun.xml.internal.txw2.output.XmlSerializer;
-
+import java.util.Collection;
 import org.xml.sax.SAXParseException;
 
 /**
@@ -231,7 +233,7 @@ public final class XmlSchemaGenerator<T,C,F,M> {
 
         // search properties for foreign namespace references
         for( PropertyInfo<T,C> p : clazz.getProperties()) {
-            n.processForeignNamespaces(p);
+            n.processForeignNamespaces(p, 1);
             if (p instanceof AttributePropertyInfo) {
                 AttributePropertyInfo<T,C> ap = (AttributePropertyInfo<T,C>) p;
                 String aUri = ap.getXmlName().getNamespaceURI();
@@ -254,6 +256,12 @@ public final class XmlSchemaGenerator<T,C,F,M> {
 
             if(generateSwaRefAdapter(p))
                 n.useSwaRef = true;
+
+            MimeType mimeType = p.getExpectedMimeType();
+            if( mimeType != null ) {
+                n.useMimeNs = true;
+            }
+
         }
 
         // recurse on baseTypes to make sure that we can refer to them in the schema
@@ -270,6 +278,7 @@ public final class XmlSchemaGenerator<T,C,F,M> {
     public void add( ElementInfo<T,C> elem ) {
         assert elem!=null;
 
+        @SuppressWarnings("UnusedAssignment")
         boolean nillable = false; // default value
 
         QName name = elem.getElementName();
@@ -293,7 +302,7 @@ public final class XmlSchemaGenerator<T,C,F,M> {
         n.elementDecls.put(name.getLocalPart(),n.new ElementWithType(nillable, elem.getContentType()));
 
         // search for foreign namespace references
-        n.processForeignNamespaces(elem.getProperty());
+        n.processForeignNamespaces(elem.getProperty(), 1);
     }
 
     public void add( EnumLeafInfo<T,C> envm ) {
@@ -451,8 +460,8 @@ public final class XmlSchemaGenerator<T,C,F,M> {
                 systemIds.put(n,schemaLocation);
             } else {
                 Result output = resolver.createOutput(n.uri,"schema"+(out.size()+1)+".xsd");
-            if(output!=null) {  // null result means no schema for that namespace
-                out.put(n,output);
+                if(output!=null) {  // null result means no schema for that namespace
+                    out.put(n,output);
                     systemIds.put(n,output.getSystemId());
                 }
             }
@@ -462,17 +471,17 @@ public final class XmlSchemaGenerator<T,C,F,M> {
         for( Map.Entry<Namespace,Result> e : out.entrySet() ) {
             Result result = e.getValue();
             e.getKey().writeTo( result, systemIds );
-                if(result instanceof StreamResult) {
-                    OutputStream outputStream = ((StreamResult)result).getOutputStream();
-                    if(outputStream != null) {
-                        outputStream.close(); // fix for bugid: 6291301
-                    } else {
-                        final Writer writer = ((StreamResult)result).getWriter();
-                        if(writer != null) writer.close();
-                    }
+            if(result instanceof StreamResult) {
+                OutputStream outputStream = ((StreamResult)result).getOutputStream();
+                if(outputStream != null) {
+                    outputStream.close(); // fix for bugid: 6291301
+                } else {
+                    final Writer writer = ((StreamResult)result).getWriter();
+                    if(writer != null) writer.close();
                 }
             }
         }
+    }
 
 
 
@@ -527,6 +536,12 @@ public final class XmlSchemaGenerator<T,C,F,M> {
          */
         private boolean useSwaRef;
 
+        /**
+         * Import for mime namespace needs to be generated.
+         * See #856
+         */
+        private boolean useMimeNs;
+
         public Namespace(String uri) {
             this.uri = uri;
             assert !XmlSchemaGenerator.this.namespaces.containsKey(uri);
@@ -541,15 +556,19 @@ public final class XmlSchemaGenerator<T,C,F,M> {
          *
          * @param p the PropertyInfo
          */
-        private void processForeignNamespaces(PropertyInfo<T, C> p) {
-            // TODO: missing the correct handling of anonymous type,
-            // which requires recursive checks
-            for( TypeInfo<T, C> t : p.ref()) {
-                if(t instanceof Element) {
-                    addDependencyTo(((Element)t).getElementName());
+        private void processForeignNamespaces(PropertyInfo<T, C> p, int processingDepth) {
+            for (TypeInfo<T, C> t : p.ref()) {
+                if ((t instanceof ClassInfo) && (processingDepth > 0)) {
+                    java.util.List<PropertyInfo> l = ((ClassInfo) t).getProperties();
+                    for (PropertyInfo subp : l) {
+                        processForeignNamespaces(subp, --processingDepth);
+                    }
                 }
-                if(t instanceof NonElement) {
-                    addDependencyTo(((NonElement)t).getTypeName());
+                if (t instanceof Element) {
+                    addDependencyTo(((Element) t).getElementName());
+                }
+                if (t instanceof NonElement) {
+                    addDependencyTo(((NonElement) t).getTypeName());
                 }
             }
         }
@@ -558,15 +577,18 @@ public final class XmlSchemaGenerator<T,C,F,M> {
             // even though the Element interface says getElementName() returns non-null,
             // ClassInfo always implements Element (even if an instance of ClassInfo might not be an Element).
             // so this check is still necessary
-            if(qname==null)   return;
+            if (qname==null) {
+                return;
+            }
 
             String nsUri = qname.getNamespaceURI();
 
-            if(nsUri.equals(XML_SCHEMA))
+            if (nsUri.equals(XML_SCHEMA)) {
                 // no need to explicitly refer to XSD namespace
                 return;
+            }
 
-            if(nsUri.equals(uri)) {
+            if (nsUri.equals(uri)) {
                 selfReference = true;
                 return;
             }
@@ -594,6 +616,9 @@ public final class XmlSchemaGenerator<T,C,F,M> {
 
                 if(useSwaRef)
                     schema._namespace(WellKnownNamespace.SWA_URI,"swaRef");
+
+                if(useMimeNs)
+                    schema._namespace(WellKnownNamespace.XML_MIME_URI,"xmime");
 
                 attributeFormDefault = Form.get(types.getAttributeFormDefault(uri));
                 attributeFormDefault.declare("attributeFormDefault",schema);
@@ -641,6 +666,9 @@ public final class XmlSchemaGenerator<T,C,F,M> {
                 }
                 if(useSwaRef) {
                     schema._import().namespace(WellKnownNamespace.SWA_URI).schemaLocation("http://ws-i.org/profiles/basic/1.1/swaref.xsd");
+                }
+                if(useMimeNs) {
+                    schema._import().namespace(WellKnownNamespace.XML_MIME_URI).schemaLocation("http://www.w3.org/2005/05/xmlmime");
                 }
 
                 // then write each component
@@ -733,7 +761,6 @@ public final class XmlSchemaGenerator<T,C,F,M> {
                 return;
             }
 
-
             // normal type generation
             writeTypeRef(th, typeRef.getTarget(), refAttName);
         }
@@ -751,21 +778,39 @@ public final class XmlSchemaGenerator<T,C,F,M> {
          *      The name of the attribute used when referencing a type by QName.
          */
         private void writeTypeRef(TypeHost th, NonElement<T,C> type, String refAttName) {
-            if(type.getTypeName()==null) {
-                // anonymous
-                th.block(); // so that the caller may write other attribuets
-                if(type instanceof ClassInfo) {
-                    if(collisionChecker.push((ClassInfo<T,C>)type)) {
-                        errorListener.error(new SAXParseException(
-                            Messages.ANONYMOUS_TYPE_CYCLE.format(collisionChecker.getCycleString()),
-                            null
-                        ));
+            Element e = null;
+            if (type instanceof MaybeElement) {
+                MaybeElement me = (MaybeElement)type;
+                boolean isElement = me.isElement();
+                if (isElement) e = me.asElement();
+            }
+            if (type instanceof Element) {
+                e = (Element)type;
+            }
+            if (type.getTypeName()==null) {
+                if ((e != null) && (e.getElementName() != null)) {
+                    th.block(); // so that the caller may write other attributes
+                    if(type instanceof ClassInfo) {
+                        writeClass( (ClassInfo<T,C>)type, th );
                     } else {
-                    writeClass( (ClassInfo<T,C>)type, th );
+                        writeEnum( (EnumLeafInfo<T,C>)type, (SimpleTypeHost)th);
                     }
-                    collisionChecker.pop();
                 } else {
-                    writeEnum( (EnumLeafInfo<T,C>)type, (SimpleTypeHost)th);
+                    // anonymous
+                    th.block(); // so that the caller may write other attributes
+                    if(type instanceof ClassInfo) {
+                        if(collisionChecker.push((ClassInfo<T,C>)type)) {
+                            errorListener.warning(new SAXParseException(
+                                Messages.ANONYMOUS_TYPE_CYCLE.format(collisionChecker.getCycleString()),
+                                null
+                            ));
+                        } else {
+                            writeClass( (ClassInfo<T,C>)type, th );
+                        }
+                        collisionChecker.pop();
+                    } else {
+                        writeEnum( (EnumLeafInfo<T,C>)type, (SimpleTypeHost)th);
+                    }
                 }
             } else {
                 th._attribute(refAttName,type.getTypeName());
@@ -896,12 +941,12 @@ public final class XmlSchemaGenerator<T,C,F,M> {
                     contentModelOwner = null;
                     se.base(bc.getTypeName());
                 } else {
-                ComplexExtension ce = ct.complexContent().extension();
-                contentModel = ce;
+                    ComplexExtension ce = ct.complexContent().extension();
+                    contentModel = ce;
                     contentModelOwner = ce;
 
-                ce.base(bc.getTypeName());
-                // TODO: what if the base type is anonymous?
+                    ce.base(bc.getTypeName());
+                    // TODO: what if the base type is anonymous?
                 }
             }
 
@@ -989,16 +1034,16 @@ public final class XmlSchemaGenerator<T,C,F,M> {
             if (ep.isValueList()) {
                 return new Tree.Term() {
                     protected void write(ContentModelContainer parent, boolean isOptional, boolean repeated) {
-                TypeRef<T,C> t = ep.getTypes().get(0);
+                        TypeRef<T,C> t = ep.getTypes().get(0);
                         LocalElement e = parent.element();
                         e.block(); // we will write occurs later
-                QName tn = t.getTagName();
-                e.name(tn.getLocalPart());
-                List lst = e.simpleType().list();
-                writeTypeRef(lst,t, "itemType");
-                elementFormDefault.writeForm(e,tn);
+                        QName tn = t.getTagName();
+                        e.name(tn.getLocalPart());
+                        List lst = e.simpleType().list();
+                        writeTypeRef(lst,t, "itemType");
+                        elementFormDefault.writeForm(e,tn);
                         writeOccurs(e,isOptional||!ep.isRequired(),repeated);
-                }
+                    }
                 };
             }
 
@@ -1008,21 +1053,47 @@ public final class XmlSchemaGenerator<T,C,F,M> {
                     protected void write(ContentModelContainer parent, boolean isOptional, boolean repeated) {
                         LocalElement e = parent.element();
 
-                QName tn = t.getTagName();
+                        QName tn = t.getTagName();
 
-                if(canBeDirectElementRef(t,tn) || (!tn.getNamespaceURI().equals(uri) && tn.getNamespaceURI().length()>0)) {
-                    e.ref(tn);
-                } else {
-                    e.name(tn.getLocalPart());
-                    writeTypeRef(e,t, "type");
-                    elementFormDefault.writeForm(e,tn);
-                }
+                        PropertyInfo propInfo = t.getSource();
+                        TypeInfo parentInfo = (propInfo == null) ? null : propInfo.parent();
 
-                if (t.isNillable()) {
-                    e.nillable(true);
-                }
-                if(t.getDefaultValue()!=null)
-                    e._default(t.getDefaultValue());
+                        if (canBeDirectElementRef(t, tn, parentInfo)) {
+                            if ((!t.getTarget().isSimpleType()) && (t.getTarget() instanceof ClassInfo) && collisionChecker.findDuplicate((ClassInfo<T, C>) t.getTarget())) {
+                                e.ref(new QName(uri, tn.getLocalPart()));
+                            } else {
+
+                                QName elemName = null;
+                                if (t.getTarget() instanceof Element) {
+                                    Element te = (Element) t.getTarget();
+                                    elemName = te.getElementName();
+                                }
+
+                                Collection<TypeInfo> refs = propInfo.ref();
+                                TypeInfo ti;
+                                if ((refs != null) && (!refs.isEmpty()) && (elemName != null)
+                                        && ((ti = refs.iterator().next()) == null || ti instanceof ClassInfoImpl)) {
+                                    ClassInfoImpl cImpl = (ClassInfoImpl)ti;
+                                    if ((cImpl != null) && (cImpl.getElementName() != null)) {
+                                        e.ref(new QName(cImpl.getElementName().getNamespaceURI(), tn.getLocalPart()));
+                                    } else {
+                                        e.ref(new QName("", tn.getLocalPart()));
+                                    }
+                                } else {
+                                    e.ref(tn);
+                                }
+                            }
+                        } else {
+                            e.name(tn.getLocalPart());
+                            writeTypeRef(e,t, "type");
+                            elementFormDefault.writeForm(e,tn);
+                        }
+
+                        if (t.isNillable()) {
+                            e.nillable(true);
+                        }
+                        if(t.getDefaultValue()!=null)
+                            e._default(t.getDefaultValue());
                         writeOccurs(e,isOptional,repeated);
                     }
                 });
@@ -1045,7 +1116,7 @@ public final class XmlSchemaGenerator<T,C,F,M> {
                                 e.ref(new QName(ename.getNamespaceURI(), ename.getLocalPart()));
                                 return;
                             }
-            }
+                        }
                         e.name(ename.getLocalPart());
                         elementFormDefault.writeForm(e,ename);
 
@@ -1069,14 +1140,37 @@ public final class XmlSchemaGenerator<T,C,F,M> {
          *
          * This is possible if we already have such declaration to begin with.
          */
-        private boolean canBeDirectElementRef(TypeRef<T, C> t, QName tn) {
-            if(t.isNillable() || t.getDefaultValue()!=null)
+        private boolean canBeDirectElementRef(TypeRef<T, C> t, QName tn, TypeInfo parentInfo) {
+            Element te = null;
+            ClassInfo ci = null;
+            QName targetTagName = null;
+
+            if(t.isNillable() || t.getDefaultValue()!=null) {
                 // can't put those attributes on <element ref>
                 return false;
+            }
 
-            if(t.getTarget() instanceof Element) {
-                Element te = (Element) t.getTarget();
-                QName targetTagName = te.getElementName();
+            if (t.getTarget() instanceof Element) {
+                te = (Element) t.getTarget();
+                targetTagName = te.getElementName();
+                if (te instanceof ClassInfo) {
+                    ci = (ClassInfo)te;
+                }
+            }
+
+            String nsUri = tn.getNamespaceURI();
+            if ((!nsUri.equals(uri) && nsUri.length()>0) && (!((parentInfo instanceof ClassInfo) && (((ClassInfo)parentInfo).getTypeName() == null)))) {
+                return true;
+            }
+
+            if ((ci != null) && ((targetTagName != null) && (te.getScope() == null) && (targetTagName.getNamespaceURI() == null))) {
+                if (targetTagName.equals(tn)) {
+                    return true;
+                }
+            }
+
+            // we have the precise element defined already
+            if (te != null) { // it is instanceof Element
                 return targetTagName!=null && targetTagName.equals(tn);
             }
 
@@ -1157,36 +1251,36 @@ public final class XmlSchemaGenerator<T,C,F,M> {
 
                         boolean local=false;
 
-                QName en = e.getElementName();
-                if(e.getScope()!=null) {
-                    // scoped. needs to be inlined
-                    boolean qualified = en.getNamespaceURI().equals(uri);
-                    boolean unqualified = en.getNamespaceURI().equals("");
-                    if(qualified || unqualified) {
-                        // can be inlined indeed
+                        QName en = e.getElementName();
+                        if(e.getScope()!=null) {
+                            // scoped. needs to be inlined
+                            boolean qualified = en.getNamespaceURI().equals(uri);
+                            boolean unqualified = en.getNamespaceURI().equals("");
+                            if(qualified || unqualified) {
+                                // can be inlined indeed
 
-                        // write form="..." if necessary
-                        if(unqualified) {
-                            if(elementFormDefault.isEffectivelyQualified)
-                                eref.form("unqualified");
-                        } else {
-                            if(!elementFormDefault.isEffectivelyQualified)
-                                eref.form("qualified");
-                        }
+                                // write form="..." if necessary
+                                if(unqualified) {
+                                    if(elementFormDefault.isEffectivelyQualified)
+                                        eref.form("unqualified");
+                                } else {
+                                    if(!elementFormDefault.isEffectivelyQualified)
+                                        eref.form("qualified");
+                                }
 
                                 local = true;
-                        eref.name(en.getLocalPart());
+                                eref.name(en.getLocalPart());
 
-                        // write out type reference
-                        if(e instanceof ClassInfo) {
-                            writeTypeRef(eref,(ClassInfo<T,C>)e,"type");
-                        } else {
-                            writeTypeRef(eref,((ElementInfo<T,C>)e).getContentType(),"type");
+                                // write out type reference
+                                if(e instanceof ClassInfo) {
+                                    writeTypeRef(eref,(ClassInfo<T,C>)e,"type");
+                                } else {
+                                    writeTypeRef(eref,((ElementInfo<T,C>)e).getContentType(),"type");
+                                }
+                            }
                         }
-                    }
-                }
                         if(!local)
-                eref.ref(en);
+                            eref.ref(en);
                         writeOccurs(eref,isOptional,repeated);
                     }
                 });
@@ -1197,11 +1291,11 @@ public final class XmlSchemaGenerator<T,C,F,M> {
                 children.add(new Tree.Term() {
                     protected void write(ContentModelContainer parent, boolean isOptional, boolean repeated) {
                         Any any = parent.any();
-                final String pcmode = getProcessContentsModeName(wc);
-                if( pcmode != null ) any.processContents(pcmode);
+                        final String pcmode = getProcessContentsModeName(wc);
+                        if( pcmode != null ) any.processContents(pcmode);
                         any.namespace("##other");
                         writeOccurs(any,isOptional,repeated);
-            }
+                    }
                 });
             }
 
@@ -1237,26 +1331,26 @@ public final class XmlSchemaGenerator<T,C,F,M> {
         private Tree handleMapProp(final MapPropertyInfo<T,C> mp) {
             return new Tree.Term() {
                 protected void write(ContentModelContainer parent, boolean isOptional, boolean repeated) {
-            QName ename = mp.getXmlName();
+                    QName ename = mp.getXmlName();
 
                     LocalElement e = parent.element();
-            elementFormDefault.writeForm(e,ename);
-            if(mp.isCollectionNillable())
-                e.nillable(true);
+                    elementFormDefault.writeForm(e,ename);
+                    if(mp.isCollectionNillable())
+                        e.nillable(true);
 
                     e = e.name(ename.getLocalPart());
                     writeOccurs(e,isOptional,repeated);
                     ComplexType p = e.complexType();
 
-            // TODO: entry, key, and value are always unqualified. that needs to be fixed, too.
-            // TODO: we need to generate the corresponding element declaration, if they are qualified
-            e = p.sequence().element();
-            e.name("entry").minOccurs(0).maxOccurs("unbounded");
+                    // TODO: entry, key, and value are always unqualified. that needs to be fixed, too.
+                    // TODO: we need to generate the corresponding element declaration, if they are qualified
+                    e = p.sequence().element();
+                    e.name("entry").minOccurs(0).maxOccurs("unbounded");
 
-            ExplicitGroup seq = e.complexType().sequence();
-            writeKeyOrValue(seq, "key", mp.getKeyType());
-            writeKeyOrValue(seq, "value", mp.getValueType());
-        }
+                    ExplicitGroup seq = e.complexType().sequence();
+                    writeKeyOrValue(seq, "key", mp.getKeyType());
+                    writeKeyOrValue(seq, "value", mp.getValueType());
+                }
             };
         }
 
@@ -1305,7 +1399,9 @@ public final class XmlSchemaGenerator<T,C,F,M> {
              * Returns true if two {@link ElementDeclaration}s are representing
              * the same schema fragment.
              */
+            @Override
             public abstract boolean equals(Object o);
+            @Override
             public abstract int hashCode();
 
             /**
@@ -1330,7 +1426,7 @@ public final class XmlSchemaGenerator<T,C,F,M> {
                 TopLevelElement e = schema.element().name(localName);
                 if(nillable)
                     e.nillable(true);
-                if(type!=null) {
+                if (type != null) {
                     writeTypeRef(e,type, "type");
                 } else {
                     e.complexType();    // refer to the nested empty complex type
@@ -1374,6 +1470,7 @@ public final class XmlSchemaGenerator<T,C,F,M> {
     /**
      * Debug information of what's in this {@link XmlSchemaGenerator}.
      */
+    @Override
     public String toString() {
         StringBuilder buf = new StringBuilder();
         for (Namespace ns : namespaces.values()) {
@@ -1402,8 +1499,6 @@ public final class XmlSchemaGenerator<T,C,F,M> {
 
 
     /**
-     * TODO: JAX-WS dependency on this method - consider moving this method into com.sun.tools.internal.jxc.util.Util
-     * 
      * Relativizes a URI by using another URI (base URI.)
      *
      * <p>
@@ -1450,7 +1545,7 @@ public final class XmlSchemaGenerator<T,C,F,M> {
 
             if (relPath == null)
                 return uri; // recursion found no commonality in the two uris at all
-            StringBuffer relUri = new StringBuffer();
+            StringBuilder relUri = new StringBuilder();
             relUri.append(relPath);
             if (theUri.getQuery() != null)
                 relUri.append('?').append(theUri.getQuery());

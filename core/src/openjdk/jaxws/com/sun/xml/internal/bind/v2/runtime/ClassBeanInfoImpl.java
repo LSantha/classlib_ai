@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -70,8 +70,6 @@ import org.xml.sax.helpers.LocatorImpl;
  */
 public final class ClassBeanInfoImpl<BeanT> extends JaxBeanInfo<BeanT> implements AttributeAccessor<BeanT> {
 
-    private boolean isNilIncluded = false;
-
     /**
      * Properties of this bean class but not its ancestor classes.
      */
@@ -108,6 +106,8 @@ public final class ClassBeanInfoImpl<BeanT> extends JaxBeanInfo<BeanT> implement
 
     private final Name tagName;
 
+    private boolean retainPropertyInfo = false;
+
     /**
      * The {@link AttributeProperty}s for this type and all its ancestors.
      * If {@link JAXBContextImpl#c14nSupport} is true, this is sorted alphabetically.
@@ -120,7 +120,7 @@ public final class ClassBeanInfoImpl<BeanT> extends JaxBeanInfo<BeanT> implement
     private /*final*/ Property<BeanT>[] uriProperties;
 
     private final Method factoryMethod;
-    
+
     /*package*/ ClassBeanInfoImpl(JAXBContextImpl owner, RuntimeClassInfo ci) {
         super(owner,ci,ci.getClazz(),ci.getTypeName(),ci.isElement(),false,true);
 
@@ -128,6 +128,8 @@ public final class ClassBeanInfoImpl<BeanT> extends JaxBeanInfo<BeanT> implement
         this.inheritedAttWildcard = ci.getAttributeWildcard();
         this.xducer = ci.getTransducer();
         this.factoryMethod = ci.getFactoryMethod();
+        this.retainPropertyInfo = owner.retainPropertyInfo;
+
         // make the factory accessible
         if(factoryMethod!=null) {
             int classMod = factoryMethod.getDeclaringClass().getModifiers();
@@ -144,7 +146,7 @@ public final class ClassBeanInfoImpl<BeanT> extends JaxBeanInfo<BeanT> implement
             }
         }
 
-        
+
         if(ci.getBaseClass()==null)
             this.superClazz = null;
         else
@@ -166,6 +168,7 @@ public final class ClassBeanInfoImpl<BeanT> extends JaxBeanInfo<BeanT> implement
                 idProperty = p;
             properties[idx++] = p;
             elementOnly &= info.elementOnlyContent();
+            checkOverrideProperties(p);
         }
         // super class' idProperty might not be computed at this point,
         // so check that later
@@ -179,6 +182,22 @@ public final class ClassBeanInfoImpl<BeanT> extends JaxBeanInfo<BeanT> implement
             tagName = null;
 
         setLifecycleFlags();
+    }
+
+    private void checkOverrideProperties(Property p) {
+        ClassBeanInfoImpl bi = this;
+        while ((bi = bi.superClazz) != null) {
+            Property[] props = bi.properties;
+            if (props == null) break;
+            for (Property superProperty : props) {
+                if (superProperty != null) {
+                    String spName = superProperty.getFieldName();
+                    if ((spName != null) && (spName.equals(p.getFieldName()))) {
+                        superProperty.setHiddenByOverride(true);
+                    }
+                }
+            }
+        }
     }
 
     @Override
@@ -206,7 +225,7 @@ public final class ClassBeanInfoImpl<BeanT> extends JaxBeanInfo<BeanT> implement
         List<AttributeProperty> attProps = new FinalArrayList<AttributeProperty>();
         List<Property> uriProps = new FinalArrayList<Property>();
         for (ClassBeanInfoImpl bi = this; bi != null; bi = bi.superClazz) {
-            for (int i = bi.properties.length - 1; i >= 0; i--) {
+            for (int i = 0; i < bi.properties.length; i++) {
                 Property p = bi.properties[i];
                 if(p instanceof AttributeProperty)
                     attProps.add((AttributeProperty) p);
@@ -228,6 +247,7 @@ public final class ClassBeanInfoImpl<BeanT> extends JaxBeanInfo<BeanT> implement
             uriProperties = uriProps.toArray(new Property[uriProps.size()]);
     }
 
+    @Override
     public void wrapUp() {
         for (Property p : properties)
             p.wrapUp();
@@ -244,8 +264,8 @@ public final class ClassBeanInfoImpl<BeanT> extends JaxBeanInfo<BeanT> implement
     }
 
     public BeanT createInstance(UnmarshallingContext context) throws IllegalAccessException, InvocationTargetException, InstantiationException, SAXException {
-        
-        BeanT bean = null;        
+
+        BeanT bean = null;
         if (factoryMethod == null){
            bean = ClassFactory.create0(jaxbType);
         }else {
@@ -256,7 +276,7 @@ public final class ClassBeanInfoImpl<BeanT> extends JaxBeanInfo<BeanT> implement
                 throw new InstantiationException("The factory method didn't return a correct object");
             }
         }
-        
+
         if(xmlLocatorField!=null)
             // need to copy because Locator is mutable
             try {
@@ -295,43 +315,58 @@ public final class ClassBeanInfoImpl<BeanT> extends JaxBeanInfo<BeanT> implement
         if(tagName==null) {
             Class beanClass = bean.getClass();
             String message;
-
             if (beanClass.isAnnotationPresent(XmlRootElement.class)) {
                 message = Messages.UNABLE_TO_MARSHAL_UNBOUND_CLASS.format(beanClass.getName());
             } else {
                 message = Messages.UNABLE_TO_MARSHAL_NON_ELEMENT.format(beanClass.getName());
             }
-
             target.reportError(new ValidationEventImpl(ValidationEvent.ERROR,message,null, null));
-        }
-        else {
+        } else {
             target.startElement(tagName,bean);
             target.childAsSoleContent(bean,null);
             target.endElement();
-            target.currentProperty.remove();
+            if (retainPropertyInfo) {
+                target.currentProperty.remove();
+            }
         }
     }
 
     public void serializeBody(BeanT bean, XMLSerializer target) throws SAXException, IOException, XMLStreamException {
-        if(superClazz!=null)
-            superClazz.serializeBody(bean,target);
+        if (superClazz != null) {
+            superClazz.serializeBody(bean, target);
+        }
         try {
-            for( Property<BeanT> p : properties ) {
-                target.currentProperty.set(p);
-                p.serializeBody(bean,target, null);
+            for (Property<BeanT> p : properties) {
+                if (retainPropertyInfo) {
+                    target.currentProperty.set(p);
+                }
+                boolean isThereAnOverridingProperty = p.isHiddenByOverride();
+                if (!isThereAnOverridingProperty || bean.getClass().equals(jaxbType)) {
+                    p.serializeBody(bean, target, null);
+                } else if (isThereAnOverridingProperty) {
+                    // need to double check the override - it should be safe to do after the model has been created because it's targeted to override properties only
+                    Class beanClass = bean.getClass();
+                    if (Utils.REFLECTION_NAVIGATOR.getDeclaredField(beanClass, p.getFieldName()) == null) {
+                        p.serializeBody(bean, target, null);
+                    }
+                }
             }
         } catch (AccessorException e) {
-            target.reportError(null,e);
+            target.reportError(null, e);
         }
     }
 
     public void serializeAttributes(BeanT bean, XMLSerializer target) throws SAXException, IOException, XMLStreamException {
-            for( AttributeProperty<BeanT> p : attributeProperties )
+        for( AttributeProperty<BeanT> p : attributeProperties )
             try {
+                if (retainPropertyInfo) {
                 final Property parentProperty = target.getCurrentProperty();
                 target.currentProperty.set(p);
                 p.serializeAttributes(bean,target);
                 target.currentProperty.set(parentProperty);
+                } else {
+                    p.serializeAttributes(bean,target);
+                }
                 if (p.attName.equals(WellKnownNamespace.XML_SCHEMA_INSTANCE, "nil")) {
                     isNilIncluded = true;
                 }
@@ -351,13 +386,18 @@ public final class ClassBeanInfoImpl<BeanT> extends JaxBeanInfo<BeanT> implement
 
     public void serializeURIs(BeanT bean, XMLSerializer target) throws SAXException {
         try {
+            if (retainPropertyInfo) {
             final Property parentProperty = target.getCurrentProperty();
             for( Property<BeanT> p : uriProperties ) {
                 target.currentProperty.set(p);
                 p.serializeURIs(bean,target);
             }
             target.currentProperty.set(parentProperty);
-
+            } else {
+                for( Property<BeanT> p : uriProperties ) {
+                    p.serializeURIs(bean,target);
+                }
+            }
             if(inheritedAttWildcard!=null) {
                 Map<QName,String> map = inheritedAttWildcard.get(bean);
                 target.attWildcardAsURIs(map,null);
@@ -396,7 +436,4 @@ public final class ClassBeanInfoImpl<BeanT> extends JaxBeanInfo<BeanT> implement
 
     private static final Logger logger = Util.getClassLogger();
 
-    public boolean isNilIncluded() {
-        return isNilIncluded;
-    }
 }

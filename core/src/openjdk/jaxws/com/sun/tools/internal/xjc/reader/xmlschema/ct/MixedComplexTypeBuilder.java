@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -55,7 +55,7 @@ final class MixedComplexTypeBuilder extends CTBuilder {
                 if (!bgmBuilder.isGenerateMixedExtensions() && (ct.getContentType().asParticle() == null)) {
                     return false;
                 }
-            return true;
+                return true;
         }
 
         return false;
@@ -97,10 +97,10 @@ final class MixedComplexTypeBuilder extends CTBuilder {
             }
 
         } else {
-        if(contentType.asEmpty()!=null) {
-            p = prop.createValueProperty("Content",false,ct,CBuiltinLeafInfo.STRING,null);
-        } else {
-            RawTypeSet ts = RawTypeSetBuilder.build(contentType.asParticle(),false);
+            if(contentType.asEmpty()!=null) {
+                p = prop.createValueProperty("Content",false,ct,CBuiltinLeafInfo.STRING,null);
+            } else {
+                RawTypeSet ts = RawTypeSetBuilder.build(contentType.asParticle(),false);
                 p = prop.createReferenceProperty("Content", false, ct, ts, true, false, true, false);
             }
         }

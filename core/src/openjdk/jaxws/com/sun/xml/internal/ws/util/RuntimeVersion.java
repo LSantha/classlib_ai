@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,8 +25,6 @@
 
 package com.sun.xml.internal.ws.util;
 
-import com.sun.xml.internal.ws.util.RuntimeVersionMBean;
-
 import java.io.InputStream;
 import java.io.IOException;
 
@@ -36,7 +34,7 @@ import java.io.IOException;
  * @author Kohsuke Kawaguchi
  * @author Jitendra Kotamraju
  */
-public final class RuntimeVersion implements RuntimeVersionMBean {
+public final class RuntimeVersion {
 
     public static final Version VERSION;
 
@@ -59,7 +57,7 @@ public final class RuntimeVersion implements RuntimeVersionMBean {
 
     /**
      * Get JAX-WS version
- */
+     */
     public String getVersion() {
         return VERSION.toString();
     }

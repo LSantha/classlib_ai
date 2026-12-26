@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -75,7 +75,7 @@ public class Port extends ModelObject {
         if (_operations != null) {
             for (Operation operation : _operations) {
                 if (operation.getUniqueName() != null &&
-                    operationsByName.containsKey(operation.getUniqueName())) {
+                        operationsByName.containsKey(operation.getUniqueName())) {
 
                     throw new ModelException("model.uniqueness");
                 }
@@ -134,17 +134,17 @@ public class Port extends ModelObject {
     }
 
     /**
-    * XYZ_Service.getABC() method name
+     * XYZ_Service.getABC() method name
      *
-    * @return Returns the portGetterName.
-    */
+     * @return Returns the portGetterName.
+     */
     public String getPortGetter() {
         return portGetter;
     }
 
     /**
-    * @param portGetterName The portGetterName to set.
-    */
+     * @param portGetterName The portGetterName to set.
+     */
     public void setPortGetter(String portGetterName) {
         this.portGetter = portGetterName;
     }

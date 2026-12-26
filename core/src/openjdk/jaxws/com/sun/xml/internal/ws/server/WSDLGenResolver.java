@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -30,7 +30,6 @@ import com.sun.xml.internal.stream.buffer.MutableXMLStreamBuffer;
 import com.sun.xml.internal.stream.buffer.XMLStreamBufferResult;
 import com.sun.xml.internal.ws.api.server.SDDocument;
 import com.sun.xml.internal.ws.api.server.SDDocumentSource;
-import com.sun.xml.internal.ws.wsdl.writer.WSDLResolver;
 
 import javax.xml.namespace.QName;
 import javax.xml.transform.Result;
@@ -49,8 +48,8 @@ import java.util.Map;
  *
  * @author Jitendra Kotamraju
  */
-final class WSDLGenResolver implements WSDLResolver {
-    
+final class WSDLGenResolver implements com.oracle.webservices.internal.api.databinding.WSDLResolver {
+
     private final List<SDDocumentImpl> docs;
     private final List<SDDocumentSource> newDocs = new ArrayList<SDDocumentSource>();
     private SDDocumentSource concreteWsdlSource;
@@ -62,10 +61,10 @@ final class WSDLGenResolver implements WSDLResolver {
      * targetNS -> schema documents.
      */
     private final Map<String, List<SDDocumentImpl>> nsMapping = new HashMap<String,List<SDDocumentImpl>>();
-    
+
     private final QName serviceName;
     private final QName portTypeName;
-    
+
     public WSDLGenResolver(@NotNull List<SDDocumentImpl> docs,QName serviceName,QName portTypeName) {
         this.docs = docs;
         this.serviceName = serviceName;
@@ -83,12 +82,12 @@ final class WSDLGenResolver implements WSDLResolver {
                 if (sysIds == null) {
                     sysIds = new ArrayList<SDDocumentImpl>();
                     nsMapping.put(schema.getTargetNamespace(), sysIds);
-            }
+                }
                 sysIds.add(doc);
+            }
         }
     }
-        }
-   
+
     /**
      * Generates the concrete WSDL that contains service element.
      *
@@ -104,7 +103,7 @@ final class WSDLGenResolver implements WSDLResolver {
         r.setSystemId(filename);
         return r;
     }
-    
+
     /**
      * At present, it returns file URL scheme eventhough there is no resource
      * in the filesystem.
@@ -173,7 +172,7 @@ final class WSDLGenResolver implements WSDLResolver {
         XMLStreamBufferResult r = new XMLStreamBufferResult(xsb);
         r.setSystemId(filename.value);
         return r;
-        }
+    }
 
     /**
      * Converts SDDocumentSource to SDDocumentImpl and updates original docs. It
@@ -188,7 +187,7 @@ final class WSDLGenResolver implements WSDLResolver {
             SDDocumentImpl docImpl = SDDocumentImpl.create(doc,serviceName,portTypeName);
             if (doc == concreteWsdlSource) {
                 concreteWsdl = docImpl;
-        }
+            }
             docs.add(docImpl);
         }
         return concreteWsdl;

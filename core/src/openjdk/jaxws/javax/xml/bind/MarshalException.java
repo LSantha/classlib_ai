@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2003, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -28,23 +28,22 @@ package javax.xml.bind;
 /**
  * This exception indicates that an error has occurred while performing
  * a marshal operation that the provider is unable to recover from.
- * 
+ *
  * <p>
  * The <tt>ValidationEventHandler</tt> can cause this exception to be thrown
- * during the marshal operations.  See 
+ * during the marshal operations.  See
  * {@link ValidationEventHandler#handleEvent(ValidationEvent)
  * ValidationEventHandler.handleEvent(ValidationEvent)}.
  *
  * @author <ul><li>Ryan Shoemaker, Sun Microsystems, Inc.</li></ul>
- * @version $Revision: 1.1 $
  * @see JAXBException
  * @see Marshaller
  * @since JAXB1.0
  */
 public class MarshalException extends JAXBException {
 
-    /** 
-     * Construct a MarshalException with the specified detail message.  The 
+    /**
+     * Construct a MarshalException with the specified detail message.  The
      * errorCode and linkedException will default to null.
      *
      * @param message a description of the exception
@@ -53,8 +52,8 @@ public class MarshalException extends JAXBException {
         this( message, null, null );
     }
 
-    /** 
-     * Construct a MarshalException with the specified detail message and vendor 
+    /**
+     * Construct a MarshalException with the specified detail message and vendor
      * specific errorCode.  The linkedException will default to null.
      *
      * @param message a description of the exception
@@ -64,7 +63,7 @@ public class MarshalException extends JAXBException {
         this( message, errorCode, null );
     }
 
-    /** 
+    /**
      * Construct a MarshalException with a linkedException.  The detail message and
      * vendor specific errorCode will default to null.
      *
@@ -73,9 +72,9 @@ public class MarshalException extends JAXBException {
     public MarshalException( Throwable exception ) {
         this( null, null, exception );
     }
-    
-    /** 
-     * Construct a MarshalException with the specified detail message and 
+
+    /**
+     * Construct a MarshalException with the specified detail message and
      * linkedException.  The errorCode will default to null.
      *
      * @param message a description of the exception
@@ -84,9 +83,9 @@ public class MarshalException extends JAXBException {
     public MarshalException( String message, Throwable exception ) {
         this( message, null, exception );
     }
-    
-    /** 
-     * Construct a MarshalException with the specified detail message, vendor 
+
+    /**
+     * Construct a MarshalException with the specified detail message, vendor
      * specific errorCode, and linkedException.
      *
      * @param message a description of the exception

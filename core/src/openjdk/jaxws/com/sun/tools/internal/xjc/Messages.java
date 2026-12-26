@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -31,14 +31,14 @@ import java.util.ResourceBundle;
 /**
  * Formats error messages.
  */
-class Messages
+public class Messages
 {
     /** Loads a string resource and formats it with specified arguments. */
-    static String format( String property, Object... args ) {
+    public static String format( String property, Object... args ) {
         String text = ResourceBundle.getBundle(Messages.class.getPackage().getName() +".MessageBundle").getString(property);
         return MessageFormat.format(text,args);
     }
-    
+
 //
 //
 // Message resources
@@ -46,10 +46,10 @@ class Messages
 //
     static final String UNKNOWN_LOCATION = // 0 args
         "ConsoleErrorReporter.UnknownLocation";
-       
+
     static final String LINE_X_OF_Y = // 2 args
         "ConsoleErrorReporter.LineXOfY";
-        
+
     static final String UNKNOWN_FILE = // 0 args
         "ConsoleErrorReporter.UnknownFile";
 
@@ -58,25 +58,27 @@ class Messages
 
     static final String DRIVER_PRIVATE_USAGE = // 0 args
         "Driver.Private.Usage";
-    
+
     static final String ADDON_USAGE = // 0 args
         "Driver.AddonUsage";
 
     static final String EXPERIMENTAL_LANGUAGE_WARNING = // 2 arg
         "Driver.ExperimentalLanguageWarning";
-    
+
     static final String NON_EXISTENT_DIR = // 1 arg
         "Driver.NonExistentDir";
-        
-    static final String MISSING_RUNTIME_PACKAGENAME = // 0 args
-        "Driver.MissingRuntimePackageName";
+
+    // Usage not found. TODO Remove
+    // static final String MISSING_RUNTIME_PACKAGENAME = // 0 args
+    //     "Driver.MissingRuntimePackageName";
 
     static final String MISSING_MODE_OPERAND = // 0 args
-        "Driver.MissingModeOperand";
+            "Driver.MissingModeOperand";
 
-    static final String MISSING_COMPATIBILITY_OPERAND = // 0 args
-        "Driver.MissingCompatibilityOperand";
-    
+    // Usage not found. TODO Remove
+    // static final String MISSING_COMPATIBILITY_OPERAND = // 0 args
+    //     "Driver.MissingCompatibilityOperand";
+
     static final String MISSING_PROXY = // 0 args
         "Driver.MISSING_PROXY";
 
@@ -97,37 +99,40 @@ class Messages
 
     static final String MISSING_PROXYHOST = // 0 args
         "Driver.MissingProxyHost";
-        
+
     static final String MISSING_PROXYPORT = // 0 args
         "Driver.MissingProxyPort";
 
     static final String STACK_OVERFLOW = // 0 arg
         "Driver.StackOverflow";
-        
+
     static final String UNRECOGNIZED_MODE = // 1 arg
         "Driver.UnrecognizedMode";
-        
+
     static final String UNRECOGNIZED_PARAMETER = // 1 arg
         "Driver.UnrecognizedParameter";
 
+    static final String UNSUPPORTED_ENCODING = // 1 arg
+            "Driver.UnsupportedEncoding";
+
     static final String MISSING_GRAMMAR = // 0 args
         "Driver.MissingGrammar";
-        
+
     static final String PARSING_SCHEMA = // 0 args
         "Driver.ParsingSchema";
-        
+
     static final String PARSE_FAILED = // 0 args
         "Driver.ParseFailed";
-        
+
     static final String COMPILING_SCHEMA = // 0 args
         "Driver.CompilingSchema";
 
     static final String FAILED_TO_GENERATE_CODE = // 0 args
         "Driver.FailedToGenerateCode";
-        
+
     static final String FILE_PROLOG_COMMENT = // 1 arg
         "Driver.FilePrologComment";
-        
+
     static final String DATE_FORMAT = // 0 args
         "Driver.DateFormat";
 
@@ -136,25 +141,28 @@ class Messages
 
     static final String AT = // 0 args
         "Driver.At";
-        
+
     static final String VERSION = // 0 args
         "Driver.Version";
-        
+
+    static final String FULLVERSION = // 0 args
+        "Driver.FullVersion";
+
     static final String BUILD_ID = // 0 args
         "Driver.BuildID";
-        
+
     static final String ERROR_MSG = // 1:arg
         "Driver.ErrorMessage";
 
     static final String WARNING_MSG = // 1:arg
         "Driver.WarningMessage";
-        
+
     static final String INFO_MSG = // 1:arg
         "Driver.InfoMessage";
-    
+
     static final String ERR_NOT_A_BINDING_FILE = // 2 arg
         "Driver.NotABindingFile";
-    
+
     static final String ERR_TOO_MANY_SCHEMA = // 0 args
         "ModelLoader.TooManySchema";
 
@@ -178,7 +186,7 @@ class Messages
         "FIELD_RENDERER_CONFLICT";
 
     static final String NAME_CONVERTER_CONFLICT = // 2 args
-            "NAME_CONVERTER_CONFLICT";
+        "NAME_CONVERTER_CONFLICT";
     static final String FAILED_TO_LOAD = // 2 args
         "FAILED_TO_LOAD";
 

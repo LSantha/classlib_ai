@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,7 +23,6 @@
  * questions.
  */
 
-
 package com.sun.tools.internal.ws.wscompile;
 
 import com.sun.istack.internal.Nullable;
@@ -32,7 +31,7 @@ import com.sun.istack.internal.Nullable;
  * @author Vivek Pandey
  */
 public class BadCommandLineException extends Exception {
-    private Options options;
+    private transient Options options;
 
     public BadCommandLineException(String msg) {
         super(msg);

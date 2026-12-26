@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -30,7 +30,7 @@
  * <p>
  * Interfaces in this package are parameterized to work with arbitrary Java reflection library.
  * This is necessary because the RI needs to work with both the runtime reflection library
- * ({@link java.lang.reflect}) and the APT.
+ * ({@link java.lang.reflect}) and the Annotation Processing.
  *
  * <p>
  * The meaning of parameterizations are as follows:
@@ -55,13 +55,9 @@
  *      Corresponds to {@link Method}.
  *
  * <dt>
- */ 
+ */
 @XmlSchema(namespace="http://jaxb.dev.java.net/xjc/model",elementFormDefault=QUALIFIED)
 package com.sun.xml.internal.bind.v2.model.core;
-
-import java.lang.reflect.Type;
-import java.lang.reflect.Method;
-import java.lang.reflect.Field;
 
 import javax.xml.bind.annotation.XmlSchema;
 

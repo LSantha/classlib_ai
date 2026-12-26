@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,10 +22,11 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.server.sei;
 
+import com.oracle.webservices.internal.api.databinding.JavaCallInfo;
 import com.sun.istack.internal.NotNull;
-import com.sun.xml.internal.ws.api.SOAPVersion;
 import com.sun.xml.internal.ws.api.WSBinding;
 import com.sun.xml.internal.ws.api.message.Message;
 import com.sun.xml.internal.ws.api.message.Packet;
@@ -34,11 +35,8 @@ import com.sun.xml.internal.ws.api.server.Invoker;
 import com.sun.xml.internal.ws.client.sei.MethodHandler;
 import com.sun.xml.internal.ws.model.AbstractSEIModelImpl;
 import com.sun.xml.internal.ws.server.InvokerTube;
-import com.sun.xml.internal.ws.resources.ServerMessages;
-import com.sun.xml.internal.ws.fault.SOAPFaultBuilder;
-
-import java.util.List;
-import java.text.MessageFormat;
+import com.sun.xml.internal.ws.wsdl.DispatchException;
+import java.lang.reflect.InvocationTargetException;
 
 /**
  * This pipe is used to invoke SEI based endpoints.
@@ -51,18 +49,13 @@ public class SEIInvokerTube extends InvokerTube {
      * For each method on the port interface we have
      * a {@link MethodHandler} that processes it.
      */
-    private final SOAPVersion soapVersion;
     private final WSBinding binding;
     private final AbstractSEIModelImpl model;
-    private final List<EndpointMethodDispatcher> dispatcherList;
 
     public SEIInvokerTube(AbstractSEIModelImpl model,Invoker invoker, WSBinding binding) {
         super(invoker);
-        this.soapVersion = binding.getSOAPVersion();
         this.binding = binding;
         this.model = model;
-        EndpointMethodDispatcherGetter methodDispatcherGetter = new EndpointMethodDispatcherGetter(model, binding, this);
-        dispatcherList = methodDispatcherGetter.getDispatcherList();
     }
 
     /**
@@ -71,34 +64,35 @@ public class SEIInvokerTube extends InvokerTube {
      * that traverses through the Pipeline to transport.
      */
     public @NotNull NextAction processRequest(@NotNull Packet req) {
-            for (EndpointMethodDispatcher dispatcher : dispatcherList) {
-            EndpointMethodHandler handler;
-            try {
-                handler = dispatcher.getEndpointMethodHandler(req);
-            } catch(DispatchException e) {
-            return doReturnWith(req.createServerResponse(e.fault, model.getPort(), null, binding));
-        }
-            if (handler != null) {
-                Packet res = handler.invoke(req);
-        assert res!=null;
-        return doReturnWith(res);
-    }
-        }
-        String err = MessageFormat.format("Request=[SOAPAction={0},Payload='{'{1}'}'{2}]",
-                req.soapAction,req.getMessage().getPayloadNamespaceURI(),
-                req.getMessage().getPayloadLocalPart());
-        String faultString = ServerMessages.DISPATCH_CANNOT_FIND_METHOD(err);
-        Message faultMsg = SOAPFaultBuilder.createSOAPFaultMessage(
-            binding.getSOAPVersion(), faultString, binding.getSOAPVersion().faultCodeClient);
-        return doReturnWith(req.createServerResponse(faultMsg, model.getPort(), null, binding));
+                JavaCallInfo call = model.getDatabinding().deserializeRequest(req);
+                if (call.getException() == null) {
+                        try {
+                                if (req.getMessage().isOneWay(model.getPort()) && req.transportBackChannel != null) {
+                                        req.transportBackChannel.close();
+                                }
+                                Object ret = getInvoker(req).invoke(req, call.getMethod(), call.getParameters());
+                                call.setReturnValue(ret);
+                                } catch (InvocationTargetException e) {
+                                        call.setException(e);
+                                } catch (Exception e) {
+                                        call.setException(e);
+                                }
+                        } else if (call.getException() instanceof DispatchException) {
+                            DispatchException e = (DispatchException)call.getException();
+                            return doReturnWith(req.createServerResponse(e.fault, model.getPort(), null, binding));
+                        }
+                        Packet res = (Packet) model.getDatabinding().serializeResponse(call);
+                        res = req.relateServerResponse(res, req.endpoint.getPort(), model, req.endpoint.getBinding());
+            assert res != null;
+            return doReturnWith(res);
     }
 
     public @NotNull NextAction processResponse(@NotNull Packet response) {
-        throw new IllegalStateException("InovkerPipe's processResponse shouldn't be called.");
+        return doReturnWith(response);
     }
 
     public @NotNull NextAction processException(@NotNull Throwable t) {
-        throw new IllegalStateException("InovkerPipe's processException shouldn't be called.");
+        return doThrow(t);
     }
 
 }

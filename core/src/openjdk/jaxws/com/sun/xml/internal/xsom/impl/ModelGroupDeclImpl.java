@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,7 +23,6 @@
  * questions.
  */
 
-
 package com.sun.xml.internal.xsom.impl;
 
 import com.sun.xml.internal.xsom.XSElementDecl;
@@ -45,26 +44,26 @@ public class ModelGroupDeclImpl extends DeclarationImpl implements XSModelGroupD
         AnnotationImpl _annon, Locator _loc, ForeignAttributesImpl _fa,
         String _targetNamespace, String _name,
         ModelGroupImpl _modelGroup ) {
-        
+
         super(owner,_annon,_loc,_fa,_targetNamespace,_name,false);
         this.modelGroup = _modelGroup;
-        
+
         if(modelGroup==null)
             throw new IllegalArgumentException();
     }
-    
+
     private final ModelGroupImpl modelGroup;
     public XSModelGroup getModelGroup() { return modelGroup; }
-    
+
     /**
      * This component is a redefinition of "oldMG". Fix up the internal state
-     * as such. 
+     * as such.
      */
     public void redefine( ModelGroupDeclImpl oldMG ) {
         modelGroup.redefine(oldMG);
     }
-    
-    
+
+
     public void visit( XSVisitor visitor ) {
         visitor.modelGroupDecl(this);
     }

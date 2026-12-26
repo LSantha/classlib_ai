@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,16 +22,17 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.resources;
 
-import com.sun.xml.internal.ws.util.localization.Localizable;
-import com.sun.xml.internal.ws.util.localization.LocalizableMessageFactory;
-import com.sun.xml.internal.ws.util.localization.Localizer;
+import com.sun.istack.internal.localization.Localizable;
+import com.sun.istack.internal.localization.LocalizableMessageFactory;
+import com.sun.istack.internal.localization.Localizer;
 
 
 /**
  * Defines string formatting method for each constant in the resource file
- * 
+ *
  */
 public final class UtilMessages {
 
@@ -44,7 +45,7 @@ public final class UtilMessages {
 
     /**
      * at line {0} of {1}
-     * 
+     *
      */
     public static String UTIL_LOCATION(Object arg0, Object arg1) {
         return localizer.localize(localizableUTIL_LOCATION(arg0, arg1));
@@ -56,7 +57,7 @@ public final class UtilMessages {
 
     /**
      * Could not parse handler chain file {1} for class {0}
-     * 
+     *
      */
     public static String UTIL_FAILED_TO_PARSE_HANDLERCHAIN_FILE(Object arg0, Object arg1) {
         return localizer.localize(localizableUTIL_FAILED_TO_PARSE_HANDLERCHAIN_FILE(arg0, arg1));
@@ -68,7 +69,7 @@ public final class UtilMessages {
 
     /**
      * found element "{1}", expected "{2}" in handler chain configuration (line {0})
-     * 
+     *
      */
     public static String UTIL_PARSER_WRONG_ELEMENT(Object arg0, Object arg1, Object arg2) {
         return localizer.localize(localizableUTIL_PARSER_WRONG_ELEMENT(arg0, arg1, arg2));
@@ -80,7 +81,7 @@ public final class UtilMessages {
 
     /**
      * "Class: {0} could not be found"
-     * 
+     *
      */
     public static String UTIL_HANDLER_CLASS_NOT_FOUND(Object arg0) {
         return localizer.localize(localizableUTIL_HANDLER_CLASS_NOT_FOUND(arg0));
@@ -92,7 +93,7 @@ public final class UtilMessages {
 
     /**
      * "The Endpoint Interface: {0} does not have WebService Annotation"
-     * 
+     *
      */
     public static String UTIL_HANDLER_ENDPOINT_INTERFACE_NO_WEBSERVICE(Object arg0) {
         return localizer.localize(localizableUTIL_HANDLER_ENDPOINT_INTERFACE_NO_WEBSERVICE(arg0));
@@ -104,7 +105,7 @@ public final class UtilMessages {
 
     /**
      * "A WebService annotation is not present on class: {0}"
-     * 
+     *
      */
     public static String UTIL_HANDLER_NO_WEBSERVICE_ANNOTATION(Object arg0) {
         return localizer.localize(localizableUTIL_HANDLER_NO_WEBSERVICE_ANNOTATION(arg0));
@@ -116,7 +117,7 @@ public final class UtilMessages {
 
     /**
      * Could not find handler chain file {1} for class {0}
-     * 
+     *
      */
     public static String UTIL_FAILED_TO_FIND_HANDLERCHAIN_FILE(Object arg0, Object arg1) {
         return localizer.localize(localizableUTIL_FAILED_TO_FIND_HANDLERCHAIN_FILE(arg0, arg1));
@@ -128,7 +129,7 @@ public final class UtilMessages {
 
     /**
      * You must use HanlderChain annotation, not SOAPMessageHandlers
-     * 
+     *
      */
     public static String UTIL_HANDLER_CANNOT_COMBINE_SOAPMESSAGEHANDLERS() {
         return localizer.localize(localizableUTIL_HANDLER_CANNOT_COMBINE_SOAPMESSAGEHANDLERS());

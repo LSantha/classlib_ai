@@ -68,12 +68,12 @@ public interface DataContentHandler {
      * @param df The DataFlavor representing the requested type.
      * @param ds The DataSource representing the data to be converted.
      * @return The constructed Object.
-     * @exception UnsupportedFlavorException	if the handler doesn't
-     *						support the requested flavor
-     * @exception IOException	if the data can't be accessed
+     * @exception UnsupportedFlavorException    if the handler doesn't
+     *                                          support the requested flavor
+     * @exception IOException   if the data can't be accessed
      */
     public Object getTransferData(DataFlavor df, DataSource ds)
-				throws UnsupportedFlavorException, IOException;
+                                throws UnsupportedFlavorException, IOException;
 
     /**
      * Return an object representing the data in its most preferred form.
@@ -82,7 +82,7 @@ public interface DataContentHandler {
      *
      * @param ds The DataSource representing the data to be converted.
      * @return The constructed Object.
-     * @exception IOException	if the data can't be accessed
+     * @exception IOException   if the data can't be accessed
      */
     public Object getContent(DataSource ds) throws IOException;
 
@@ -90,12 +90,12 @@ public interface DataContentHandler {
      * Convert the object to a byte stream of the specified MIME type
      * and write it to the output stream.
      *
-     * @param obj	The object to be converted.
-     * @param mimeType	The requested MIME type of the resulting byte stream.
-     * @param os	The output stream into which to write the converted
-     *			byte stream.
-     * @exception IOException	errors writing to the stream
+     * @param obj       The object to be converted.
+     * @param mimeType  The requested MIME type of the resulting byte stream.
+     * @param os        The output stream into which to write the converted
+     *                  byte stream.
+     * @exception IOException   errors writing to the stream
      */
     public void writeTo(Object obj, String mimeType, OutputStream os)
-	                                               throws IOException;
+                                                       throws IOException;
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -28,11 +28,13 @@ package com.sun.xml.internal.stream.buffer.stax;
 import com.sun.xml.internal.stream.buffer.AbstractProcessor;
 import com.sun.xml.internal.stream.buffer.XMLStreamBuffer;
 
+import java.io.IOException;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+import com.sun.xml.internal.org.jvnet.staxex.Base64Data;
 import com.sun.xml.internal.org.jvnet.staxex.XMLStreamWriterEx;
 
 import javax.xml.stream.XMLStreamException;
@@ -42,13 +44,13 @@ import javax.xml.stream.XMLStreamWriter;
 /**
  * A processor of a {@link XMLStreamBuffer} that writes the XML infoset to a
  * {@link XMLStreamWriter}.
- * 
+ *
  * @author Paul.Sandoz@Sun.Com
  * @author K.Venugopal@sun.com
  */
 public class StreamWriterBufferProcessor extends AbstractProcessor {
-    
-    
+
+
     public StreamWriterBufferProcessor() {
     }
 
@@ -73,7 +75,7 @@ public class StreamWriterBufferProcessor extends AbstractProcessor {
         setXMLStreamBuffer(buffer,buffer.isFragment());
         process(writer);
     }
-    
+
     public void process(XMLStreamWriter writer) throws XMLStreamException {
         if(_fragmentMode){
             writeFragment(writer);
@@ -116,7 +118,7 @@ public class StreamWriterBufferProcessor extends AbstractProcessor {
         while(true) {
             int item = getEIIState(peekStructure());
             writer.flush();
-            
+
             switch(item) {
                 case STATE_DOCUMENT:
                     readStructure(); //skip
@@ -161,7 +163,7 @@ public class StreamWriterBufferProcessor extends AbstractProcessor {
                     throw new XMLStreamException("Invalid State "+item);
             }
         }
-        
+
     }
 
     /**
@@ -179,7 +181,7 @@ public class StreamWriterBufferProcessor extends AbstractProcessor {
             writeFragmentNoEx(writer);
         }
     }
-    
+
     public void writeFragmentEx(XMLStreamWriterEx writer) throws XMLStreamException {
         int depth = 0;  // used to determine when we are done with a tree.
 
@@ -188,9 +190,9 @@ public class StreamWriterBufferProcessor extends AbstractProcessor {
             readStructure();    // skip STATE_DOCUMENT
 
         do {
-            
+
             item = readEiiState();
-            
+
             switch(item) {
                 case STATE_DOCUMENT:
                     throw new AssertionError();
@@ -351,7 +353,7 @@ public class StreamWriterBufferProcessor extends AbstractProcessor {
                     char[] c = readContentCharactersCopy();
                     writer.writeCharacters(c,0,c.length);
                     break;
-                }                
+                }
                 case STATE_TEXT_AS_STRING: {
                     final String s = readContentString();
                     writer.writeCharacters(s);
@@ -359,7 +361,16 @@ public class StreamWriterBufferProcessor extends AbstractProcessor {
                 }
                 case STATE_TEXT_AS_OBJECT: {
                     final CharSequence c = (CharSequence)readContentObject();
-                    writer.writeCharacters(c.toString());
+                    if (c instanceof Base64Data) {
+                        try {
+                            Base64Data bd = (Base64Data)c;
+                            bd.writeTo(writer);
+                        } catch (IOException e) {
+                          throw new XMLStreamException(e);
+                        }
+                    } else {
+                         writer.writeCharacters(c.toString());
+                    }
                     break;
                 }
                 case STATE_COMMENT_AS_CHAR_ARRAY_SMALL: {
@@ -393,10 +404,10 @@ public class StreamWriterBufferProcessor extends AbstractProcessor {
                 default:
                     throw new XMLStreamException("Invalid State "+item);
             }
-        } while(depth > 0 && _treeCount>0);
-        
+        } while(depth > 0 || _treeCount>0);
+
     }
-    
+
     private boolean isInscope(int depth) {
         return _buffer.getInscopeNamespaces().size() > 0 && depth ==1;
     }
@@ -418,9 +429,9 @@ public class StreamWriterBufferProcessor extends AbstractProcessor {
         }
         if ((item & TYPE_MASK) == T_ATTRIBUTE) {
             writeAttributes(item, writer);
-        }        
+        }
     }
-    
+
     private static String fixNull(String s) {
         if (s == null) return "";
         else return s;
@@ -472,16 +483,16 @@ public class StreamWriterBufferProcessor extends AbstractProcessor {
                     if (collectPrefixes) {
                         prefixSet.add("");
                     }
-                    break;                
+                    break;
             }
             readStructure();
-            
+
             item = peekStructure();
         } while((item & TYPE_MASK) == T_NAMESPACE_ATTRIBUTE);
-                
+
         return item;
     }
-    
+
     private void writeAttributes(int item, XMLStreamWriter writer) throws XMLStreamException {
         do {
             switch(getAIIState(item)) {
@@ -493,7 +504,7 @@ public class StreamWriterBufferProcessor extends AbstractProcessor {
                     break;
                 }
                 case STATE_ATTRIBUTE_P_U_LN:
-                    writer.writeAttribute(readStructureString(), readStructureString(), 
+                    writer.writeAttribute(readStructureString(), readStructureString(),
                             readStructureString(), readContentString());
                     break;
                 case STATE_ATTRIBUTE_U_LN:
@@ -505,9 +516,9 @@ public class StreamWriterBufferProcessor extends AbstractProcessor {
             }
             // Ignore the attribute type
             readStructureString();
-            
+
             readStructure();
-            
+
             item = peekStructure();
         } while((item & TYPE_MASK) == T_ATTRIBUTE);
     }

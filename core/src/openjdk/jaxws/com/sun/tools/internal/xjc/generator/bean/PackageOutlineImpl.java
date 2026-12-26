@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.generator.bean;
 
 import java.util.Collections;
@@ -53,11 +54,11 @@ import com.sun.tools.internal.xjc.outline.Aspect;
 /**
  * {@link PackageOutline} enhanced with schema2java specific
  * information.
- * 
+ *
  * @author
- *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
+ *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com), Martin Grebac (martin.grebac@oracle.com)
  */
-final class PackageOutlineImpl implements PackageOutline {
+public final class PackageOutlineImpl implements PackageOutline {
     private final Model _model;
     private final JPackage _package;
     private final ObjectFactoryGenerator objectFactoryGenerator;
@@ -67,6 +68,7 @@ final class PackageOutlineImpl implements PackageOutline {
 
     private String mostUsedNamespaceURI;
     private XmlNsForm elementFormDefault;
+    private XmlNsForm attributeFormDefault;
 
     /**
      * The namespace URI most commonly used in classes in this package.
@@ -79,6 +81,16 @@ final class PackageOutlineImpl implements PackageOutline {
      */
     public String getMostUsedNamespaceURI() {
         return mostUsedNamespaceURI;
+    }
+
+    /**
+     * The attribute form default for this package.
+     * <p>
+     * The value is computed by examining what would yield the smallest generated code.
+     */
+    public XmlNsForm getAttributeFormDefault() {
+        assert attributeFormDefault!=null;
+        return attributeFormDefault;
     }
 
     /**
@@ -173,16 +185,26 @@ final class PackageOutlineImpl implements PackageOutline {
                 p.accept(propVisitor);
         }
         mostUsedNamespaceURI = getMostUsedURI(uriCountMap);
+
         elementFormDefault = getFormDefault();
+        attributeFormDefault = XmlNsForm.UNQUALIFIED;
+        try {
+            XmlNsForm modelValue = _model.getAttributeFormDefault(mostUsedNamespaceURI);
+            attributeFormDefault = modelValue;
+        } catch (Exception e) {
+            // ignore and accept default
+        }
 
         // generate package-info.java
         // we won't get this far if the user specified -npa
-        if(!mostUsedNamespaceURI.equals("") || elementFormDefault==XmlNsForm.QUALIFIED) {
+        if(!mostUsedNamespaceURI.equals("") || elementFormDefault==XmlNsForm.QUALIFIED || (attributeFormDefault == XmlNsForm.QUALIFIED)) {
             XmlSchemaWriter w = _model.strategy.getPackage(_package, Aspect.IMPLEMENTATION).annotate2(XmlSchemaWriter.class);
             if(!mostUsedNamespaceURI.equals(""))
                 w.namespace(mostUsedNamespaceURI);
             if(elementFormDefault==XmlNsForm.QUALIFIED)
                 w.elementFormDefault(elementFormDefault);
+            if(attributeFormDefault==XmlNsForm.QUALIFIED)
+                w.attributeFormDefault(attributeFormDefault);
         }
     }
 
@@ -254,4 +276,5 @@ final class PackageOutlineImpl implements PackageOutline {
         if (getMostUsedURI(propUriCountMap).equals("")) return XmlNsForm.UNQUALIFIED;
         else return XmlNsForm.QUALIFIED;
     }
+
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -70,12 +70,12 @@ import java.util.Iterator;
  * @author Santiago.PericasGeertsen@sun.com
  * @author Kohsuke Kawaguchi
  */
-public final class DOMStreamReader implements XMLStreamReader, NamespaceContext {
+public class DOMStreamReader implements XMLStreamReader, NamespaceContext {
 
     /**
      * Current DOM node being traversed.
      */
-    private Node _current;
+    protected Node _current;
 
     /**
      * Starting node of the subtree being traversed.
@@ -96,7 +96,7 @@ public final class DOMStreamReader implements XMLStreamReader, NamespaceContext 
      * but when a large binary data sent as base64 text, this could get very much
      * non-trivial.
      */
-    private String wholeText;
+    protected String wholeText;
 
     /**
      * List of attributes extracted from <code>_namedNodeMap</code>.
@@ -106,26 +106,26 @@ public final class DOMStreamReader implements XMLStreamReader, NamespaceContext 
     /**
      * {@link Scope} buffer.
      */
-    private Scope[] scopes = new Scope[8];
+    protected Scope[] scopes = new Scope[8];
 
     /**
      * Depth of the current element. The first element gets depth==0.
      * Also used as the index to {@link #scopes}.
      */
-    private int depth = 0;
+    protected int depth = 0;
 
     /**
      * State of this reader. Any of the valid states defined in StAX'
      * XMLStreamConstants class.
      */
-    int _state;
+    protected int _state;
 
     /**
      * Namespace declarations on one element.
      *
      * Instances are reused.
      */
-    private static final class Scope {
+    protected static final class Scope {
         /**
          * Scope for the parent element.
          */
@@ -141,7 +141,7 @@ public final class DOMStreamReader implements XMLStreamReader, NamespaceContext 
          * which were not part of the original DOM tree.
          *
          * One entry occupies two spaces (prefix followed by URI.)
-     */
+         */
         final FinalArrayList<String> additionalNamespaces = new FinalArrayList<String>();
 
         Scope(Scope parent) {
@@ -164,7 +164,7 @@ public final class DOMStreamReader implements XMLStreamReader, NamespaceContext 
                 String result = attr.getLocalName();
                 if (result == null) {
                     result = QName.valueOf(attr.getNodeName()).getLocalPart();
-        }
+                }
                 return result.equals("xmlns") ? null : result;
             } else {
                 return additionalNamespaces.get((index-sz)*2);
@@ -177,7 +177,7 @@ public final class DOMStreamReader implements XMLStreamReader, NamespaceContext 
                 return currentNamespaces.get(index).getValue();
             } else {
                 return additionalNamespaces.get((index-sz)*2+1);
-        }
+            }
         }
 
         /**
@@ -247,7 +247,7 @@ public final class DOMStreamReader implements XMLStreamReader, NamespaceContext 
      * (which contains both ns decl and attributes in DOM) and split them
      * to attributes-proper and namespace decls.
      */
-    private void splitAttributes() {
+    protected void splitAttributes() {
         // Clear attribute and namespace lists
         _currentAttributes.clear();
 
@@ -292,7 +292,7 @@ public final class DOMStreamReader implements XMLStreamReader, NamespaceContext 
         String uri = fixNull(n.getNamespaceURI());
 
         Scope scope = scopes[depth];
-        
+
         String currentUri = scope.getNamespaceURI(prefix);
 
         if(prefix.length()==0) {
@@ -480,11 +480,11 @@ public final class DOMStreamReader implements XMLStreamReader, NamespaceContext 
 
     public int getNamespaceCount() {
         return getCheckedScope().getNamespaceCount();
-            }
+    }
 
     public String getNamespacePrefix(int index) {
         return getCheckedScope().getNamespacePrefix(index);
-        }
+    }
 
     public String getNamespaceURI(int index) {
         return getCheckedScope().getNamespaceURI(index);
@@ -499,8 +499,8 @@ public final class DOMStreamReader implements XMLStreamReader, NamespaceContext 
     }
 
     /**
-     * This method is not particularly fast, but shouldn't be called very 
-     * often. If we start to use it more, we should keep track of the 
+     * This method is not particularly fast, but shouldn't be called very
+     * often. If we start to use it more, we should keep track of the
      * NS declarations using a NamespaceContext implementation instead.
      */
     public String getNamespaceURI(String prefix) {
@@ -521,16 +521,16 @@ public final class DOMStreamReader implements XMLStreamReader, NamespaceContext 
         // then ancestors above start node
         Node node = findRootElement();
         String nsDeclName = prefix.length()==0 ? "xmlns" : "xmlns:"+prefix;
-            while (node.getNodeType() != DOCUMENT_NODE) {
-                // Is ns declaration on this element?
-                NamedNodeMap namedNodeMap = node.getAttributes();
+        while (node.getNodeType() != DOCUMENT_NODE) {
+            // Is ns declaration on this element?
+            NamedNodeMap namedNodeMap = node.getAttributes();
             Attr attr = (Attr) namedNodeMap.getNamedItem(nsDeclName);
             if (attr != null)
-                    return attr.getValue();
-                node = node.getParentNode();
-            }
-            return null;
+                return attr.getValue();
+            node = node.getParentNode();
         }
+        return null;
+    }
 
     public String getPrefix(String nsUri) {
         if (nsUri == null) {
@@ -550,11 +550,11 @@ public final class DOMStreamReader implements XMLStreamReader, NamespaceContext 
         // then ancestors above start node
         Node node = findRootElement();
 
-            while (node.getNodeType() != DOCUMENT_NODE) {
-                // Is ns declaration on this element?
-                NamedNodeMap namedNodeMap = node.getAttributes();
-                for( int i=namedNodeMap.getLength()-1; i>=0; i-- ) {
-                    Attr attr = (Attr)namedNodeMap.item(i);
+        while (node.getNodeType() != DOCUMENT_NODE) {
+            // Is ns declaration on this element?
+            NamedNodeMap namedNodeMap = node.getAttributes();
+            for( int i=namedNodeMap.getLength()-1; i>=0; i-- ) {
+                Attr attr = (Attr)namedNodeMap.item(i);
                 prefix = getPrefixForAttr(attr,nsUri);
                 if(prefix!=null)
                     return prefix;
@@ -583,20 +583,20 @@ public final class DOMStreamReader implements XMLStreamReader, NamespaceContext 
      * return its prefix. Otherwise null.
      */
     private static String getPrefixForAttr(Attr attr, String nsUri) {
-                    String attrName = attr.getNodeName();
+        String attrName = attr.getNodeName();
         if (!attrName.startsWith("xmlns:") && !attrName.equals("xmlns"))
             return null;    // not nsdecl
 
-                        if(attr.getValue().equals(nsUri)) {
-                            if(attrName.equals("xmlns"))
-                                return "";
-                            String localName = attr.getLocalName();
-                            return (localName != null) ? localName :
-                                QName.valueOf(attrName).getLocalPart();
-                        }
-
-            return null;
+        if(attr.getValue().equals(nsUri)) {
+            if(attrName.equals("xmlns"))
+                return "";
+            String localName = attr.getLocalName();
+            return (localName != null) ? localName :
+                QName.valueOf(attrName).getLocalPart();
         }
+
+        return null;
+    }
 
     public Iterator getPrefixes(String nsUri) {
         // This is an incorrect implementation,
@@ -737,16 +737,16 @@ public final class DOMStreamReader implements XMLStreamReader, NamespaceContext 
             int r = _next();
             switch (r) {
             case CHARACTERS:
-            // if we are currently at text node, make sure that this is a meaningful text node.
-            Node prev = _current.getPreviousSibling();
-            if(prev!=null && prev.getNodeType()==Node.TEXT_NODE)
-                continue;   // nope. this is just a continuation of previous text that should be invisible
+                // if we are currently at text node, make sure that this is a meaningful text node.
+                Node prev = _current.getPreviousSibling();
+                if(prev!=null && prev.getNodeType()==Node.TEXT_NODE)
+                    continue;   // nope. this is just a continuation of previous text that should be invisible
 
-            Text t = (Text)_current;
-            wholeText = t.getWholeText();
-            if(wholeText.length()==0)
-                continue;   // nope. this is empty text.
-            return CHARACTERS;
+                Text t = (Text)_current;
+                wholeText = t.getWholeText();
+                if(wholeText.length()==0)
+                    continue;   // nope. this is empty text.
+                return CHARACTERS;
             case START_ELEMENT:
                 splitAttributes();
                 return START_ELEMENT;
@@ -755,8 +755,8 @@ public final class DOMStreamReader implements XMLStreamReader, NamespaceContext 
             }
         }
     }
-    
-    private int _next() throws XMLStreamException {
+
+    protected int _next() throws XMLStreamException {
         Node child;
 
         switch (_state) {

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,7 +23,6 @@
  * questions.
  */
 
-
 package com.sun.xml.internal.messaging.saaj.soap;
 
 import java.awt.datatransfer.DataFlavor;
@@ -44,7 +43,7 @@ import com.sun.xml.internal.messaging.saaj.util.transform.EfficientStreamingTran
  * @author Anil Vijendran
  */
 public class XmlDataContentHandler implements DataContentHandler {
-    public final String STR_SRC = "javax.xml.transform.stream.StreamSource";
+    public static final String STR_SRC = "javax.xml.transform.stream.StreamSource";
     private static Class streamSourceClass = null;
 
     public XmlDataContentHandler() throws ClassNotFoundException {
@@ -76,7 +75,7 @@ public class XmlDataContentHandler implements DataContentHandler {
      */
     public Object getTransferData(DataFlavor flavor, DataSource dataSource)
         throws IOException {
-        if (flavor.getMimeType().startsWith("text/xml") || 
+        if (flavor.getMimeType().startsWith("text/xml") ||
                 flavor.getMimeType().startsWith("application/xml")) {
             if (flavor.getRepresentationClass().getName().equals(STR_SRC)) {
                 return new StreamSource(dataSource.getInputStream());
@@ -103,13 +102,13 @@ public class XmlDataContentHandler implements DataContentHandler {
             throw new IOException(
                 "Invalid content type \"" + mimeType + "\" for XmlDCH");
 
-            
+
         try {
             Transformer transformer = EfficientStreamingTransformer.newTransformer();
             StreamResult result = new StreamResult(os);
             if (obj instanceof DataSource) {
-                // Streaming transform applies only to javax.xml.transform.StreamSource 
-                transformer.transform((Source) getContent((DataSource)obj), result);                
+                // Streaming transform applies only to javax.xml.transform.StreamSource
+                transformer.transform((Source) getContent((DataSource)obj), result);
             } else {
                 Source src=null;
                 if (obj instanceof String) {

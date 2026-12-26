@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,39 +22,44 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.model;
 
 import com.sun.istack.internal.NotNull;
-import com.sun.xml.internal.bind.api.CompositeStructure;
-import com.sun.xml.internal.bind.api.TypeReference;
-import com.sun.xml.internal.bind.v2.model.nav.Navigator;
+import com.sun.istack.internal.localization.Localizable;
 import com.sun.xml.internal.ws.api.BindingID;
 import com.sun.xml.internal.ws.api.SOAPVersion;
+import com.sun.xml.internal.ws.api.WSBinding;
+import com.sun.xml.internal.ws.api.databinding.DatabindingConfig;
+import com.sun.xml.internal.ws.api.databinding.MetadataReader;
 import com.sun.xml.internal.ws.api.model.ExceptionType;
 import com.sun.xml.internal.ws.api.model.MEP;
 import com.sun.xml.internal.ws.api.model.Parameter;
 import com.sun.xml.internal.ws.api.model.ParameterBinding;
+import com.sun.xml.internal.ws.api.model.wsdl.WSDLBoundOperation;
+import com.sun.xml.internal.ws.api.model.wsdl.WSDLInput;
 import com.sun.xml.internal.ws.api.model.wsdl.WSDLPart;
+import com.sun.xml.internal.ws.api.model.wsdl.WSDLPort;
+import com.sun.xml.internal.ws.binding.WebServiceFeatureList;
 import com.sun.xml.internal.ws.model.soap.SOAPBindingImpl;
-import com.sun.xml.internal.ws.model.wsdl.WSDLBoundOperationImpl;
-import com.sun.xml.internal.ws.model.wsdl.WSDLInputImpl;
-import com.sun.xml.internal.ws.model.wsdl.WSDLPortImpl;
 import com.sun.xml.internal.ws.resources.ModelerMessages;
 import com.sun.xml.internal.ws.resources.ServerMessages;
-import com.sun.xml.internal.ws.util.localization.Localizable;
+import com.sun.xml.internal.ws.spi.db.BindingContext;
+import com.sun.xml.internal.ws.spi.db.TypeInfo;
+import com.sun.xml.internal.ws.spi.db.WrapperComposite;
 
-import javax.jws.Oneway;
-import javax.jws.WebMethod;
-import javax.jws.WebParam;
+import static com.sun.xml.internal.ws.binding.WebServiceFeatureList.getSoapVersion;
+
+import javax.jws.*;
 import javax.jws.WebParam.Mode;
-import javax.jws.WebResult;
-import javax.jws.WebService;
 import javax.jws.soap.SOAPBinding;
-import static javax.jws.soap.SOAPBinding.ParameterStyle.WRAPPED;
 import javax.jws.soap.SOAPBinding.Style;
+import javax.xml.bind.annotation.XmlElement;
 import javax.xml.bind.annotation.XmlSeeAlso;
 import javax.xml.namespace.QName;
 import javax.xml.ws.*;
+import javax.xml.ws.soap.MTOM;
+import javax.xml.ws.soap.MTOMFeature;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -62,13 +67,15 @@ import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.rmi.RemoteException;
 import java.security.AccessController;
-import java.security.PrivilegedAction;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.TreeMap;
 import java.util.concurrent.Future;
 import java.util.logging.Logger;
+
+import static javax.jws.soap.SOAPBinding.ParameterStyle.WRAPPED;
 
 /**
  * Creates a runtime model of a SEI (portClass).
@@ -76,23 +83,23 @@ import java.util.logging.Logger;
  * @author WS Developement Team
  */
 public class RuntimeModeler {
-    private final WebServiceFeature[] features;
+    private final WebServiceFeatureList features;
     private BindingID bindingId;
-    private Class portClass;
+    private WSBinding wsBinding;
+    private final Class portClass;
     private AbstractSEIModelImpl model;
     private SOAPBindingImpl defaultBinding;
     // can be empty but never null
     private String packageName;
     private String targetNamespace;
     private boolean isWrapped = true;
-    private boolean usesWebMethod = false;
-    private ClassLoader classLoader = null;
-    //private Object implementor;
-    private final WSDLPortImpl binding;
+    private ClassLoader classLoader;
+    private final WSDLPort binding;
     private QName serviceName;
     private QName portName;
-    private Map<Class, Boolean> classUsesWebMethod = new HashMap<Class, Boolean>();
-
+    private Set<Class> classUsesWebMethod;
+    private DatabindingConfig config;
+    private MetadataReader metadataReader;
     /**
      *
      */
@@ -108,41 +115,82 @@ public class RuntimeModeler {
     public static final String PORT                 = "Port";
     public static final Class HOLDER_CLASS = Holder.class;
     public static final Class<RemoteException> REMOTE_EXCEPTION_CLASS = RemoteException.class;
+    public static final Class<RuntimeException> RUNTIME_EXCEPTION_CLASS = RuntimeException.class;
+    public static final Class<Exception> EXCEPTION_CLASS = Exception.class;
+    public static final String DecapitalizeExceptionBeanProperties = "com.sun.xml.internal.ws.api.model.DecapitalizeExceptionBeanProperties";
+    public static final String SuppressDocLitWrapperGeneration = "com.sun.xml.internal.ws.api.model.SuppressDocLitWrapperGeneration";
+    public static final String DocWrappeeNamespapceQualified = "com.sun.xml.internal.ws.api.model.DocWrappeeNamespapceQualified";
 
-    /**
-     * creates an instance of RunTimeModeler given a <code>portClass</code> and <code>bindingId</code>
-     * @param portClass The SEI class to be modeled.
-     * @param serviceName The ServiceName to use instead of one calculated from the implementation class
-     * @param bindingId The binding identifier to be used when modeling the <code>portClass</code>.
-     */
-    public RuntimeModeler(@NotNull Class portClass, @NotNull QName serviceName, @NotNull BindingID bindingId) {
-        this(portClass, serviceName, bindingId, new WebServiceFeature[0]);
-    }
-
-    public RuntimeModeler(@NotNull Class portClass, @NotNull QName serviceName, @NotNull BindingID bindingId, @NotNull WebServiceFeature... features) {
-        this.portClass = portClass;
-        this.serviceName = serviceName;
-        this.binding = null;
-        this.bindingId = bindingId;
-        this.features = features;
-    }
+  /*public RuntimeModeler(@NotNull Class portClass, @NotNull QName serviceName, @NotNull BindingID bindingId, @NotNull WebServiceFeature... features) {
+        this(portClass, serviceName, null, bindingId, features);
+    }*/
 
     /**
      *
      * creates an instance of RunTimeModeler given a <code>sei</code> and <code>binding</code>
-     * @param sei The SEI class to be modeled.
+     * @param portClass The SEI class to be modeled.
      * @param serviceName The ServiceName to use instead of one calculated from the implementation class
      * @param wsdlPort {@link com.sun.xml.internal.ws.api.model.wsdl.WSDLPort}
+     * @param features web service features
      */
-    public RuntimeModeler(@NotNull Class sei, @NotNull QName serviceName, @NotNull WSDLPortImpl wsdlPort, @NotNull WebServiceFeature... features){
-        this.portClass = sei;
+  /*public RuntimeModeler(@NotNull Class portClass, @NotNull QName serviceName, @NotNull WSDLPortImpl wsdlPort, @NotNull WebServiceFeature... features){
+        this(portClass, serviceName, wsdlPort, wsdlPort.getBinding().getBindingId(), features);
+    }*/
+
+  /*private RuntimeModeler(@NotNull Class portClass, @NotNull QName serviceName, WSDLPortImpl binding, BindingID bindingId, @NotNull WebServiceFeature... features) {
+        this.portClass = portClass;
         this.serviceName = serviceName;
-        this.bindingId = wsdlPort.getBinding().getBindingId();
-        this.binding = wsdlPort;
+        this.binding = binding;
+        this.bindingId = bindingId;
         this.features = features;
+    }*/
+
+    public RuntimeModeler(@NotNull DatabindingConfig config){
+        this.portClass = (config.getEndpointClass() != null)? config.getEndpointClass() : config.getContractClass();
+        this.serviceName = config.getMappingInfo().getServiceName();
+        this.binding = config.getWsdlPort();
+        this.classLoader = config.getClassLoader();
+        this.portName = config.getMappingInfo().getPortName();
+        this.config = config;
+        this.wsBinding = config.getWSBinding();
+        metadataReader = config.getMetadataReader();
+        targetNamespace = config.getMappingInfo().getTargetNamespace();
+        if (metadataReader == null) metadataReader = new ReflectAnnotationReader();
+        if (wsBinding != null) {
+            this.bindingId = wsBinding.getBindingId();
+                if (config.getFeatures() != null) wsBinding.getFeatures().mergeFeatures(config.getFeatures(), false);
+                if (binding != null) wsBinding.getFeatures().mergeFeatures(binding.getFeatures(), false);
+                this.features = WebServiceFeatureList.toList(wsBinding.getFeatures());
+        } else {
+            this.bindingId = config.getMappingInfo().getBindingID();
+            this.features = WebServiceFeatureList.toList(config.getFeatures());
+            if (binding != null) bindingId = binding.getBinding().getBindingId();
+            if (bindingId == null) bindingId = getDefaultBindingID();
+            if (!features.contains(MTOMFeature.class)) {
+                MTOM mtomAn = getAnnotation(portClass, MTOM.class);
+                if (mtomAn != null) features.add(WebServiceFeatureList.getFeature(mtomAn));
+            }
+            if (!features.contains(com.oracle.webservices.internal.api.EnvelopeStyleFeature.class)) {
+                com.oracle.webservices.internal.api.EnvelopeStyle es = getAnnotation(portClass, com.oracle.webservices.internal.api.EnvelopeStyle.class);
+                if (es != null) features.add(WebServiceFeatureList.getFeature(es));
+            }
+            this.wsBinding = bindingId.createBinding(features);
+        }
     }
 
-    /**
+    private BindingID getDefaultBindingID() {
+        BindingType bt = getAnnotation(portClass, BindingType.class);
+        if (bt != null) return BindingID.parse(bt.value());
+        SOAPVersion ver = getSoapVersion(features);
+        boolean mtomEnabled = features.isEnabled(MTOMFeature.class);
+        if (SOAPVersion.SOAP_12.equals(ver)) {
+            return (mtomEnabled) ? BindingID.SOAP12_HTTP_MTOM : BindingID.SOAP12_HTTP;
+        } else {
+            return (mtomEnabled) ? BindingID.SOAP11_HTTP_MTOM : BindingID.SOAP11_HTTP;
+        }
+        }
+
+        /**
      * sets the classloader to be used when loading classes by the <code>RuntimeModeler</code>.
      * @param classLoader ClassLoader used to load classes
      */
@@ -159,28 +207,23 @@ public class RuntimeModeler {
         this.portName = portName;
     }
 
-    private static <T extends Annotation> T getPrivClassAnnotation(final Class<?> clazz, final Class<T> T) {
-        return AccessController.doPrivileged(new PrivilegedAction<T>() {
-           public T run() {
-               return clazz.getAnnotation(T);
-           }
-        });
+    private <T extends Annotation> T getAnnotation(final Class<?> clazz, final Class<T> T) {
+        return metadataReader.getAnnotation(T, clazz);
     }
 
-    private static <T extends Annotation> T getPrivMethodAnnotation(final Method method, final Class<T> T) {
-        return AccessController.doPrivileged(new PrivilegedAction<T>() {
-           public T run() {
-               return method.getAnnotation(T);
-           }
-        });
+    private <T extends Annotation> T getAnnotation(final Method method, final Class<T> T) {
+        return metadataReader.getAnnotation(T, method);
     }
 
-    private static Annotation[][] getPrivParameterAnnotations(final Method method) {
-        return AccessController.doPrivileged(new PrivilegedAction<Annotation[][]>() {
-           public Annotation[][] run() {
-               return method.getParameterAnnotations();
-           }
-        });
+    private Annotation[] getAnnotations(final Method method) {
+        return metadataReader.getAnnotations(method);
+    }
+
+    private Annotation[] getAnnotations(final Class<?> c) {
+        return metadataReader.getAnnotations(c);
+    }
+    private Annotation[][] getParamAnnotations(final Method method) {
+        return metadataReader.getParameterAnnotations(method);
     }
 
     private static final Logger logger =
@@ -195,64 +238,96 @@ public class RuntimeModeler {
      */
     public AbstractSEIModelImpl buildRuntimeModel() {
         model = new SOAPSEIModel(features);
-        Class clazz = portClass;
-        WebService webService = getPrivClassAnnotation(portClass, WebService.class);
+        model.contractClass = config.getContractClass();
+        model.endpointClass = config.getEndpointClass();
+        model.classLoader = this.classLoader;
+        model.wsBinding = wsBinding;
+        model.databindingInfo.setWsdlURL(config.getWsdlURL());
+        model.databindingInfo.properties().putAll(config.properties());
+        if (model.contractClass == null) model.contractClass = portClass;
+        if (model.endpointClass == null && !portClass.isInterface()) model.endpointClass = portClass;
+        Class<?> seiClass = portClass;
+        metadataReader.getProperties(model.databindingInfo.properties(), portClass);
+        WebService webService = getAnnotation(portClass, WebService.class);
         if (webService == null) {
             throw new RuntimeModelerException("runtime.modeler.no.webservice.annotation",
                 portClass.getCanonicalName());
         }
-        if (webService.endpointInterface().length() > 0) {
-            clazz = getClass(webService.endpointInterface(), ModelerMessages.localizableRUNTIME_MODELER_CLASS_NOT_FOUND(webService.endpointInterface()));
-            WebService seiService = getPrivClassAnnotation(clazz, WebService.class);
+        Class<?> seiFromConfig = configEndpointInterface();
+        if (webService.endpointInterface().length() > 0 || seiFromConfig != null) {
+                if (seiFromConfig != null) {
+                        seiClass = seiFromConfig;
+                } else {
+                        seiClass = getClass(webService.endpointInterface(), ModelerMessages.localizableRUNTIME_MODELER_CLASS_NOT_FOUND(webService.endpointInterface()));
+                }
+            model.contractClass = seiClass;
+                model.endpointClass = portClass;
+            WebService seiService = getAnnotation(seiClass, WebService.class);
             if (seiService == null) {
                 throw new RuntimeModelerException("runtime.modeler.endpoint.interface.no.webservice",
                     webService.endpointInterface());
             }
 
             //check if @SOAPBinding is defined on the impl class
-            SOAPBinding sbPortClass = getPrivClassAnnotation(portClass, SOAPBinding.class);
-            SOAPBinding sbSei = getPrivClassAnnotation(clazz, SOAPBinding.class);
+            SOAPBinding sbPortClass = getAnnotation(portClass, SOAPBinding.class);
+            SOAPBinding sbSei = getAnnotation(seiClass, SOAPBinding.class);
             if(sbPortClass != null){
                 if(sbSei == null || sbSei.style() != sbPortClass.style()|| sbSei.use() != sbPortClass.use()){
-                    logger.warning(ServerMessages.RUNTIMEMODELER_INVALIDANNOTATION_ON_IMPL("@SOAPBinding", portClass.getName(), clazz.getName()));
+                    logger.warning(ServerMessages.RUNTIMEMODELER_INVALIDANNOTATION_ON_IMPL("@SOAPBinding", portClass.getName(), seiClass.getName()));
                 }
             }
         }
         if (serviceName == null)
-            serviceName = getServiceName(portClass);
+            serviceName = getServiceName(portClass, metadataReader);
         model.setServiceQName(serviceName);
 
-        String portLocalName  = portClass.getSimpleName()+PORT;
-        if (webService.portName().length() >0) {
-            portLocalName = webService.portName();
-        } else if (webService.name().length() >0) {
-            portLocalName = webService.name()+PORT;
-        }
+//        String portLocalName  = portClass.getSimpleName()+PORT;
+//        if (webService.portName().length() >0) {
+//            portLocalName = webService.portName();
+//        } else if (webService.name().length() >0) {
+//            portLocalName = webService.name()+PORT;
+//        }
+//
+//        if (portName == null)
+//            portName = new QName(serviceName.getNamespaceURI(), portLocalName);
+//        if (!portName.getNamespaceURI().equals(serviceName.getNamespaceURI())) {
+//            throw new RuntimeModelerException("runtime.modeler.portname.servicename.namespace.mismatch",
+//                serviceName, portName);
+//        }
 
-        if (portName == null)
-            portName = new QName(serviceName.getNamespaceURI(), portLocalName);
-        if (!portName.getNamespaceURI().equals(serviceName.getNamespaceURI())) {
-            throw new RuntimeModelerException("runtime.modeler.portname.servicename.namespace.mismatch",
-                serviceName, portName);
-        }
+        if (portName == null) portName = getPortName(portClass, metadataReader, serviceName.getNamespaceURI());
         model.setPortName(portName);
 
-        processClass(clazz);
+        // Check if databinding is overridden in annotation.
+        com.oracle.webservices.internal.api.databinding.DatabindingMode dbm2 = getAnnotation(portClass, com.oracle.webservices.internal.api.databinding.DatabindingMode.class);
+        if (dbm2 != null) model.databindingInfo.setDatabindingMode(dbm2.value());
+
+        processClass(seiClass);
         if (model.getJavaMethods().size() == 0)
             throw new RuntimeModelerException("runtime.modeler.no.operations",
                     portClass.getName());
         model.postProcess();
 
+        // Make the configured databinding mode available to the
+        // DatabindingConfig.
+        config.properties().put(BindingContext.class.getName(),
+                model.bindingContext);
+
         // TODO: this needs to be fixed properly --
         // when we are building RuntimeModel first before building WSDLModel,
-        // we still need to do this correctyl
+        // we still need to do this correctly
         if(binding!=null)
             model.freeze(binding);
-
         return model;
     }
 
-    /**
+    private Class configEndpointInterface() {
+                if (config.getEndpointClass() == null ||
+                    config.getEndpointClass().isInterface()     ) return null; //client proxy Interface
+                return config.getContractClass();
+        }
+
+        /**
      * utility method to load classes
      * @param className the name of the class to load
      * @param errorMessage
@@ -270,16 +345,19 @@ public class RuntimeModeler {
         }
     }
 
+    private boolean noWrapperGen() {
+        Object o = config.properties().get(SuppressDocLitWrapperGeneration);
+        return (o!= null && o instanceof Boolean) ? ((Boolean) o) : false;
+    }
+
     private Class getRequestWrapperClass(String className, Method method, QName reqElemName) {
         ClassLoader loader =  (classLoader == null) ? Thread.currentThread().getContextClassLoader() : classLoader;
         try {
             return loader.loadClass(className);
         } catch (ClassNotFoundException e) {
-            if (generateWrapperBeans) {
-                logger.info("Dynamically creating request wrapper Class " + className);
-                return WrapperBeanGenerator.createRequestWrapperBean(className, method, reqElemName, loader);
-            }
-            throw new RuntimeModelerException(e);
+            if (noWrapperGen()) return WrapperComposite.class;
+            logger.fine("Dynamically creating request wrapper Class " + className);
+            return WrapperBeanGenerator.createRequestWrapperBean(className, method, reqElemName, loader);
         }
     }
 
@@ -288,79 +366,77 @@ public class RuntimeModeler {
         try {
             return loader.loadClass(className);
         } catch (ClassNotFoundException e) {
-            if (generateWrapperBeans) {
-                logger.info("Dynamically creating response wrapper bean Class " + className);
-                return WrapperBeanGenerator.createResponseWrapperBean(className, method, resElemName, loader);
-            }
-            throw new RuntimeModelerException(e);
+            if (noWrapperGen()) return WrapperComposite.class;
+            logger.fine("Dynamically creating response wrapper bean Class " + className);
+            return WrapperBeanGenerator.createResponseWrapperBean(className, method, resElemName, loader);
         }
     }
 
 
     private Class getExceptionBeanClass(String className, Class exception, String name, String namespace) {
+        boolean decapitalizeExceptionBeanProperties = true;
+        Object o = config.properties().get(DecapitalizeExceptionBeanProperties);
+        if (o!= null && o instanceof Boolean) decapitalizeExceptionBeanProperties = (Boolean) o;
         ClassLoader loader =  (classLoader == null) ? Thread.currentThread().getContextClassLoader() : classLoader;
         try {
             return loader.loadClass(className);
         } catch (ClassNotFoundException e) {
-            if (generateWrapperBeans) {
-                logger.info("Dynamically creating exception bean Class " + className);
-                return WrapperBeanGenerator.createExceptionBean(className, exception, targetNamespace, name, namespace, loader);
-            }
-            throw new RuntimeModelerException(e);
+            logger.fine("Dynamically creating exception bean Class " + className);
+            return WrapperBeanGenerator.createExceptionBean(className, exception, targetNamespace, name, namespace, loader, decapitalizeExceptionBeanProperties);
         }
-    }
-
-    protected void setUsesWebMethod(Class clazz, Boolean usesWebMethod) {
-//        System.out.println("class: "+clazz.getName()+" uses WebMethod: "+usesWebMethod);
-        classUsesWebMethod.put(clazz, usesWebMethod);
     }
 
     protected void determineWebMethodUse(Class clazz) {
         if (clazz == null)
             return;
-        if (clazz.isInterface()) {
-            setUsesWebMethod(clazz, false);
-        }
-        else {
+        if (!clazz.isInterface()) {
+            if (clazz == Object.class)
+                return;
             WebMethod webMethod;
-            boolean hasWebMethod = false;
             for (Method method : clazz.getMethods()) {
                 if (method.getDeclaringClass()!=clazz)
                     continue;
-                webMethod = getPrivMethodAnnotation(method, WebMethod.class);
-                if (webMethod != null &&
-                    !webMethod.exclude()) {
-                    hasWebMethod = true;
+                webMethod = getAnnotation(method, WebMethod.class);
+                if (webMethod != null && !webMethod.exclude()) {
+                    classUsesWebMethod.add(clazz);
                     break;
                 }
             }
-            setUsesWebMethod(clazz, hasWebMethod);
         }
         determineWebMethodUse(clazz.getSuperclass());
     }
 
     void processClass(Class clazz) {
+        classUsesWebMethod = new HashSet<Class>();
         determineWebMethodUse(clazz);
-        WebService webService = getPrivClassAnnotation(clazz, WebService.class);
-        String portTypeLocalName  = clazz.getSimpleName();
-        if (webService.name().length() >0)
-            portTypeLocalName = webService.name();
-
-
-        targetNamespace = webService.targetNamespace();
+        WebService webService = getAnnotation(clazz, WebService.class);
+        QName portTypeName = getPortTypeName(clazz, targetNamespace, metadataReader);
+//        String portTypeLocalName  = clazz.getSimpleName();
+//        if (webService.name().length() >0)
+//            portTypeLocalName = webService.name();
+//
+//        targetNamespace = webService.targetNamespace();
         packageName = "";
         if (clazz.getPackage() != null)
             packageName = clazz.getPackage().getName();
-        if (targetNamespace.length() == 0) {
-            targetNamespace = getNamespace(packageName);
-        }
-        model.setTargetNamespace(targetNamespace);
-        QName portTypeName = new QName(targetNamespace, portTypeLocalName);
+//        if (targetNamespace.length() == 0) {
+//            targetNamespace = getNamespace(packageName);
+//        }
+//        model.setTargetNamespace(targetNamespace);
+//        QName portTypeName = new QName(targetNamespace, portTypeLocalName);
+        targetNamespace = portTypeName.getNamespaceURI();
         model.setPortTypeName(portTypeName);
+        model.setTargetNamespace(targetNamespace);
+        model.defaultSchemaNamespaceSuffix = config.getMappingInfo().getDefaultSchemaNamespaceSuffix();
         model.setWSDLLocation(webService.wsdlLocation());
 
-        SOAPBinding soapBinding = getPrivClassAnnotation(clazz, SOAPBinding.class);
+        SOAPBinding soapBinding = getAnnotation(clazz, SOAPBinding.class);
         if (soapBinding != null) {
+            if (soapBinding.style() == SOAPBinding.Style.RPC && soapBinding.parameterStyle() == SOAPBinding.ParameterStyle.BARE) {
+                throw new RuntimeModelerException("runtime.modeler.invalid.soapbinding.parameterstyle",
+                        soapBinding, clazz);
+
+            }
             isWrapped = soapBinding.parameterStyle()== WRAPPED;
         }
         defaultBinding = createBinding(soapBinding);
@@ -385,23 +461,21 @@ public class RuntimeModeler {
 
         for (Method method : clazz.getMethods()) {
             if (!clazz.isInterface()) {     // if clazz is SEI, then all methods are web methods
-                if (!legacyWebMethod) {
-                    if (!isWebMethodBySpec(method, clazz)) {
+                if (method.getDeclaringClass() == Object.class) continue;
+                if (!getBooleanSystemProperty("com.sun.xml.internal.ws.legacyWebMethod")) {  // legacy webMethod computation behaviour to be used
+                    if (!isWebMethodBySpec(method, clazz))
                         continue;
-                    }
                 } else {
-            if (method.getDeclaringClass()==Object.class ||
-                !isWebMethod(method, clazz)) {
-                continue;
-            }
+                    if (!isWebMethod(method))
+                        continue;
                 }
             }
             // TODO: binding can be null. We need to figure out how to post-process
             // RuntimeModel to link to WSDLModel
-            processMethod(method, webService);
+            processMethod(method);
         }
         //Add additional jaxb classes referenced by {@link XmlSeeAlso}
-        XmlSeeAlso xmlSeeAlso = getPrivClassAnnotation(clazz, XmlSeeAlso.class);
+        XmlSeeAlso xmlSeeAlso = getAnnotation(clazz, XmlSeeAlso.class);
         if(xmlSeeAlso != null)
             model.addAdditionalClasses(xmlSeeAlso.value());
     }
@@ -425,7 +499,7 @@ public class RuntimeModeler {
         assert Modifier.isPublic(modifiers);
         assert !clazz.isInterface();
 
-        WebMethod webMethod = getPrivMethodAnnotation(method, WebMethod.class);
+        WebMethod webMethod = getAnnotation(method, WebMethod.class);
         if (webMethod != null) {
             if (webMethod.exclude()) {
                 return false;       // @WebMethod(exclude="true")
@@ -441,23 +515,20 @@ public class RuntimeModeler {
         }
 
         Class declClass = method.getDeclaringClass();
-        return getPrivClassAnnotation(declClass, WebService.class) != null;
+        return getAnnotation(declClass, WebService.class) != null;
     }
 
+    private boolean isWebMethod(Method method) {
+        int modifiers = method.getModifiers();
+        if (Modifier.isStatic(modifiers) || Modifier.isFinal(modifiers))
+            return false;
 
-    protected boolean isWebMethod(Method method, Class clazz) {
-        if (clazz.isInterface()) {
+        Class clazz = method.getDeclaringClass();
+        boolean declHasWebService = getAnnotation(clazz, WebService.class) != null;
+        WebMethod webMethod = getAnnotation(method, WebMethod.class);
+        if (webMethod != null && !webMethod.exclude() && declHasWebService)
             return true;
-        }
-        Class declClass = method.getDeclaringClass();        
-        boolean declHasWebService = getPrivClassAnnotation(declClass, WebService.class) != null;
-        WebMethod webMethod = getPrivMethodAnnotation(method, WebMethod.class);
-        if (webMethod != null && !webMethod.exclude() &&
-            declHasWebService) {
-            return true;
-        }
-        return declHasWebService &&
-                !classUsesWebMethod.get(declClass);
+        return declHasWebService && !classUsesWebMethod.contains(clazz);
     }
 
     /**
@@ -470,6 +541,7 @@ public class RuntimeModeler {
         Style style = soapBinding!=null ? soapBinding.style() : Style.DOCUMENT;
         rtSOAPBinding.setStyle(style);
         assert bindingId != null;
+        model.bindingId = bindingId;
         SOAPVersion soapVersion = bindingId.getSOAPVersion();
         rtSOAPBinding.setSOAPVersion(soapVersion);
         return rtSOAPBinding;
@@ -505,15 +577,29 @@ public class RuntimeModeler {
         return namespace.toString();
     }
 
+    /*
+     * Returns true if an exception is service specific exception as per JAX-WS rules.
+     * @param exception
+     * @return
+     */
+    private boolean isServiceException(Class<?> exception) {
+        return EXCEPTION_CLASS.isAssignableFrom(exception) &&
+                !(RUNTIME_EXCEPTION_CLASS.isAssignableFrom(exception) || REMOTE_EXCEPTION_CLASS.isAssignableFrom(exception));
+    }
+
     /**
      * creates the runtime model for a method on the <code>portClass</code>
      * @param method the method to model
-     * @param webService the instance of the <code>WebService</code> annotation on the <code>portClass</code>
      */
-    protected void processMethod(Method method, WebService webService) {
-        int mods = method.getModifiers();
+    private void processMethod(Method method) {
+//        int mods = method.getModifiers();
+        WebMethod webMethod = getAnnotation(method, WebMethod.class);
+        if (webMethod != null && webMethod.exclude()) return;
+/*
+        validations are already done
+
         if (!Modifier.isPublic(mods) || Modifier.isStatic(mods)) {
-            if(method.getAnnotation(WebMethod.class)!=null) {
+            if(webMethod != null) {
                 // if the user put @WebMethod on these non-qualifying method,
                 // it's an error
                 if(Modifier.isStatic(mods))
@@ -524,32 +610,39 @@ public class RuntimeModeler {
             return;
         }
 
-        WebMethod webMethod = getPrivMethodAnnotation(method, WebMethod.class);
         if (webMethod != null && webMethod.exclude())
             return;
+*/
 
-        // If one WebMethod is used, then only methods with WebMethod will be
-        // processed.
-        if (usesWebMethod && webMethod == null) {
-            return;
+        String methodName = method.getName();
+        boolean isOneway = (getAnnotation(method, Oneway.class) != null);
+
+        //Check that oneway methods don't thorw any checked exceptions
+        if (isOneway) {
+            for (Class<?> exception : method.getExceptionTypes()) {
+                if(isServiceException(exception)) {
+                       throw new RuntimeModelerException("runtime.modeler.oneway.operation.no.checked.exceptions",
+                            portClass.getCanonicalName(), methodName, exception.getName());
+                }
+            }
         }
 
         JavaMethodImpl javaMethod;
         //Class implementorClass = portClass;
         if (method.getDeclaringClass()==portClass) {
-            javaMethod = new JavaMethodImpl(model,method,method);
+            javaMethod = new JavaMethodImpl(model,method,method,metadataReader);
         } else {
             try {
                 Method tmpMethod = portClass.getMethod(method.getName(),
                     method.getParameterTypes());
-                javaMethod = new JavaMethodImpl(model,tmpMethod,method);
+                javaMethod = new JavaMethodImpl(model,tmpMethod,method,metadataReader);
             } catch (NoSuchMethodException e) {
                 throw new RuntimeModelerException("runtime.modeler.method.not.found",
                     method.getName(), portClass.getName());
             }
         }
 
-        String methodName = method.getName();
+
 
         //set MEP -oneway, async, req/resp
         MEP mep = getMEP(method);
@@ -568,9 +661,9 @@ public class RuntimeModeler {
 
         //override the @WebMethod.action value by the one from the WSDL
         if(binding != null){
-            WSDLBoundOperationImpl bo = binding.getBinding().get(new QName(targetNamespace, operationName));
+            WSDLBoundOperation bo = binding.getBinding().get(new QName(targetNamespace, operationName));
             if(bo != null){
-                WSDLInputImpl wsdlInput = bo.getOperation().getInput();
+                WSDLInput wsdlInput = bo.getOperation().getInput();
                 String wsaAction = wsdlInput.getAction();
                 if(wsaAction != null && !wsdlInput.isDefaultAction())
                     action = wsaAction;
@@ -579,18 +672,27 @@ public class RuntimeModeler {
             }
         }
 
-        javaMethod.setOperationName(operationName);
-        SOAPBinding methodBinding =
-            method.getAnnotation(SOAPBinding.class);
-        if (methodBinding == null && !method.getDeclaringClass().equals(portClass)) {
-            if (!method.getDeclaringClass().isInterface()) {
-                methodBinding = method.getDeclaringClass().getAnnotation(SOAPBinding.class);
+        javaMethod.setOperationQName(new QName(targetNamespace,operationName));
+        SOAPBinding methodBinding = getAnnotation(method, SOAPBinding.class);
+        if(methodBinding != null && methodBinding.style() == SOAPBinding.Style.RPC) {
+            logger.warning(ModelerMessages.RUNTIMEMODELER_INVALID_SOAPBINDING_ON_METHOD(methodBinding, method.getName(), method.getDeclaringClass().getName()));
+        } else if (methodBinding == null && !method.getDeclaringClass().equals(portClass)) {
+            methodBinding = getAnnotation(method.getDeclaringClass(), SOAPBinding.class);
+            if (methodBinding != null && methodBinding.style() == SOAPBinding.Style.RPC && methodBinding.parameterStyle() == SOAPBinding.ParameterStyle.BARE) {
+                throw new RuntimeModelerException("runtime.modeler.invalid.soapbinding.parameterstyle",
+                        methodBinding, method.getDeclaringClass());
             }
         }
+
+        if(methodBinding!= null && defaultBinding.getStyle() != methodBinding.style()) {
+             throw new RuntimeModelerException("runtime.modeler.soapbinding.conflict",
+                    methodBinding.style(), method.getName(),defaultBinding.getStyle());
+        }
+
         boolean methodIsWrapped = isWrapped;
         Style style = defaultBinding.getStyle();
         if (methodBinding != null) {
-            com.sun.xml.internal.ws.model.soap.SOAPBindingImpl mySOAPBinding = createBinding(methodBinding);
+            SOAPBindingImpl mySOAPBinding = createBinding(methodBinding);
             style = mySOAPBinding.getStyle();
             if (action != null)
                 mySOAPBinding.setSOAPAction(action);
@@ -598,28 +700,28 @@ public class RuntimeModeler {
                 WRAPPED);
             javaMethod.setBinding(mySOAPBinding);
         } else {
-            com.sun.xml.internal.ws.model.soap.SOAPBindingImpl sb = new com.sun.xml.internal.ws.model.soap.SOAPBindingImpl(defaultBinding);
-            if (action != null)
+            SOAPBindingImpl sb = new SOAPBindingImpl(defaultBinding);
+            if (action != null) {
                 sb.setSOAPAction(action);
-            else
-                sb.setSOAPAction("");
+            } else {
+                String defaults = SOAPVersion.SOAP_11 == sb.getSOAPVersion() ? "" : null;
+                sb.setSOAPAction(defaults);
+            }
             javaMethod.setBinding(sb);
         }
         if (!methodIsWrapped) {
-            processDocBareMethod(javaMethod, methodName, webMethod, operationName,
-                method, webService);
+            processDocBareMethod(javaMethod, operationName, method);
         } else if (style.equals(Style.DOCUMENT)) {
-            processDocWrappedMethod(javaMethod, methodName, webMethod, operationName,
-                method, webService);
+            processDocWrappedMethod(javaMethod, methodName, operationName,
+                method);
         } else {
-            processRpcMethod(javaMethod, methodName, webMethod, operationName,
-                method, webService);
+            processRpcMethod(javaMethod, methodName, operationName, method);
         }
         model.addJavaMethod(javaMethod);
     }
 
     private MEP getMEP(Method m){
-        if (m.isAnnotationPresent(Oneway.class)) {
+        if (getAnnotation(m, Oneway.class)!= null) {
             return MEP.ONE_WAY;
         }
         if(Response.class.isAssignableFrom(m.getReturnType())){
@@ -634,19 +736,19 @@ public class RuntimeModeler {
      * models a document/literal wrapped method
      * @param javaMethod the runtime model <code>JavaMethod</code> instance being created
      * @param methodName the runtime model <code>JavaMethod</code> instance being created
-     * @param webMethod the runtime model <code>JavaMethod</code> instance being created
      * @param operationName the runtime model <code>JavaMethod</code> instance being created
      * @param method the <code>method</code> to model
-     * @param webService The <code>WebService</code> annotation instance on the <code>portClass</code>
      */
     protected void processDocWrappedMethod(JavaMethodImpl javaMethod, String methodName,
-                                           WebMethod webMethod, String operationName, Method method, WebService webService) {
-        boolean isOneway = method.isAnnotationPresent(Oneway.class);
-        RequestWrapper reqWrapper = method.getAnnotation(RequestWrapper.class);
-        ResponseWrapper resWrapper = method.getAnnotation(ResponseWrapper.class);
+                                           String operationName, Method method) {
+        boolean methodHasHeaderParams = false;
+        boolean isOneway = getAnnotation(method, Oneway.class)!= null;
+        RequestWrapper reqWrapper = getAnnotation(method,RequestWrapper.class);
+        ResponseWrapper resWrapper = getAnnotation(method,ResponseWrapper.class);
         String beanPackage = packageName + PD_JAXWS_PACKAGE_PD;
-        if (packageName == null || (packageName != null && packageName.length() == 0))
+        if (packageName == null || packageName.length() == 0) {
             beanPackage = JAXWS_PACKAGE_PD;
+        }
         String requestClassName;
         if(reqWrapper != null && reqWrapper.className().length()>0){
             requestClassName = reqWrapper.className();
@@ -664,64 +766,81 @@ public class RuntimeModeler {
 
         String reqName = operationName;
         String reqNamespace = targetNamespace;
+        String reqPartName = "parameters";
         if (reqWrapper != null) {
             if (reqWrapper.targetNamespace().length() > 0)
                 reqNamespace = reqWrapper.targetNamespace();
             if (reqWrapper.localName().length() > 0)
                 reqName = reqWrapper.localName();
+            try {
+                if (reqWrapper.partName().length() > 0)
+                    reqPartName = reqWrapper.partName();
+            } catch(LinkageError e) {
+                //2.1 API dopes n't have this method
+                //Do nothing, just default to "parameters"
+            }
         }
         QName reqElementName = new QName(reqNamespace, reqName);
+        javaMethod.setRequestPayloadName(reqElementName);
         Class requestClass = getRequestWrapperClass(requestClassName, method, reqElementName);
 
         Class responseClass = null;
         String resName = operationName+"Response";
         String resNamespace = targetNamespace;
         QName resElementName = null;
+        String resPartName = "parameters";
         if (!isOneway) {
             if (resWrapper != null) {
                 if (resWrapper.targetNamespace().length() > 0)
                     resNamespace = resWrapper.targetNamespace();
                 if (resWrapper.localName().length() > 0)
                     resName = resWrapper.localName();
+                try {
+                    if (resWrapper.partName().length() > 0)
+                        resPartName = resWrapper.partName();
+                } catch (LinkageError e) {
+                    //2.1 API does n't have this method
+                    //Do nothing, just default to "parameters"
+                }
             }
             resElementName = new QName(resNamespace, resName);
             responseClass = getResponseWrapperClass(responseClassName, method, resElementName);
         }
 
-        TypeReference typeRef =
-                new TypeReference(reqElementName, requestClass);
+        TypeInfo typeRef =
+                new TypeInfo(reqElementName, requestClass);
+        typeRef.setNillable(false);
         WrapperParameter requestWrapper = new WrapperParameter(javaMethod, typeRef,
             Mode.IN, 0);
+        requestWrapper.setPartName(reqPartName);
         requestWrapper.setBinding(ParameterBinding.BODY);
         javaMethod.addParameter(requestWrapper);
         WrapperParameter responseWrapper = null;
         if (!isOneway) {
-            typeRef = new TypeReference(resElementName, responseClass);
+            typeRef = new TypeInfo(resElementName, responseClass);
+            typeRef.setNillable(false);
             responseWrapper = new WrapperParameter(javaMethod, typeRef, Mode.OUT, -1);
             javaMethod.addParameter(responseWrapper);
             responseWrapper.setBinding(ParameterBinding.BODY);
         }
 
         // return value
-        String resultName = RETURN;
-        String resultTNS = "";
-        QName resultQName = null;
-        WebResult webResult = method.getAnnotation(WebResult.class);
+
+
+        WebResult webResult = getAnnotation(method, WebResult.class);
+        XmlElement xmlElem = getAnnotation(method, XmlElement.class);
+        QName resultQName = getReturnQName(method, webResult, xmlElem);
         Class returnType = method.getReturnType();
         boolean isResultHeader = false;
         if (webResult != null) {
-            if (webResult.name().length() > 0)
-                resultName = webResult.name();
-            resultTNS = webResult.targetNamespace();
             isResultHeader = webResult.header();
-            if (resultTNS.length() == 0 && webResult.header()) {
-                // headers must have a namespace
-                resultTNS = targetNamespace;
+            methodHasHeaderParams = isResultHeader || methodHasHeaderParams;
+            if (isResultHeader && xmlElem != null) {
+                throw new RuntimeModelerException("@XmlElement cannot be specified on method "+method+" as the return value is bound to header");
             }
-            resultQName = new QName(resultTNS, resultName);
-        } else if (!isOneway && !returnType.getName().equals("void") && !javaMethod.isAsync()) {
-            if(resultQName == null){
-                resultQName = new QName(resultTNS, RETURN);
+            if (resultQName.getNamespaceURI().length() == 0 && webResult.header()) {
+                // headers must have a namespace
+                resultQName = new QName(targetNamespace, resultQName.getLocalPart());
             }
         }
 
@@ -729,11 +848,13 @@ public class RuntimeModeler {
             returnType = getAsyncReturnType(method, returnType);
             resultQName = new QName(RETURN);
         }
-
+        resultQName = qualifyWrappeeIfNeeded(resultQName, resNamespace);
         if (!isOneway && (returnType != null) && (!returnType.getName().equals("void"))) {
-            Annotation[] rann = method.getAnnotations();
+            Annotation[] rann = getAnnotations(method);
             if (resultQName.getLocalPart() != null) {
-                TypeReference rTypeReference = new TypeReference(resultQName, returnType, rann);
+                TypeInfo rTypeReference = new TypeInfo(resultQName, returnType, rann);
+                metadataReader.getProperties(rTypeReference.properties(), method);
+                rTypeReference.setGenericType(method.getGenericReturnType());
                 ParameterImpl returnParameter = new ParameterImpl(javaMethod, rTypeReference, Mode.OUT, -1);
                 if (isResultHeader) {
                     returnParameter.setBinding(ParameterBinding.HEADER);
@@ -748,12 +869,12 @@ public class RuntimeModeler {
         //get WebParam
         Class<?>[] parameterTypes = method.getParameterTypes();
         Type[] genericParameterTypes = method.getGenericParameterTypes();
-        Annotation[][] pannotations = getPrivParameterAnnotations(method);
+        Annotation[][] pannotations = getParamAnnotations(method);
         int pos = 0;
         for (Class clazzType : parameterTypes) {
             String partName=null;
             String paramName = "arg"+pos;
-            String paramNamespace = "";
+            //String paramNamespace = "";
             boolean isHeader = false;
 
             if(javaMethod.isAsync() && AsyncHandler.class.isAssignableFrom(clazzType)){
@@ -764,34 +885,42 @@ public class RuntimeModeler {
             //set the actual type argument of Holder in the TypeReference
             if (isHolder) {
                 if(clazzType==Holder.class){
-                    clazzType = Navigator.REFLECTION.erasure(((ParameterizedType)genericParameterTypes[pos]).getActualTypeArguments()[0]);
+                    clazzType = (Class) Utils.REFLECTION_NAVIGATOR.erasure(((ParameterizedType)genericParameterTypes[pos]).getActualTypeArguments()[0]);
                 }
             }
             Mode paramMode = isHolder ? Mode.INOUT : Mode.IN;
+            WebParam webParam = null;
+            xmlElem = null;
             for (Annotation annotation : pannotations[pos]) {
-                if (annotation.annotationType() == WebParam.class) {
-                    WebParam webParam = (WebParam) annotation;
-                    if (webParam.name().length() > 0)
-                        paramName = webParam.name();
-                    isHeader = webParam.header();
-                    if(webParam.partName().length() > 0)
-                        partName = webParam.partName();
-                    else
-                        partName = paramName;
-                    if (isHeader) // headers cannot be in empty namespace
-                        paramNamespace = targetNamespace;
-                    if (!webParam.targetNamespace().equals("")) {
-                        paramNamespace = webParam.targetNamespace();
-                    }
-                    paramMode = webParam.mode();
-                    if (isHolder && paramMode == Mode.IN)
-                        paramMode = Mode.INOUT;
-                    break;
-                }
+                if (annotation.annotationType() == WebParam.class)
+                    webParam = (WebParam)annotation;
+                else if (annotation.annotationType() == XmlElement.class)
+                    xmlElem = (XmlElement)annotation;
             }
-            QName paramQName = new QName(paramNamespace, paramName);
+
+            QName paramQName = getParameterQName(method, webParam, xmlElem, paramName);
+            if (webParam != null) {
+                isHeader = webParam.header();
+                methodHasHeaderParams = isHeader || methodHasHeaderParams;
+                if (isHeader && xmlElem != null) {
+                    throw new RuntimeModelerException("@XmlElement cannot be specified on method "+method+" parameter that is bound to header");
+                }
+                if(webParam.partName().length() > 0)
+                    partName = webParam.partName();
+                else
+                    partName = paramQName.getLocalPart();
+                if (isHeader && paramQName.getNamespaceURI().equals("")) { // headers cannot be in empty namespace
+                    paramQName = new QName(targetNamespace, paramQName.getLocalPart());
+                }
+                paramMode = webParam.mode();
+                if (isHolder && paramMode == Mode.IN)
+                    paramMode = Mode.INOUT;
+            }
+            paramQName = qualifyWrappeeIfNeeded(paramQName, reqNamespace);
             typeRef =
-                new TypeReference(paramQName, clazzType, pannotations[pos]);
+                new TypeInfo(paramQName, clazzType, pannotations[pos]);
+            metadataReader.getProperties(typeRef.properties(), method, pos);
+            typeRef.setGenericType(genericParameterTypes[pos]);
             ParameterImpl param = new ParameterImpl(javaMethod, typeRef, paramMode, pos++);
 
             if (isHeader) {
@@ -812,22 +941,39 @@ public class RuntimeModeler {
                 }
             }
         }
+
+        //If the method has any parameter or return type that is bound to a header, use "result" as part name to avoid
+        // name collison of same input part name and output part name ("parameters") shown up as param names on the
+        // client mapping.
+        if(methodHasHeaderParams) {
+            resPartName = "result";
+        }
+        if(responseWrapper != null)
+            responseWrapper.setPartName(resPartName);
         processExceptions(javaMethod, method);
     }
 
+    private QName qualifyWrappeeIfNeeded(QName resultQName, String ns) {
+        Object o = config.properties().get(DocWrappeeNamespapceQualified);
+        boolean qualified = (o!= null && o instanceof Boolean) ? ((Boolean) o) : false;
+        if (qualified) {
+            if (resultQName.getNamespaceURI() == null || "".equals(resultQName.getNamespaceURI())) {
+                return new QName(ns, resultQName.getLocalPart());
+            }
+        }
+        return resultQName;
+    }
 
     /**
      * models a rpc/literal method
      * @param javaMethod the runtime model <code>JavaMethod</code> instance being created
      * @param methodName the name of the <code>method</code> being modeled.
-     * @param webMethod the <code>WebMethod</code> annotations instance on the <code>method</code>
      * @param operationName the WSDL operation name for this <code>method</code>
      * @param method the runtime model <code>JavaMethod</code> instance being created
-     * @param webService the runtime model <code>JavaMethod</code> instance being created
      */
     protected void processRpcMethod(JavaMethodImpl javaMethod, String methodName,
-                                    WebMethod webMethod, String operationName, Method method, WebService webService) {
-        boolean isOneway = method.isAnnotationPresent(Oneway.class);
+                                    String operationName, Method method) {
+        boolean isOneway = getAnnotation(method, Oneway.class) != null;
 
         // use Map to build parameters in the part order when they are known.
         // if part is unbound, we just put them at the end, and for that we
@@ -841,9 +987,9 @@ public class RuntimeModeler {
         String reqNamespace = targetNamespace;
         String respNamespace = targetNamespace;
 
-        if(binding != null && binding.getBinding().isRpcLit()){
+        if(binding != null && Style.RPC.equals(binding.getBinding().getStyle())){
             QName opQName = new QName(binding.getBinding().getPortTypeName().getNamespaceURI(), operationName);
-            WSDLBoundOperationImpl op = binding.getBinding().get(opQName);
+            WSDLBoundOperation op = binding.getBinding().get(opQName);
             if(op != null){
                 //it cant be null, but lets not fail and try to work with service namespce
                 if(op.getRequestNamespace() != null){
@@ -858,19 +1004,20 @@ public class RuntimeModeler {
         }
 
         QName reqElementName = new QName(reqNamespace, operationName);
+        javaMethod.setRequestPayloadName(reqElementName);
         QName resElementName = null;
         if (!isOneway) {
             resElementName = new QName(respNamespace, operationName+RESPONSE);
         }
 
-        Class wrapperType = CompositeStructure.class;
-        TypeReference typeRef = new TypeReference(reqElementName, wrapperType);
+        Class wrapperType = WrapperComposite.class;
+        TypeInfo typeRef = new TypeInfo(reqElementName, wrapperType);
         WrapperParameter requestWrapper = new WrapperParameter(javaMethod, typeRef, Mode.IN, 0);
         requestWrapper.setInBinding(ParameterBinding.BODY);
         javaMethod.addParameter(requestWrapper);
         WrapperParameter responseWrapper = null;
         if (!isOneway) {
-            typeRef = new TypeReference(resElementName, wrapperType);
+            typeRef = new TypeInfo(resElementName, wrapperType);
             responseWrapper = new WrapperParameter(javaMethod, typeRef, Mode.OUT, -1);
             responseWrapper.setOutBinding(ParameterBinding.BODY);
             javaMethod.addParameter(responseWrapper);
@@ -881,7 +1028,7 @@ public class RuntimeModeler {
         String resultTNS = targetNamespace;
         String resultPartName = resultName;
         boolean isResultHeader = false;
-        WebResult webResult = method.getAnnotation(WebResult.class);
+        WebResult webResult = getAnnotation(method, WebResult.class);
 
         if (webResult != null) {
             isResultHeader = webResult.header();
@@ -908,17 +1055,21 @@ public class RuntimeModeler {
         }
 
         if (!isOneway && returnType!=null && returnType!=void.class) {
-            Annotation[] rann = method.getAnnotations();
-            TypeReference rTypeReference = new TypeReference(resultQName, returnType, rann);
+            Annotation[] rann = getAnnotations(method);
+            TypeInfo rTypeReference = new TypeInfo(resultQName, returnType, rann);
+            metadataReader.getProperties(rTypeReference.properties(), method);
+            rTypeReference.setGenericType(method.getGenericReturnType());
             ParameterImpl returnParameter = new ParameterImpl(javaMethod, rTypeReference, Mode.OUT, -1);
             returnParameter.setPartName(resultPartName);
             if(isResultHeader){
                 returnParameter.setBinding(ParameterBinding.HEADER);
                 javaMethod.addParameter(returnParameter);
+                rTypeReference.setGlobalElement(true);
             }else{
                 ParameterBinding rb = getBinding(operationName, resultPartName, false, Mode.OUT);
                 returnParameter.setBinding(rb);
                 if(rb.isBody()){
+                    rTypeReference.setGlobalElement(false);
                     WSDLPart p = getPart(new QName(targetNamespace,operationName), resultPartName, Mode.OUT);
                     if(p == null)
                         resRpcParams.put(resRpcParams.size()+10000, returnParameter);
@@ -933,7 +1084,7 @@ public class RuntimeModeler {
         //get WebParam
         Class<?>[] parameterTypes = method.getParameterTypes();
         Type[] genericParameterTypes = method.getGenericParameterTypes();
-        Annotation[][] pannotations = getPrivParameterAnnotations(method);
+        Annotation[][] pannotations = getParamAnnotations(method);
         int pos = 0;
         for (Class clazzType : parameterTypes) {
             String paramName = "";
@@ -949,7 +1100,7 @@ public class RuntimeModeler {
             //set the actual type argument of Holder in the TypeReference
             if (isHolder) {
                 if (clazzType==Holder.class)
-                    clazzType = Navigator.REFLECTION.erasure(((ParameterizedType)genericParameterTypes[pos]).getActualTypeArguments()[0]);
+                    clazzType = (Class) Utils.REFLECTION_NAVIGATOR.erasure(((ParameterizedType)genericParameterTypes[pos]).getActualTypeArguments()[0]);
             }
             Mode paramMode = isHolder ? Mode.INOUT : Mode.IN;
             for (Annotation annotation : pannotations[pos]) {
@@ -989,8 +1140,9 @@ public class RuntimeModeler {
                 paramQName = new QName(paramNamespace, paramName);
             }
             typeRef =
-                new TypeReference(paramQName, clazzType, pannotations[pos]);
-
+                new TypeInfo(paramQName, clazzType, pannotations[pos]);
+            metadataReader.getProperties(typeRef.properties(), method, pos);
+            typeRef.setGenericType(genericParameterTypes[pos]);
             ParameterImpl param = new ParameterImpl(javaMethod, typeRef, paramMode, pos++);
             param.setPartName(partName);
 
@@ -1001,6 +1153,7 @@ public class RuntimeModeler {
                 param.setOutBinding(pb);
             }else{
                 if (isHeader) {
+                    typeRef.setGlobalElement(true);
                     param.setBinding(ParameterBinding.HEADER);
                 } else {
                     ParameterBinding pb = getBinding(operationName, partName, false, paramMode);
@@ -1008,6 +1161,7 @@ public class RuntimeModeler {
                 }
             }
             if(param.getInBinding().isBody()){
+                typeRef.setGlobalElement(false);
                 if(!param.isOUT()){
                     WSDLPart p = getPart(new QName(targetNamespace,operationName), partName, Mode.IN);
                     if(p == null)
@@ -1045,16 +1199,21 @@ public class RuntimeModeler {
      * @param method the <code>method</code> from which to find the exceptions to model
      */
     protected void processExceptions(JavaMethodImpl javaMethod, Method method) {
-        Action actionAnn = method.getAnnotation(Action.class);
+        Action actionAnn = getAnnotation(method, Action.class);
         FaultAction[] faultActions = {};
         if(actionAnn != null)
             faultActions = actionAnn.fault();
         for (Class<?> exception : method.getExceptionTypes()) {
-            if (REMOTE_EXCEPTION_CLASS.isAssignableFrom(exception))
+
+            //Exclude RuntimeException, RemoteException and Error etc
+            if (!EXCEPTION_CLASS.isAssignableFrom(exception))
                 continue;
+            if (RUNTIME_EXCEPTION_CLASS.isAssignableFrom(exception) || REMOTE_EXCEPTION_CLASS.isAssignableFrom(exception))
+                continue;
+
             Class exceptionBean;
             Annotation[] anns;
-            WebFault webFault = getPrivClassAnnotation(exception, WebFault.class);
+            WebFault webFault = getAnnotation(exception, WebFault.class);
             Method faultInfoMethod = getWSDLExceptionFaultInfo(exception);
             ExceptionType exceptionType = ExceptionType.WSDLException;
             String namespace = targetNamespace;
@@ -1063,6 +1222,7 @@ public class RuntimeModeler {
             if (packageName.length() == 0)
                 beanPackage = JAXWS_PACKAGE_PD;
             String className = beanPackage+ name + BEAN;
+            String messageName = exception.getSimpleName();
             if (webFault != null) {
                 if (webFault.faultBean().length()>0)
                     className = webFault.faultBean();
@@ -1070,26 +1230,28 @@ public class RuntimeModeler {
                     name = webFault.name();
                 if (webFault.targetNamespace().length()>0)
                     namespace = webFault.targetNamespace();
+                if (webFault.messageName().length()>0)
+                    messageName = webFault.messageName();
             }
             if (faultInfoMethod == null)  {
                 exceptionBean = getExceptionBeanClass(className, exception, name, namespace);
                 exceptionType = ExceptionType.UserDefined;
-                anns = exceptionBean.getAnnotations();
+                anns = getAnnotations(exceptionBean);
             } else {
                 exceptionBean = faultInfoMethod.getReturnType();
-                anns = faultInfoMethod.getAnnotations();
+                anns = getAnnotations(faultInfoMethod);
             }
             QName faultName = new QName(namespace, name);
-            TypeReference typeRef = new TypeReference(faultName, exceptionBean, anns);
+            TypeInfo typeRef = new TypeInfo(faultName, exceptionBean, anns);
             CheckedExceptionImpl checkedException =
                 new CheckedExceptionImpl(javaMethod, exception, typeRef, exceptionType);
-            checkedException.setMessageName(exception.getSimpleName());
+            checkedException.setMessageName(messageName);
             for(FaultAction fa: faultActions) {
                 if(fa.className().equals(exception) && !fa.value().equals("")) {
                     checkedException.setFaultAction(fa.value());
                     break;
                 }
-            }            
+            }
             javaMethod.addException(checkedException);
         }
     }
@@ -1102,7 +1264,8 @@ public class RuntimeModeler {
      * exception that contains the <code>WebFault</code> annotation.  Otherwise it returns null
      */
     protected Method getWSDLExceptionFaultInfo(Class exception) {
-        if (!exception.isAnnotationPresent(WebFault.class))
+//      if (!exception.isAnnotationPresent(WebFault.class))
+        if (getAnnotation(exception, WebFault.class) == null)
             return null;
         try {
             return exception.getMethod("getFaultInfo");
@@ -1114,20 +1277,17 @@ public class RuntimeModeler {
     /**
      * models a document/literal bare method
      * @param javaMethod the runtime model <code>JavaMethod</code> instance being created
-     * @param methodName the runtime model <code>JavaMethod</code> instance being created
-     * @param webMethod the runtime model <code>JavaMethod</code> instance being created
      * @param operationName the runtime model <code>JavaMethod</code> instance being created
      * @param method the runtime model <code>JavaMethod</code> instance being created
-     * @param webService the runtime model <code>JavaMethod</code> instance being created
      */
-    protected void processDocBareMethod(JavaMethodImpl javaMethod, String methodName,
-                                        WebMethod webMethod, String operationName, Method method, WebService webService) {
+    protected void processDocBareMethod(JavaMethodImpl javaMethod,
+                                       String operationName, Method method) {
 
         String resultName = operationName+RESPONSE;
         String resultTNS = targetNamespace;
         String resultPartName = null;
         boolean isResultHeader = false;
-        WebResult webResult = method.getAnnotation(WebResult.class);
+        WebResult webResult = getAnnotation(method, WebResult.class);
         if (webResult != null) {
             if (webResult.name().length() > 0)
                 resultName = webResult.name();
@@ -1138,16 +1298,18 @@ public class RuntimeModeler {
         }
 
         Class returnType = method.getReturnType();
-
+        Type gReturnType = method.getGenericReturnType();
         if(javaMethod.isAsync()){
             returnType = getAsyncReturnType(method, returnType);
         }
 
         if ((returnType != null) && (!returnType.getName().equals("void"))) {
-            Annotation[] rann = method.getAnnotations();
+            Annotation[] rann = getAnnotations(method);
             if (resultName != null) {
                 QName responseQName = new QName(resultTNS, resultName);
-                TypeReference rTypeReference = new TypeReference(responseQName, returnType, rann);
+                TypeInfo rTypeReference = new TypeInfo(responseQName, returnType, rann);
+                rTypeReference.setGenericType(gReturnType);
+                metadataReader.getProperties(rTypeReference.properties(), method);
                 ParameterImpl returnParameter = new ParameterImpl(javaMethod, rTypeReference, Mode.OUT, -1);
 
                 if(resultPartName == null || (resultPartName.length() == 0)){
@@ -1167,7 +1329,7 @@ public class RuntimeModeler {
         //get WebParam
         Class<?>[] parameterTypes = method.getParameterTypes();
         Type[] genericParameterTypes = method.getGenericParameterTypes();
-        Annotation[][] pannotations = getPrivParameterAnnotations(method);
+        Annotation[][] pannotations = getParamAnnotations(method);
         int pos = 0;
         for (Class clazzType : parameterTypes) {
             String paramName = operationName; //method.getName();
@@ -1184,35 +1346,39 @@ public class RuntimeModeler {
             //set the actual type argument of Holder in the TypeReference
             if (isHolder) {
                 if (clazzType==Holder.class)
-                    clazzType = Navigator.REFLECTION.erasure(((ParameterizedType)genericParameterTypes[pos]).getActualTypeArguments()[0]);
+                    clazzType = (Class) Utils.REFLECTION_NAVIGATOR.erasure(((ParameterizedType)genericParameterTypes[pos]).getActualTypeArguments()[0]);
             }
 
             Mode paramMode = isHolder ? Mode.INOUT : Mode.IN;
             for (Annotation annotation : pannotations[pos]) {
                 if (annotation.annotationType() == javax.jws.WebParam.class) {
                     javax.jws.WebParam webParam = (javax.jws.WebParam) annotation;
+                    paramMode = webParam.mode();
+                    if (isHolder && paramMode == Mode.IN)
+                        paramMode = Mode.INOUT;
                     isHeader = webParam.header();
                     if(isHeader)
                         paramName = "arg"+pos;
+                    if(paramMode == Mode.OUT && !isHeader)
+                        paramName = operationName+RESPONSE;
                     if (webParam.name().length() > 0)
                         paramName = webParam.name();
                     partName = webParam.partName();
                     if (!webParam.targetNamespace().equals("")) {
                         requestNamespace = webParam.targetNamespace();
                     }
-                    paramMode = webParam.mode();
-                    if (isHolder && paramMode == Mode.IN)
-                        paramMode = Mode.INOUT;
                     break;
                 }
             }
 
             QName requestQName = new QName(requestNamespace, paramName);
+            if (!isHeader && paramMode != Mode.OUT) javaMethod.setRequestPayloadName(requestQName);
             //doclit/wrapped
-            TypeReference typeRef = //operationName with upper 1 char
-                new TypeReference(requestQName, clazzType,
+            TypeInfo typeRef = //operationName with upper 1 char
+                new TypeInfo(requestQName, clazzType,
                     pannotations[pos]);
-
+            metadataReader.getProperties(typeRef.properties(), method, pos);
+            typeRef.setGenericType(genericParameterTypes[pos]);
             ParameterImpl param = new ParameterImpl(javaMethod, typeRef, paramMode, pos++);
             if(partName == null || (partName.length() == 0)){
                 partName = paramName;
@@ -1233,10 +1399,16 @@ public class RuntimeModeler {
             }
             javaMethod.addParameter(param);
         }
-        validateDocBare(javaMethod);        
+        validateDocBare(javaMethod);
         processExceptions(javaMethod, method);
     }
 
+    // Does a conservative check if there is only one BODY part for input
+    // and output message. We are not considering INOUT parameters at this
+    // time since binding information is not applied. Also, there isn't
+    // anyway to represent some cases in SEI. For example, a INOUT parameter
+    // could be bound to body for input message, header for OUTPUT message
+    // in wsdl:binding
     private void validateDocBare(JavaMethodImpl javaMethod) {
         int numInBodyBindings = 0;
         for(Parameter param : javaMethod.getRequestParameters()){
@@ -1247,19 +1419,29 @@ public class RuntimeModeler {
                 throw new RuntimeModelerException(ModelerMessages.localizableNOT_A_VALID_BARE_METHOD(portClass.getName(), javaMethod.getMethod().getName()));
             }
         }
+
+        int numOutBodyBindings = 0;
+        for(Parameter param : javaMethod.getResponseParameters()){
+            if(param.getBinding().equals(ParameterBinding.BODY) && param.isOUT()){
+                numOutBodyBindings++;
+            }
+            if(numOutBodyBindings > 1){
+                throw new RuntimeModelerException(ModelerMessages.localizableNOT_A_VALID_BARE_METHOD(portClass.getName(), javaMethod.getMethod().getName()));
+            }
+        }
     }
 
     private Class getAsyncReturnType(Method method, Class returnType) {
         if(Response.class.isAssignableFrom(returnType)){
             Type ret = method.getGenericReturnType();
-            return Navigator.REFLECTION.erasure(((ParameterizedType)ret).getActualTypeArguments()[0]);
+            return (Class) Utils.REFLECTION_NAVIGATOR.erasure(((ParameterizedType)ret).getActualTypeArguments()[0]);
         }else{
             Type[] types = method.getGenericParameterTypes();
             Class[] params = method.getParameterTypes();
             int i = 0;
             for(Class cls : params){
                 if(AsyncHandler.class.isAssignableFrom(cls)){
-                    return Navigator.REFLECTION.erasure(((ParameterizedType)types[i]).getActualTypeArguments()[0]);
+                    return (Class) Utils.REFLECTION_NAVIGATOR.erasure(((ParameterizedType)types[i]).getActualTypeArguments()[0]);
                 }
                 i++;
             }
@@ -1290,6 +1472,18 @@ public class RuntimeModeler {
      * @return the <code>wsdl:serviceName</code> for the <code>implClass</code>
      */
     public static QName getServiceName(Class<?> implClass) {
+        return getServiceName(implClass, null);
+    }
+
+    public static QName getServiceName(Class<?> implClass, boolean isStandard) {
+        return getServiceName(implClass, null, isStandard);
+    }
+
+    public static QName getServiceName(Class<?> implClass, MetadataReader reader) {
+        return getServiceName(implClass, reader, true);
+    }
+
+    public static QName getServiceName(Class<?> implClass, MetadataReader reader, boolean isStandard) {
         if (implClass.isInterface()) {
             throw new RuntimeModelerException("runtime.modeler.cannot.get.serviceName.from.interface",
                                     implClass.getCanonicalName());
@@ -1300,24 +1494,21 @@ public class RuntimeModeler {
         if (implClass.getPackage() != null)
             packageName = implClass.getPackage().getName();
 
-        WebService webService = implClass.getAnnotation(WebService.class);
-        if (webService == null) {
+        WebService webService = getAnnotation(WebService.class, implClass, reader);
+        if (isStandard && webService == null) {
             throw new RuntimeModelerException("runtime.modeler.no.webservice.annotation",
                 implClass.getCanonicalName());
         }
-        if (webService.serviceName().length() > 0) {
+        if (webService != null && webService.serviceName().length() > 0) {
             name = webService.serviceName();
         }
         String targetNamespace = getNamespace(packageName);
-        if (webService.targetNamespace().length() > 0) {
+        if (webService != null && webService.targetNamespace().length() > 0) {
             targetNamespace = webService.targetNamespace();
         } else if (targetNamespace == null) {
             throw new RuntimeModelerException("runtime.modeler.no.package",
                 implClass.getName());
         }
-
-
-
         return new QName(targetNamespace, name);
     }
 
@@ -1328,29 +1519,43 @@ public class RuntimeModeler {
      * @return the <code>wsdl:portName</code> for the <code>implClass</code>
      */
     public static QName getPortName(Class<?> implClass, String targetNamespace) {
-        WebService webService = implClass.getAnnotation(WebService.class);
-        if (webService == null) {
+        return getPortName(implClass, null, targetNamespace);
+    }
+
+    public static QName getPortName(Class<?> implClass, String targetNamespace, boolean isStandard) {
+        return getPortName(implClass, null, targetNamespace, isStandard);
+    }
+
+    public static QName getPortName(Class<?> implClass, MetadataReader reader, String targetNamespace) {
+        return getPortName(implClass, reader, targetNamespace, true);
+    }
+
+    public static QName getPortName(Class<?> implClass, MetadataReader reader, String targetNamespace, boolean isStandard) {
+        WebService webService = getAnnotation(WebService.class, implClass, reader);
+        if (isStandard && webService == null) {
             throw new RuntimeModelerException("runtime.modeler.no.webservice.annotation",
                 implClass.getCanonicalName());
         }
         String name;
-        if (webService.portName().length() > 0) {
+        if (webService != null && webService.portName().length() > 0) {
             name = webService.portName();
-        } else if (webService.name().length() > 0) {
+        } else if (webService != null && webService.name().length() > 0) {
             name = webService.name()+PORT;
         } else {
             name = implClass.getSimpleName()+PORT;
         }
 
         if (targetNamespace == null) {
-            if (webService.targetNamespace().length() > 0) {
+            if (webService != null && webService.targetNamespace().length() > 0) {
                 targetNamespace = webService.targetNamespace();
             } else {
                 String packageName = null;
                 if (implClass.getPackage() != null) {
                     packageName = implClass.getPackage().getName();
                 }
-                targetNamespace = getNamespace(packageName);
+                if (packageName != null) {
+                    targetNamespace = getNamespace(packageName);
+                }
                 if (targetNamespace == null) {
                     throw new RuntimeModelerException("runtime.modeler.no.package",
                         implClass.getName());
@@ -1362,20 +1567,32 @@ public class RuntimeModeler {
         return new QName(targetNamespace, name);
     }
 
+    static <A extends Annotation> A getAnnotation(Class<A> t, Class<?> cls, MetadataReader reader) {
+        return (reader == null)? cls.getAnnotation(t) : reader.getAnnotation(t, cls);
+    }
+
     /**
      * Gives portType QName from implementatorClass or SEI
      * @param  implOrSeiClass cant be null
      * @return  <code>wsdl:portType@name</code>, null if it could not find the annotated class.
      */
     public static QName getPortTypeName(Class<?> implOrSeiClass){
+        return getPortTypeName(implOrSeiClass, null, null);
+    }
+
+    public static QName getPortTypeName(Class<?> implOrSeiClass, MetadataReader metadataReader){
+        return getPortTypeName(implOrSeiClass, null, metadataReader);
+    }
+
+    public static QName getPortTypeName(Class<?> implOrSeiClass, String tns, MetadataReader reader){
         assert(implOrSeiClass != null);
+        WebService webService = getAnnotation(WebService.class, implOrSeiClass, reader);
         Class<?> clazz = implOrSeiClass;
-        if (!implOrSeiClass.isAnnotationPresent(WebService.class))
+        if (webService == null)
                 throw new RuntimeModelerException("runtime.modeler.no.webservice.annotation",
                                            implOrSeiClass.getCanonicalName());
 
         if (!implOrSeiClass.isInterface()) {
-            WebService webService = implOrSeiClass.getAnnotation(WebService.class);
             String epi = webService.endpointInterface();
             if (epi.length() > 0) {
                 try {
@@ -1383,20 +1600,20 @@ public class RuntimeModeler {
                 } catch (ClassNotFoundException e) {
                     throw new RuntimeModelerException("runtime.modeler.class.not.found", epi);
                 }
-                if (!clazz.isAnnotationPresent(javax.jws.WebService.class)) {
+                WebService ws = getAnnotation(WebService.class, clazz, reader);
+                if (ws == null) {
                     throw new RuntimeModelerException("runtime.modeler.endpoint.interface.no.webservice",
                                         webService.endpointInterface());
                 }
             }
         }
 
-        WebService webService = clazz.getAnnotation(WebService.class);
+        webService = getAnnotation(WebService.class, clazz, reader);
         String name = webService.name();
         if(name.length() == 0){
             name = clazz.getSimpleName();
         }
-
-        String tns = webService.targetNamespace();
+        if (tns == null || "".equals(tns.trim())) tns = webService.targetNamespace();
         if (tns.length() == 0)
             tns = getNamespace(clazz.getPackage().getName());
         if (tns == null) {
@@ -1418,15 +1635,15 @@ public class RuntimeModeler {
 
     private WSDLPart getPart(QName opName, String partName, Mode mode){
         if(binding != null){
-            WSDLBoundOperationImpl bo = binding.getBinding().get(opName);
+            WSDLBoundOperation bo = binding.getBinding().get(opName);
             if(bo != null)
                 return bo.getPart(partName, mode);
         }
         return null;
     }
 
-    private static Boolean getProperty(final String prop) {
-        Boolean b = AccessController.doPrivileged(
+    private static Boolean getBooleanSystemProperty(final String prop) {
+        return AccessController.doPrivileged(
             new java.security.PrivilegedAction<Boolean>() {
                 public Boolean run() {
                     String value = System.getProperty(prop);
@@ -1434,30 +1651,87 @@ public class RuntimeModeler {
                 }
             }
         );
-        return Boolean.FALSE;
     }
 
-    /**
-     * Support for legacy WebMethod computation.
-     */
-    public static final boolean legacyWebMethod = getProperty(RuntimeModeler.class.getName()+".legacyWebMethod");
-
-
-    /**
-     * Controls whether wrapper beans should be generated dynamically.
-     *
-     * By default in JDK, they are not generated.
-     */
-    public static final boolean generateWrapperBeans;
-    static {
-        boolean wrapperGeneratorExists = false;
-        try {
-            Class.forName("com.sun.xml.internal." + "ws.model.WrapperBeanGenerator");
-            wrapperGeneratorExists = true;
-        } catch (ClassNotFoundException cnfe) {
-            wrapperGeneratorExists = getProperty(RuntimeModeler.class.getName()+".generateWrappers");
+    private static QName getReturnQName(Method method, WebResult webResult, XmlElement xmlElem) {
+        String webResultName = null;
+        if (webResult != null && webResult.name().length() > 0) {
+            webResultName = webResult.name();
         }
-        generateWrapperBeans = wrapperGeneratorExists;
+        String xmlElemName = null;
+        if (xmlElem != null && !xmlElem.name().equals("##default")) {
+            xmlElemName = xmlElem.name();
+        }
+        if (xmlElemName != null && webResultName != null && !xmlElemName.equals(webResultName)) {
+            throw new RuntimeModelerException("@XmlElement(name)="+xmlElemName+" and @WebResult(name)="+webResultName+" are different for method " +method);
+        }
+        String localPart = RETURN;
+        if (webResultName != null) {
+            localPart = webResultName;
+        } else if (xmlElemName != null) {
+            localPart =  xmlElemName;
+        }
+
+        String webResultNS = null;
+        if (webResult != null && webResult.targetNamespace().length() > 0) {
+            webResultNS = webResult.targetNamespace();
+        }
+        String xmlElemNS = null;
+        if (xmlElem != null && !xmlElem.namespace().equals("##default")) {
+            xmlElemNS = xmlElem.namespace();
+        }
+        if (xmlElemNS != null && webResultNS != null && !xmlElemNS.equals(webResultNS)) {
+            throw new RuntimeModelerException("@XmlElement(namespace)="+xmlElemNS+" and @WebResult(targetNamespace)="+webResultNS+" are different for method " +method);
+        }
+        String ns = "";
+        if (webResultNS != null) {
+            ns = webResultNS;
+        } else if (xmlElemNS != null) {
+            ns =  xmlElemNS;
+        }
+
+        return new QName(ns, localPart);
     }
+
+    private static QName getParameterQName(Method method, WebParam webParam, XmlElement xmlElem, String paramDefault) {
+        String webParamName = null;
+        if (webParam != null && webParam.name().length() > 0) {
+            webParamName = webParam.name();
+        }
+        String xmlElemName = null;
+        if (xmlElem != null && !xmlElem.name().equals("##default")) {
+            xmlElemName = xmlElem.name();
+        }
+        if (xmlElemName != null && webParamName != null && !xmlElemName.equals(webParamName)) {
+            throw new RuntimeModelerException("@XmlElement(name)="+xmlElemName+" and @WebParam(name)="+webParamName+" are different for method " +method);
+        }
+        String localPart = paramDefault;
+        if (webParamName != null) {
+            localPart = webParamName;
+        } else if (xmlElemName != null) {
+            localPart =  xmlElemName;
+        }
+
+        String webParamNS = null;
+        if (webParam != null && webParam.targetNamespace().length() > 0) {
+            webParamNS = webParam.targetNamespace();
+        }
+        String xmlElemNS = null;
+        if (xmlElem != null && !xmlElem.namespace().equals("##default")) {
+            xmlElemNS = xmlElem.namespace();
+        }
+        if (xmlElemNS != null && webParamNS != null && !xmlElemNS.equals(webParamNS)) {
+            throw new RuntimeModelerException("@XmlElement(namespace)="+xmlElemNS+" and @WebParam(targetNamespace)="+webParamNS+" are different for method " +method);
+        }
+        String ns = "";
+        if (webParamNS != null) {
+            ns = webParamNS;
+        } else if (xmlElemNS != null) {
+            ns =  xmlElemNS;
+        }
+
+        return new QName(ns, localPart);
+    }
+
 
 }

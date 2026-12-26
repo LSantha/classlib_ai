@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,7 +25,6 @@
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
 
-
 package com.sun.xml.internal.fastinfoset.algorithm;
 
 import java.nio.CharBuffer;
@@ -42,11 +41,11 @@ public abstract class BuiltInEncodingAlgorithm implements EncodingAlgorithm {
     public abstract int getOctetLengthFromPrimitiveLength(int primitiveLength);
 
     public abstract void encodeToBytes(Object array, int astart, int alength, byte[] b, int start);
-        
+
     public interface WordListener {
         public void word(int start, int end);
     }
-    
+
     public void matchWhiteSpaceDelimnatedWords(CharBuffer cb, WordListener wl) {
         Matcher m = SPACE_PATTERN.matcher(cb);
         int i = 0;
@@ -59,11 +58,11 @@ public abstract class BuiltInEncodingAlgorithm implements EncodingAlgorithm {
             i = m.end();
         }
         if (i != cb.length())
-        wl.word(i, cb.length());
+            wl.word(i, cb.length());
     }
-    
-    public StringBuffer removeWhitespace(char[] ch, int start, int length) {
-        StringBuffer buf = new StringBuffer();
+
+    public StringBuilder removeWhitespace(char[] ch, int start, int length) {
+        StringBuilder buf = new StringBuilder();
         int firstNonWS = 0;
         int idx = 0;
         for (; idx < length; ++idx) {
@@ -79,5 +78,5 @@ public abstract class BuiltInEncodingAlgorithm implements EncodingAlgorithm {
         }
         return buf;
     }
-    
+
 }

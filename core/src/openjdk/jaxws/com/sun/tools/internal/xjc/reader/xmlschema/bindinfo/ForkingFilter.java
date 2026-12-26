@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,6 +25,7 @@
 
 package com.sun.tools.internal.xjc.reader.xmlschema.bindinfo;
 
+import com.sun.xml.internal.bind.v2.WellKnownNamespace;
 import java.util.ArrayList;
 
 import org.xml.sax.Attributes;
@@ -76,6 +77,7 @@ public class ForkingFilter extends XMLFilterImpl {
         return side;
     }
 
+    @Override
     public void setDocumentLocator(Locator locator) {
         super.setDocumentLocator(locator);
         this.loc = locator;
@@ -85,6 +87,7 @@ public class ForkingFilter extends XMLFilterImpl {
         return loc;
     }
 
+    @Override
     public void startDocument() throws SAXException {
         reset();
         super.startDocument();
@@ -96,13 +99,16 @@ public class ForkingFilter extends XMLFilterImpl {
         depth = 0;
     }
 
+    @Override
     public void endDocument() throws SAXException {
         loc = null;
         reset();
         super.endDocument();
     }
 
+    @Override
     public void startPrefixMapping(String prefix, String uri) throws SAXException {
+        if (WellKnownNamespace.XML_NAMESPACE_URI.equals(uri)) return; //xml prefix shall not be declared based on jdk api javadoc
         if(side!=null)
             side.startPrefixMapping(prefix,uri);
         namespaces.add(prefix);
@@ -110,7 +116,9 @@ public class ForkingFilter extends XMLFilterImpl {
         super.startPrefixMapping(prefix,uri);
     }
 
+    @Override
     public void endPrefixMapping(String prefix) throws SAXException {
+        if ("xml".equals(prefix)) return; //xml prefix shall not be declared based on jdk api javadoc
         if(side!=null)
             side.endPrefixMapping(prefix);
         super.endPrefixMapping(prefix);
@@ -118,6 +126,7 @@ public class ForkingFilter extends XMLFilterImpl {
         namespaces.remove(namespaces.size()-1);
     }
 
+    @Override
     public void startElement(String uri, String localName, String qName, Attributes atts) throws SAXException {
         if(side!=null) {
             side.startElement(uri,localName,qName,atts);
@@ -141,6 +150,7 @@ public class ForkingFilter extends XMLFilterImpl {
         side.startElement(uri,localName,qName,atts);
     }
 
+    @Override
     public void endElement(String uri, String localName, String qName) throws SAXException {
         if(side!=null) {
             side.endElement(uri,localName,qName);
@@ -155,12 +165,14 @@ public class ForkingFilter extends XMLFilterImpl {
         super.endElement(uri, localName, qName);
     }
 
+    @Override
     public void characters(char ch[], int start, int length) throws SAXException {
         if(side!=null)
             side.characters(ch, start, length);
         super.characters(ch, start, length);
     }
 
+    @Override
     public void ignorableWhitespace(char ch[], int start, int length) throws SAXException {
         if(side!=null)
             side.ignorableWhitespace(ch, start, length);

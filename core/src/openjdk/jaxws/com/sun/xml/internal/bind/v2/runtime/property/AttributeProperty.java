@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -64,11 +64,6 @@ public final class AttributeProperty<BeanT> extends PropertyImpl<BeanT>
     public final Name attName;
 
     /**
-     * Required
-     */
-    public final boolean required;
-
-    /**
      * Heart of the conversion logic.
      */
     public final TransducedAccessor<BeanT> xacc;
@@ -78,7 +73,6 @@ public final class AttributeProperty<BeanT> extends PropertyImpl<BeanT>
     public AttributeProperty(JAXBContextImpl context, RuntimeAttributePropertyInfo prop) {
         super(context,prop);
         this.attName = context.nameBuilder.createAttributeName(prop.getXmlName());
-        this.required = prop.isRequired();
         this.xacc = TransducedAccessor.get(context,prop);
         this.acc = prop.getAccessor();   // we only use this for binder, so don't waste memory by optimizing
     }
@@ -90,10 +84,8 @@ public final class AttributeProperty<BeanT> extends PropertyImpl<BeanT>
      */
     public void serializeAttributes(BeanT o, XMLSerializer w) throws SAXException, AccessorException, IOException, XMLStreamException {
         CharSequence value = xacc.print(o);
-        if(value != null)
-            w.attribute(attName, value.toString());
-        else if(required)
-           w.attribute(attName, "");
+        if(value!=null)
+            w.attribute(attName,value.toString());
     }
 
     public void serializeURIs(BeanT o, XMLSerializer w) throws AccessorException, SAXException {
@@ -108,7 +100,7 @@ public final class AttributeProperty<BeanT> extends PropertyImpl<BeanT>
         throw new IllegalStateException();
     }
 
-   
+
     public PropertyKind getKind() {
         return PropertyKind.ATTRIBUTE;
     }

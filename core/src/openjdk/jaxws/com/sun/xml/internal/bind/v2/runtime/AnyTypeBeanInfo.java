@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -117,7 +117,7 @@ final class AnyTypeBeanInfo extends JaxBeanInfo<Object> implements AttributeAcce
             String name = a.getName();
             if(local==null) local = name;
             if (uri.equals(WellKnownNamespace.XML_SCHEMA_INSTANCE) && ("nil".equals(local))) {
-                nilIncluded = true;
+                isNilIncluded = true;
             }
             if(name.startsWith("xmlns")) continue;// DOM reports ns decls as attributes
 
@@ -140,13 +140,18 @@ final class AnyTypeBeanInfo extends JaxBeanInfo<Object> implements AttributeAcce
         NamespaceContext2 context = target.getNamespaceContext();
         for( int i=0; i<len; i++ ) {
             Attr a = (Attr)al.item(i);
-            if( "xmlns".equals(a.getPrefix()) ) {
+            if ("xmlns".equals(a.getPrefix())) {
                 context.force(a.getValue(), a.getLocalName());
                 continue;
             }
-            if( "xmlns".equals(a.getName()) ) {
-                context.force(a.getValue(), "");
-                continue;
+            if ("xmlns".equals(a.getName())) {
+                if (element instanceof org.w3c.dom.Element) {
+                    context.declareNamespace(a.getValue(), null, false);
+                    continue;
+                } else {
+                    context.force(a.getValue(), "");
+                    continue;
+                }
             }
             String nsUri = a.getNamespaceURI();
             if(nsUri!=null && nsUri.length()>0)
@@ -169,7 +174,4 @@ final class AnyTypeBeanInfo extends JaxBeanInfo<Object> implements AttributeAcce
     private static final DomLoader domLoader = new DomLoader(domHandler);
     private final XsiTypeLoader substLoader = new XsiTypeLoader(this);
 
-    public boolean isNilIncluded() {
-        return nilIncluded;
     }
-}

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -44,6 +44,7 @@ import com.sun.xml.internal.bind.v2.runtime.reflect.Accessor;
 import com.sun.xml.internal.bind.v2.runtime.reflect.TransducedAccessor;
 import com.sun.xml.internal.bind.v2.util.QNameMap;
 
+import java.util.Iterator;
 import org.xml.sax.Attributes;
 import org.xml.sax.SAXException;
 
@@ -160,13 +161,13 @@ public final class StructureLoader extends Loader {
         // let's see if we can reuse the existing peer object
         child = context.getInnerPeer();
 
-        if(child!=null && beanInfo.jaxbType!=child.getClass())
+        if(child != null && beanInfo.jaxbType!=child.getClass())
             child = null;   // unexpected type.
 
-        if(child!=null)
+        if(child != null)
             beanInfo.reset(child,context);
 
-        if(child==null)
+        if(child == null)
             child = context.createInstance(beanInfo);
 
         context.recordInnerPeer(child);
@@ -182,15 +183,17 @@ public final class StructureLoader extends Loader {
             Attributes atts = ea.atts;
             for (int i = 0; i < atts.getLength(); i ++){
                 String auri = atts.getURI(i);
+                // may be empty string based on parser settings
                 String alocal = atts.getLocalName(i);
+                if ("".equals(alocal)) {
+                    alocal = atts.getQName(i);
+                }
                 String avalue = atts.getValue(i);
-                TransducedAccessor xacc = attUnmarshallers.get(auri,alocal);
-
+                TransducedAccessor xacc = attUnmarshallers.get(auri, alocal);
                 try {
                     if(xacc!=null) {
                         xacc.parse(child,avalue);
-                    } else
-                    if(attCatchAll!=null) {
+                    } else if (attCatchAll!=null) {
                         String qname = atts.getQName(i);
                         if(atts.getURI(i).equals(WellKnownNamespace.XML_SCHEMA_INSTANCE))
                             continue;   // xsi:* attributes are meant to be processed by us, not by user apps.
@@ -229,10 +232,21 @@ public final class StructureLoader extends Loader {
     public void childElement(UnmarshallingContext.State state, TagName arg) throws SAXException {
         ChildLoader child = childUnmarshallers.get(arg.uri,arg.local);
         if(child==null) {
-            child = catchAll;
-            if(child==null) {
-                super.childElement(state,arg);
-                return;
+            if ((beanInfo != null) && (beanInfo.getTypeNames() != null)) {
+                Iterator typeNamesIt = beanInfo.getTypeNames().iterator();
+                QName parentQName = null;
+                if ((typeNamesIt != null) && (typeNamesIt.hasNext()) && (catchAll == null)) {
+                    parentQName = (QName) typeNamesIt.next();
+                    String parentUri = parentQName.getNamespaceURI();
+                    child = childUnmarshallers.get(parentUri, arg.local);
+                }
+            }
+            if (child == null) {
+                child = catchAll;
+                if(child==null) {
+                    super.childElement(state,arg);
+                    return;
+                }
             }
         }
 
@@ -246,11 +260,17 @@ public final class StructureLoader extends Loader {
     }
 
     @Override
+    public Collection<QName> getExpectedAttributes() {
+        return attUnmarshallers.keySet();
+    }
+
+    @Override
     public void text(UnmarshallingContext.State state, CharSequence text) throws SAXException {
         if(textHandler!=null)
             textHandler.loader.text(state,text);
     }
 
+    @Override
     public void leaveElement(UnmarshallingContext.State state, TagName ea) throws SAXException {
         state.getContext().endScope(frameSize);
         fireAfterUnmarshal(beanInfo, state.target, state.prev);

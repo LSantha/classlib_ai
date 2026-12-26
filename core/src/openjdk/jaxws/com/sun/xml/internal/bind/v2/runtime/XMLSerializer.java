@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -39,7 +39,7 @@ import javax.xml.bind.ValidationEvent;
 import javax.xml.bind.ValidationEventHandler;
 import javax.xml.bind.ValidationEventLocator;
 import javax.xml.bind.annotation.DomHandler;
-import javax.xml.bind.annotation.XmlSchemaType;
+import javax.xml.bind.annotation.XmlNs;
 import javax.xml.bind.attachment.AttachmentMarshaller;
 import javax.xml.bind.helpers.NotIdentifiableEventImpl;
 import javax.xml.bind.helpers.ValidationEventImpl;
@@ -71,40 +71,40 @@ import org.xml.sax.SAXException;
 
 /**
  * Receives XML serialization event and writes to {@link XmlOutput}.
- * 
+ *
  * <p>
  * This object coordinates the overall marshalling efforts across different
  * content-tree objects and different target formats.
- * 
+ *
  * <p>
  * The following CFG gives the proper sequence of method invocation.
- * 
+ *
  * <pre>
  * MARSHALLING  :=  ELEMENT
  * ELEMENT      :=  "startElement" NSDECL* "endNamespaceDecls"
  *                        ATTRIBUTE* "endAttributes" BODY "endElement"
- * 
+ *
  * NSDECL       :=  "declareNamespace"
- * 
+ *
  * ATTRIBUTE    :=  "attribute"
  * ATTVALUES    :=  "text"*
- * 
- * 
+ *
+ *
  * BODY         :=  ( "text" | ELEMENT )*
  * </pre>
- * 
+ *
  * <p>
  * A marshalling of one element consists of two stages. The first stage is
  * for marshalling attributes and collecting namespace declarations.
  * The second stage is for marshalling characters/child elements of that element.
- * 
+ *
  * <p>
  * Observe that multiple invocation of "text" is allowed.
- * 
+ *
  * <p>
  * Also observe that the namespace declarations are allowed only between
  * "startElement" and "endAttributes".
- * 
+ *
  * <h2>Exceptions in marshaller</h2>
  * <p>
  * {@link IOException}, {@link SAXException}, and {@link XMLStreamException}
@@ -122,10 +122,8 @@ public final class XMLSerializer extends Coordinator {
     /** The XML printer. */
     private XmlOutput out;
 
-    // TODO: fix the access modifier
     public final NameList nameList;
 
-    // TODO: fix the access modifier
     public final int[] knownUri2prefixIndexMap;
 
     private final NamespaceContextImpl nsContext;
@@ -293,7 +291,7 @@ public final class XMLSerializer extends Coordinator {
 
         out.endStartTag();
     }
-    
+
     /**
      * Ends marshalling of an element.
      * Pops the internal stack.
@@ -310,7 +308,12 @@ public final class XMLSerializer extends Coordinator {
             nse = nse.push();
             out.beginStartTag(tagName);
             out.endStartTag();
-            out.text(data,false);
+            if(data != null)
+                try {
+                        out.text(data,false);
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException(Messages.ILLEGAL_CONTENT.format(fieldName, e.getMessage()));
+                }
             out.endTag(tagName);
             nse = nse.pop();
         } else {
@@ -319,7 +322,11 @@ public final class XMLSerializer extends Coordinator {
             startElement(tagName,null);
             endNamespaceDecls(null);
             endAttributes();
-            out.text(data,false);
+                try {
+                    out.text(data, false);
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException(Messages.ILLEGAL_CONTENT.format(fieldName, e.getMessage()));
+                }
             endElement();
         }
     }
@@ -330,7 +337,8 @@ public final class XMLSerializer extends Coordinator {
             nse = nse.push();
             out.beginStartTag(tagName);
             out.endStartTag();
-            out.text(data,false);
+            if(data != null)
+                out.text(data,false);
             out.endTag(tagName);
             nse = nse.pop();
         } else {
@@ -348,17 +356,6 @@ public final class XMLSerializer extends Coordinator {
         intData.reset(data);
         leafElement(tagName,intData,fieldName);
     }
-
-    // TODO: consider some of these in future if we expand the writer to use something other than SAX
-//    void leafElement( QName tagName, byte value, String fieldName ) throws SAXException;
-//    void leafElement( QName tagName, char value, String fieldName ) throws SAXException;
-//    void leafElement( QName tagName, short value, String fieldName ) throws SAXException;
-//    void leafElement( QName tagName, int value, String fieldName ) throws SAXException;
-//    void leafElement( QName tagName, long value, String fieldName ) throws SAXException;
-//    void leafElement( QName tagName, float value, String fieldName ) throws SAXException;
-//    void leafElement( QName tagName, double value, String fieldName ) throws SAXException;
-//    void leafElement( QName tagName, boolean value, String fieldName ) throws SAXException;
-
 
     /**
      * Marshalls text.
@@ -437,13 +434,13 @@ public final class XMLSerializer extends Coordinator {
     public NamespaceContext2 getNamespaceContext() {
         return nsContext;
     }
-    
-    
+
+
     public String onID( Object owner, String value ) {
         objectsWithId.add(owner);
         return value;
     }
-    
+
     public String onIDREF( Object obj ) throws SAXException {
         String id;
         try {
@@ -461,8 +458,8 @@ public final class XMLSerializer extends Coordinator {
         }
         return id;
     }
-    
-    
+
+
     // TODO: think about the exception handling.
     // I suppose we don't want to use SAXException. -kk
 
@@ -522,17 +519,17 @@ public final class XMLSerializer extends Coordinator {
         }
 
         // cycle detected and no one is catching the error.
-            reportError(new ValidationEventImpl(
-                ValidationEvent.ERROR,
+        reportError(new ValidationEventImpl(
+            ValidationEvent.ERROR,
             Messages.CYCLE_IN_MARSHALLER.format(cycleDetectionStack.getCycleString()),
-                getCurrentLocation(fieldName),
-                null));
+            getCurrentLocation(fieldName),
+            null));
         return null;
     }
 
     /**
      * The equivalent of:
-     * 
+     *
      * <pre>
      * childAsURIs(child, fieldName);
      * endNamespaceDecls();
@@ -540,7 +537,7 @@ public final class XMLSerializer extends Coordinator {
      * endAttributes();
      * childAsBody(child, fieldName);
      * </pre>
-     * 
+     *
      * This produces the given child object as the sole content of
      * an element.
      * Used to reduce the code size in the generated marshaller.
@@ -591,17 +588,17 @@ public final class XMLSerializer extends Coordinator {
 
     // the version of childAsXXX where it produces @xsi:type if the expected type name
     // and the actual type name differs.
-    
+
     /**
      * This method is called when a type child object is found.
-     * 
+     *
      * <p>
      * This method produces events of the following form:
      * <pre>
      * NSDECL* "endNamespaceDecls" ATTRIBUTE* "endAttributes" BODY
      * </pre>
      * optionally including @xsi:type if necessary.
-     * 
+     *
      * @param child
      *      Object to be marshalled. The {@link JaxBeanInfo} for
      *      this object must return a type name.
@@ -610,7 +607,7 @@ public final class XMLSerializer extends Coordinator {
      * @param fieldName
      *      property name of the parent objeect from which 'o' comes.
      *      Used as a part of the error message in case anything goes wrong
-     *      with 'o'. 
+     *      with 'o'.
      */
     public final void childAsXsiType( Object child, String fieldName, JaxBeanInfo expected, boolean nillable) throws SAXException, IOException, XMLStreamException {
         if(child==null) {
@@ -675,10 +672,7 @@ public final class XMLSerializer extends Coordinator {
             }
 
             actual.serializeAttributes(child,this);
-            boolean nilDefined = false;
-            if (actual instanceof AttributeAccessor) {
-                nilDefined = ((AttributeAccessor)actual).isNilIncluded();
-            }
+            boolean nilDefined = actual.isNilIncluded();
             if ((nillable) && (!nilDefined)) {
                 attribute(WellKnownNamespace.XML_SCHEMA_INSTANCE,"nil","true");
             }
@@ -800,8 +794,8 @@ public final class XMLSerializer extends Coordinator {
     }
 
     public Transformer getIdentityTransformer() {
-        if(identityTransformer==null)
-            identityTransformer = JAXBContextImpl.createTransformer();
+        if (identityTransformer==null)
+            identityTransformer = JAXBContextImpl.createTransformer(grammar.disableSecurityProcessing);
         return identityTransformer;
     }
 
@@ -818,7 +812,6 @@ public final class XMLSerializer extends Coordinator {
      *      Similar to 'schemaLocation' but this one works for xsi:noNamespaceSchemaLocation
      */
     public void startDocument(XmlOutput out,boolean fragment,String schemaLocation,String noNsSchemaLocation) throws IOException, SAXException, XMLStreamException {
-        setThreadAffinity();
         pushCoordinator();
         nsContext.reset();
         nse = nsContext.getCurrent();
@@ -844,8 +837,9 @@ public final class XMLSerializer extends Coordinator {
     }
 
     public void close() {
+        out = null;
+        clearCurrentProperty();
         popCoordinator();
-        resetThreadAffinity();
     }
 
     /**
@@ -886,6 +880,15 @@ public final class XMLSerializer extends Coordinator {
         nse = nse.push();
 
         if( !seenRoot ) {
+
+            if (grammar.getXmlNsSet() != null) {
+                for(XmlNs xmlNs : grammar.getXmlNsSet())
+                    nsContext.declareNsUri(
+                        xmlNs.namespaceURI(),
+                        xmlNs.prefix() == null ? "" : xmlNs.prefix(),
+                        xmlNs.prefix() != null);
+            }
+
             // seenRoot set to true in endAttributes
             // first declare all known URIs
             String[] knownUris = nameList.namespaceURIs;
@@ -1053,6 +1056,15 @@ public final class XMLSerializer extends Coordinator {
      */
     public Property getCurrentProperty() {
         return currentProperty.get();
+    }
+
+    /**
+     * Takes care of cleaning the currentProperty. Must be called from the same thread that created the XMLSerializer.
+     */
+    public void clearCurrentProperty() {
+        if (currentProperty != null) {
+            currentProperty.remove();
+        }
     }
 
     /**

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -30,9 +30,9 @@ import com.sun.xml.internal.ws.util.exception.JAXWSExceptionBase;
 /**
  * ProcessorException represents an exception that occurred while processing
  * a web service.
- * 
+ *
  * @see JAXWSExceptionBase
- * 
+ *
  * @author WS Development Team
  */
 public class ProcessorException extends JAXWSExceptionBase {
@@ -42,7 +42,7 @@ public class ProcessorException extends JAXWSExceptionBase {
     }
 
     public ProcessorException(String msg){
-        super(msg);        
+        super(msg);
     }
 
     public ProcessorException(Throwable throwable) {

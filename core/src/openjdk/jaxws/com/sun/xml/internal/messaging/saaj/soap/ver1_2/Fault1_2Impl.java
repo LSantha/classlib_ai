@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,8 +23,6 @@
  * questions.
  */
 
-
-
 /**
 *
 * @author SAAJ RI Development Team
@@ -47,7 +45,7 @@ import com.sun.xml.internal.messaging.saaj.util.LogDomainConstants;
 
 
 public class Fault1_2Impl extends FaultImpl {
-        
+
     protected static final Logger log =
         Logger.getLogger(
             LogDomainConstants.SOAP_VER1_2_DOMAIN,
@@ -177,7 +175,7 @@ public class Fault1_2Impl extends FaultImpl {
         if (this.faultStringElement == null)
             findReasonElement();
         SOAPElement reasonText;
-        
+
         if (this.faultStringElement == null) {
             this.faultStringElement = addSOAPFaultElement("Reason");
             reasonText =
@@ -194,12 +192,12 @@ public class Fault1_2Impl extends FaultImpl {
                         getFaultReasonTextName());
             }
         }
-        
+
         String xmlLang = localeToXmlLang(locale);
         reasonText.addAttribute(getXmlLangName(), xmlLang);
         reasonText.addTextNode(text);
     }
-    
+
     private void removeDefaultFaultString() throws SOAPException {
         SOAPElement reasonText = getFaultReasonTextElement(Locale.getDefault());
         if (reasonText != null) {
@@ -550,11 +548,15 @@ public class Fault1_2Impl extends FaultImpl {
                        ((SOAPDocument) getOwnerDocument()).getDocument(),
                        qname);
     }
-     
+
     protected FaultElementImpl createSOAPFaultElement(Name qname) {
          return new FaultElement1_2Impl(
                        ((SOAPDocument) getOwnerDocument()).getDocument(),
                        (NameImpl)qname);
+    }
+
+     public void setFaultActor(String faultActor) throws SOAPException {
+        this.setFaultRole(faultActor);
     }
 
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -98,7 +98,7 @@ public interface PropertyInfo<T,C> extends AnnotationSource {
     Collection<? extends TypeInfo<T,C>> ref();
 
     /**
-     * Gets the kind of this proeprty.
+     * Gets the kind of this property.
      *
      * @return
      *      always non-null.

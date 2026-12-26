@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -32,6 +32,9 @@ import com.sun.xml.internal.bind.v2.WellKnownNamespace;
 import com.sun.xml.internal.bind.v2.runtime.JaxBeanInfo;
 import com.sun.istack.internal.Nullable;
 
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
 import org.xml.sax.Attributes;
 import org.xml.sax.SAXException;
 
@@ -89,12 +92,15 @@ public class XsiTypeLoader extends Loader {
                     return defaultBeanInfo;
 
                 beanInfo = context.getJAXBContext().getGlobalType(type);
-                if(beanInfo==null) {
-                    String nearest = context.getJAXBContext().getNearestTypeName(type);
-                    if(nearest!=null)
-                        reportError(Messages.UNRECOGNIZED_TYPE_NAME_MAYBE.format(type,nearest),true);
-                    else
-                        reportError(Messages.UNRECOGNIZED_TYPE_NAME.format(type),true);
+                if(beanInfo==null) { // let's report an error
+                    if (context.parent.hasEventHandler() // is somebody listening?
+                            && context.shouldErrorBeReported()) { // should we report error?
+                        String nearest = context.getJAXBContext().getNearestTypeName(type);
+                        if(nearest!=null)
+                            reportError(Messages.UNRECOGNIZED_TYPE_NAME_MAYBE.format(type,nearest),true);
+                        else
+                            reportError(Messages.UNRECOGNIZED_TYPE_NAME.format(type),true);
+                    }
                 }
                 // TODO: resurrect the following check
         //                    else
@@ -107,5 +113,15 @@ public class XsiTypeLoader extends Loader {
             }
         }
         return beanInfo;
+    }
+
+    static final QName XsiTypeQNAME = new QName(WellKnownNamespace.XML_SCHEMA_INSTANCE,"type");
+
+    @Override
+    public Collection<QName> getExpectedAttributes() {
+        final Collection<QName> expAttrs =  new HashSet<QName>();
+        expAttrs.addAll(super.getExpectedAttributes());
+        expAttrs.add(XsiTypeQNAME);
+        return Collections.unmodifiableCollection(expAttrs);
     }
 }

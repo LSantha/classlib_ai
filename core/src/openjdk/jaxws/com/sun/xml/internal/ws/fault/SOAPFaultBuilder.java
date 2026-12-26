@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,11 +27,8 @@ package com.sun.xml.internal.ws.fault;
 
 import com.sun.istack.internal.NotNull;
 import com.sun.istack.internal.Nullable;
-import com.sun.xml.internal.bind.api.Bridge;
-import com.sun.xml.internal.bind.api.JAXBRIContext;
 import com.sun.xml.internal.ws.api.SOAPVersion;
 import com.sun.xml.internal.ws.api.message.Message;
-import com.sun.xml.internal.ws.api.model.CheckedException;
 import com.sun.xml.internal.ws.api.model.ExceptionType;
 import com.sun.xml.internal.ws.encoding.soap.SOAP12Constants;
 import com.sun.xml.internal.ws.encoding.soap.SOAPConstants;
@@ -40,6 +37,7 @@ import com.sun.xml.internal.ws.message.jaxb.JAXBMessage;
 import com.sun.xml.internal.ws.message.FaultMessage;
 import com.sun.xml.internal.ws.model.CheckedExceptionImpl;
 import com.sun.xml.internal.ws.model.JavaMethodImpl;
+import com.sun.xml.internal.ws.spi.db.XMLBridge;
 import com.sun.xml.internal.ws.util.DOMUtil;
 import com.sun.xml.internal.ws.util.StringUtils;
 import org.w3c.dom.Document;
@@ -48,6 +46,7 @@ import org.w3c.dom.Node;
 
 import javax.xml.bind.JAXBContext;
 import javax.xml.bind.JAXBException;
+import javax.xml.bind.annotation.XmlTransient;
 import javax.xml.namespace.QName;
 import javax.xml.soap.SOAPFault;
 import javax.xml.soap.Detail;
@@ -59,6 +58,12 @@ import javax.xml.ws.soap.SOAPFaultException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.ReflectPermission;
+import java.security.AccessControlContext;
+import java.security.AccessController;
+import java.security.Permissions;
+import java.security.PrivilegedAction;
+import java.security.ProtectionDomain;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.logging.Level;
@@ -80,7 +85,7 @@ public abstract class SOAPFaultBuilder {
 
     abstract void setDetail(DetailType detailType);
 
-    public @Nullable QName getFirstDetailEntryName() {
+    public @XmlTransient @Nullable QName getFirstDetailEntryName() {
         DetailType dt = getDetail();
         if (dt != null) {
             Node entry = dt.getDetail(0);
@@ -139,7 +144,7 @@ public abstract class SOAPFaultBuilder {
      *
      * @param soapVersion {@link SOAPVersion#SOAP_11} or {@link SOAPVersion#SOAP_12}
      * @param ex a ProtocolException
-     * @param faultcode soap faultcode. Its ignored if the {@link ProtocolException} instance is {@link SOAPFaultException} and it has a 
+     * @param faultcode soap faultcode. Its ignored if the {@link ProtocolException} instance is {@link SOAPFaultException} and it has a
      * faultcode present in the underlying {@link SOAPFault}.
      * @return {@link Message} representing SOAP fault
      */
@@ -170,10 +175,30 @@ public abstract class SOAPFaultBuilder {
      * @param soapVersion non-null
      */
     public static Message createSOAPFaultMessage(SOAPVersion soapVersion, CheckedExceptionImpl ceModel, Throwable ex) {
+        // Sometimes InvocationTargetException.getCause() is null
+        // but InvocationTargetException.getTargetException() contains the real exception
+        // even though they are supposed to be equivalent.
+        // If we only look at .getCause this results in the real exception being lost.
+        // Looks like a JDK bug.
+        final Throwable t =
+            ex instanceof java.lang.reflect.InvocationTargetException
+            ?
+            ((java.lang.reflect.InvocationTargetException)ex).getTargetException()
+            :
+            ex;
+        return createSOAPFaultMessage(soapVersion, ceModel, t, null);
+    }
+
+    /**
+     * Create the Message with the specified faultCode
+     *
+     * @see #createSOAPFaultMessage(SOAPVersion, CheckedExceptionImpl, Throwable)
+     */
+    public static Message createSOAPFaultMessage(SOAPVersion soapVersion, CheckedExceptionImpl ceModel, Throwable ex, QName faultCode) {
         Object detail = getFaultDetail(ceModel, ex);
         if(soapVersion == SOAPVersion.SOAP_12)
-            return createSOAP12Fault(soapVersion, ex, detail, ceModel, null);
-        return createSOAP11Fault(soapVersion, ex, detail, ceModel, null);
+            return createSOAP12Fault(soapVersion, ex, detail, ceModel, faultCode);
+        return createSOAP11Fault(soapVersion, ex, detail, ceModel, faultCode);
     }
 
     /**
@@ -274,9 +299,9 @@ public abstract class SOAPFaultBuilder {
 
     abstract protected Throwable getProtocolException();
 
-    private Object getJAXBObject(Node jaxbBean, CheckedException ce) throws JAXBException {
-        Bridge bridge = ce.getBridge();
-        return bridge.unmarshal(jaxbBean);
+    private Object getJAXBObject(Node jaxbBean, CheckedExceptionImpl ce) throws JAXBException {
+        XMLBridge bridge = ce.getBond();
+        return bridge.unmarshal(jaxbBean,null);
     }
 
     private Exception createUserDefinedException(CheckedExceptionImpl ce) {
@@ -324,8 +349,8 @@ public abstract class SOAPFaultBuilder {
             for (Field f : fields) {
                 Method em = exception.getClass().getMethod(getReadMethod(f));
                 try {
-                Method sm = detailBean.getMethod(getWriteMethod(f), em.getReturnType());
-                sm.invoke(detail, em.invoke(exception));
+                    Method sm = detailBean.getMethod(getWriteMethod(f), em.getReturnType());
+                    sm.invoke(detail, em.invoke(exception));
                 } catch(NoSuchMethodException ne) {
                     // Try to use exception bean's public field to populate the value.
                     Field sf = detailBean.getField(f.getName());
@@ -381,7 +406,7 @@ public abstract class SOAPFaultBuilder {
         } else if(ce != null){
             try {
                 DOMResult dr = new DOMResult();
-                ce.getBridge().marshal(detail,dr);
+                ce.getBond().marshal(detail,dr);
                 detailNode = (Element)dr.getNode().getFirstChild();
                 firstEntry = getFirstDetailEntryName(detailNode);
             } catch (JAXBException e1) {
@@ -391,8 +416,11 @@ public abstract class SOAPFaultBuilder {
             }
         }
         SOAP11Fault soap11Fault = new SOAP11Fault(faultCode, faultString, faultActor, detailNode);
-        soap11Fault.captureStackTrace(e);
 
+        //Don't fill the stacktrace for Service specific exceptions.
+        if(ce == null) {
+            soap11Fault.captureStackTrace(e);
+        }
         Message msg = JAXBMessage.create(JAXB_CONTEXT, soap11Fault, soapVersion);
         return new FaultMessage(msg, firstEntry);
     }
@@ -417,6 +445,7 @@ public abstract class SOAPFaultBuilder {
         CodeType code = null;
         String faultString = null;
         String faultRole = null;
+        String faultNode = null;
         Throwable cause = e.getCause();
         if (e instanceof SOAPFaultException) {
             soapFaultException = (SOAPFaultException) e;
@@ -446,13 +475,14 @@ public abstract class SOAPFaultBuilder {
             }
             faultString = soapFaultException.getFault().getFaultString();
             faultRole = soapFaultException.getFault().getFaultActor();
+            faultNode = soapFaultException.getFault().getFaultNode();
         }
 
         if (faultCode == null) {
             faultCode = getDefaultFaultCode(soapVersion);
             code = new CodeType(faultCode);
         }else if(code == null){
-            code = new CodeType(faultCode);            
+            code = new CodeType(faultCode);
         }
 
         if (faultString == null) {
@@ -471,19 +501,21 @@ public abstract class SOAPFaultBuilder {
         } else if(detail != null){
             try {
                 DOMResult dr = new DOMResult();
-                ce.getBridge().marshal(detail, dr);
+                ce.getBond().marshal(detail, dr);
                 detailNode = (Element)dr.getNode().getFirstChild();
                 firstEntry = getFirstDetailEntryName(detailNode);
             } catch (JAXBException e1) {
                 //Should we throw Internal Server Error???
                 faultString = e.getMessage();
-                faultCode = getDefaultFaultCode(soapVersion);
             }
         }
 
-        SOAP12Fault soap12Fault = new SOAP12Fault(code, reason, null, faultRole, detailNode);
-        soap12Fault.captureStackTrace(e);
+        SOAP12Fault soap12Fault = new SOAP12Fault(code, reason, faultNode, faultRole, detailNode);
 
+        //Don't fill the stacktrace for Service specific exceptions.
+        if(ce == null) {
+            soap12Fault.captureStackTrace(e);
+        }
         Message msg = JAXBMessage.create(JAXB_CONTEXT, soap12Fault, soapVersion);
         return new FaultMessage(msg, firstEntry);
     }
@@ -511,28 +543,59 @@ public abstract class SOAPFaultBuilder {
     /**
      * This {@link JAXBContext} can handle SOAP 1.1/1.2 faults.
      */
-    private static final JAXBRIContext JAXB_CONTEXT;
+    private static final JAXBContext JAXB_CONTEXT;
 
     private static final Logger logger = Logger.getLogger(SOAPFaultBuilder.class.getName());
 
     /**
      * Set to false if you don't want the generated faults to have stack trace in it.
      */
-    public static boolean captureStackTrace;
+    public static final boolean captureStackTrace;
 
-    /*package*/ static final String CAPTURE_STACK_TRACE_PROPERTY = SOAPFaultBuilder.class.getName()+".disableCaptureStackTrace";
+    /*package*/ static final String CAPTURE_STACK_TRACE_PROPERTY = SOAPFaultBuilder.class.getName()+".captureStackTrace";
 
     static {
+        boolean tmpVal = false;
         try {
-            captureStackTrace = System.getProperty(CAPTURE_STACK_TRACE_PROPERTY)==null;
+            tmpVal = Boolean.getBoolean(CAPTURE_STACK_TRACE_PROPERTY);
         } catch (SecurityException e) {
             // ignore
         }
+        captureStackTrace = tmpVal;
+        JAXB_CONTEXT = createJAXBContext();
+    }
 
-        try {
-            JAXB_CONTEXT = (JAXBRIContext)JAXBContext.newInstance(SOAP11Fault.class, SOAP12Fault.class);
-        } catch (JAXBException e) {
-            throw new Error(e); // this must be a bug in our code
+    private static JAXBContext createJAXBContext() {
+
+        // in jdk runtime doPrivileged is necessary since JAX-WS internal classes are in restricted packages
+        if (isJDKRuntime()) {
+            Permissions permissions = new Permissions();
+            permissions.add(new RuntimePermission("accessClassInPackage.com.sun." + "xml.internal.ws.fault"));
+            permissions.add(new ReflectPermission("suppressAccessChecks"));
+            return AccessController.doPrivileged(
+                    new PrivilegedAction<JAXBContext>() {
+                        @Override
+                        public JAXBContext run() {
+                            try {
+                                return JAXBContext.newInstance(SOAP11Fault.class, SOAP12Fault.class);
+                            } catch (JAXBException e) {
+                                throw new Error(e);
+                            }
+                        }
+                    },
+                    new AccessControlContext(new ProtectionDomain[]{new ProtectionDomain(null, permissions)})
+            );
+
+        } else {
+            try {
+                return JAXBContext.newInstance(SOAP11Fault.class, SOAP12Fault.class);
+            } catch (JAXBException e) {
+                throw new Error(e);
+            }
         }
+    }
+
+    private static boolean isJDKRuntime() {
+        return SOAPFaultBuilder.class.getName().contains("internal");
     }
 }

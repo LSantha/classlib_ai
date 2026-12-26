@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -64,7 +64,7 @@ class ReferencePropertyInfoImpl<T,C,F,M>
      * @see #getElements()
      */
     private Set<Element<T,C>> types;
-    private Set<PropertyInfoImpl<T,C,F,M>> subTypes = new LinkedHashSet<PropertyInfoImpl<T,C,F,M>>();
+    private Set<ReferencePropertyInfoImpl<T,C,F,M>> subTypes = new LinkedHashSet<ReferencePropertyInfoImpl<T,C,F,M>>();
 
     private final boolean isMixed;
 
@@ -150,7 +150,8 @@ class ReferencePropertyInfoImpl<T,C,F,M>
             for( XmlElementRef r : ann ) {
                 boolean yield;
                 T type = reader.getClassValue(r,"type");
-                if( type.equals(defaultType) ) type = nav.erasure(getIndividualType());
+                if(nav().isSameType(type, defaultType))
+                    type = nav.erasure(getIndividualType());
                 if(nav.getBaseClass(type,je)!=null)
                     yield = addGenericElement(r);
                 else
@@ -164,7 +165,7 @@ class ReferencePropertyInfoImpl<T,C,F,M>
                 if(last && !yield) {
                     // a reference didn't produce any type.
                     // diagnose the problem
-                    if(type.equals(nav.ref(JAXBElement.class))) {
+                    if(nav().isSameType(type, nav.ref(JAXBElement.class))) {
                         // no XmlElementDecl
                         parent.builder.reportError(new IllegalAnnotationException(
                             Messages.NO_XML_ELEMENT_DECL.format(
@@ -185,10 +186,7 @@ class ReferencePropertyInfoImpl<T,C,F,M>
             }
         }
 
-        Iterator<PropertyInfoImpl<T,C,F,M>> i = subTypes.iterator();
-        while (i.hasNext()) {
-
-            ReferencePropertyInfoImpl<T,C,F,M> info = (ReferencePropertyInfoImpl<T, C, F, M>) i.next();
+        for (ReferencePropertyInfoImpl<T, C, F, M> info : subTypes) {
             PropertySeed sd = info.seed;
             refs = sd.readAnnotation(XmlElementRefs.class);
             ref = sd.readAnnotation(XmlElementRef.class);
@@ -221,7 +219,7 @@ class ReferencePropertyInfoImpl<T,C,F,M>
                 for( XmlElementRef r : ann ) {
                     boolean yield;
                     T type = reader.getClassValue(r,"type");
-                    if (type.equals(defaultType)) {
+                    if (nav().isSameType(type, defaultType)) {
                         type = nav.erasure(getIndividualType());
                     }
                     if (nav.getBaseClass(type,je) != null) {
@@ -231,29 +229,29 @@ class ReferencePropertyInfoImpl<T,C,F,M>
                         yield = addAllSubtypes(type);
                     }
 
-                if(last && !yield) {
-                    // a reference didn't produce any type.
-                    // diagnose the problem
-                    if(type.equals(nav.ref(JAXBElement.class))) {
-                        // no XmlElementDecl
-                        parent.builder.reportError(new IllegalAnnotationException(
-                            Messages.NO_XML_ELEMENT_DECL.format(
-                                getEffectiveNamespaceFor(r), r.name()),
-                            this
-                        ));
-                    } else {
-                        parent.builder.reportError(new IllegalAnnotationException(
-                            Messages.INVALID_XML_ELEMENT_REF.format(),this));
-                    }
+                    if(last && !yield) {
+                        // a reference didn't produce any type.
+                        // diagnose the problem
+                        if(nav().isSameType(type, nav.ref(JAXBElement.class))) {
+                            // no XmlElementDecl
+                            parent.builder.reportError(new IllegalAnnotationException(
+                                Messages.NO_XML_ELEMENT_DECL.format(
+                                    getEffectiveNamespaceFor(r), r.name()),
+                                this
+                            ));
+                        } else {
+                            parent.builder.reportError(new IllegalAnnotationException(
+                                Messages.INVALID_XML_ELEMENT_REF.format(),this));
+                        }
 
-                    // reporting one error would do.
-                    // often the element ref field is using @XmlElementRefs
-                    // to point to multiple JAXBElements.
-                    // reporting one error for each @XmlElemetnRef is thus often redundant. 
-                    return;
+                        // reporting one error would do.
+                        // often the element ref field is using @XmlElementRefs
+                        // to point to multiple JAXBElements.
+                        // reporting one error for each @XmlElemetnRef is thus often redundant.
+                        return;
+                    }
                 }
             }
-        }
         }
 
         types = Collections.unmodifiableSet(types);
@@ -277,7 +275,14 @@ class ReferencePropertyInfoImpl<T,C,F,M>
      * If we are working as 2.1 RI, this defaults to true.
      */
     private boolean isRequired(XmlElementRef ref) {
-        return true;
+        if(!is2_2)  return true;
+
+        try {
+            return ref.required();
+        } catch(LinkageError e) {
+            is2_2 = false;
+            return true;    // the value defaults to true
+        }
     }
 
     /**
@@ -304,8 +309,8 @@ class ReferencePropertyInfoImpl<T,C,F,M>
         if(xs!=null && xs.attributeFormDefault()== XmlNsForm.QUALIFIED) {
             // JAX-RPC doesn't want the default namespace URI swapping to take effect to
             // local "unqualified" elements. UGLY.
-        if(nsUri.length()==0)
-            nsUri = parent.builder.defaultNsUri;
+            if(nsUri.length()==0)
+                nsUri = parent.builder.defaultNsUri;
         }
 
         return nsUri;
@@ -369,7 +374,8 @@ class ReferencePropertyInfoImpl<T,C,F,M>
     }
 
     public final void addType(PropertyInfoImpl<T,C,F,M> info) {
-        subTypes.add(info);
+        //noinspection unchecked
+        subTypes.add((ReferencePropertyInfoImpl)info);
     }
 
     public final boolean isMixed() {

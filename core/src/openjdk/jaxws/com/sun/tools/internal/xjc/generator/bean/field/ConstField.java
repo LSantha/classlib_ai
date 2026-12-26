@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.generator.bean.field;
 
 import com.sun.codemodel.internal.JBlock;
@@ -40,7 +41,7 @@ import com.sun.tools.internal.xjc.outline.FieldAccessor;
  * Realizes a property as a "public static final" property on the interface.
  * This class can handle both boxed/unboxed types and both
  * single/colllection.
- * 
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
@@ -70,22 +71,22 @@ final class ConstField extends AbstractField {
         $ref = outline.ref.field(JMod.PUBLIC|JMod.STATIC|JMod.FINAL,
             ptype!=null?ptype:implType, prop.getName(true), defaultValue );
         $ref.javadoc().append(prop.javadoc);
-        
+
         annotate($ref);
     }
-    
+
     public JType getRawType() {
 //        if( isCollection )      return getInfo().array();
         return exposedType;
     }
-    
-    
+
+
     public FieldAccessor create(JExpression target) {
         return new Accessor(target);
     }
-    
+
     private class Accessor extends AbstractField.Accessor {
-        
+
         Accessor( JExpression $target ) {
             super($target);
         }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.outline;
 
 import com.sun.codemodel.internal.JExpression;
@@ -30,7 +31,7 @@ import com.sun.tools.internal.xjc.model.CPropertyInfo;
 
 /**
  * Representation of a field of {@link ClassOutline}.
- * 
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
@@ -43,10 +44,10 @@ public interface FieldOutline {
 
     /** Gets the corresponding model object. */
     CPropertyInfo getPropertyInfo();
-    
+
     /**
      * Gets the type of the "raw value".
-     * 
+     *
      * <p>
      * This type can represent the entire value of this field.
      * For fields that can carry multiple values, this is an array.
@@ -56,11 +57,11 @@ public interface FieldOutline {
      * to set/get values from a property.
      */
     JType getRawType();
-    
+
     /**
      * Creates a new {@link FieldAccessor} of this field
      * for the specified object.
-     * 
+     *
      * @param targetObject
      *      Evaluates to an object, and the field on this object
      *      will be accessed.

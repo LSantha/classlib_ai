@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2011, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,7 +22,6 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-
 
 package com.sun.xml.internal.messaging.saaj.client.p2p;
 
@@ -48,9 +47,9 @@ import com.sun.xml.internal.messaging.saaj.util.*;
  * @author Manveen Kaur (manveen.kaur@sun.com)
  *
  */
-public class HttpSOAPConnection extends SOAPConnection {
+class HttpSOAPConnection extends SOAPConnection {
 
-    public static final String vmVendor = System.getProperty("java.vendor.url");
+    public static final String vmVendor = SAAJUtil.getSystemProperty("java.vendor.url");
     private static final String sunVmVendor = "http://java.sun.com/";
     private static final String ibmVmVendor = "http://www.ibm.com/";
     private static final boolean isSunVM = sunVmVendor.equals(vmVendor) ? true: false;
@@ -61,11 +60,13 @@ public class HttpSOAPConnection extends SOAPConnection {
         Logger.getLogger(LogDomainConstants.HTTP_CONN_DOMAIN,
                          "com.sun.xml.internal.messaging.saaj.client.p2p.LocalStrings");
 
+
     MessageFactory messageFactory = null;
 
     boolean closed = false;
 
     public HttpSOAPConnection() throws SOAPException {
+
         try {
             messageFactory = MessageFactory.newInstance(SOAPConstants.DYNAMIC_SOAP_PROTOCOL);
         } catch (NoSuchMethodError ex) {
@@ -87,7 +88,7 @@ public class HttpSOAPConnection extends SOAPConnection {
         closed = true;
     }
 
-    public SOAPMessage call(SOAPMessage message, Object endPoint)
+   public SOAPMessage call(SOAPMessage message, Object endPoint)
         throws SOAPException {
         if (closed) {
             log.severe("SAAJ0003.p2p.call.already.closed.conn");
@@ -104,7 +105,8 @@ public class HttpSOAPConnection extends SOAPConnection {
             }
         } catch (ClassNotFoundException ex) {
             //Do nothing. URLEndpoint is available only when JAXM is there.
-            log.finest("SAAJ0090.p2p.endpoint.available.only.for.JAXM");
+            if (log.isLoggable(Level.FINEST))
+                log.finest("SAAJ0090.p2p.endpoint.available.only.for.JAXM");
         }
 
         if (urlEndpointClass != null) {
@@ -140,7 +142,7 @@ public class HttpSOAPConnection extends SOAPConnection {
 
         if (endPoint instanceof URL)
             try {
-                SOAPMessage response = post(message, (URL) endPoint);
+                SOAPMessage response = post(message, (URL)endPoint);
                 return response;
             } catch (Exception ex) {
                 // TBD -- chaining?
@@ -151,7 +153,7 @@ public class HttpSOAPConnection extends SOAPConnection {
         }
     }
 
-    SOAPMessage post(SOAPMessage message, URL endPoint) throws SOAPException {
+    SOAPMessage post(SOAPMessage message, URL endPoint) throws SOAPException, IOException {
         boolean isFailure = false;
 
         URL url = null;
@@ -163,8 +165,8 @@ public class HttpSOAPConnection extends SOAPConnection {
                 //if(!setHttps)
                 initHttps();
             // Process the URL
-            JaxmURI uri = new JaxmURI(endPoint.toString());
-            String userInfo = uri.getUserinfo();
+            URI uri = new URI(endPoint.toString());
+            String userInfo = uri.getRawUserInfo();
 
             url = endPoint;
 
@@ -202,7 +204,6 @@ public class HttpSOAPConnection extends SOAPConnection {
                 MimeHeader header = (MimeHeader) it.next();
 
                 String[] values = headers.getHeader(header.getName());
-
                 if (values.length == 1)
                     httpConnection.setRequestProperty(
                         header.getName(),
@@ -224,7 +225,8 @@ public class HttpSOAPConnection extends SOAPConnection {
 
                 if ("Authorization".equals(header.getName())) {
                     hasAuth = true;
-                    log.fine("SAAJ0091.p2p.https.auth.in.POST.true");
+                    if (log.isLoggable(Level.FINE))
+                        log.fine("SAAJ0091.p2p.https.auth.in.POST.true");
                 }
             }
 
@@ -233,10 +235,12 @@ public class HttpSOAPConnection extends SOAPConnection {
             }
 
             OutputStream out = httpConnection.getOutputStream();
-            message.writeTo(out);
-
-            out.flush();
-            out.close();
+            try {
+                message.writeTo(out);
+                out.flush();
+            } finally {
+                out.close();
+            }
 
             httpConnection.connect();
 
@@ -279,6 +283,7 @@ public class HttpSOAPConnection extends SOAPConnection {
         }
 
         SOAPMessage response = null;
+        InputStream httpIn = null;
         if (responseCode == HttpURLConnection.HTTP_OK || isFailure) {
             try {
                 MimeHeaders headers = new MimeHeaders();
@@ -305,7 +310,7 @@ public class HttpSOAPConnection extends SOAPConnection {
                     i++;
                 }
 
-                InputStream httpIn =
+                httpIn =
                     (isFailure
                         ? httpConnection.getErrorStream()
                         : httpConnection.getInputStream());
@@ -316,7 +321,7 @@ public class HttpSOAPConnection extends SOAPConnection {
                     httpConnection.getContentLength() == -1
                         ? bytes.length
                         : httpConnection.getContentLength();
-                        
+
                 // If no reply message is returned,
                 // content-Length header field value is expected to be zero.
                 if (length == 0) {
@@ -326,9 +331,6 @@ public class HttpSOAPConnection extends SOAPConnection {
                     ByteInputStream in = new ByteInputStream(bytes, length);
                     response = messageFactory.createMessage(headers, in);
                 }
-                        
-                httpIn.close();
-                httpConnection.disconnect();
 
             } catch (SOAPException ex) {
                 throw ex;
@@ -336,6 +338,10 @@ public class HttpSOAPConnection extends SOAPConnection {
                 log.log(Level.SEVERE,"SAAJ0010.p2p.cannot.read.resp", ex);
                 throw new SOAPExceptionImpl(
                     "Unable to read response: " + ex.getMessage());
+            } finally {
+               if (httpIn != null)
+                   httpIn.close();
+               httpConnection.disconnect();
             }
         }
         return response;
@@ -389,10 +395,7 @@ public class HttpSOAPConnection extends SOAPConnection {
 
         if (endPoint instanceof URL)
             try {
-                PriviledgedGet pg = new PriviledgedGet(this, (URL) endPoint);
-                SOAPMessage response =
-                    (SOAPMessage) AccessController.doPrivileged(pg);
-
+                SOAPMessage response = doGet((URL)endPoint);
                 return response;
             } catch (Exception ex) {
                 throw new SOAPExceptionImpl(ex);
@@ -400,22 +403,7 @@ public class HttpSOAPConnection extends SOAPConnection {
             throw new SOAPExceptionImpl("Bad endPoint type " + endPoint);
     }
 
-    static class PriviledgedGet implements PrivilegedExceptionAction {
-
-        HttpSOAPConnection c;
-        URL endPoint;
-
-        PriviledgedGet(HttpSOAPConnection c, URL endPoint) {
-            this.c = c;
-            this.endPoint = endPoint;
-        }
-
-        public Object run() throws Exception {
-            return c.get(endPoint);
-        }
-    }
-
-    SOAPMessage get(URL endPoint) throws SOAPException {
+    SOAPMessage doGet(URL endPoint) throws SOAPException, IOException {
         boolean isFailure = false;
 
         URL url = null;
@@ -427,8 +415,8 @@ public class HttpSOAPConnection extends SOAPConnection {
             if (endPoint.getProtocol().equals("https"))
                 initHttps();
             // Process the URL
-            JaxmURI uri = new JaxmURI(endPoint.toString());
-            String userInfo = uri.getUserinfo();
+            URI uri = new URI(endPoint.toString());
+            String userInfo = uri.getRawUserInfo();
 
             url = endPoint;
 
@@ -453,7 +441,7 @@ public class HttpSOAPConnection extends SOAPConnection {
             httpConnection.setDoOutput(true);
             httpConnection.setDoInput(true);
             httpConnection.setUseCaches(false);
-            HttpURLConnection.setFollowRedirects(true);
+            httpConnection.setFollowRedirects(true);
 
             httpConnection.connect();
 
@@ -493,6 +481,7 @@ public class HttpSOAPConnection extends SOAPConnection {
         }
 
         SOAPMessage response = null;
+        InputStream httpIn = null;
         if (responseCode == HttpURLConnection.HTTP_OK || isFailure) {
             try {
                 MimeHeaders headers = new MimeHeaders();
@@ -519,31 +508,24 @@ public class HttpSOAPConnection extends SOAPConnection {
                     i++;
                 }
 
-                InputStream httpIn =
-                    (isFailure
+                httpIn =
+                        (isFailure
                         ? httpConnection.getErrorStream()
                         : httpConnection.getInputStream());
-
-                byte[] bytes = readFully(httpIn);
-
-                int length =
-                    httpConnection.getContentLength() == -1
-                        ? bytes.length
-                        : httpConnection.getContentLength();
-
                 // If no reply message is returned,
                 // content-Length header field value is expected to be zero.
-                if (length == 0) {
+                // java SE 6 documentation says :
+                // available() : an estimate of the number of bytes that can be read
+                //(or skipped over) from this input stream without blocking
+                //or 0 when it reaches the end of the input stream.
+                if ((httpIn == null )
+                        || (httpConnection.getContentLength() == 0)
+                        || (httpIn.available() == 0)) {
                     response = null;
                     log.warning("SAAJ0014.p2p.content.zero");
                 } else {
-
-                    ByteInputStream in = new ByteInputStream(bytes, length);
-                    response = messageFactory.createMessage(headers, in);
+                    response = messageFactory.createMessage(headers, httpIn);
                 }
-
-                httpIn.close();
-                httpConnection.disconnect();
 
             } catch (SOAPException ex) {
                 throw ex;
@@ -553,6 +535,10 @@ public class HttpSOAPConnection extends SOAPConnection {
                         ex);
                 throw new SOAPExceptionImpl(
                     "Unable to read response: " + ex.getMessage());
+            } finally {
+               if (httpIn != null)
+                   httpIn.close();
+               httpConnection.disconnect();
             }
         }
         return response;
@@ -591,10 +577,9 @@ public class HttpSOAPConnection extends SOAPConnection {
 
     private void initHttps() {
         //if(!setHttps) {
-        String pkgs = System.getProperty("java.protocol.handler.pkgs");
-        log.log(Level.FINE,
-                "SAAJ0053.p2p.providers", 
-                new String[] { pkgs });
+        String pkgs = SAAJUtil.getSystemProperty("java.protocol.handler.pkgs");
+        if (log.isLoggable(Level.FINE))
+            log.log(Level.FINE, "SAAJ0053.p2p.providers", new String[] { pkgs });
 
         if (pkgs == null || pkgs.indexOf(SSL_PKG) < 0) {
             if (pkgs == null)
@@ -602,16 +587,16 @@ public class HttpSOAPConnection extends SOAPConnection {
             else
                 pkgs = pkgs + "|" + SSL_PKG;
             System.setProperty("java.protocol.handler.pkgs", pkgs);
-            log.log(Level.FINE,
-                    "SAAJ0054.p2p.set.providers", 
-                    new String[] { pkgs });
+            if (log.isLoggable(Level.FINE))
+                log.log(Level.FINE, "SAAJ0054.p2p.set.providers",
+                        new String[] { pkgs });
             try {
                 Class c = Class.forName(SSL_PROVIDER);
                 Provider p = (Provider) c.newInstance();
                 Security.addProvider(p);
-                log.log(Level.FINE,
-                        "SAAJ0055.p2p.added.ssl.provider",
-                        new String[] { SSL_PROVIDER });
+                if (log.isLoggable(Level.FINE))
+                    log.log(Level.FINE, "SAAJ0055.p2p.added.ssl.provider",
+                            new String[] { SSL_PROVIDER });
                 //System.out.println("Added SSL_PROVIDER " + SSL_PROVIDER);
                 //setHttps = true;
             } catch (Exception ex) {
@@ -658,7 +643,7 @@ public class HttpSOAPConnection extends SOAPConnection {
     private static final int dL = 0;
     private void d(String s) {
         log.log(Level.SEVERE,
-                "SAAJ0013.p2p.HttpSOAPConnection", 
+                "SAAJ0013.p2p.HttpSOAPConnection",
                 new String[] { s });
         System.err.println("HttpSOAPConnection: " + s);
     }

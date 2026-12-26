@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -65,11 +65,7 @@ public final class Ring {
 
     private final Map<Class,Object> components = new HashMap<Class,Object>();
 
-    private static final ThreadLocal<Ring> instances = new ThreadLocal<Ring>() {
-        public Ring initialValue() {
-            return new Ring();
-        }
-    };
+    private static final ThreadLocal<Ring> instances = new ThreadLocal<Ring>();
 
     private Ring() {}
 
@@ -118,8 +114,11 @@ public final class Ring {
      * Starts a new scope.
      */
     public static Ring begin() {
-        Ring r = instances.get();
-        instances.set(new Ring());
+        Ring r = null;
+        synchronized (instances) {
+            r = instances.get();
+            instances.set(new Ring());
+        }
         return r;
     }
 
@@ -127,6 +126,9 @@ public final class Ring {
      * Ends a scope.
      */
     public static void end(Ring old) {
-        instances.set(old);
+        synchronized (instances) {
+            instances.remove();
+            instances.set(old);
+        }
     }
 }

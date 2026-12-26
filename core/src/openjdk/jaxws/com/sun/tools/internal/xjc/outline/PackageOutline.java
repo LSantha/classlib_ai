@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.outline;
 
 import java.util.Set;
@@ -35,14 +36,14 @@ import com.sun.tools.internal.xjc.generator.bean.ObjectFactoryGenerator;
 
 /**
  * Outline object that provides per-package information.
- * 
+ *
  * This interface is accessible from {@link Outline}.
- * 
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 public interface PackageOutline {
-    
+
     /**
      * The exposed package this context is representing.
      *
@@ -55,7 +56,7 @@ public interface PackageOutline {
 
     /**
      * Generated ObjectFactory from package.
-     * 
+     *
      * This method allows a caller to obtain a reference to such
      * ObjectFactory from its package.
      *
@@ -92,4 +93,10 @@ public interface PackageOutline {
      */
     public XmlNsForm getElementFormDefault();
 
+    /**
+     * The attribute form default for this package.
+     * <p>
+     * The value is computed by examining what would yield the smallest generated code.
+     */
+    public XmlNsForm getAttributeFormDefault();
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -75,8 +75,8 @@ final class FastInfosetConnector extends StAXConnector {
                 while( !fastInfosetStreamReader.isStartElement() )
                     event = fastInfosetStreamReader.next();
             }
-            
-                  
+
+
             if( event!=XMLStreamConstants.START_ELEMENT)
                 throw new IllegalStateException("The current event is not START_ELEMENT\n but " + event);
 
@@ -106,7 +106,7 @@ final class FastInfosetConnector extends StAXConnector {
                             // Peek at the next event to see if there are
                             // fragmented characters
                             event = fastInfosetStreamReader.peekNext();
-                            if (event == XMLStreamConstants.END_ELEMENT) 
+                            if (event == XMLStreamConstants.END_ELEMENT)
                                 processNonIgnorableText();
                             else if (event == XMLStreamConstants.START_ELEMENT)
                                 processIgnorableText();
@@ -116,7 +116,7 @@ final class FastInfosetConnector extends StAXConnector {
                         break;
                     // otherwise simply ignore
                 }
-                
+
                 event=fastInfosetStreamReader.next();
             }
 
@@ -155,9 +155,9 @@ final class FastInfosetConnector extends StAXConnector {
         buffer.setLength(0);
 
         // Append characters of first character event
-        buffer.append(fastInfosetStreamReader.accessTextCharacters(),
-                fastInfosetStreamReader.accessTextStart(),
-                fastInfosetStreamReader.accessTextLength());
+        buffer.append(fastInfosetStreamReader.getTextCharacters(),
+                fastInfosetStreamReader.getTextStart(),
+                fastInfosetStreamReader.getTextLength());
 
         // Consume all character
         while(true) {
@@ -173,9 +173,9 @@ final class FastInfosetConnector extends StAXConnector {
                 case XMLStreamConstants.SPACE :
                     // Append characters of second and subsequent character events
                     fastInfosetStreamReader.next();
-                    buffer.append(fastInfosetStreamReader.accessTextCharacters(),
-                            fastInfosetStreamReader.accessTextStart(),
-                            fastInfosetStreamReader.accessTextLength());
+                    buffer.append(fastInfosetStreamReader.getTextCharacters(),
+                            fastInfosetStreamReader.getTextStart(),
+                            fastInfosetStreamReader.getTextLength());
                     break;
                 default:
                     fastInfosetStreamReader.next();
@@ -196,7 +196,7 @@ final class FastInfosetConnector extends StAXConnector {
         }
     }
 
-    final private class CharSequenceImpl implements CharSequence {        
+    final private class CharSequenceImpl implements CharSequence {
         char[] ch;
         int start;
         int length;
@@ -209,13 +209,13 @@ final class FastInfosetConnector extends StAXConnector {
             this.start = start;
             this.length = length;
         }
-        
+
         public void set() {
-            ch = fastInfosetStreamReader.accessTextCharacters();
-            start = fastInfosetStreamReader.accessTextStart();
-            length = fastInfosetStreamReader.accessTextLength();
+            ch = fastInfosetStreamReader.getTextCharacters();
+            start = fastInfosetStreamReader.getTextStart();
+            length = fastInfosetStreamReader.getTextLength();
         }
-        
+
         // CharSequence interface
 
         public final int length() {
@@ -232,11 +232,11 @@ final class FastInfosetConnector extends StAXConnector {
 
         public String toString() {
             return new String(ch, start, length);
-        }        
+        }
     }
-    
+
     final private CharSequenceImpl charArray = new CharSequenceImpl();
-    
+
     private void processNonIgnorableText() throws SAXException {
         textReported = true;
         boolean isTextAlgorithmAplied =
@@ -245,7 +245,7 @@ final class FastInfosetConnector extends StAXConnector {
         if (isTextAlgorithmAplied &&
                 fastInfosetStreamReader.getTextAlgorithmIndex() == EncodingAlgorithmIndexes.BASE64) {
             base64Data.set(fastInfosetStreamReader.getTextAlgorithmBytesClone(),null);
-                visitor.text(base64Data);
+            visitor.text(base64Data);
         } else {
             if (isTextAlgorithmAplied) {
                 fastInfosetStreamReader.getText();
@@ -253,9 +253,9 @@ final class FastInfosetConnector extends StAXConnector {
 
             charArray.set();
             visitor.text(charArray);
-            }
         }
-        
+    }
+
     private void processIgnorableText() throws SAXException {
         boolean isTextAlgorithmAplied =
                 (fastInfosetStreamReader.getTextAlgorithmBytes() != null);
@@ -284,7 +284,7 @@ final class FastInfosetConnector extends StAXConnector {
             textReported = true;
         }
     }
-    
+
     private void processUnreportedText() throws SAXException {
         if(!textReported && predictor.expectText()) {
             visitor.text("");

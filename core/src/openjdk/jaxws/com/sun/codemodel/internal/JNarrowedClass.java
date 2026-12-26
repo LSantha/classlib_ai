@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,8 +22,10 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.codemodel.internal;
 
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Collections;
@@ -33,7 +35,7 @@ import java.util.ArrayList;
  * Represents X&lt;Y>.
  *
  * TODO: consider separating the decl and the use.
- * 
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
@@ -50,7 +52,7 @@ class JNarrowedClass extends JClass {
     JNarrowedClass(JClass basis, JClass arg) {
         this(basis,Collections.singletonList(arg));
     }
-    
+
     JNarrowedClass(JClass basis, List<JClass> args) {
         super(basis.owner());
         this.basis = basis;
@@ -58,21 +60,22 @@ class JNarrowedClass extends JClass {
         this.args = args;
     }
 
+    @Override
     public JClass narrow( JClass clazz ) {
         List<JClass> newArgs = new ArrayList<JClass>(args);
         newArgs.add(clazz);
         return new JNarrowedClass(basis,newArgs);
     }
 
+    @Override
     public JClass narrow( JClass... clazz ) {
         List<JClass> newArgs = new ArrayList<JClass>(args);
-        for (JClass c : clazz)
-            newArgs.add(c);
+        newArgs.addAll(Arrays.asList(clazz));
         return new JNarrowedClass(basis,newArgs);
     }
 
     public String name() {
-        StringBuffer buf = new StringBuffer();
+        StringBuilder buf = new StringBuilder();
         buf.append(basis.name());
         buf.append('<');
         boolean first = true;
@@ -86,7 +89,7 @@ class JNarrowedClass extends JClass {
         buf.append('>');
         return buf.toString();
     }
-    
+
     public String fullName() {
         StringBuilder buf = new StringBuilder();
         buf.append(basis.fullName());
@@ -103,6 +106,7 @@ class JNarrowedClass extends JClass {
         return buf.toString();
     }
 
+    @Override
     public String binaryName() {
         StringBuilder buf = new StringBuilder();
         buf.append(basis.binaryName());
@@ -119,6 +123,7 @@ class JNarrowedClass extends JClass {
         return buf.toString();
     }
 
+    @Override
     public void generate(JFormatter f) {
         f.t(basis).p('<').g(args).p(JFormatter.CLOSE_TYPE_ARGS);
     }
@@ -163,6 +168,7 @@ class JNarrowedClass extends JClass {
         };
     }
 
+    @Override
     public JClass erasure() {
         return basis;
     }
@@ -175,6 +181,7 @@ class JNarrowedClass extends JClass {
         return basis.isAbstract();
     }
 
+    @Override
     public boolean isArray() {
         return false;
     }
@@ -184,11 +191,13 @@ class JNarrowedClass extends JClass {
     // Equality is based on value
     //
 
+    @Override
     public boolean equals(Object obj) {
         if(!(obj instanceof JNarrowedClass))   return false;
         return fullName().equals(((JClass)obj).fullName());
     }
 
+    @Override
     public int hashCode() {
         return fullName().hashCode();
     }
@@ -196,20 +205,21 @@ class JNarrowedClass extends JClass {
     protected JClass substituteParams(JTypeVar[] variables, List<JClass> bindings) {
         JClass b = basis.substituteParams(variables,bindings);
         boolean different = b!=basis;
-        
+
         List<JClass> clazz = new ArrayList<JClass>(args.size());
         for( int i=0; i<clazz.size(); i++ ) {
             JClass c = args.get(i).substituteParams(variables,bindings);
             clazz.set(i,c);
             different |= c != args.get(i);
         }
-        
+
         if(different)
             return new JNarrowedClass(b,clazz);
         else
             return this;
     }
 
+    @Override
     public List<JClass> getTypeParameters() {
         return args;
     }

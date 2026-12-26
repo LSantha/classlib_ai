@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.org.jvnet.mimepull;
 
 import java.nio.ByteBuffer;
@@ -47,6 +48,7 @@ final class FileData implements Data {
         this.length = length;
     }
 
+    @Override
     public byte[] read() {
         byte[] buf = new byte[length];
         file.read(pointer, buf, 0, length);
@@ -56,10 +58,12 @@ final class FileData implements Data {
     /*
      * This shouldn't be called
      */
+    @Override
     public long writeTo(DataFile file) {
         throw new IllegalStateException();
     }
 
+    @Override
     public int size() {
         return length;
     }
@@ -67,6 +71,7 @@ final class FileData implements Data {
     /*
      * Always create FileData
      */
+    @Override
     public Data createNext(DataHead dataHead, ByteBuffer buf) {
         return new FileData(file, buf);
     }

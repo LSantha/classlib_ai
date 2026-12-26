@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,7 +23,6 @@
  * questions.
  */
 
-
 package com.sun.xml.internal.xsom.impl.parser;
 
 import java.text.MessageFormat;
@@ -40,7 +39,7 @@ public class Messages
             Messages.class.getName()).getString(property);
         return MessageFormat.format(text,args);
     }
-    
+
 //
 //
 // Message resources
@@ -69,13 +68,19 @@ public class Messages
         "DoubleDefinition"; // arg:1
     public static final String ERR_DOUBLE_DEFINITION_ORIGINAL =
         "DoubleDefinition.Original"; // arg:0
-    
+
     public static final String ERR_MISSING_SCHEMALOCATION =
         "MissingSchemaLocation"; // arg:0
-        
+
     public static final String ERR_ENTITY_RESOLUTION_FAILURE =
         "EntityResolutionFailure"; // arg:2
 
     public static final String ERR_SIMPLE_CONTENT_EXPECTED =
         "SimpleContentExpected"; // arg:2
+
+    public static final String JAXP_UNSUPPORTED_PROPERTY =
+        "JAXPUnsupportedProperty"; // arg:1
+
+    public static final String JAXP_SUPPORTED_PROPERTY =
+        "JAXPSupportedProperty"; // arg:1
 }

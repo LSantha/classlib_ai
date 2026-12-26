@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,13 +22,14 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.handler;
 import com.sun.xml.internal.ws.api.message.Header;
 import com.sun.xml.internal.ws.api.message.Message;
 import com.sun.xml.internal.ws.api.message.Packet;
+import com.sun.xml.internal.ws.api.message.saaj.SAAJFactory;
 import com.sun.xml.internal.ws.api.WSBinding;
 import com.sun.xml.internal.ws.api.SOAPVersion;
-import com.sun.xml.internal.ws.message.saaj.SAAJMessage;
 
 import javax.xml.bind.JAXBContext;
 import javax.xml.namespace.QName;
@@ -50,7 +51,7 @@ import java.util.Set;
  *
  * @author WS Development Team
  */
-class SOAPMessageContextImpl extends MessageUpdatableContext implements SOAPMessageContext {
+public class SOAPMessageContextImpl extends MessageUpdatableContext implements SOAPMessageContext {
 
     private Set<String> roles;
     private SOAPMessage soapMsg = null;
@@ -58,18 +59,19 @@ class SOAPMessageContextImpl extends MessageUpdatableContext implements SOAPMess
 
     public SOAPMessageContextImpl(WSBinding binding, Packet packet,Set<String> roles) {
         super(packet);
-        this.binding = binding;        
+        this.binding = binding;
         this.roles = roles;
     }
 
     public SOAPMessage getMessage() {
         if(soapMsg == null) {
             try {
-                soapMsg = packet.getMessage().readAsSOAPMessage();
+                Message m = packet.getMessage();
+                soapMsg = m != null ? m.readAsSOAPMessage() : null;
             } catch (SOAPException e) {
                 throw new WebServiceException(e);
+            }
         }
-    }
         return soapMsg;
     }
 
@@ -92,9 +94,9 @@ class SOAPMessageContextImpl extends MessageUpdatableContext implements SOAPMess
         //Check if SOAPMessage has changed, if so construct new one,
         // Packet are handled through MessageContext
         if(soapMsg != null) {
-            packet.setMessage(new SAAJMessage(soapMsg));
+            packet.setMessage(SAAJFactory.create(soapMsg));
             soapMsg = null;
-    }
+        }
     }
 
     public Object[] getHeaders(QName header, JAXBContext jaxbContext, boolean allRoles) {
@@ -106,7 +108,7 @@ class SOAPMessageContextImpl extends MessageUpdatableContext implements SOAPMess
             if(allRoles) {
                 while(itr.hasNext()) {
                     beanList.add(itr.next().readAsJAXB(jaxbContext.createUnmarshaller()));
-    }
+                }
             } else {
                 while(itr.hasNext()) {
                     Header soapHeader = itr.next();
@@ -114,13 +116,13 @@ class SOAPMessageContextImpl extends MessageUpdatableContext implements SOAPMess
                     String role = soapHeader.getRole(soapVersion);
                     if(getRoles().contains(role)) {
                         beanList.add(soapHeader.readAsJAXB(jaxbContext.createUnmarshaller()));
-    }
-    }
-    }
+                    }
+                }
+            }
             return beanList.toArray();
         } catch(Exception e) {
             throw new WebServiceException(e);
-    }
+        }
     }
 
     public Set<String> getRoles() {

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,15 +22,14 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.messaging.saaj.util;
 
 import java.io.*;
-import java.util.HashMap;
-import java.util.Iterator;
 
 import javax.xml.transform.TransformerException;
 
-/* 
+/*
  * Class that parses the very first construct in the document i.e.
  *  <?xml ... ?>
  *
@@ -45,7 +44,6 @@ public class XMLDeclarationParser {
     private String xmlDecl = null;
     static String gt16 = null;
     static String utf16Decl = null;
-   
     static {
          try {
              gt16 = new String(">".getBytes("utf-16"));
@@ -110,7 +108,7 @@ public class XMLDeclarationParser {
             return;
         }
         m_hasHeader = true;
-        
+
         if (utf16) {
             xmlDecl = new String(decl.getBytes(), "utf-16");
             xmlDecl = xmlDecl.substring(xmlDecl.indexOf("<"));

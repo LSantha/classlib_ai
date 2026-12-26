@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -60,7 +60,7 @@ public class LocatableAnnotation implements InvocationHandler, Locatable, Locati
 
         // otherwise take the slow route
 
-        ClassLoader cl = LocatableAnnotation.class.getClassLoader();
+        ClassLoader cl = SecureLoader.getClassClassLoader(LocatableAnnotation.class);
 
         try {
             Class loadableT = Class.forName(type.getName(), false, cl);
@@ -104,7 +104,7 @@ public class LocatableAnnotation implements InvocationHandler, Locatable, Locati
                 // so we need to protect against it.
                 throw new IllegalArgumentException();
 
-                return method.invoke(core,args);
+            return method.invoke(core,args);
         } catch (InvocationTargetException e) {
             if(e.getTargetException()!=null)
                 throw e.getTargetException();

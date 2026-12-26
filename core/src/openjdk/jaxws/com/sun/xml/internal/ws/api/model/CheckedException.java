@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -76,6 +76,7 @@ public interface CheckedException {
 
     /**
      * Gives the {@link com.sun.xml.internal.bind.api.Bridge} associated with the detail
+     * @deprecated Why do you need this?
      */
     Bridge getBridge();
 
@@ -88,7 +89,7 @@ public interface CheckedException {
      *
      * and accessor method
      *
-     * <code>public FaultBean getFaultInfo();</code>     
+     * <code>public FaultBean getFaultInfo();</code>
      */
     ExceptionType getExceptionType();
 

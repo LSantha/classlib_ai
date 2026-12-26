@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,12 +22,15 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.util;
 
 import com.sun.xml.internal.ws.api.WSBinding;
+import com.sun.xml.internal.ws.api.databinding.MetadataReader;
 import com.sun.xml.internal.ws.api.server.AsyncProvider;
 import com.sun.xml.internal.ws.api.streaming.XMLStreamReaderFactory;
 import com.sun.xml.internal.ws.handler.HandlerChainsModel;
+import com.sun.xml.internal.ws.model.ReflectAnnotationReader;
 import com.sun.xml.internal.ws.server.EndpointFactory;
 import com.sun.xml.internal.ws.streaming.XMLStreamReaderUtil;
 import com.sun.istack.internal.NotNull;
@@ -50,7 +53,7 @@ import java.util.logging.Logger;
  * from annotated class. The public methods all return a
  * HandlerChainInfo that contains the handlers and role information
  * needed at runtime.
- * 
+ *
  * <p>All of the handler chain descriptors follow the same schema,
  * whether they are wsdl customizations, handler files specified
  * by an annotation, or are included in the sun-jaxws.xml file.
@@ -70,7 +73,7 @@ public class HandlerAnnotationProcessor {
 
     private static final Logger logger = Logger.getLogger(
         com.sun.xml.internal.ws.util.Constants.LoggingDomain + ".util");
-    
+
     /**
      * <p>This method is called by
      * {@link EndpointFactory} when
@@ -87,19 +90,22 @@ public class HandlerAnnotationProcessor {
      */
     public static HandlerAnnotationInfo buildHandlerInfo(@NotNull
         Class<?> clazz, QName serviceName, QName portName, WSBinding binding) {
-        
+
+        MetadataReader metadataReader = EndpointFactory.getExternalMetadatReader(clazz, binding);
+        if (metadataReader == null) {
+            metadataReader = new ReflectAnnotationReader();
+        }
+
 //        clazz = checkClass(clazz);
-        HandlerChain handlerChain =
-            clazz.getAnnotation(HandlerChain.class);
+        HandlerChain handlerChain = metadataReader.getAnnotation(HandlerChain.class, clazz);
         if (handlerChain == null) {
-            clazz = getSEI(clazz);
+            clazz = getSEI(clazz, metadataReader);
             if (clazz != null)
-            handlerChain =
-                clazz.getAnnotation(HandlerChain.class);
+            handlerChain = metadataReader.getAnnotation(HandlerChain.class, clazz);
             if (handlerChain == null)
                 return null;
         }
-        
+
         if (clazz.getAnnotation(SOAPMessageHandlers.class) != null) {
             throw new UtilException(
                 "util.handler.cannot.combine.soapmessagehandlers");
@@ -122,7 +128,7 @@ public class HandlerAnnotationProcessor {
         }
         return handlerAnnInfo;
     }
-    
+
     public static HandlerChainsModel buildHandlerChainsModel(final Class<?> clazz) {
         if(clazz == null) {
             return null;
@@ -148,7 +154,7 @@ public class HandlerAnnotationProcessor {
         }
         return handlerChainsModel;
     }
-    
+
     static Class getClass(String className) {
         try {
             return Thread.currentThread().getContextClassLoader().loadClass(
@@ -158,8 +164,12 @@ public class HandlerAnnotationProcessor {
                 className);
         }
     }
-    
-    static Class getSEI(Class<?> clazz) {
+
+    static Class getSEI(Class<?> clazz, MetadataReader metadataReader) {
+        if (metadataReader == null) {
+            metadataReader = new ReflectAnnotationReader();
+        }
+
         if (Provider.class.isAssignableFrom(clazz) || AsyncProvider.class.isAssignableFrom(clazz)) {
             //No SEI for Provider Implementation
             return null;
@@ -168,17 +178,17 @@ public class HandlerAnnotationProcessor {
             //No SEI for Service class
             return null;
         }
-        if (!clazz.isAnnotationPresent(WebService.class)) {
-            throw new UtilException("util.handler.no.webservice.annotation",
-                clazz.getCanonicalName());
+
+        WebService webService = metadataReader.getAnnotation(WebService.class, clazz);
+        if (webService == null) {
+            throw new UtilException("util.handler.no.webservice.annotation", clazz.getCanonicalName());
         }
-        
-        WebService webService = clazz.getAnnotation(WebService.class);
 
         String ei = webService.endpointInterface();
         if (ei.length() > 0) {
             clazz = getClass(webService.endpointInterface());
-            if (!clazz.isAnnotationPresent(WebService.class)) {
+            WebService ws = metadataReader.getAnnotation(WebService.class, clazz);
+            if (ws == null) {
                 throw new UtilException("util.handler.endpoint.interface.no.webservice",
                     webService.endpointInterface());
             }
@@ -186,8 +196,8 @@ public class HandlerAnnotationProcessor {
         }
         return null;
     }
-   
-    static InputStream getFileAsStream(Class clazz, HandlerChain chain) {
+
+   static InputStream getFileAsStream(Class clazz, HandlerChain chain) {
         URL url = clazz.getResource(chain.file());
         if (url == null) {
             url = Thread.currentThread().getContextClassLoader().

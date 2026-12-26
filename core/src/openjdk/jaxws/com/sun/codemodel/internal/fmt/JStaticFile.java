@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.codemodel.internal.fmt;
 
 import java.io.DataInputStream;
@@ -31,13 +32,13 @@ import java.io.OutputStream;
 import com.sun.codemodel.internal.JResourceFile;
 
 /**
- * Allows an application to copy a resource file to the output. 
- * 
+ * Allows an application to copy a resource file to the output.
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 public final class JStaticFile extends JResourceFile {
-    
+
     private final ClassLoader classLoader;
     private final String resourceName;
     private final boolean isResource;
@@ -45,9 +46,9 @@ public final class JStaticFile extends JResourceFile {
     public JStaticFile(String _resourceName) {
         this(_resourceName,!_resourceName.endsWith(".java"));
     }
-    
+
     public JStaticFile(String _resourceName,boolean isResource) {
-        this( JStaticFile.class.getClassLoader(), _resourceName, isResource );
+        this( SecureLoader.getClassClassLoader(JStaticFile.class), _resourceName, isResource );
     }
 
     /**
@@ -67,13 +68,13 @@ public final class JStaticFile extends JResourceFile {
 
     protected void build(OutputStream os) throws IOException {
         DataInputStream dis = new DataInputStream(classLoader.getResourceAsStream(resourceName));
-        
+
         byte[] buf = new byte[256];
         int sz;
         while( (sz=dis.read(buf))>0 )
             os.write(buf,0,sz);
-        
+
         dis.close();
     }
-    
+
 }

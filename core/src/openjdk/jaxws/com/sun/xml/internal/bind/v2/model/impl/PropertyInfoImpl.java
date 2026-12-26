@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -115,35 +115,35 @@ abstract class PropertyInfoImpl<T,C,F,M>
         } else {
             // check if the adapter is applicable to the individual item in the property
 
-        this.isCollection = nav().isSubClassOf(t, nav().ref(Collection.class))
-                         || nav().isArrayButNotByteArray(t);
+            this.isCollection = nav().isSubClassOf(t, nav().ref(Collection.class))
+                             || nav().isArrayButNotByteArray(t);
 
             xjta = getApplicableAdapter(getIndividualType());
-        if(xjta==null) {
-            // ugly ugly hack, but we implement swaRef as adapter
-            XmlAttachmentRef xsa = seed.readAnnotation(XmlAttachmentRef.class);
-            if(xsa!=null) {
+            if(xjta==null) {
+                // ugly ugly hack, but we implement swaRef as adapter
+                XmlAttachmentRef xsa = seed.readAnnotation(XmlAttachmentRef.class);
+                if(xsa!=null) {
                     parent.builder.hasSwaRef = true;
-                adapter = new Adapter<T,C>(nav().asDecl(SwaRefAdapter.class),nav());
-            } else {
-                adapter = null;
+                    adapter = new Adapter<T,C>(nav().asDecl(SwaRefAdapter.class),nav());
+                } else {
+                    adapter = null;
 
                     // if this field has adapter annotation but not applicable,
                     // that must be an error of the user
                     xjta = seed.readAnnotation(XmlJavaTypeAdapter.class);
                     if(xjta!=null) {
-                        T adapter = reader().getClassValue(xjta,"value");
+                        T ad = reader().getClassValue(xjta,"value");
                         parent.builder.reportError(new IllegalAnnotationException(
                             Messages.UNMATCHABLE_ADAPTER.format(
-                                    nav().getTypeName(adapter), nav().getTypeName(t)),
+                                    nav().getTypeName(ad), nav().getTypeName(t)),
                             xjta
                         ));
                     }
+                }
+            } else {
+                adapter = new Adapter<T,C>(xjta,reader(),nav());
             }
-        } else {
-            adapter = new Adapter<T,C>(xjta,reader(),nav());
         }
-    }
 
         this.id = calcId();
         this.schemaType = Util.calcSchemaType(reader(),seed,parent.clazz,
@@ -195,11 +195,11 @@ abstract class PropertyInfoImpl<T,C,F,M>
         if(jta==null)   return false;
 
         T type = reader().getClassValue(jta,"type");
-        if(declaredType.equals(type))
+        if(nav().isSameType(declaredType, type))
             return true;    // for types explicitly marked in XmlJavaTypeAdapter.type()
 
-        T adapter = reader().getClassValue(jta,"value");
-        T ba = nav().getBaseClass(adapter, nav().asDecl(XmlAdapter.class));
+        T ad = reader().getClassValue(jta,"value");
+        T ba = nav().getBaseClass(ad, nav().asDecl(XmlAdapter.class));
         if(!nav().isParameterizedType(ba))
             return true;   // can't check type applicability. assume Object, which means applicable to any.
         T inMemType = nav().getTypeArgument(ba, 1);
@@ -255,7 +255,7 @@ abstract class PropertyInfoImpl<T,C,F,M>
     private ID calcId() {
         if(seed.hasAnnotation(XmlID.class)) {
             // check the type
-            if(!getIndividualType().equals(nav().ref(String.class)))
+            if(!nav().isSameType(getIndividualType(), nav().ref(String.class)))
                 parent.builder.reportError(new IllegalAnnotationException(
                     Messages.ID_MUST_BE_STRING.format(getName()), seed )
                 );

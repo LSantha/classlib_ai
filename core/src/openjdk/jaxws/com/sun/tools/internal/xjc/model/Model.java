@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -71,7 +71,7 @@ import org.xml.sax.helpers.LocatorImpl;
  *
  * <p>
  * A {@link Model} is a schema language neutral representation of the
- * result of a scehma parsing. The back-end then works against this model
+ * result of a schema parsing. The back-end then works against this model
  * to turn this into a series of Java source code.
  *
  * @author Kohsuke Kawaguchi
@@ -268,15 +268,15 @@ public final class Model implements TypeInfoSet<NType,NClass,Void,Void>, CCustom
     public Outline generateCode(Options opt,ErrorReceiver receiver) {
         ErrorReceiverFilter ehf = new ErrorReceiverFilter(receiver);
 
-        // run extensions
-        for( Plugin ma : opt.activePlugins )
-            ma.postProcessModel(this,ehf);
+        // run extensions // moved to BGMBuilder._build() - issue with hyperjaxb3
+//        for( Plugin ma : opt.activePlugins )
+//            ma.postProcessModel(this,ehf);
 
         Outline o = BeanGenerator.generate(this, ehf);
 
         try {// run extensions
-        for( Plugin ma : opt.activePlugins )
-            ma.run(o,opt,ehf);
+            for( Plugin ma : opt.activePlugins )
+                ma.run(o,opt,ehf);
         } catch (SAXException e) {
             // fatal error. error should have been reported
             return null;

@@ -57,10 +57,10 @@ public abstract class CommandMap {
      * @return the CommandMap
      */
     public static CommandMap getDefaultCommandMap() {
-	if (defaultCommandMap == null)
-	    defaultCommandMap = new MailcapCommandMap();
+        if (defaultCommandMap == null)
+            defaultCommandMap = new MailcapCommandMap();
 
-	return defaultCommandMap;
+        return defaultCommandMap;
     }
 
     /**
@@ -69,31 +69,31 @@ public abstract class CommandMap {
      *
      * @param commandMap The new default CommandMap.
      * @exception SecurityException if the caller doesn't have permission
-     *					to change the default
+     *                                  to change the default
      */
     public static void setDefaultCommandMap(CommandMap commandMap) {
-	SecurityManager security = System.getSecurityManager();
-	if (security != null) {
-	    try {
-		// if it's ok with the SecurityManager, it's ok with me...
-		security.checkSetFactory();
-	    } catch (SecurityException ex) {
-		// otherwise, we also allow it if this code and the
-		// factory come from the same class loader (e.g.,
-		// the JAF classes were loaded with the applet classes).
-		if (CommandMap.class.getClassLoader() !=
-			    commandMap.getClass().getClassLoader())
-		    throw ex;
-	    }
-	}
-	defaultCommandMap = commandMap;
+        SecurityManager security = System.getSecurityManager();
+        if (security != null) {
+            try {
+                // if it's ok with the SecurityManager, it's ok with me...
+                security.checkSetFactory();
+            } catch (SecurityException ex) {
+                // otherwise, we also allow it if this code and the
+                // factory come from the same class loader (e.g.,
+                // the JAF classes were loaded with the applet classes).
+                if (CommandMap.class.getClassLoader() !=
+                            commandMap.getClass().getClassLoader())
+                    throw ex;
+            }
+        }
+        defaultCommandMap = commandMap;
     }
 
     /**
      * Get the preferred command list from a MIME Type. The actual semantics
      * are determined by the implementation of the CommandMap.
      *
-     * @param mimeType	the MIME type
+     * @param mimeType  the MIME type
      * @return the CommandInfo classes that represent the command Beans.
      */
     abstract public  CommandInfo[] getPreferredCommands(String mimeType);
@@ -108,20 +108,20 @@ public abstract class CommandMap {
      * in this class simply calls the <code>getPreferredCommands</code>
      * method that ignores this argument.
      *
-     * @param mimeType	the MIME type
-     * @param ds	a DataSource for the data
+     * @param mimeType  the MIME type
+     * @param ds        a DataSource for the data
      * @return the CommandInfo classes that represent the command Beans.
-     * @since	JAF 1.1
+     * @since   JAF 1.1
      */
     public CommandInfo[] getPreferredCommands(String mimeType, DataSource ds) {
-	return getPreferredCommands(mimeType);
+        return getPreferredCommands(mimeType);
     }
 
     /**
      * Get all the available commands for this type. This method
      * should return all the possible commands for this MIME type.
      *
-     * @param mimeType	the MIME type
+     * @param mimeType  the MIME type
      * @return the CommandInfo objects representing all the commands.
      */
     abstract public CommandInfo[] getAllCommands(String mimeType);
@@ -136,20 +136,20 @@ public abstract class CommandMap {
      * in this class simply calls the <code>getAllCommands</code>
      * method that ignores this argument.
      *
-     * @param mimeType	the MIME type
-     * @param ds	a DataSource for the data
+     * @param mimeType  the MIME type
+     * @param ds        a DataSource for the data
      * @return the CommandInfo objects representing all the commands.
-     * @since	JAF 1.1
+     * @since   JAF 1.1
      */
     public CommandInfo[] getAllCommands(String mimeType, DataSource ds) {
-	return getAllCommands(mimeType);
+        return getAllCommands(mimeType);
     }
 
     /**
      * Get the default command corresponding to the MIME type.
      *
-     * @param mimeType	the MIME type
-     * @param cmdName	the command name
+     * @param mimeType  the MIME type
+     * @param cmdName   the command name
      * @return the CommandInfo corresponding to the command.
      */
     abstract public CommandInfo getCommand(String mimeType, String cmdName);
@@ -163,15 +163,15 @@ public abstract class CommandMap {
      * in this class simply calls the <code>getCommand</code>
      * method that ignores this argument.
      *
-     * @param mimeType	the MIME type
-     * @param cmdName	the command name
-     * @param ds	a DataSource for the data
+     * @param mimeType  the MIME type
+     * @param cmdName   the command name
+     * @param ds        a DataSource for the data
      * @return the CommandInfo corresponding to the command.
-     * @since	JAF 1.1
+     * @since   JAF 1.1
      */
     public CommandInfo getCommand(String mimeType, String cmdName,
-				DataSource ds) {
-	return getCommand(mimeType, cmdName);
+                                DataSource ds) {
+        return getCommand(mimeType, cmdName);
     }
 
     /**
@@ -179,11 +179,11 @@ public abstract class CommandMap {
      * The mechanism and semantics for determining this are determined
      * by the implementation of the particular CommandMap.
      *
-     * @param mimeType	the MIME type
-     * @return		the DataContentHandler for the MIME type
+     * @param mimeType  the MIME type
+     * @return          the DataContentHandler for the MIME type
      */
     abstract public DataContentHandler createDataContentHandler(String
-								mimeType);
+                                                                mimeType);
 
     /**
      * Locate a DataContentHandler that corresponds to the MIME type.
@@ -196,14 +196,14 @@ public abstract class CommandMap {
      * in this class simply calls the <code>createDataContentHandler</code>
      * method that ignores this argument.
      *
-     * @param mimeType	the MIME type
-     * @param ds	a DataSource for the data
-     * @return		the DataContentHandler for the MIME type
-     * @since	JAF 1.1
+     * @param mimeType  the MIME type
+     * @param ds        a DataSource for the data
+     * @return          the DataContentHandler for the MIME type
+     * @since   JAF 1.1
      */
     public DataContentHandler createDataContentHandler(String mimeType,
-				DataSource ds) {
-	return createDataContentHandler(mimeType);
+                                DataSource ds) {
+        return createDataContentHandler(mimeType);
     }
 
     /**
@@ -211,10 +211,10 @@ public abstract class CommandMap {
      * If the command map doesn't support this operation,
      * null is returned.
      *
-     * @return		array of MIME types as strings, or null if not supported
-     * @since	JAF 1.1
+     * @return          array of MIME types as strings, or null if not supported
+     * @since   JAF 1.1
      */
     public String[] getMimeTypes() {
-	return null;
+        return null;
     }
 }

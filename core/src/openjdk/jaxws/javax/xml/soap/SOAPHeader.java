@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,12 +22,6 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-/*
- * $Id: SOAPHeader.java,v 1.15 2006/03/30 00:59:41 ofung Exp $
- * $Revision: 1.15 $
- * $Date: 2006/03/30 00:59:41 $
- */
-
 
 package javax.xml.soap;
 
@@ -109,7 +103,7 @@ public interface SOAPHeader extends SOAPElement {
      * that have the specified <i>actor</i> and that have a MustUnderstand attribute
      * whose value is equivalent to <code>true</code>.
      * <p>
-     * In SOAP 1.2 the <i>env:actor</i> attribute is replaced by the <i>env:role</i> 
+     * In SOAP 1.2 the <i>env:actor</i> attribute is replaced by the <i>env:role</i>
      * attribute, but with essentially the same semantics.
      *
      * @param actor a <code>String</code> giving the URI of the <code>actor</code> / <code>role</code>
@@ -138,7 +132,7 @@ public interface SOAPHeader extends SOAPElement {
      * <code>SOAPHeader</code> object, it is sent to the ultimate receiver
      * along with the message body.
      * <p>
-     * In SOAP 1.2 the <i>env:actor</i> attribute is replaced by the <i>env:role</i> 
+     * In SOAP 1.2 the <i>env:actor</i> attribute is replaced by the <i>env:role</i>
      * attribute, but with essentially the same semantics.
      *
      * @param actor a <code>String</code> giving the URI of the <code>actor</code> / <code>role</code>
@@ -161,7 +155,7 @@ public interface SOAPHeader extends SOAPElement {
      * <code>SOAPHeader</code> object that apply to it and to remove
      * them before passing the message on to the next actor.
      * <p>
-     * In SOAP 1.2 the <i>env:actor</i> attribute is replaced by the <i>env:role</i> 
+     * In SOAP 1.2 the <i>env:actor</i> attribute is replaced by the <i>env:role</i>
      * attribute, but with essentially the same semantics.
      *
      * @param actor a <code>String</code> giving the URI of the <code>actor</code> / <code>role</code>

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,12 +22,12 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.reader;
 
 import java.util.StringTokenizer;
 
 import com.sun.tools.internal.xjc.Options;
-import com.sun.tools.internal.xjc.Plugin;
 
 import org.xml.sax.Attributes;
 import org.xml.sax.ErrorHandler;
@@ -36,7 +36,7 @@ import org.xml.sax.SAXException;
 /**
  * This filter checks jaxb:extensionBindingPrefix and
  * pass/filter extension bindings.
- * 
+ *
  * <p>
  * This filter also remembers enabled extension namespaces
  * and filters out any extension namespaces that doesn't belong
@@ -46,22 +46,22 @@ import org.xml.sax.SAXException;
  * <p>
  * Note that we can't just filter out all foreign namespaces,
  * as we need to use user-defined tags in documentations to generate javadoc.
- * 
+ *
  * <p>
  * The class needs to know the list of extension binding namespaces
  * that the RI recognizes.
  * To add new URI, modify the isSupportedExtension method.
- * 
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 public final class ExtensionBindingChecker extends AbstractExtensionBindingChecker {
-    
+
     /**
      * Number of the elements encountered. Used to detect the root element.
      */
     private int count=0;
-    
+
     public ExtensionBindingChecker(String schemaLanguage, Options options, ErrorHandler handler) {
         super(schemaLanguage, options, handler);
     }
@@ -77,7 +77,7 @@ public final class ExtensionBindingChecker extends AbstractExtensionBindingCheck
             return false;
         if( enabledExtensions.contains(uri) )
             return false;
-        
+
         // we don't need to prune something unless
         // the rest of the processor recognizes it as something special.
         // this allows us to send the documentation and other harmless
@@ -85,15 +85,17 @@ public final class ExtensionBindingChecker extends AbstractExtensionBindingCheck
         return isRecognizableExtension(uri);
     }
 
-    
+
+    @Override
     public void startDocument() throws SAXException {
         super.startDocument();
         count=0;
     }
 
+    @Override
     public void startElement(String namespaceURI, String localName, String qName, Attributes atts)
         throws SAXException {
-        
+
         if(!isCutting()) {
             String v = atts.getValue(Const.JAXB_NSURI,"extensionBindingPrefixes");
             if(v!=null) {
@@ -112,11 +114,11 @@ public final class ExtensionBindingChecker extends AbstractExtensionBindingCheck
                     if( uri==null )
                         // undeclared prefix
                         error( Messages.ERR_UNDECLARED_PREFIX.format(prefix) );
-                        else
+                    else
                         checkAndEnable(uri);
                 }
             }
-            
+
             if( needsToBePruned(namespaceURI) ) {
                 // start pruning the tree. Call the super class method directly.
                 if( isRecognizableExtension(namespaceURI) ) {
@@ -125,10 +127,10 @@ public final class ExtensionBindingChecker extends AbstractExtensionBindingCheck
                     warning( Messages.ERR_SUPPORTED_EXTENSION_IGNORED.format(namespaceURI) );
                 }
                 startCutting();
-        } else
+            } else
                 verifyTagName(namespaceURI, localName, qName);
         }
-        
+
         count++;
         super.startElement(namespaceURI, localName, qName, atts);
     }

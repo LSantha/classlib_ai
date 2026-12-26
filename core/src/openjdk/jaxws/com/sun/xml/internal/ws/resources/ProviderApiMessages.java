@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,16 +22,17 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.resources;
 
-import com.sun.xml.internal.ws.util.localization.Localizable;
-import com.sun.xml.internal.ws.util.localization.LocalizableMessageFactory;
-import com.sun.xml.internal.ws.util.localization.Localizer;
+import com.sun.istack.internal.localization.Localizable;
+import com.sun.istack.internal.localization.LocalizableMessageFactory;
+import com.sun.istack.internal.localization.Localizer;
 
 
 /**
  * Defines string formatting method for each constant in the resource file
- * 
+ *
  */
 public final class ProviderApiMessages {
 
@@ -44,7 +45,7 @@ public final class ProviderApiMessages {
 
     /**
      * Address in an EPR cannot be null, when serviceName or portName is null
-     * 
+     *
      */
     public static String NULL_ADDRESS_SERVICE_ENDPOINT() {
         return localizer.localize(localizableNULL_ADDRESS_SERVICE_ENDPOINT());
@@ -68,7 +69,7 @@ public final class ProviderApiMessages {
 
     /**
      * serviceName can't be null when portName is specified
-     * 
+     *
      */
     public static String NULL_SERVICE() {
         return localizer.localize(localizableNULL_SERVICE());
@@ -80,7 +81,7 @@ public final class ProviderApiMessages {
 
     /**
      * Address in an EPR cannot be null
-     * 
+     *
      */
     public static String NULL_ADDRESS() {
         return localizer.localize(localizableNULL_ADDRESS());
@@ -91,8 +92,8 @@ public final class ProviderApiMessages {
     }
 
     /**
-     * EPR does n't have EndpointName in the Metadata
-     * 
+     * EPR doesn't have EndpointName in the Metadata
+     *
      */
     public static String NULL_PORTNAME() {
         return localizer.localize(localizableNULL_PORTNAME());
@@ -104,7 +105,7 @@ public final class ProviderApiMessages {
 
     /**
      * Service: {0} not found in WSDL: {1}
-     * 
+     *
      */
     public static String NOTFOUND_SERVICE_IN_WSDL(Object arg0, Object arg1) {
         return localizer.localize(localizableNOTFOUND_SERVICE_IN_WSDL(arg0, arg1));
@@ -116,7 +117,7 @@ public final class ProviderApiMessages {
 
     /**
      * EndpointReference is null
-     * 
+     *
      */
     public static String NULL_EPR() {
         return localizer.localize(localizableNULL_EPR());
@@ -127,8 +128,8 @@ public final class ProviderApiMessages {
     }
 
     /**
-     * EPR does n't have WSDL Metadata which is needed for the current operation
-     * 
+     * EPR doesn't have WSDL Metadata which is needed for the current operation
+     *
      */
     public static String NULL_WSDL() {
         return localizer.localize(localizableNULL_WSDL());
@@ -140,7 +141,7 @@ public final class ProviderApiMessages {
 
     /**
      * Port: {0} not a valid port in Service: {1} in WSDL: {2}
-     * 
+     *
      */
     public static String NOTFOUND_PORT_IN_WSDL(Object arg0, Object arg1, Object arg2) {
         return localizer.localize(localizableNOTFOUND_PORT_IN_WSDL(arg0, arg1, arg2));
@@ -152,7 +153,7 @@ public final class ProviderApiMessages {
 
     /**
      * Error in parsing WSDL: {0}
-     * 
+     *
      */
     public static String ERROR_WSDL(Object arg0) {
         return localizer.localize(localizableERROR_WSDL(arg0));

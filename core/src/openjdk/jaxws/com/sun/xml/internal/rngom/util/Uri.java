@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -21,6 +21,27 @@
  * Please contact Oracle, 500 Oracle Parkway, Redwood Shores, CA 94065 USA
  * or visit www.oracle.com if you need additional information or have any
  * questions.
+ */
+/*
+ * Copyright (C) 2004-2011
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
  */
 package com.sun.xml.internal.rngom.util;
 
@@ -44,44 +65,44 @@ public class Uri {
     for (;;) {
       int i = done;
       for (;;) {
-	if (i == len) {
-	  if (done == 0)
-	    return s;
-	  break;
-	}
-	if (isExcluded(s.charAt(i)))
-	  break;
-	i++;
+        if (i == len) {
+          if (done == 0)
+            return s;
+          break;
+        }
+        if (isExcluded(s.charAt(i)))
+          break;
+        i++;
       }
       if (buf == null)
-	buf = new StringBuffer();
+        buf = new StringBuffer();
       if (i > done) {
-	buf.append(s.substring(done, i));
-	done = i;
+        buf.append(s.substring(done, i));
+        done = i;
       }
       if (i == len)
-	break;
+        break;
       for (i++; i < len && isExcluded(s.charAt(i)); i++)
-	;
+        ;
       String tem = s.substring(done, i);
       byte[] bytes;
       try {
-	bytes = tem.getBytes(utf8);
+        bytes = tem.getBytes(utf8);
       }
       catch (UnsupportedEncodingException e) {
-	utf8 = "UTF8";
-	try {
-	  bytes = tem.getBytes(utf8);
-	}
-	catch (UnsupportedEncodingException e2) {
-	  // Give up
-	  return s;
-	}
+        utf8 = "UTF8";
+        try {
+          bytes = tem.getBytes(utf8);
+        }
+        catch (UnsupportedEncodingException e2) {
+          // Give up
+          return s;
+        }
       }
       for (int j = 0; j < bytes.length; j++) {
-	buf.append('%');
-	buf.append(HEX_DIGITS.charAt((bytes[j] & 0xFF) >> 4));
-	buf.append(HEX_DIGITS.charAt(bytes[j] & 0xF));
+        buf.append('%');
+        buf.append(HEX_DIGITS.charAt((bytes[j] & 0xFF) >> 4));
+        buf.append(HEX_DIGITS.charAt(bytes[j] & 0xF));
       }
       done = i;
     }
@@ -105,7 +126,7 @@ public class Uri {
   private static boolean isDigit(char c) {
     return '0' <= c && c <= '9';
   }
-  
+
   private static boolean isSchemeChar(char c) {
     return isAlpha(c) || isDigit(c) || c == '+' || c == '-' || c =='.';
   }
@@ -114,11 +135,11 @@ public class Uri {
     int len = s.length();
     for (int i = 0; i < len; i++)
       if (s.charAt(i) == '%') {
-	if (i + 2 >= len)
-	  return false;
-	else if (!isHexDigit(s.charAt(i + 1))
-		 || !isHexDigit(s.charAt(i + 2)))
-	  return false;
+        if (i + 2 >= len)
+          return false;
+        else if (!isHexDigit(s.charAt(i + 1))
+                 || !isHexDigit(s.charAt(i + 2)))
+          return false;
       }
     return true;
   }
@@ -133,19 +154,19 @@ public class Uri {
       return true;
     int i = s.indexOf(':');
     if (i == 0
-	|| i + 1 == s.length()
-	|| !isAlpha(s.charAt(0)))
+        || i + 1 == s.length()
+        || !isAlpha(s.charAt(0)))
       return false;
     while (--i > 0)
       if (!isSchemeChar(s.charAt(i)))
-	return false;
+        return false;
     return true;
   }
 
   public static String resolve(String baseUri, String uriReference) {
     if (!isAbsolute(uriReference) && baseUri != null && isAbsolute(baseUri)) {
       try {
-	return new URL(new URL(baseUri), uriReference).toString();
+        return new URL(new URL(baseUri), uriReference).toString();
       }
       catch (MalformedURLException e) { }
     }
@@ -165,7 +186,7 @@ public class Uri {
       case '#':
       case '/':
       case '?':
-	return false;
+        return false;
       }
     }
     return true;

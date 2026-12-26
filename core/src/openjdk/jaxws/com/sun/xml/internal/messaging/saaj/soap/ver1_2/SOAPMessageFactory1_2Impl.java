@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,8 +23,6 @@
  * questions.
  */
 
-
-
 /**
 *
 * @author JAX-RPC RI Development Team
@@ -46,18 +44,22 @@ public class SOAPMessageFactory1_2Impl extends MessageFactoryImpl {
         return new Message1_2Impl();
     }
 
-    public SOAPMessage createMessage(boolean isFastInfoset, 
-        boolean acceptFastInfoset) throws SOAPException 
+    public SOAPMessage createMessage(boolean isFastInfoset,
+        boolean acceptFastInfoset) throws SOAPException
     {
         return new Message1_2Impl(isFastInfoset, acceptFastInfoset);
     }
-    
-    public SOAPMessage createMessage(MimeHeaders headers, InputStream in)
-        throws IOException, SOAPExceptionImpl {
-        if ((headers == null) || (getContentType(headers) == null)) {
+
+    public SOAPMessage createMessage(MimeHeaders headers, InputStream in) throws IOException, SOAPExceptionImpl {
+
+        if (headers == null) {
             headers = new MimeHeaders();
+        }
+
+        if (getContentType(headers) == null) {
             headers.setHeader("Content-Type", SOAPConstants.SOAP_1_2_CONTENT_TYPE);
         }
+
         MessageImpl msg = new Message1_2Impl(headers, in);
         msg.setLazyAttachments(lazyAttachments);
         return msg;

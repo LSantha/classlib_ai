@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -61,8 +61,8 @@ public class SaxSerializer implements XmlSerializer {
 
     public SaxSerializer(ContentHandler handler,LexicalHandler lex, boolean indenting) {
         if(!indenting) {
-        writer = handler;
-        lexical = lex;
+            writer = handler;
+            lexical = lex;
         } else {
             IndentingXMLFilter indenter = new IndentingXMLFilter(handler, lex);
             writer = indenter;

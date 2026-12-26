@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 // AttributesImpl.java - default implementation of Attributes.
 // Written by David Megginson, sax@megginson.com
 // NO WARRANTY!  This class is in the public domain.
@@ -44,8 +45,8 @@ import org.xml.sax.Attributes;
  * </blockquote>
  *
  * <p>This class provides a default implementation of the SAX2
- * {@link org.xml.sax.Attributes Attributes} interface, with the 
- * addition of manipulators so that the list can be modified or 
+ * {@link org.xml.sax.Attributes Attributes} interface, with the
+ * addition of manipulators so that the list can be modified or
  * reused.</p>
  *
  * <p>There are two typical uses of this class:</p>
@@ -56,22 +57,25 @@ import org.xml.sax.Attributes;
  * <li>to construct or modify an Attributes object in a SAX2 driver or filter.</li>
  * </ol>
  *
- * <p>This class replaces the now-deprecated SAX1 {@link 
+ * <p>This class replaces the now-deprecated SAX1 {@link
  * org.xml.sax.helpers.AttributeListImpl AttributeListImpl}
  * class; in addition to supporting the updated Attributes
  * interface rather than the deprecated {@link org.xml.sax.AttributeList
- * AttributeList} interface, it also includes a much more efficient 
+ * AttributeList} interface, it also includes a much more efficient
  * implementation using a single array rather than a set of Vectors.</p>
  *
+ * <p><b>
+ *     Auto-generated, do not edit.
+ * </b></p>
  * @since SAX 2.0
- * @author David Megginson, 
+ * @author David Megginson,
  *         <a href="mailto:sax@megginson.com">sax@megginson.com</a>
  * @version 2.0
  */
 public class AttributesImpl implements Attributes
 {
 
-
+
     ////////////////////////////////////////////////////////////////////
     // Constructors.
     ////////////////////////////////////////////////////////////////////
@@ -101,7 +105,7 @@ public class AttributesImpl implements Attributes
     }
 
 
-
+
     ////////////////////////////////////////////////////////////////////
     // Implementation of org.xml.sax.Attributes.
     ////////////////////////////////////////////////////////////////////
@@ -141,7 +145,7 @@ public class AttributesImpl implements Attributes
      * Return an attribute's local name.
      *
      * @param index The attribute's index (zero-based).
-     * @return The attribute's local name, the empty string if 
+     * @return The attribute's local name, the empty string if
      *         none is available, or null if the index if out of range.
      * @see org.xml.sax.Attributes#getLocalName
      */
@@ -159,7 +163,7 @@ public class AttributesImpl implements Attributes
      * Return an attribute's qualified (prefixed) name.
      *
      * @param index The attribute's index (zero-based).
-     * @return The attribute's qualified name, the empty string if 
+     * @return The attribute's qualified name, the empty string if
      *         none is available, or null if the index is out of bounds.
      * @see org.xml.sax.Attributes#getQName
      */
@@ -228,7 +232,7 @@ public class AttributesImpl implements Attributes
         if (data[i].equals(uri) && data[i+1].equals(localName)) {
         return i / 5;
         }
-    } 
+    }
     return -1;
     }
 
@@ -247,7 +251,7 @@ public class AttributesImpl implements Attributes
         if (data[i+2].equals(qName)) {
         return i / 5;
         }
-    } 
+    }
     return -1;
     }
 
@@ -269,7 +273,7 @@ public class AttributesImpl implements Attributes
         if (data[i].equals(uri) && data[i+1].equals(localName)) {
         return data[i+3];
         }
-    } 
+    }
     return null;
     }
 
@@ -336,7 +340,7 @@ public class AttributesImpl implements Attributes
     }
 
 
-
+
     ////////////////////////////////////////////////////////////////////
     // Manipulators.
     ////////////////////////////////////////////////////////////////////
@@ -346,7 +350,7 @@ public class AttributesImpl implements Attributes
      * Clear the attribute list for reuse.
      *
      * <p>Note that no memory is actually freed by this call:
-     * the current arrays are kept so that they can be 
+     * the current arrays are kept so that they can be
      * reused.</p>
      */
     public void clear ()
@@ -360,14 +364,14 @@ public class AttributesImpl implements Attributes
      *
      * <p>It may be more efficient to reuse an existing object
      * rather than constantly allocating new ones.</p>
-     * 
+     *
      * @param atts The attributes to copy.
      */
     public void setAttributes (Attributes atts)
     {
     clear();
     length = atts.getLength();
-    data = new String[length*5]; 
+    data = new String[length*5];
     for (int i = 0; i < length; i++) {
         data[i*5] = atts.getURI(i);
         data[i*5+1] = atts.getLocalName(i);
@@ -564,7 +568,7 @@ public class AttributesImpl implements Attributes
     }
 
 
-
+
     ////////////////////////////////////////////////////////////////////
     // Internal methods.
     ////////////////////////////////////////////////////////////////////
@@ -612,7 +616,7 @@ public class AttributesImpl implements Attributes
     }
 
 
-
+
     ////////////////////////////////////////////////////////////////////
     // Internal state.
     ////////////////////////////////////////////////////////////////////

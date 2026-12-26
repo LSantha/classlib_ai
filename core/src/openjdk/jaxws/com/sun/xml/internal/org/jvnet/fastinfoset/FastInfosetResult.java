@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,8 +25,6 @@
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
 
-
-
 package com.sun.xml.internal.org.jvnet.fastinfoset;
 
 import java.io.OutputStream;
@@ -41,7 +39,7 @@ import com.sun.xml.internal.fastinfoset.sax.SAXDocumentSerializer;
  *
  *  <P>The derivation of FIResult from SAXResult is an implementation
  *  detail.<P>
- *  
+ *
  *  <P>This implementation is designed for interoperation with JAXP and is not
  *  not designed with performance in mind. It is recommended that for performant
  *  interoperation alternative serializer specific solutions be used.<P>
@@ -55,9 +53,9 @@ import com.sun.xml.internal.fastinfoset.sax.SAXDocumentSerializer;
  *  </P>
  */
 public class FastInfosetResult extends SAXResult {
-   
+
     OutputStream _outputStream;
-    
+
     public FastInfosetResult(OutputStream outputStream) {
         _outputStream = outputStream;
     }
@@ -69,18 +67,18 @@ public class FastInfosetResult extends SAXResult {
             setHandler(handler);
         }
         ((SAXDocumentSerializer) handler).setOutputStream(_outputStream);
-        return handler;        
+        return handler;
     }
-    
+
     public LexicalHandler getLexicalHandler() {
         return (LexicalHandler) getHandler();
     }
-    
+
     public OutputStream getOutputStream() {
         return _outputStream;
-    }    
-    
+    }
+
     public void setOutputStream(OutputStream outputStream) {
         _outputStream = outputStream;
-    }    
+    }
 }

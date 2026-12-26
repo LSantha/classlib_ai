@@ -32,19 +32,19 @@ public class MimeTypeEntry {
     private String extension;
 
     public MimeTypeEntry(String mime_type, String file_ext) {
-	type = mime_type;
-	extension = file_ext;
+        type = mime_type;
+        extension = file_ext;
     }
 
     public String getMIMEType() {
-	return type;
+        return type;
     }
 
     public String getFileExtension() {
-	return extension;
+        return extension;
     }
 
     public String toString() {
-	return "MIMETypeEntry: " + type + ", " + extension;
+        return "MIMETypeEntry: " + type + ", " + extension;
     }
 }

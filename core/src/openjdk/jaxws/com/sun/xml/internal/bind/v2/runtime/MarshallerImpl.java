@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.bind.v2.runtime;
 
 import java.io.BufferedWriter;
@@ -34,7 +35,7 @@ import java.io.OutputStreamWriter;
 import java.io.UnsupportedEncodingException;
 import java.io.Writer;
 
-import javax.xml.bind.DatatypeConverter;
+import java.net.URI;
 import javax.xml.bind.JAXBException;
 import javax.xml.bind.MarshalException;
 import javax.xml.bind.Marshaller;
@@ -55,7 +56,6 @@ import javax.xml.validation.Schema;
 import javax.xml.validation.ValidatorHandler;
 import javax.xml.namespace.NamespaceContext;
 
-import com.sun.xml.internal.bind.DatatypeConverterImpl;
 import com.sun.xml.internal.bind.api.JAXBRIContext;
 import com.sun.xml.internal.bind.marshaller.CharacterEscapeHandler;
 import com.sun.xml.internal.bind.marshaller.DataWriter;
@@ -77,6 +77,7 @@ import com.sun.xml.internal.bind.v2.runtime.output.XMLStreamWriterOutput;
 import com.sun.xml.internal.bind.v2.runtime.output.XmlOutput;
 import com.sun.xml.internal.bind.v2.util.FatalAdapter;
 
+import java.net.URISyntaxException;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 import org.xml.sax.SAXException;
@@ -157,10 +158,12 @@ public /*to make unit tests happy*/ final class MarshallerImpl extends AbstractM
         write(obj, createWriter(out), new StAXPostInitAction(inscopeNamespace,serializer));
     }
 
+    @Override
     public void marshal(Object obj, XMLStreamWriter writer) throws JAXBException {
         write(obj, XMLStreamWriterOutput.create(writer,context), new StAXPostInitAction(writer,serializer));
     }
 
+    @Override
     public void marshal(Object obj, XMLEventWriter writer) throws JAXBException {
         write(obj, new XMLEventWriterOutput(writer), new StAXPostInitAction(writer,serializer));
     }
@@ -180,7 +183,7 @@ public /*to make unit tests happy*/ final class MarshallerImpl extends AbstractM
             final Node node = ((DOMResult) result).getNode();
 
             if (node == null) {
-                Document doc = JAXBContextImpl.createDom();
+                Document doc = JAXBContextImpl.createDom(getContext().disableSecurityProcessing);
                 ((DOMResult) result).setNode(doc);
                 return new SAXOutput(new SAX2DOMEx(doc));
             } else {
@@ -197,21 +200,11 @@ public /*to make unit tests happy*/ final class MarshallerImpl extends AbstractM
             else if (sr.getSystemId() != null) {
                 String fileURL = sr.getSystemId();
 
-                if (fileURL.startsWith("file:///")) {
-                    if (fileURL.substring(8).indexOf(":") > 0)
-                        fileURL = fileURL.substring(8);
-                    else
-                        fileURL = fileURL.substring(7);
+                try {
+                    fileURL = new URI(fileURL).getPath();
+                } catch (URISyntaxException use) {
+                    // otherwise assume that it's a file name
                 }
-                if (fileURL.startsWith("file:/")) {
-                    // some people use broken URLs like "file:/c:/abc/def/ghi.txt"
-                    // so let's make it work with that
-                    if (fileURL.substring(6).indexOf(":") > 0)
-                        fileURL = fileURL.substring(6);
-                    else
-                        fileURL = fileURL.substring(5);
-                }
-                // otherwise assume that it's a file name
 
                 try {
                     FileOutputStream fos = new FileOutputStream(fileURL);
@@ -292,6 +285,7 @@ public /*to make unit tests happy*/ final class MarshallerImpl extends AbstractM
                 validator.setErrorHandler(new FatalAdapter(serializer));
                 // work around a bug in JAXP validator in Tiger
                 XMLFilterImpl f = new XMLFilterImpl() {
+                    @Override
                     public void startPrefixMapping(String prefix, String uri) throws SAXException {
                         super.startPrefixMapping(prefix.intern(), uri.intern());
                     }
@@ -436,12 +430,12 @@ public /*to make unit tests happy*/ final class MarshallerImpl extends AbstractM
             Encoded[] table = context.getUTF8NameTable();
             final UTF8XmlOutput out;
             if(isFormattedOutput())
-                out = new IndentingUTF8XmlOutput(os,indent,table);
+                out = new IndentingUTF8XmlOutput(os, indent, table, escapeHandler);
             else {
                 if(c14nSupport)
-                    out = new C14nXmlOutput(os,table,context.c14nSupport);
+                    out = new C14nXmlOutput(os, table, context.c14nSupport, escapeHandler);
                 else
-                    out = new UTF8XmlOutput(os,table);
+                    out = new UTF8XmlOutput(os, table, escapeHandler);
             }
             if(header!=null)
                 out.setHeader(header);
@@ -460,6 +454,7 @@ public /*to make unit tests happy*/ final class MarshallerImpl extends AbstractM
     }
 
 
+    @Override
     public Object getProperty(String name) throws PropertyException {
         if( INDENT_STRING.equals(name) )
             return indent;
@@ -473,13 +468,13 @@ public /*to make unit tests happy*/ final class MarshallerImpl extends AbstractM
             return header;
         if( C14N.equals(name) )
             return c14nSupport;
-        if ( OBJECT_IDENTITY_CYCLE_DETECTION.equals(name)) 
-        	return serializer.getObjectIdentityCycleDetection();
-;
+        if ( OBJECT_IDENTITY_CYCLE_DETECTION.equals(name))
+                return serializer.getObjectIdentityCycleDetection();
 
         return super.getProperty(name);
     }
 
+    @Override
     public void setProperty(String name, Object value) throws PropertyException {
         if( INDENT_STRING.equals(name) ) {
             checkString(name, value);
@@ -524,7 +519,7 @@ public /*to make unit tests happy*/ final class MarshallerImpl extends AbstractM
             return;
         }
         if (OBJECT_IDENTITY_CYCLE_DETECTION.equals(name)) {
-        	checkBoolean(name,value);
+                checkBoolean(name,value);
             serializer.setObjectIdentityCycleDetection((Boolean)value);
             return;
         }
@@ -584,10 +579,12 @@ public /*to make unit tests happy*/ final class MarshallerImpl extends AbstractM
         return serializer.attachmentMarshaller;
     }
 
+    @Override
     public Schema getSchema() {
         return schema;
     }
 
+    @Override
     public void setSchema(Schema s) {
         this.schema = s;
     }
@@ -600,10 +597,12 @@ public /*to make unit tests happy*/ final class MarshallerImpl extends AbstractM
         return false;
     }
 
+    @Override
     public Listener getListener() {
         return externalListener;
     }
 
+    @Override
     public void setListener(Listener listener) {
         externalListener = listener;
     }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,20 +22,21 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.bind.util;
 
 import java.net.URL;
 
 /**
  * Finds out where a class file is loaded from.
- * 
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 public class Which {
 
     public static String which( Class clazz ) {
-        return which( clazz.getName(), clazz.getClassLoader() );
+        return which( clazz.getName(), SecureLoader.getClassClassLoader(clazz));
     }
 
     /**
@@ -50,9 +51,9 @@ public class Which {
         String classnameAsResource = classname.replace('.', '/') + ".class";
 
         if(loader == null) {
-            loader = ClassLoader.getSystemClassLoader();
+            loader = SecureLoader.getSystemClassLoader();
         }
-        
+
         URL it = loader.getResource(classnameAsResource);
         if (it != null) {
             return it.toString();

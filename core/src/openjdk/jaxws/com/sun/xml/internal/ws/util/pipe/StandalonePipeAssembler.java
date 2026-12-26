@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,9 +23,6 @@
  * questions.
  */
 
-/*
- * Copyright (c) 2006 Your Corporation. All Rights Reserved.
- */
 package com.sun.xml.internal.ws.util.pipe;
 
 import com.sun.istack.internal.NotNull;
@@ -56,7 +53,7 @@ public class StandalonePipeAssembler implements PipelineAssembler {
         }
         head = context.createWsaPipe(head);
         head = context.createClientMUPipe(head);
-        return context.createHandlerPipe(head);        
+        return context.createHandlerPipe(head);
     }
 
     /**

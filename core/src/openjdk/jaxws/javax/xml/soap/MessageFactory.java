@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,12 +22,6 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-/*
- * $Id: MessageFactory.java,v 1.11 2006/03/30 00:59:38 ofung Exp $
- * $Revision: 1.11 $
- * $Date: 2006/03/30 00:59:38 $
- */
-
 
 package javax.xml.soap;
 
@@ -55,9 +49,9 @@ import java.io.InputStream;
  *  <LI>A <code>SOAPBody</code> object
  *  <LI>A <code>SOAPHeader</code> object
  * </UL>
- * In some cases, specialized MessageFactory objects may be obtained that produce messages 
- * prepopulated with additional entries in the <code>SOAPHeader</code> object and the  
- * <code>SOAPBody</code> object. 
+ * In some cases, specialized MessageFactory objects may be obtained that produce messages
+ * prepopulated with additional entries in the <code>SOAPHeader</code> object and the
+ * <code>SOAPBody</code> object.
  * The content of a new <code>SOAPMessage</code> object depends on which of the two
  * <code>MessageFactory</code> methods is used to create it.
  * <UL>
@@ -72,7 +66,7 @@ import java.io.InputStream;
  */
 public abstract class MessageFactory {
 
-    static private final String DEFAULT_MESSAGE_FACTORY
+    static final String DEFAULT_MESSAGE_FACTORY
         = "com.sun.xml.internal.messaging.saaj.soap.ver1_1.SOAPMessageFactory1_1Impl";
 
     static private final String MESSAGE_FACTORY_PROPERTY
@@ -101,17 +95,21 @@ public abstract class MessageFactory {
      *            <code>MessageFactory</code>.
      * @see SAAJMetaFactory
      */
-     
-    public static MessageFactory newInstance()
-        throws SOAPException {
+
+    public static MessageFactory newInstance() throws SOAPException {
+
+
         try {
-            MessageFactory factory = (MessageFactory)
-                FactoryFinder.find(MESSAGE_FACTORY_PROPERTY);
+            MessageFactory factory = (MessageFactory) FactoryFinder.find(
+                    MESSAGE_FACTORY_PROPERTY,
+                    DEFAULT_MESSAGE_FACTORY,
+                    false);
 
-            if (factory != null)
+            if (factory != null) {
                 return factory;
-
+            }
             return newInstance(SOAPConstants.SOAP_1_1_PROTOCOL);
+
         } catch (Exception ex) {
             throw new SOAPException(
                     "Unable to create message factory for SOAP: "
@@ -127,9 +125,9 @@ public abstract class MessageFactory {
      * message factory creates messages based on the MIME headers specified
      * as arguments to the <code>createMessage</code> method.
      *
-     * This method uses the SAAJMetaFactory to locate the implementation class 
+     * This method uses the SAAJMetaFactory to locate the implementation class
      * and create the MessageFactory instance.
-     * 
+     *
      * @return a new instance of a <code>MessageFactory</code>
      *
      * @param protocol  a string constant representing the class of the
@@ -165,7 +163,7 @@ public abstract class MessageFactory {
      * @return a new <code>SOAPMessage</code> object
      * @exception SOAPException if a SOAP error occurs
      * @exception UnsupportedOperationException if the protocol of this
-     *      <code>MessageFactory</code> instance is <code>DYNAMIC_SOAP_PROTOCOL</code> 
+     *      <code>MessageFactory</code> instance is <code>DYNAMIC_SOAP_PROTOCOL</code>
      */
     public abstract SOAPMessage createMessage()
         throws SOAPException;
@@ -187,14 +185,14 @@ public abstract class MessageFactory {
      *            the input stream
      *
      * @exception SOAPException may be thrown if the message is invalid
-     * 
+     *
      * @exception IllegalArgumentException if the <code>MessageFactory</code>
-     *      requires one or more MIME headers to be present in the 
-     *      <code>headers</code> parameter and they are missing. 
+     *      requires one or more MIME headers to be present in the
+     *      <code>headers</code> parameter and they are missing.
      *      <code>MessageFactory</code> implementations for
-     *      <code>SOAP_1_1_PROTOCOL</code> or 
-     *      <code>SOAP_1_2_PROTOCOL</code> must not throw 
-     *      <code>IllegalArgumentException</code> for this reason.   
+     *      <code>SOAP_1_1_PROTOCOL</code> or
+     *      <code>SOAP_1_2_PROTOCOL</code> must not throw
+     *      <code>IllegalArgumentException</code> for this reason.
      */
     public abstract SOAPMessage createMessage(MimeHeaders headers,
                                               InputStream in)

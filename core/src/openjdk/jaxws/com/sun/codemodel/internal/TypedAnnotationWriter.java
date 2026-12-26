@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -77,7 +77,8 @@ class TypedAnnotationWriter<A extends Annotation,W extends JAnnotationWriter<A>>
         return annotation;
     }
 
-    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+    @SuppressWarnings("unchecked")
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
 
         if(method.getDeclaringClass()==JAnnotationWriter.class) {
             try {
@@ -152,7 +153,8 @@ class TypedAnnotationWriter<A extends Annotation,W extends JAnnotationWriter<A>>
         throw new IllegalArgumentException("Unable to handle this method call "+method.toString());
     }
 
-    private Object addArrayValue(Object proxy,String name, Class itemType, Class expectedReturnType, Object arg) {
+    @SuppressWarnings("unchecked")
+        private Object addArrayValue(Object proxy,String name, Class itemType, Class expectedReturnType, Object arg) {
         if(arrays==null)
             arrays = new HashMap<String,JAnnotationArrayMember>();
         JAnnotationArrayMember m = arrays.get(name);
@@ -202,7 +204,7 @@ class TypedAnnotationWriter<A extends Annotation,W extends JAnnotationWriter<A>>
      * Check if the type of the argument matches our expectation.
      * If not, report an error.
      */
-    private void checkType(Class actual, Class expected) {
+    private void checkType(Class<?> actual, Class<?> expected) {
         if(expected==actual || expected.isAssignableFrom(actual))
             return; // no problem
 
@@ -215,29 +217,31 @@ class TypedAnnotationWriter<A extends Annotation,W extends JAnnotationWriter<A>>
     /**
      * Creates a proxy and returns it.
      */
-    private W createProxy() {
+    @SuppressWarnings("unchecked")
+        private W createProxy() {
         return (W)Proxy.newProxyInstance(
-            writerType.getClassLoader(),new Class[]{writerType},this);
+            SecureLoader.getClassClassLoader(writerType),new Class[]{writerType},this);
     }
 
     /**
      * Creates a new typed annotation writer.
      */
-    static <W extends JAnnotationWriter<?>> W create(Class<W> w, JAnnotatable annotatable) {
+    @SuppressWarnings("unchecked")
+        static <W extends JAnnotationWriter<?>> W create(Class<W> w, JAnnotatable annotatable) {
         Class<? extends Annotation> a = findAnnotationType(w);
         return (W)new TypedAnnotationWriter(a,w,annotatable.annotate(a)).createProxy();
     }
 
-    private static Class<? extends Annotation> findAnnotationType(Class clazz) {
+    private static Class<? extends Annotation> findAnnotationType(Class<?> clazz) {
         for( Type t : clazz.getGenericInterfaces()) {
             if(t instanceof ParameterizedType) {
                 ParameterizedType p = (ParameterizedType) t;
                 if(p.getRawType()==JAnnotationWriter.class)
                     return (Class<? extends Annotation>)p.getActualTypeArguments()[0];
             }
-            if(t instanceof Class) {
-                // recurisve search
-                Class<? extends Annotation> r = findAnnotationType((Class)t);
+            if(t instanceof Class<?>) {
+                // recursive search
+                Class<? extends Annotation> r = findAnnotationType((Class<?>)t);
                 if(r!=null)     return r;
             }
         }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.xjc.reader.dtd.bindinfo;
 
 import java.io.IOException;
@@ -49,6 +50,7 @@ import com.sun.tools.internal.xjc.model.CBuiltinLeafInfo;
 import com.sun.tools.internal.xjc.model.TypeUse;
 import com.sun.tools.internal.xjc.model.TypeUseFactory;
 
+import com.sun.xml.internal.bind.v2.util.XmlFactory;
 import org.w3c.dom.Element;
 import org.xml.sax.InputSource;
 import org.xml.sax.Locator;
@@ -67,11 +69,11 @@ public class BIUserConversion implements BIConversion
         this.owner = bi;
         this.e = _e;
     }
-    
+
     private static void add( Map<String,BIConversion> m, BIConversion c ) {
         m.put( c.name(), c );
     }
-    
+
     /** Adds all built-in conversions into the given map. */
     static void addBuiltinConversions( BindInfo bi, Map<String,BIConversion> m ) {
         add( m, new BIUserConversion( bi, parse("<conversion name='boolean' type='java.lang.Boolean' parse='getBoolean' />")));
@@ -85,8 +87,8 @@ public class BIUserConversion implements BIConversion
 
     private static Element parse(String text) {
         try {
-            DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
-            dbf.setNamespaceAware(true);
+            //this is parsing well known schemas, do not configure secure processing - always true
+            DocumentBuilderFactory dbf = XmlFactory.createDocumentBuilderFactory(false);
             InputSource is = new InputSource(new StringReader(text));
             return dbf.newDocumentBuilder().parse(is).getDocumentElement();
         } catch (SAXException x) {
@@ -101,7 +103,7 @@ public class BIUserConversion implements BIConversion
 
     /** The owner {@link BindInfo} object to which this object belongs. */
     private final BindInfo owner;
-    
+
     /** &lt;conversion> element which this object is wrapping. */
     private final Element e;
 
@@ -111,13 +113,13 @@ public class BIUserConversion implements BIConversion
     public Locator getSourceLocation() {
         return DOMLocator.getLocationInfo(e);
     }
-    
+
     /** Gets the conversion name. */
     public String name() { return DOMUtil.getAttribute(e,"name"); }
-    
+
     /** Gets a transducer for this conversion. */
     public TypeUse getTransducer() {
-        
+
         String ws = DOMUtil.getAttribute(e,"whitespace");
         if(ws==null)    ws = "collapse";
 
@@ -130,7 +132,7 @@ public class BIUserConversion implements BIConversion
             // no package name is specified.
             try {
                 t = JPrimitiveType.parse(owner.codeModel,type);
-            } catch( IllegalArgumentException e ) {
+            } catch( IllegalArgumentException ex ) {
                 // otherwise treat it as a class name in the current package
                 type = owner.getTargetPackage().name()+'.'+type;
             }
@@ -141,8 +143,8 @@ public class BIUserConversion implements BIConversion
                 JDefinedClass cls = owner.codeModel._class(type);
                 cls.hide();
                 t = cls;
-            } catch( JClassAlreadyExistsException e ) {
-                t = e.getExistingClass();
+            } catch( JClassAlreadyExistsException ex ) {
+                t = ex.getExistingClass();
             }
         }
 
@@ -167,7 +169,7 @@ public class BIUserConversion implements BIConversion
             try {
                 JPackage pkg = owner.getTargetPackage();
                 adapter = pkg._class("Adapter"+id);
-            } catch (JClassAlreadyExistsException e) {
+            } catch (JClassAlreadyExistsException ex) {
                 // try another name in search for an unique name.
                 // this isn't too efficient, but we expect people to usually use
                 // a very small number of adapters.

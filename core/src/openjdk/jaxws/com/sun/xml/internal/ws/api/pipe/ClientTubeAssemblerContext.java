@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,16 +27,14 @@ package com.sun.xml.internal.ws.api.pipe;
 
 import com.sun.istack.internal.NotNull;
 import com.sun.istack.internal.Nullable;
-import com.sun.xml.internal.ws.addressing.WsaClientTube;
-import com.sun.xml.internal.ws.addressing.W3CWsaServerTube;
 import com.sun.xml.internal.ws.addressing.W3CWsaClientTube;
-import com.sun.xml.internal.ws.addressing.v200408.MemberSubmissionWsaServerTube;
 import com.sun.xml.internal.ws.addressing.v200408.MemberSubmissionWsaClientTube;
 import com.sun.xml.internal.ws.api.EndpointAddress;
 import com.sun.xml.internal.ws.api.WSBinding;
 import com.sun.xml.internal.ws.api.WSService;
 import com.sun.xml.internal.ws.api.addressing.AddressingVersion;
 import com.sun.xml.internal.ws.api.client.ClientPipelineHook;
+import com.sun.xml.internal.ws.api.client.WSPortInfo;
 import com.sun.xml.internal.ws.api.model.SEIModel;
 import com.sun.xml.internal.ws.api.model.wsdl.WSDLPort;
 import com.sun.xml.internal.ws.api.pipe.helper.PipeAdapter;
@@ -44,6 +42,7 @@ import com.sun.xml.internal.ws.api.server.Container;
 import com.sun.xml.internal.ws.binding.BindingImpl;
 import com.sun.xml.internal.ws.client.ClientSchemaValidationTube;
 import com.sun.xml.internal.ws.developer.SchemaValidationFeature;
+import com.sun.xml.internal.ws.developer.WSBindingProvider;
 import com.sun.xml.internal.ws.handler.ClientLogicalHandlerTube;
 import com.sun.xml.internal.ws.handler.ClientMessageHandlerTube;
 import com.sun.xml.internal.ws.handler.ClientSOAPHandlerTube;
@@ -67,15 +66,29 @@ public class ClientTubeAssemblerContext {
     private final @NotNull EndpointAddress address;
     private final @Nullable WSDLPort wsdlModel;
     private final @Nullable SEIModel seiModel;
+    private final @Nullable Class    sei;
     private final @NotNull WSService rootOwner;
     private final @NotNull WSBinding binding;
     private final @NotNull Container container;
     private @NotNull Codec codec;
 
+    //Nullable only to maintain comaptibility with old constructors of this class.
+    private final @Nullable WSBindingProvider bindingProvider;
+
+    /**
+     * This constructor should be used only by JAX-WS Runtime and is not meant for external consumption.
+     * @deprecated
+     *      Use {@link #ClientTubeAssemblerContext(EndpointAddress, WSDLPort, WSService, WSBindingProvider, WSBinding, Container, Codec, SEIModel, Class)}
+     */
     public ClientTubeAssemblerContext(@NotNull EndpointAddress address, @Nullable WSDLPort wsdlModel, @NotNull WSService rootOwner, @NotNull WSBinding binding) {
         this(address, wsdlModel, rootOwner, binding, Container.NONE);
     }
 
+    /**
+     * This constructor should be used only by JAX-WS Runtime and is not meant for external consumption.
+     * @deprecated
+     *      Use {@link #ClientTubeAssemblerContext(EndpointAddress, WSDLPort, WSService, WSBindingProvider, WSBinding, Container, Codec, SEIModel, Class)}
+     */
     public ClientTubeAssemblerContext(@NotNull EndpointAddress address, @Nullable WSDLPort wsdlModel,
                                       @NotNull WSService rootOwner, @NotNull WSBinding binding,
                                       @NotNull Container container) {
@@ -83,24 +96,55 @@ public class ClientTubeAssemblerContext {
         this(address, wsdlModel, rootOwner, binding, container, ((BindingImpl)binding).createCodec() );
     }
 
+    /**
+     * This constructor should be used only by JAX-WS Runtime and is not meant for external consumption.
+     * @deprecated
+     *      Use {@link #ClientTubeAssemblerContext(EndpointAddress, WSDLPort, WSService, WSBindingProvider, WSBinding, Container, Codec, SEIModel, Class)}
+     */
     public ClientTubeAssemblerContext(@NotNull EndpointAddress address, @Nullable WSDLPort wsdlModel,
                                       @NotNull WSService rootOwner, @NotNull WSBinding binding,
                                       @NotNull Container container, Codec codec) {
-        this(address, wsdlModel, rootOwner, binding, container, codec, null);
+        this(address, wsdlModel, rootOwner, binding, container, codec, null, null);
     }
 
+    /**
+     * This constructor should be used only by JAX-WS Runtime and is not meant for external consumption.
+     * @deprecated
+     *      Use {@link #ClientTubeAssemblerContext(EndpointAddress, WSDLPort, WSService, WSBindingProvider, WSBinding, Container, Codec, SEIModel, Class)}
+     */
     public ClientTubeAssemblerContext(@NotNull EndpointAddress address, @Nullable WSDLPort wsdlModel,
                                       @NotNull WSService rootOwner, @NotNull WSBinding binding,
-                                      @NotNull Container container, Codec codec, SEIModel seiModel) {
+                                      @NotNull Container container, Codec codec, SEIModel seiModel, Class sei) {
+        this(address, wsdlModel, rootOwner, null/* no info on which port it is, so pass null*/, binding, container, codec, seiModel, sei);
+    }
+
+    /**
+     * This constructor should be used only by JAX-WS Runtime and is not meant for external consumption.
+     *
+     * @since JAX-WS 2.2
+     */
+    public ClientTubeAssemblerContext(@NotNull EndpointAddress address, @Nullable WSDLPort wsdlModel,
+                                      @NotNull WSBindingProvider bindingProvider, @NotNull WSBinding binding,
+                                      @NotNull Container container, Codec codec, SEIModel seiModel, Class sei) {
+        this(address, wsdlModel, (bindingProvider==null? null: bindingProvider.getPortInfo().getOwner()), bindingProvider, binding, container, codec, seiModel, sei);
+
+    }
+
+    //common constructor
+    //WSService is null, when ClientTubeAssemblerContext is created for sending non-anonymous responses.
+    private ClientTubeAssemblerContext(@NotNull EndpointAddress address, @Nullable WSDLPort wsdlModel,
+                                       @Nullable WSService rootOwner, @Nullable WSBindingProvider bindingProvider, @NotNull WSBinding binding,
+                                      @NotNull Container container, Codec codec, SEIModel seiModel, Class sei) {
         this.address = address;
         this.wsdlModel = wsdlModel;
         this.rootOwner = rootOwner;
+        this.bindingProvider = bindingProvider;
         this.binding = binding;
         this.container = container;
         this.codec = codec;
         this.seiModel = seiModel;
+        this.sei = sei;
     }
-
 
     /**
      * The endpoint address. Always non-null. This parameter is taken separately
@@ -130,6 +174,23 @@ public class ClientTubeAssemblerContext {
     }
 
     /**
+     * The pipeline is created for this {@link com.sun.xml.internal.ws.api.client.WSPortInfo}.
+     * Nullable incase of backwards compatible usages of this class.
+     */
+    public @Nullable WSPortInfo getPortInfo() {
+        return bindingProvider == null? null: bindingProvider.getPortInfo();
+    }
+
+
+    /**
+     * The pipeline is created for this {@link WSBindingProvider}.
+     * Nullable incase of backwards compatible usages of this class.
+     */
+    public @Nullable WSBindingProvider getBindingProvider() {
+        return bindingProvider;
+    }
+
+    /**
      * The binding of the new pipeline to be created.
      */
     public @NotNull WSBinding getBinding() {
@@ -144,6 +205,16 @@ public class ClientTubeAssemblerContext {
      */
     public @Nullable SEIModel getSEIModel() {
         return seiModel;
+    }
+
+    /**
+     * The SEI class for the endpoint
+     *
+     * @return Null if the service doesn't have SEI model e.g. Dispatch,
+     *         and otherwise non-null.
+     */
+    public @Nullable Class getSEI() {
+        return sei;
     }
 
     /**
@@ -204,7 +275,7 @@ public class ClientTubeAssemblerContext {
             HandlerTube soapHandlerTube = new ClientSOAPHandlerTube(binding, next, cousinHandlerTube);
             next = cousinHandlerTube = soapHandlerTube;
         }
-        return new ClientLogicalHandlerTube(binding, next, cousinHandlerTube);
+        return new ClientLogicalHandlerTube(binding, seiModel, next, cousinHandlerTube);
     }
 
     /**
@@ -238,7 +309,7 @@ public class ClientTubeAssemblerContext {
         // using {@link BindingProvider#ENDPOINT_ADDRESS_PROPERTY}. Let us
         // defer the creation of actual transport until the service invocation,
         // DeferredTransportPipe is used for this purpose.
-            return new DeferredTransportPipe(cl,this);
+        return new DeferredTransportPipe(cl,this);
     }
 
     /**

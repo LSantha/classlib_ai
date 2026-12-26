@@ -53,7 +53,7 @@ public abstract class FileTypeMap {
      * The default constructor.
      */
     public FileTypeMap() {
-	super();
+        super();
     }
 
     /**
@@ -80,24 +80,24 @@ public abstract class FileTypeMap {
      *
      * @param map The FileTypeMap.
      * @exception SecurityException if the caller doesn't have permission
-     *					to change the default
+     *                                  to change the default
      */
     public static void setDefaultFileTypeMap(FileTypeMap map) {
-	SecurityManager security = System.getSecurityManager();
-	if (security != null) {
-	    try {
-		// if it's ok with the SecurityManager, it's ok with me...
-		security.checkSetFactory();
-	    } catch (SecurityException ex) {
-		// otherwise, we also allow it if this code and the
-		// factory come from the same class loader (e.g.,
-		// the JAF classes were loaded with the applet classes).
-		if (FileTypeMap.class.getClassLoader() !=
-			map.getClass().getClassLoader())
-		    throw ex;
-	    }
-	}
-	defaultMap = map;	
+        SecurityManager security = System.getSecurityManager();
+        if (security != null) {
+            try {
+                // if it's ok with the SecurityManager, it's ok with me...
+                security.checkSetFactory();
+            } catch (SecurityException ex) {
+                // otherwise, we also allow it if this code and the
+                // factory come from the same class loader (e.g.,
+                // the JAF classes were loaded with the applet classes).
+                if (FileTypeMap.class.getClassLoader() !=
+                        map.getClass().getClassLoader())
+                    throw ex;
+            }
+        }
+        defaultMap = map;
     }
 
     /**
@@ -110,9 +110,9 @@ public abstract class FileTypeMap {
      * @see javax.activation.FileTypeMap#setDefaultFileTypeMap
      */
     public static FileTypeMap getDefaultFileTypeMap() {
-	// XXX - probably should be synchronized
-	if (defaultMap == null)
-	    defaultMap = new MimetypesFileTypeMap();
-	return defaultMap;
+        // XXX - probably should be synchronized
+        if (defaultMap == null)
+            defaultMap = new MimetypesFileTypeMap();
+        return defaultMap;
     }
 }

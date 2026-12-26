@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -78,17 +78,17 @@ import com.sun.codemodel.internal.writer.ProgressCodeWriter;
  * See {@link #_class(String, ClassType)}.
  */
 public final class JCodeModel {
-    
+
     /** The packages that this JCodeWriter contains. */
     private HashMap<String,JPackage> packages = new HashMap<String,JPackage>();
-    
-    /** All JReferencedClasses are pooled here. */
-    private final HashMap<Class,JReferencedClass> refClasses = new HashMap<Class,JReferencedClass>();
 
-    
+    /** All JReferencedClasses are pooled here. */
+    private final HashMap<Class<?>,JReferencedClass> refClasses = new HashMap<Class<?>,JReferencedClass>();
+
+
     /** Obtains a reference to the special "null" type. */
     public final JNullType NULL = new JNullType(this);
-    // primitive types 
+    // primitive types
     public final JPrimitiveType VOID    = new JPrimitiveType(this,"void",   Void.class);
     public final JPrimitiveType BOOLEAN = new JPrimitiveType(this,"boolean",Boolean.class);
     public final JPrimitiveType BYTE    = new JPrimitiveType(this,"byte",   Byte.class);
@@ -98,13 +98,13 @@ public final class JCodeModel {
     public final JPrimitiveType FLOAT   = new JPrimitiveType(this,"float",  Float.class);
     public final JPrimitiveType LONG    = new JPrimitiveType(this,"long",   Long.class);
     public final JPrimitiveType DOUBLE  = new JPrimitiveType(this,"double", Double.class);
-    
+
     /**
      * If the flag is true, we will consider two classes "Foo" and "foo"
      * as a collision.
      */
     protected static final boolean isCaseSensitiveFileSystem = getFileSystemCaseSensitivity();
-    
+
     private static boolean getFileSystemCaseSensitivity() {
         try {
             // let the system property override, in case the user really
@@ -112,14 +112,14 @@ public final class JCodeModel {
             if( System.getProperty("com.sun.codemodel.internal.FileSystemCaseSensitive")!=null )
                 return true;
         } catch( Exception e ) {}
-        
+
         // on Unix, it's case sensitive.
         return (File.separatorChar == '/');
     }
 
 
     public JCodeModel() {}
-    
+
     /**
      * Add a package to the list of packages to be generated
      *
@@ -136,7 +136,7 @@ public final class JCodeModel {
         }
         return p;
     }
-    
+
     public final JPackage rootPackage() {
         return _package("");
     }
@@ -148,10 +148,10 @@ public final class JCodeModel {
     public Iterator<JPackage> packages() {
         return packages.values().iterator();
     }
-    
+
     /**
      * Creates a new generated class.
-     * 
+     *
      * @exception JClassAlreadyExistsException
      *      When the specified class/interface was already created.
      */
@@ -176,17 +176,27 @@ public final class JCodeModel {
      * @exception JClassAlreadyExistsException
      *      When the specified class/interface was already created.
      */
-    public JDefinedClass _class(String fullyqualifiedName,ClassType t) throws JClassAlreadyExistsException {
+    public JDefinedClass _class(int mods, String fullyqualifiedName,ClassType t) throws JClassAlreadyExistsException {
         int idx = fullyqualifiedName.lastIndexOf('.');
         if( idx<0 )     return rootPackage()._class(fullyqualifiedName);
         else
             return _package(fullyqualifiedName.substring(0,idx))
-                ._class( JMod.PUBLIC, fullyqualifiedName.substring(idx+1), t );
+                ._class(mods, fullyqualifiedName.substring(idx+1), t );
+    }
+
+    /**
+     * Creates a new generated class.
+     *
+     * @exception JClassAlreadyExistsException
+     *      When the specified class/interface was already created.
+     */
+    public JDefinedClass _class(String fullyqualifiedName,ClassType t) throws JClassAlreadyExistsException {
+        return _class( JMod.PUBLIC, fullyqualifiedName, t );
     }
 
     /**
      * Gets a reference to the already created generated class.
-     * 
+     *
      * @return null
      *      If the class is not yet created.
      * @see JPackage#_getClass(String)
@@ -201,7 +211,7 @@ public final class JCodeModel {
 
     /**
      * Creates a new anonymous class.
-     * 
+     *
      * @deprecated
      *      The naming convention doesn't match the rest of the CodeModel.
      *      Use {@link #anonymousClass(JClass)} instead.
@@ -217,16 +227,16 @@ public final class JCodeModel {
         return new JAnonymousClass(baseType);
     }
 
-    public JDefinedClass anonymousClass(Class baseType) {
+    public JDefinedClass anonymousClass(Class<?> baseType) {
         return anonymousClass(ref(baseType));
     }
-    
+
     /**
      * Generates Java source code.
      * A convenience method for <code>build(destDir,destDir,System.out)</code>.
-     * 
-     * @param	destDir
-     *		source files are generated into this directory.
+     *
+     * @param   destDir
+     *          source files are generated into this directory.
      * @param   status
      *      if non-null, progress indication will be sent to this stream.
      */
@@ -238,10 +248,10 @@ public final class JCodeModel {
      * Generates Java source code.
      * A convenience method that calls {@link #build(CodeWriter,CodeWriter)}.
      *
-     * @param	srcDir
-     *		Java source files are generated into this directory.
-     * @param	resourceDir
-     *		Other resource files are generated into this directory.
+     * @param   srcDir
+     *          Java source files are generated into this directory.
+     * @param   resourceDir
+     *          Other resource files are generated into this directory.
      * @param   status
      *      if non-null, progress indication will be sent to this stream.
      */
@@ -275,7 +285,7 @@ public final class JCodeModel {
     public void build( CodeWriter out ) throws IOException {
         build(out,out);
     }
-    
+
     /**
      * Generates Java source code.
      */
@@ -301,7 +311,7 @@ public final class JCodeModel {
         return r;
     }
 
-	
+
     /**
      * Obtains a reference to an existing class from its Class object.
      *
@@ -310,7 +320,7 @@ public final class JCodeModel {
      *
      * @see #_ref(Class) for the version that handles more cases.
      */
-    public JClass ref(Class clazz) {
+    public JClass ref(Class<?> clazz) {
         JReferencedClass jrc = (JReferencedClass)refClasses.get(clazz);
         if (jrc == null) {
             if (clazz.isPrimitive())
@@ -325,7 +335,7 @@ public final class JCodeModel {
         return jrc;
     }
 
-    public JType _ref(Class c) {
+    public JType _ref(Class<?> c) {
         if(c.isPrimitive())
             return JType.parse(this,c.getName());
         else
@@ -344,7 +354,7 @@ public final class JCodeModel {
     public JClass ref(String fullyQualifiedClassName) {
         try {
             // try the context class loader first
-            return ref(Thread.currentThread().getContextClassLoader().loadClass(fullyQualifiedClassName));
+            return ref(SecureLoader.getContextClassLoader().loadClass(fullyQualifiedClassName));
         } catch (ClassNotFoundException e) {
             // fall through
         }
@@ -511,20 +521,20 @@ public final class JCodeModel {
 
     /**
      * References to existing classes.
-     * 
+     *
      * <p>
      * JReferencedClass is kept in a pool so that they are shared.
      * There is one pool for each JCodeModel object.
-     * 
+     *
      * <p>
      * It is impossible to cache JReferencedClass globally only because
      * there is the _package() method, which obtains the owner JPackage
      * object, which is scoped to JCodeModel.
      */
     private class JReferencedClass extends JClass implements JDeclaration {
-        private final Class _class;
+        private final Class<?> _class;
 
-        JReferencedClass(Class _clazz) {
+        JReferencedClass(Class<?> _clazz) {
             super(JCodeModel.this);
             this._class = _clazz;
             assert !_class.isArray();
@@ -543,7 +553,7 @@ public final class JCodeModel {
         }
 
         public JClass outer() {
-            Class p = _class.getDeclaringClass();
+            Class<?> p = _class.getDeclaringClass();
             if(p==null)     return null;
             return ref(p);
         }
@@ -564,7 +574,7 @@ public final class JCodeModel {
         }
 
         public JClass _extends() {
-            Class sp = _class.getSuperclass();
+            Class<?> sp = _class.getSuperclass();
             if (sp == null) {
                 if(isInterface())
                     return owner().ref(Object.class);
@@ -574,7 +584,7 @@ public final class JCodeModel {
         }
 
         public Iterator<JClass> _implements() {
-            final Class[] interfaces = _class.getInterfaces();
+            final Class<?>[] interfaces = _class.getInterfaces();
             return new Iterator<JClass>() {
                 private int idx = 0;
                 public boolean hasNext() {
@@ -598,7 +608,7 @@ public final class JCodeModel {
         }
 
         public JPrimitiveType getPrimitiveType() {
-            Class v = boxToPrimitive.get(_class);
+            Class<?> v = boxToPrimitive.get(_class);
             if(v!=null)
                 return JType.parse(JCodeModel.this,v.getName());
             else
@@ -627,15 +637,15 @@ public final class JCodeModel {
      * Conversion from primitive type {@link Class} (such as {@link Integer#TYPE}
      * to its boxed type (such as <tt>Integer.class</tt>)
      */
-    public static final Map<Class,Class> primitiveToBox;
+    public static final Map<Class<?>,Class<?>> primitiveToBox;
     /**
      * The reverse look up for {@link #primitiveToBox}
      */
-    public static final Map<Class,Class> boxToPrimitive;
+    public static final Map<Class<?>,Class<?>> boxToPrimitive;
 
     static {
-        Map<Class,Class> m1 = new HashMap<Class,Class>();
-        Map<Class,Class> m2 = new HashMap<Class,Class>();
+        Map<Class<?>,Class<?>> m1 = new HashMap<Class<?>,Class<?>>();
+        Map<Class<?>,Class<?>> m2 = new HashMap<Class<?>,Class<?>>();
 
         m1.put(Boolean.class,Boolean.TYPE);
         m1.put(Byte.class,Byte.TYPE);
@@ -647,7 +657,7 @@ public final class JCodeModel {
         m1.put(Short.class,Short.TYPE);
         m1.put(Void.class,Void.TYPE);
 
-        for (Map.Entry<Class, Class> e : m1.entrySet())
+        for (Map.Entry<Class<?>, Class<?>> e : m1.entrySet())
             m2.put(e.getValue(),e.getKey());
 
         boxToPrimitive = Collections.unmodifiableMap(m1);

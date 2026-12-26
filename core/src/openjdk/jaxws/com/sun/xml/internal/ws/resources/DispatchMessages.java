@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,16 +22,17 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.resources;
 
-import com.sun.xml.internal.ws.util.localization.Localizable;
-import com.sun.xml.internal.ws.util.localization.LocalizableMessageFactory;
-import com.sun.xml.internal.ws.util.localization.Localizer;
+import com.sun.istack.internal.localization.Localizable;
+import com.sun.istack.internal.localization.LocalizableMessageFactory;
+import com.sun.istack.internal.localization.Localizer;
 
 
 /**
  * Defines string formatting method for each constant in the resource file
- * 
+ *
  */
 public final class DispatchMessages {
 
@@ -44,10 +45,22 @@ public final class DispatchMessages {
 
     /**
      * A XML/HTTP request using MessageContext.HTTP_REQUEST_METHOD equals {0} with a Null invocation Argument is not allowed. Must be: {1}
-     * 
+     *
      */
     public static String INVALID_NULLARG_XMLHTTP_REQUEST_METHOD(Object arg0, Object arg1) {
         return localizer.localize(localizableINVALID_NULLARG_XMLHTTP_REQUEST_METHOD(arg0, arg1));
+    }
+
+    public static Localizable localizableINVALID_NULLARG_URI() {
+        return messageFactory.getMessage("invalid.nullarg.uri");
+    }
+
+    /**
+     * Endpoint address URI is not allowed with a null argument
+     *
+     */
+    public static String INVALID_NULLARG_URI() {
+        return localizer.localize(localizableINVALID_NULLARG_URI());
     }
 
     public static Localizable localizableINVALID_SOAPMESSAGE_DISPATCH_MSGMODE(Object arg0, Object arg1) {
@@ -56,7 +69,7 @@ public final class DispatchMessages {
 
     /**
      * Can not create Dispatch<SOAPMessage> of {0}. Must be {1}.
-     * 
+     *
      */
     public static String INVALID_SOAPMESSAGE_DISPATCH_MSGMODE(Object arg0, Object arg1) {
         return localizer.localize(localizableINVALID_SOAPMESSAGE_DISPATCH_MSGMODE(arg0, arg1));
@@ -68,7 +81,7 @@ public final class DispatchMessages {
 
     /**
      * Failed to deserialize the response.
-     * 
+     *
      */
     public static String INVALID_RESPONSE_DESERIALIZATION() {
         return localizer.localize(localizableINVALID_RESPONSE_DESERIALIZATION());
@@ -80,7 +93,7 @@ public final class DispatchMessages {
 
     /**
      * Leading '?' of MessageContext.QUERY_STRING: {0} is not valid. Remove '?' and run again.
-     * 
+     *
      */
     public static String INVALID_QUERY_LEADING_CHAR(Object arg0) {
         return localizer.localize(localizableINVALID_QUERY_LEADING_CHAR(arg0));
@@ -92,7 +105,7 @@ public final class DispatchMessages {
 
     /**
      * Unable to resolve endpoint address using the supplied query string: {0}.
-     * 
+     *
      */
     public static String INVALID_QUERY_STRING(Object arg0) {
         return localizer.localize(localizableINVALID_QUERY_STRING(arg0));
@@ -104,7 +117,7 @@ public final class DispatchMessages {
 
     /**
      * WSDLPort {0} already exists. Can not create a port of the same QName.
-     * 
+     *
      */
     public static String DUPLICATE_PORT(Object arg0) {
         return localizer.localize(localizableDUPLICATE_PORT(arg0));
@@ -116,7 +129,7 @@ public final class DispatchMessages {
 
     /**
      * Can not create Dispatch<DataSource> with {0}. Must be: {1}
-     * 
+     *
      */
     public static String INVALID_DATASOURCE_DISPATCH_BINDING(Object arg0, Object arg1) {
         return localizer.localize(localizableINVALID_DATASOURCE_DISPATCH_BINDING(arg0, arg1));
@@ -128,7 +141,7 @@ public final class DispatchMessages {
 
     /**
      * Can not create Dispatch<DataSource> of Service.Mode.PAYLOAD{0}. Must be: {1}
-     * 
+     *
      */
     public static String INVALID_DATASOURCE_DISPATCH_MSGMODE(Object arg0, Object arg1) {
         return localizer.localize(localizableINVALID_DATASOURCE_DISPATCH_MSGMODE(arg0, arg1));
@@ -140,7 +153,7 @@ public final class DispatchMessages {
 
     /**
      * SOAP/HTTP Binding in {0} is not allowed with a null invocation argument. Must be: {1}
-     * 
+     *
      */
     public static String INVALID_NULLARG_SOAP_MSGMODE(Object arg0, Object arg1) {
         return localizer.localize(localizableINVALID_NULLARG_SOAP_MSGMODE(arg0, arg1));
@@ -152,7 +165,7 @@ public final class DispatchMessages {
 
     /**
      * Endpoint String: {0} is and invalid URI.
-     * 
+     *
      */
     public static String INVALID_URI(Object arg0) {
         return localizer.localize(localizableINVALID_URI(arg0));
@@ -164,7 +177,7 @@ public final class DispatchMessages {
 
     /**
      * Can not create Dispatch<SOAPMessage> with {0} Binding. Must be: {1} Binding.
-     * 
+     *
      */
     public static String INVALID_SOAPMESSAGE_DISPATCH_BINDING(Object arg0, Object arg1) {
         return localizer.localize(localizableINVALID_SOAPMESSAGE_DISPATCH_BINDING(arg0, arg1));
@@ -176,7 +189,7 @@ public final class DispatchMessages {
 
     /**
      * Unable to construct a URI with this path info {0} and this query string {1}.
-     * 
+     *
      */
     public static String INVALID_URI_PATH_QUERY(Object arg0, Object arg1) {
         return localizer.localize(localizableINVALID_URI_PATH_QUERY(arg0, arg1));
@@ -188,7 +201,7 @@ public final class DispatchMessages {
 
     /**
      * No response returned.
-     * 
+     *
      */
     public static String INVALID_RESPONSE() {
         return localizer.localize(localizableINVALID_RESPONSE());
@@ -200,7 +213,7 @@ public final class DispatchMessages {
 
     /**
      * Unable to resolve endpoint address using the supplied path: {0}.
-     * 
+     *
      */
     public static String INVALID_URI_RESOLUTION(Object arg0) {
         return localizer.localize(localizableINVALID_URI_RESOLUTION(arg0));
@@ -212,7 +225,7 @@ public final class DispatchMessages {
 
     /**
      * Unable to decode the resolved endpoint using UTF-8 encoding.
-     * 
+     *
      */
     public static String INVALID_URI_DECODE() {
         return localizer.localize(localizableINVALID_URI_DECODE());

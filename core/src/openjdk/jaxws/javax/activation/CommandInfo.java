@@ -40,7 +40,7 @@ import java.beans.Beans;
  * JavaBeans. In this case, it might not be possible to create an
  * object with all the correct state information solely from the class
  * name.
- * 
+ *
  * @since 1.6
  */
 
@@ -54,8 +54,8 @@ public class CommandInfo {
      * @param className The command's fully qualified class name.
      */
     public CommandInfo(String verb, String className) {
-	this.verb = verb;
-	this.className = className;
+        this.verb = verb;
+        this.className = className;
     }
 
     /**
@@ -64,7 +64,7 @@ public class CommandInfo {
      * @return the command verb.
      */
     public String getCommandName() {
-	return verb;
+        return verb;
     }
 
     /**
@@ -78,7 +78,7 @@ public class CommandInfo {
      * @return The class name of the command, or <i>null</i>
      */
     public String getCommandClass() {
-	return className;
+        return className;
     }
 
     /**
@@ -104,35 +104,35 @@ public class CommandInfo {
      * readExternal method will be called if an InputStream
      * can be acquired from the DataHandler.<p>
      *
-     * @param dh	The DataHandler that describes the data to be
-     *			passed to the command.
-     * @param loader	The ClassLoader to be used to instantiate the bean.
+     * @param dh        The DataHandler that describes the data to be
+     *                  passed to the command.
+     * @param loader    The ClassLoader to be used to instantiate the bean.
      * @return The bean
      * @see java.beans.Beans#instantiate
      * @see javax.activation.CommandObject
      */
     public Object getCommandObject(DataHandler dh, ClassLoader loader)
-			throws IOException, ClassNotFoundException {
-	Object new_bean = null;
+                        throws IOException, ClassNotFoundException {
+        Object new_bean = null;
 
-	// try to instantiate the bean
-	new_bean = java.beans.Beans.instantiate(loader, className);
+        // try to instantiate the bean
+        new_bean = java.beans.Beans.instantiate(loader, className);
 
-	// if we got one and it is a CommandObject
-	if (new_bean != null) {
-	    if (new_bean instanceof CommandObject) {
-		((CommandObject)new_bean).setCommandContext(verb, dh);
-	    } else if (new_bean instanceof Externalizable) {
-		if (dh != null) {
-		    InputStream is = dh.getInputStream();
-		    if (is != null) {
-			((Externalizable)new_bean).readExternal(
-					       new ObjectInputStream(is));
-		    }
-		}
-	    }
-	}
+        // if we got one and it is a CommandObject
+        if (new_bean != null) {
+            if (new_bean instanceof CommandObject) {
+                ((CommandObject)new_bean).setCommandContext(verb, dh);
+            } else if (new_bean instanceof Externalizable) {
+                if (dh != null) {
+                    InputStream is = dh.getInputStream();
+                    if (is != null) {
+                        ((Externalizable)new_bean).readExternal(
+                                               new ObjectInputStream(is));
+                    }
+                }
+            }
+        }
 
-	return new_bean;
+        return new_bean;
     }
 }

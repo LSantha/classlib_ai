@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,7 +22,6 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-
 
 package com.sun.xml.internal.messaging.saaj.soap.impl;
 
@@ -147,8 +146,8 @@ public class ElementFactory {
                 return new Detail1_2Impl(ownerDocument, prefix);
             }
         }
-        if (localName.equalsIgnoreCase("faultcode") 
-            || localName.equalsIgnoreCase("faultstring") 
+        if (localName.equalsIgnoreCase("faultcode")
+            || localName.equalsIgnoreCase("faultstring")
             || localName.equalsIgnoreCase("faultactor")) {
             // SOAP 1.2 does not have fault(code/string/actor)
             // So there is no else case required
@@ -161,7 +160,7 @@ public class ElementFactory {
 
         return null;
     }
-    
+
     protected static void invalidCreate(String msg) {
         throw new TreeException(msg);
     }

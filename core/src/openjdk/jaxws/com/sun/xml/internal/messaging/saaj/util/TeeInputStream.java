@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,7 +26,7 @@
 /*
  * Created on Feb 28, 2003
  *
- * To change this generated comment go to 
+ * To change this generated comment go to
  * Window>Preferences>Java>Code Generation>Code Template
  */
 package com.sun.xml.internal.messaging.saaj.util;
@@ -39,7 +39,7 @@ import java.io.*;
 public class TeeInputStream extends InputStream {
     protected InputStream source;
     protected OutputStream copySink;
-    
+
     public TeeInputStream(InputStream source, OutputStream sink) {
         super();
         this.copySink = sink;

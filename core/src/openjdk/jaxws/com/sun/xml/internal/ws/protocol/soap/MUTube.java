@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,21 +22,22 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.protocol.soap;
 
 import com.sun.xml.internal.ws.api.SOAPVersion;
 import static com.sun.xml.internal.ws.api.SOAPVersion.SOAP_11;
 import static com.sun.xml.internal.ws.api.SOAPVersion.SOAP_12;
 import com.sun.xml.internal.ws.api.WSBinding;
-import com.sun.xml.internal.ws.api.addressing.AddressingVersion;
 import com.sun.xml.internal.ws.api.message.Header;
-import com.sun.xml.internal.ws.api.message.HeaderList;
 import com.sun.xml.internal.ws.api.message.Message;
-import com.sun.xml.internal.ws.api.message.Messages;
+import com.sun.xml.internal.ws.api.message.MessageHeaders;
 import com.sun.xml.internal.ws.api.pipe.Tube;
 import com.sun.xml.internal.ws.api.pipe.TubeCloner;
 import com.sun.xml.internal.ws.api.pipe.helper.AbstractFilterTubeImpl;
+import com.sun.xml.internal.ws.binding.SOAPBindingImpl;
 import com.sun.xml.internal.ws.message.DOMHeader;
+import com.sun.xml.internal.ws.fault.SOAPFaultBuilder;
 import org.w3c.dom.Element;
 
 import javax.xml.namespace.QName;
@@ -46,7 +47,6 @@ import javax.xml.soap.SOAPFault;
 import javax.xml.ws.WebServiceException;
 import javax.xml.ws.soap.SOAPBinding;
 import javax.xml.ws.soap.SOAPFaultException;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.logging.Logger;
 
@@ -65,8 +65,8 @@ abstract class MUTube extends AbstractFilterTubeImpl {
             "One or more mandatory SOAP header blocks not understood";
 
     protected final SOAPVersion soapVersion;
-    private final AddressingVersion addressingVersion;
-    
+    protected SOAPBindingImpl binding;
+
     protected MUTube(WSBinding binding, Tube next) {
         super(next);
         // MUPipe should n't be used for bindings other than SOAP.
@@ -74,61 +74,28 @@ abstract class MUTube extends AbstractFilterTubeImpl {
             throw new WebServiceException(
                     "MUPipe should n't be used for bindings other than SOAP.");
         }
+        this.binding = (SOAPBindingImpl) binding;
         this.soapVersion = binding.getSOAPVersion();
-        this.addressingVersion = binding.getAddressingVersion();
     }
 
     protected MUTube(MUTube that, TubeCloner cloner) {
         super(that, cloner);
+        binding = that.binding;
         soapVersion = that.soapVersion;
-        addressingVersion = that.addressingVersion;
     }
 
     /**
-     * @param headers      HeaderList that needs MU processing
+     * @param headers HeaderList that needs MU processing
      * @param roles        Roles configured on the Binding. Required Roles supposed to be assumbed a by a
      *                     SOAP Binding implementation are added.
-     * @param knownHeaders Set of headers that this binding understands
+     * @param handlerKnownHeaders Set of headers that the handlerchain associated with the binding understands
      * @return returns the headers that have mustUnderstand attribute and are not understood
      *         by the binding.
      */
-    protected final Set<QName> getMisUnderstoodHeaders(HeaderList headers, Set<String> roles, Set<QName> knownHeaders) {
-        Set<QName> notUnderstoodHeaders = null;
+    public final Set<QName> getMisUnderstoodHeaders(MessageHeaders headers, Set<String> roles,
+                                                    Set<QName> handlerKnownHeaders) {
+        return headers.getNotUnderstoodHeaders(roles, handlerKnownHeaders, binding);
 
-        understandAddressingHeaders(knownHeaders);
-
-        for (int i = 0; i < headers.size(); i++) {
-            if (!headers.isUnderstood(i)) {
-                Header header = headers.get(i);
-                if (!header.isIgnorable(soapVersion, roles)) {
-                    QName qName = new QName(header.getNamespaceURI(), header.getLocalPart());
-                    if (! knownHeaders.contains(qName)) {
-                        logger.info("Element not understood=" + qName);
-                        if (notUnderstoodHeaders == null)
-                            notUnderstoodHeaders = new HashSet<QName>();
-                        notUnderstoodHeaders.add(qName);
-                    }
-                }
-            }
-        }
-        return notUnderstoodHeaders;
-    }
-
-    /**
-     * Understand WS-Addressing headers if WS-Addressing is enabled
-     *
-     * @param knownHeaders Set of headers that this binding understands
-     */
-    private void understandAddressingHeaders(Set<QName> knownHeaders) {
-        if (addressingVersion != null) {
-            knownHeaders.add(addressingVersion.actionTag);
-            knownHeaders.add(addressingVersion.faultToTag);
-            knownHeaders.add(addressingVersion.fromTag);
-            knownHeaders.add(addressingVersion.messageIDTag);
-            knownHeaders.add(addressingVersion.relatesToTag);
-            knownHeaders.add(addressingVersion.replyToTag);
-            knownHeaders.add(addressingVersion.toTag);
-        }
     }
 
     /**
@@ -138,8 +105,11 @@ abstract class MUTube extends AbstractFilterTubeImpl {
      */
     final SOAPFaultException createMUSOAPFaultException(Set<QName> notUnderstoodHeaders) {
         try {
-            SOAPFault fault = createMUSOAPFault();
-            setMUFaultString(fault, notUnderstoodHeaders);
+            SOAPFault fault = soapVersion.getSOAPFactory().createFault(
+                MUST_UNDERSTAND_FAULT_MESSAGE_STRING,
+                soapVersion.faultCodeMustUnderstand);
+            fault.setFaultString("MustUnderstand headers:" +
+                notUnderstoodHeaders + " are not understood");
             return new SOAPFaultException(fault);
         } catch (SOAPException e) {
             throw new WebServiceException(e);
@@ -157,11 +127,13 @@ abstract class MUTube extends AbstractFilterTubeImpl {
 
     final Message createMUSOAPFaultMessage(Set<QName> notUnderstoodHeaders) {
         try {
-            SOAPFault fault = createMUSOAPFault();
+            String faultString = MUST_UNDERSTAND_FAULT_MESSAGE_STRING;
             if (soapVersion == SOAP_11) {
-                setMUFaultString(fault, notUnderstoodHeaders);
+                faultString = "MustUnderstand headers:" + notUnderstoodHeaders + " are not understood";
             }
-            Message muFaultMessage = Messages.create(fault);
+            Message  muFaultMessage = SOAPFaultBuilder.createSOAPFaultMessage(
+                    soapVersion,faultString,soapVersion.faultCodeMustUnderstand);
+
             if (soapVersion == SOAP_12) {
                 addHeader(muFaultMessage, notUnderstoodHeaders);
             }
@@ -171,24 +143,13 @@ abstract class MUTube extends AbstractFilterTubeImpl {
         }
     }
 
-    private void setMUFaultString(SOAPFault fault, Set<QName> notUnderstoodHeaders) throws SOAPException {
-        fault.setFaultString("MustUnderstand headers:" +
-                notUnderstoodHeaders + " are not understood");
-    }
-
     private static void addHeader(Message m, Set<QName> notUnderstoodHeaders) throws SOAPException {
         for (QName qname : notUnderstoodHeaders) {
-            SOAPElement soapEl = SOAP_12.saajSoapFactory.createElement(MU_HEADER_DETAIL);
+            SOAPElement soapEl = SOAP_12.getSOAPFactory().createElement(MU_HEADER_DETAIL);
             soapEl.addNamespaceDeclaration("abc", qname.getNamespaceURI());
             soapEl.setAttribute("qname", "abc:" + qname.getLocalPart());
             Header header = new DOMHeader<Element>(soapEl);
             m.getHeaders().add(header);
         }
-    }
-
-    private SOAPFault createMUSOAPFault() throws SOAPException {
-        return soapVersion.saajSoapFactory.createFault(
-                MUST_UNDERSTAND_FAULT_MESSAGE_STRING,
-                soapVersion.faultCodeMustUnderstand);
     }
 }

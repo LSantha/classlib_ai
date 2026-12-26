@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,7 +22,6 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-
 
 package com.sun.xml.internal.xsom.impl;
 
@@ -116,42 +115,42 @@ public class SchemaSetImpl implements XSSchemaSet
     public XSSimpleType getSimpleType( String ns, String localName ) {
         XSSchema schema = getSchema(ns);
         if(schema==null)    return null;
-        
+
         return schema.getSimpleType(localName);
     }
-    
+
     public XSElementDecl getElementDecl( String ns, String localName ) {
         XSSchema schema = getSchema(ns);
         if(schema==null)    return null;
-        
+
         return schema.getElementDecl(localName);
     }
-    
+
     public XSAttributeDecl getAttributeDecl( String ns, String localName ) {
         XSSchema schema = getSchema(ns);
         if(schema==null)    return null;
-        
+
         return schema.getAttributeDecl(localName);
     }
-    
+
     public XSModelGroupDecl getModelGroupDecl( String ns, String localName ) {
         XSSchema schema = getSchema(ns);
         if(schema==null)    return null;
-        
+
         return schema.getModelGroupDecl(localName);
     }
-    
+
     public XSAttGroupDecl getAttGroupDecl( String ns, String localName ) {
         XSSchema schema = getSchema(ns);
         if(schema==null)    return null;
-        
+
         return schema.getAttGroupDecl(localName);
     }
-    
+
     public XSComplexType getComplexType( String ns, String localName ) {
         XSSchema schema = getSchema(ns);
         if(schema==null)    return null;
-        
+
         return schema.getComplexType(localName);
     }
 
@@ -248,12 +247,12 @@ public class SchemaSetImpl implements XSSchemaSet
 
     public final EmptyImpl empty = new EmptyImpl();
     public XSContentType getEmpty() { return empty; }
-    
+
     public XSSimpleType getAnySimpleType() { return anySimpleType; }
     public final AnySimpleType anySimpleType = new AnySimpleType();
     private class AnySimpleType extends DeclarationImpl
         implements XSRestrictionSimpleType, Ref.SimpleType {
-        
+
         AnySimpleType() {
             super(null,null,null,null,"http://www.w3.org/2001/XMLSchema","anySimpleType",false);
         }
@@ -344,11 +343,11 @@ public class SchemaSetImpl implements XSSchemaSet
         public boolean isComplexType()      { return true; }
         public XSContentType asEmpty() { return null; }
         public int getDerivationMethod() { return XSType.RESTRICTION; }
-        
+
         public XSElementDecl getScope() { return null; }
         public void visit( XSVisitor visitor ) { visitor.complexType(this); }
         public <T> T apply( XSFunction<T> f ) { return f.complexType(this); }
-        
+
         public XSType getType() { return this; } // Ref.Type implementation
 
         public XSComplexType getRedefinedBy() { return null; }
@@ -357,7 +356,7 @@ public class SchemaSetImpl implements XSSchemaSet
         public XSType[] listSubstitutables() {
             return Util.listSubstitutables(this);
         }
-        
+
         private final WildcardImpl anyWildcard = new WildcardImpl.Any(null,null,null,null,XSWildcard.SKIP);
         private final XSContentType contentType = new ParticleImpl( null, null,
                 new ModelGroupImpl(null, null, null, null,XSModelGroup.SEQUENCE, new ParticleImpl[]{

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,7 +22,6 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-
 
 package com.sun.xml.internal.messaging.saaj.soap.name;
 
@@ -59,7 +58,7 @@ public class NameImpl implements Name {
     protected static final Logger log =
         Logger.getLogger(LogDomainConstants.NAMING_DOMAIN,
                          "com.sun.xml.internal.messaging.saaj.soap.name.LocalStrings");
-    
+
     /**
      * XML Information Set REC
      * all namespace attributes (including those named xmlns,
@@ -85,15 +84,15 @@ public class NameImpl implements Name {
     }
 
     public static Name convertToName(QName qname) {
-        return new NameImpl(qname.getLocalPart(), 
-                            qname.getPrefix(), 
+        return new NameImpl(qname.getLocalPart(),
+                            qname.getPrefix(),
                             qname.getNamespaceURI());
     }
 
     public static QName convertToQName(Name name) {
         return new QName(name.getURI(),
-			 name.getLocalName(),
-                         name.getPrefix()); 
+                         name.getLocalName(),
+                         name.getPrefix());
     }
 
     public static NameImpl createFromUnqualifiedName(String name) {
@@ -129,7 +128,7 @@ public class NameImpl implements Name {
     protected static int getPrefixSeparatorIndex(String qualifiedName) {
         int index = qualifiedName.indexOf(':');
         if (index < 0) {
-            log.log( 
+            log.log(
                 Level.SEVERE,
                 "SAAJ0202.name.invalid.arg.format",
                 new String[] { qualifiedName });
@@ -235,6 +234,10 @@ public class NameImpl implements Name {
         }
 
         return true;
+    }
+
+    public int hashCode() {
+        return localName.hashCode();
     }
 
     /**
@@ -470,7 +473,7 @@ static class FaultElement1_1Name extends NameImpl {
     FaultElement1_1Name(String localName) {
         super(localName);
     }
-    
+
     FaultElement1_1Name(String localName, String prefix) {
         super(localName, prefix, "");
     }

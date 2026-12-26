@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,9 +25,10 @@
 
 package com.sun.xml.internal.ws.api.server;
 
+import com.sun.xml.internal.ws.api.config.management.Reconfigurable;
+import com.sun.xml.internal.ws.api.Component;
 import com.sun.xml.internal.ws.api.pipe.Codec;
 import com.sun.xml.internal.ws.api.message.Packet;
-import com.sun.xml.internal.ws.api.WSBinding;
 import com.sun.xml.internal.ws.api.server.WSEndpoint.PipeHead;
 import com.sun.xml.internal.ws.util.Pool;
 
@@ -70,7 +71,8 @@ import com.sun.xml.internal.ws.util.Pool;
  *
  * @author Kohsuke Kawaguchi
  */
-public abstract class Adapter<TK extends Adapter.Toolkit> {
+public abstract class Adapter<TK extends Adapter.Toolkit>
+        implements Reconfigurable, Component {
 
     protected final WSEndpoint<?> endpoint;
 
@@ -95,8 +97,12 @@ public abstract class Adapter<TK extends Adapter.Toolkit> {
 
     /**
      * Pool of {@link Toolkit}s.
+     *
+     * Instances of this pool may be replaced at runtime. Therefore, when you take
+     * an object out of the pool, you must make sure that it is recycled by the
+     * same instance of the pool.
      */
-    protected final Pool<TK> pool = new Pool<TK>() {
+    protected volatile Pool<TK> pool = new Pool<TK>() {
         protected TK create() {
             return createToolkit();
         }
@@ -109,6 +115,40 @@ public abstract class Adapter<TK extends Adapter.Toolkit> {
     protected Adapter(WSEndpoint endpoint) {
         assert endpoint!=null;
         this.endpoint = endpoint;
+        // Enables other components to reconfigure this adapter
+        endpoint.getComponents().add(getEndpointComponent());
+    }
+
+    protected Component getEndpointComponent() {
+        return new Component() {
+                        public <S> S getSPI(Class<S> spiType) {
+                        if (spiType.isAssignableFrom(Reconfigurable.class)) {
+                            return spiType.cast(Adapter.this);
+                        }
+                                return null;
+                        }
+        };
+    }
+
+    /**
+     * The pool instance needs to be recreated to prevent reuse of old Toolkit instances.
+     */
+    public void reconfigure() {
+        this.pool = new Pool<TK>() {
+            protected TK create() {
+                return createToolkit();
+            }
+        };
+    }
+
+    public <S> S getSPI(Class<S> spiType) {
+        if (spiType.isAssignableFrom(Reconfigurable.class)) {
+            return spiType.cast(this);
+        }
+        if (endpoint != null) {
+                return endpoint.getSPI(spiType);
+        }
+        return null;
     }
 
     /**
@@ -119,6 +159,20 @@ public abstract class Adapter<TK extends Adapter.Toolkit> {
      */
     public WSEndpoint<?> getEndpoint() {
         return endpoint;
+    }
+
+    /**
+     * Returns a reference to the pool of Toolkits for this adapter.
+     *
+     * The pool may be recreated during runtime reconfiguration and this method
+     * will then return a reference to a new instance. When you recycle a toolkit,
+     * you must make sure that you return it to the same pool instance that you
+     * took it from.
+     *
+     * @return
+     */
+    protected Pool<TK> getPool() {
+        return pool;
     }
 
     /**

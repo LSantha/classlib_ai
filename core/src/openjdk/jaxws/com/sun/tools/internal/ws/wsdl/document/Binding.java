@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -69,7 +69,7 @@ public class Binding extends GlobalEntity implements TWSDLExtensible {
 
     public PortType resolvePortType(AbstractDocument document) {
         try {
-        return (PortType) document.find(Kinds.PORT_TYPE, _portType);
+            return (PortType) document.find(Kinds.PORT_TYPE, _portType);
         } catch (NoSuchEntityException e) {
             errorReceiver.error(getLocator(), WsdlMessages.ENTITY_NOT_FOUND_PORT_TYPE(_portType, new QName(getNamespaceURI(), getName())));
             throw new AbortException();

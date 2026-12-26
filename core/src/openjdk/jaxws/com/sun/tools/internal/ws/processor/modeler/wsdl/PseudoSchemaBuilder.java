@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.ws.processor.modeler.wsdl;
 
 import com.sun.tools.internal.ws.processor.generator.Names;
@@ -47,7 +48,7 @@ import java.util.*;
 /**
  * Builds all possible pseudo schemas for async operation ResponseBean to feed to XJC.
  *
- * @author Vivek Pandey 
+ * @author Vivek Pandey
  */
 public class PseudoSchemaBuilder {
 
@@ -59,15 +60,17 @@ public class PseudoSchemaBuilder {
     private static final String w3ceprSchemaBinding = "<bindings\n" +
             "  xmlns=\"http://java.sun.com/xml/ns/jaxb\"\n" +
             "  xmlns:wsa=\"http://www.w3.org/2005/08/addressing\"\n" +
+            "  xmlns:xjc=\"http://java.sun.com/xml/ns/jaxb/xjc\"\n" +
             "  version=\"2.1\">\n" +
             "  \n" +
             "  <bindings scd=\"x-schema::wsa\" if-exists=\"true\">\n" +
-            "    <schemaBindings map=\"false\" />\n" +
+   //comment the following, otw JAXB won't generate ObjectFactory, classes from wsa schema. See JAX-WS-804
+   //         "    <schemaBindings map=\"false\" />\n" +
             "    <bindings scd=\"wsa:EndpointReference\">\n" +
-            "      <class ref=\"javax.xml.ws.wsaddressing.W3CEndpointReference\"/>\n" +
+            "      <class ref=\"javax.xml.ws.wsaddressing.W3CEndpointReference\" xjc:recursive=\"true\"/>\n" +
             "    </bindings>\n" +
             "    <bindings scd=\"~wsa:EndpointReferenceType\">\n" +
-            "      <class ref=\"javax.xml.ws.wsaddressing.W3CEndpointReference\"/>\n" +
+            "      <class ref=\"javax.xml.ws.wsaddressing.W3CEndpointReference\" xjc:recursive=\"true\"/>\n" +
             "    </bindings>\n" +
             "  </bindings>\n" +
             "</bindings>";
@@ -78,7 +81,8 @@ public class PseudoSchemaBuilder {
             "  version=\"2.1\">\n" +
             "  \n" +
             "  <bindings scd=\"x-schema::wsa\" if-exists=\"true\">\n" +
-            "    <schemaBindings map=\"false\" />\n" +
+//comment the following, otw JAXB won't generate ObjectFactory, classes from wsa schema. See JAX-WS-804
+//            "    <schemaBindings map=\"false\" />\n" +
             "    <bindings scd=\"wsa:EndpointReference\">\n" +
             "      <class ref=\"com.sun.xml.internal.ws.developer.MemberSubmissionEndpointReference\"/>\n" +
             "    </bindings>\n" +
@@ -124,13 +128,15 @@ public class PseudoSchemaBuilder {
     }
 
     private void build() {
-        for(Iterator<Service> itr=wsdlDocument.getDefinitions().services(); itr.hasNext(); )
+        for(Iterator<Service> itr=wsdlDocument.getDefinitions().services(); itr.hasNext(); ) {
             build(itr.next());
+        }
     }
 
     private void build(Service service) {
-        for( Iterator<Port> itr=service.ports(); itr.hasNext(); )
+        for( Iterator<Port> itr=service.ports(); itr.hasNext(); ) {
             build(itr.next() );
+        }
     }
 
     private void build(Port port) {
@@ -189,6 +195,10 @@ public class PseudoSchemaBuilder {
             outputMessage = operation.getOutput().resolveMessage(wsdlDocument);
         if(outputMessage != null){
             List<MessagePart> allParts = new ArrayList<MessagePart>(outputMessage.getParts());
+            if(options != null && options.additionalHeaders) {
+                List<MessagePart> addtionalHeaderParts = wsdlModeler.getAdditionHeaderParts(bindingOperation, outputMessage, false);
+                allParts.addAll(addtionalHeaderParts);
+            }
             if(allParts.size() > 1)
                 build(getOperationName(operationName), allParts);
         }
@@ -282,7 +292,7 @@ public class PseudoSchemaBuilder {
         String namespaceURI = "";
         return new QName(namespaceURI, operationName+"Response");
     }
-   
+
     private void print( String msg ) {
         print( msg, new Object[0] );
     }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -27,10 +27,23 @@ package com.sun.xml.internal.org.jvnet.staxex;
 
 import javax.activation.DataHandler;
 import javax.activation.DataSource;
-import java.io.InputStream;
-import java.io.IOException;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamWriter;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+// for testing method
+//import com.sun.xml.internal.stream.writers.XMLStreamWriterImpl;
+//import java.io.FileNotFoundException;
+//import java.io.FileWriter;
+//import javax.activation.FileDataSource;
 
 /**
  * Binary data represented as base64-encoded string
@@ -40,7 +53,7 @@ import java.io.OutputStream;
  * Used in conjunction with {@link XMLStreamReaderEx}
  * and {@link XMLStreamWriterEx}.
  *
- * @author Kohsuke Kawaguchi
+ * @author Kohsuke Kawaguchi, Martin Grebac
  */
 public class Base64Data implements CharSequence, Cloneable {
 
@@ -48,8 +61,8 @@ public class Base64Data implements CharSequence, Cloneable {
     // (note that having both is allowed)
 
     private DataHandler dataHandler;
-
     private byte[] data;
+
     /**
      * Length of the valid data in {@link #data}.
      */
@@ -72,6 +85,8 @@ public class Base64Data implements CharSequence, Cloneable {
      */
     public Base64Data() {
     }
+
+    private static final Logger logger = Logger.getLogger(Base64Data.class.getName());
 
     /**
      * Clone constructor
@@ -153,25 +168,101 @@ public class Base64Data implements CharSequence, Cloneable {
      */
     public DataHandler getDataHandler() {
         if(dataHandler==null){
-            dataHandler = new DataHandler(new DataSource() {
-                public String getContentType() {
-                    return getMimeType();
-                }
-
-                public InputStream getInputStream() {
-                    return new ByteArrayInputStream(data,0,dataLen);
-                }
-
-                public String getName() {
-                    return null;
-                }
-
-                public OutputStream getOutputStream() {
-                    throw new UnsupportedOperationException();
-                }
-            });
+            dataHandler = new Base64StreamingDataHandler(new Base64DataSource());
+        } else if (!(dataHandler instanceof StreamingDataHandler)) {
+            dataHandler = new FilterDataHandler(dataHandler);
         }
         return dataHandler;
+    }
+
+    private final class Base64DataSource implements DataSource {
+        public String getContentType() {
+            return getMimeType();
+        }
+
+        public InputStream getInputStream() {
+            return new ByteArrayInputStream(data,0,dataLen);
+        }
+
+        public String getName() {
+            return null;
+        }
+
+        public OutputStream getOutputStream() {
+            throw new UnsupportedOperationException();
+        }
+
+    }
+
+    private final class Base64StreamingDataHandler extends StreamingDataHandler {
+
+        Base64StreamingDataHandler(DataSource source) {
+            super(source);
+        }
+
+        public InputStream readOnce() throws IOException {
+            return getDataSource().getInputStream();
+        }
+
+        public void moveTo(File dst) throws IOException {
+            FileOutputStream fout = new FileOutputStream(dst);
+            try {
+                fout.write(data, 0, dataLen);
+            } finally {
+                fout.close();
+            }
+        }
+
+        public void close() throws IOException {
+            // nothing to do
+        }
+    }
+
+    private static final class FilterDataHandler extends StreamingDataHandler {
+
+        FilterDataHandler(DataHandler dh) {
+            super(dh.getDataSource());
+        }
+
+        public InputStream readOnce() throws IOException {
+            return getDataSource().getInputStream();
+        }
+
+        public void moveTo(File dst) throws IOException {
+            byte[] buf = new byte[8192];
+            InputStream in = null;
+            OutputStream out = null;
+            try {
+                in = getDataSource().getInputStream();
+                out = new FileOutputStream(dst);
+                while (true) {
+                    int amountRead = in.read(buf);
+                    if (amountRead == -1) {
+                        break;
+                    }
+                    out.write(buf, 0, amountRead);
+                }
+            } finally {
+                if (in != null) {
+                    try {
+                        in.close();
+                    } catch(IOException ioe) {
+                        // nothing to do
+                    }
+                }
+                if (out != null) {
+                    try {
+                        out.close();
+                    } catch(IOException ioe) {
+                        // nothing to do
+                    }
+                }
+            }
+        }
+
+        public void close() throws IOException {
+            // nothing to do
+        }
     }
 
     /**
@@ -196,10 +287,11 @@ public class Base64Data implements CharSequence, Cloneable {
      * @throws IOException if i/o error occurs
      */
     public InputStream getInputStream() throws IOException {
-        if(dataHandler!=null)
+        if(dataHandler!=null) {
             return dataHandler.getInputStream();
-        else
+        } else {
             return new ByteArrayInputStream(data,0,dataLen);
+        }
     }
 
     /**
@@ -251,8 +343,9 @@ public class Base64Data implements CharSequence, Cloneable {
     }
 
     public String getMimeType() {
-        if(mimeType==null)
+        if (mimeType==null) {
             return "application/octet-stream";
+        }
         return mimeType;
     }
 
@@ -285,31 +378,35 @@ public class Base64Data implements CharSequence, Cloneable {
         case 0:
             return Base64Encoder.encode(data[base]>>2);
         case 1:
-            if(base+1<dataLen)
+            if (base+1<dataLen) {
                 b1 = data[base+1];
-            else
+            } else {
                 b1 = 0;
+            }
             return Base64Encoder.encode(
                         ((data[base]&0x3)<<4) |
                         ((b1>>4)&0xF));
         case 2:
-            if(base+1<dataLen) {
+            if (base+1<dataLen) {
                 b1 = data[base+1];
-                if(base+2<dataLen)
+                if (base+2<dataLen) {
                     b2 = data[base+2];
-                else
+                } else {
                     b2 = 0;
+                }
 
                 return Base64Encoder.encode(
                             ((b1&0xF)<<2)|
                             ((b2>>6)&0x3));
-            } else
+            } else {
                 return '=';
+            }
         case 3:
-            if(base+2<dataLen)
+            if(base+2<dataLen) {
                 return Base64Encoder.encode(data[base+2]&0x3F);
-            else
+            } else {
                 return '=';
+            }
         }
 
         throw new IllegalStateException();
@@ -323,14 +420,16 @@ public class Base64Data implements CharSequence, Cloneable {
     public CharSequence subSequence(int start, int end) {
         StringBuilder buf = new StringBuilder();
         get();  // fill in the buffer if we haven't done so
-        for( int i=start; i<end; i++ )
+        for (int i=start; i<end; i++ ) {
             buf.append(charAt(i));
+        }
         return buf;
     }
 
     /**
      * Returns the base64 encoded string of this data.
      */
+    @Override
     public String toString() {
         get();  // fill in the buffer
         return Base64Encoder.print(data, 0, dataLen);
@@ -341,7 +440,95 @@ public class Base64Data implements CharSequence, Cloneable {
         Base64Encoder.print(data, 0, dataLen, buf, start);
     }
 
-    public Base64Data clone() {
-        return new Base64Data(this);
+    private static final int CHUNK_SIZE;
+    static {
+        int bufSize = 1024;
+        try {
+            String bufSizeStr = getProperty("com.sun.xml.internal.org.jvnet.staxex.Base64DataStreamWriteBufferSize");
+            if (bufSizeStr != null) {
+                bufSize = Integer.parseInt(bufSizeStr);
+            }
+        } catch (Exception e) {
+            logger.log(Level.INFO, "Error reading com.sun.xml.internal.org.jvnet.staxex.Base64DataStreamWriteBufferSize property", e);
+        }
+        CHUNK_SIZE = bufSize;
     }
+
+    public void writeTo(XMLStreamWriter output) throws IOException, XMLStreamException {
+        if (data==null) {
+            try {
+                InputStream is = dataHandler.getDataSource().getInputStream();
+                ByteArrayOutputStream outStream = new ByteArrayOutputStream(); // dev-null stream
+                Base64EncoderStream encWriter = new Base64EncoderStream(output, outStream);
+                int b;
+                byte[] buffer = new byte[CHUNK_SIZE];
+                while ((b = is.read(buffer)) != -1) {
+                    encWriter.write(buffer, 0, b);
+                }
+                outStream.close();
+                encWriter.close();
+            } catch (IOException e) {
+                dataLen = 0;    // recover by assuming length-0 data
+                throw e;
+            }
+        } else {
+            // the data is already in memory and not streamed
+            String s = Base64Encoder.print(data, 0, dataLen);
+            output.writeCharacters(s);
+        }
+    }
+
+    @Override
+    public Base64Data clone() {
+        try {
+            Base64Data clone = (Base64Data) super.clone();
+            clone.get();
+            if (clone.dataCloneByRef) {
+                this.data = clone.data;
+            } else {
+                this.data = new byte[clone.dataLen];
+                System.arraycopy(clone.data, 0, this.data, 0, clone.dataLen);
+            }
+
+            this.dataCloneByRef = true;
+            this.dataLen = clone.dataLen;
+            this.dataHandler = null;
+            this.mimeType = clone.mimeType;
+            return clone;
+        } catch (CloneNotSupportedException ex) {
+            Logger.getLogger(Base64Data.class.getName()).log(Level.SEVERE, null, ex);
+            return null;
+        }
+    }
+
+    static String getProperty(final String propName) {
+        if (System.getSecurityManager() == null) {
+            return System.getProperty(propName);
+        } else {
+            return (String) java.security.AccessController.doPrivileged(
+                    new java.security.PrivilegedAction() {
+                        public java.lang.Object run() {
+                            return System.getProperty(propName);
+                        }
+                    });
+        }
+    }
+
+//    public static void main(String[] args) throws FileNotFoundException, IOException, XMLStreamException {
+//        Base64Data data = new Base64Data();
+//
+//        File f = new File("/Users/snajper/work/builds/weblogic/wls1211_dev.zip");
+//        FileDataSource fds = new FileDataSource(f);
+//        DataHandler dh = new DataHandler(fds);
+//        data.set(dh);
+//
+//        FileWriter fw = new FileWriter(new File("/Users/snajper/Desktop/b.txt"));
+//        XMLStreamWriterImpl wi = new XMLStreamWriterImpl(fw, null);
+//
+//        data.writeTo(wi);
+//        wi.flush();fw.flush();
+//        //System.out.println("SW: " + sw.toString());
+//
+//    }
+
 }

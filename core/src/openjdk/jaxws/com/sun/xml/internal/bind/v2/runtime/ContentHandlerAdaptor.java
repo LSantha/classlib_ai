@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.bind.v2.runtime;
 
 import java.io.IOException;
@@ -38,7 +39,7 @@ import org.xml.sax.helpers.DefaultHandler;
 /**
  * Receives SAX2 events and send the equivalent events to
  * {@link XMLSerializer}
- * 
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
@@ -49,14 +50,14 @@ final class ContentHandlerAdaptor extends DefaultHandler {
 
     /** Events will be sent to this object. */
     private final XMLSerializer serializer;
-    
+
     private final StringBuffer text = new StringBuffer();
-    
-    
+
+
     ContentHandlerAdaptor( XMLSerializer _serializer ) {
         this.serializer = _serializer;
     }
-    
+
     public void startDocument() {
         prefixMap.clear();
     }
@@ -89,7 +90,7 @@ final class ContentHandlerAdaptor extends DefaultHandler {
                 serializer.startElementForce(namespaceURI,localName,p,null);
             else
                 serializer.startElement(namespaceURI,localName, p,null);
-            
+
             // declare namespace events
             for( int i=0; i<prefixMap.size(); i+=2 ) {
                 // forcibly set this binding, instead of using declareNsUri.
@@ -99,10 +100,10 @@ final class ContentHandlerAdaptor extends DefaultHandler {
                 serializer.getNamespaceContext().force(
                     prefixMap.get(i+1), prefixMap.get(i) );
             }
-            // make sure namespaces needed by attributes are bound 
+            // make sure namespaces needed by attributes are bound
             for( int i=0; i<len; i++ ) {
                 String qname = atts.getQName(i);
-                if(qname.startsWith("xmlns"))
+                if(qname.startsWith("xmlns") || atts.getURI(i).length() == 0)
                     continue;
                 String prefix = getPrefix(qname);
 
@@ -143,7 +144,7 @@ final class ContentHandlerAdaptor extends DefaultHandler {
             throw new SAXException2(e);
         }
     }
-    
+
     private void flushText() throws SAXException, IOException, XMLStreamException {
         if( text.length()!=0 ) {
             serializer.text(text.toString(),null);

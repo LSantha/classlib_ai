@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -34,30 +34,32 @@ import java.nio.charset.CharsetEncoder;
 
 /**
  * Creates {@link CharsetEncoder} from a charset name.
- * 
+ *
  * Fixes a MS1252 handling bug in JDK1.4.2.
- * 
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 public class EncoderFactory {
-    public static CharsetEncoder createEncoder( String encodin ) {
+
+        public static CharsetEncoder createEncoder( String encodin ) {
         Charset cs = Charset.forName(System.getProperty("file.encoding"));
         CharsetEncoder encoder = cs.newEncoder();
-        
+
         if( cs.getClass().getName().equals("sun.nio.cs.MS1252") ) {
             try {
                 // at least JDK1.4.2_01 has a bug in MS1252 encoder.
                 // specifically, it returns true for any character.
                 // return a correct encoder to workaround this problem
-                
+
                 // statically binding to MS1252Encoder will cause a Link error
                 // (at least in IBM JDK1.4.1)
-                Class ms1252encoder = Class.forName("com.sun.codemodel.internal.util.MS1252Encoder");
-                Constructor c = ms1252encoder.getConstructor(new Class[]{
+                @SuppressWarnings("unchecked")
+                Class<? extends CharsetEncoder> ms1252encoder = (Class<? extends CharsetEncoder>) Class.forName("com.sun.codemodel.internal.util.MS1252Encoder");
+                Constructor<? extends CharsetEncoder> c = ms1252encoder.getConstructor(new Class[]{
                     Charset.class
                 });
-                return (CharsetEncoder)c.newInstance(new Object[]{cs});
+                return c.newInstance(new Object[]{cs});
             } catch( Throwable t ) {
                 // if something funny happens, ignore it and fall back to
                 // a broken MS1252 encoder. It's probably still better
@@ -65,7 +67,7 @@ public class EncoderFactory {
                 return encoder;
             }
         }
-        
+
         return encoder;
     }
 }

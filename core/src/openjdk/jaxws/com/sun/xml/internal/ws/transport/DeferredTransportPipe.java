@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -30,8 +30,10 @@ import com.sun.xml.internal.ws.api.message.Packet;
 import com.sun.xml.internal.ws.api.pipe.*;
 import com.sun.xml.internal.ws.api.pipe.helper.AbstractTubeImpl;
 import com.sun.istack.internal.NotNull;
+import com.sun.xml.internal.ws.developer.HttpConfigFeature;
 
 import javax.xml.ws.BindingProvider;
+import javax.xml.ws.WebServiceFeature;
 
 /**
  * Proxy transport {@link Tube} and {@link Pipe} that lazily determines the
@@ -58,16 +60,31 @@ public final class DeferredTransportPipe extends AbstractTubeImpl {
     private final ClassLoader classLoader;
     private final ClientTubeAssemblerContext context;
 
-    public DeferredTransportPipe(ClassLoader classLoader, ClientPipeAssemblerContext context) {
-        this(classLoader, new ClientTubeAssemblerContext(context.getAddress(), context.getWsdlModel(),
-                context.getService(), context.getBinding(), context.getContainer()));
-    }
-
     public DeferredTransportPipe(ClassLoader classLoader, ClientTubeAssemblerContext context) {
         this.classLoader = classLoader;
         this.context = context;
+        if (context.getBinding().getFeature(HttpConfigFeature.class) == null) {
+            context.getBinding().getFeatures().mergeFeatures(
+                    new WebServiceFeature[] { new HttpConfigFeature() }, false);
+        }
+        //See if we can create the transport pipe from the available information.
+        try {
+            this.transport = TransportTubeFactory.create(classLoader, context);
+            this.address = context.getAddress();
+        } catch(Exception e) {
+            //No problem, transport will be initialized while processing the requests
+        }
     }
 
+    public DeferredTransportPipe(DeferredTransportPipe that, TubeCloner cloner) {
+        super(that,cloner);
+        this.classLoader = that.classLoader;
+        this.context = that.context;
+        if(that.transport!=null) {
+            this.transport = cloner.copy(that.transport);
+            this.address = that.address;
+       }
+    }
     public NextAction processException(@NotNull Throwable t) {
         return transport.processException(t);
     }
@@ -91,10 +108,12 @@ public final class DeferredTransportPipe extends AbstractTubeImpl {
         ClientTubeAssemblerContext newContext = new ClientTubeAssemblerContext(
             request.endpointAddress,
             context.getWsdlModel(),
-            context.getService(),
+            context.getBindingProvider(),
             context.getBinding(),
             context.getContainer(),
-            context.getCodec().copy()
+            context.getCodec().copy(),
+            context.getSEIModel(),
+            context.getSEI()
         );
 
         address = request.endpointAddress;
@@ -106,7 +125,9 @@ public final class DeferredTransportPipe extends AbstractTubeImpl {
     }
 
     public NextAction processResponse(@NotNull Packet response) {
-        return transport.processResponse(response);
+        if (transport != null)
+                return transport.processResponse(response);
+        return doReturnWith(response);
     }
 
     public void preDestroy() {
@@ -118,17 +139,6 @@ public final class DeferredTransportPipe extends AbstractTubeImpl {
     }
 
     public DeferredTransportPipe copy(TubeCloner cloner) {
-        DeferredTransportPipe copy = new DeferredTransportPipe(classLoader,context);
-        cloner.add(this,copy);
-
-        // TODO Is the following thread-safe ??
-        // copied pipeline is still likely to work with the same endpoint address,
-        // so also copy the cached transport pipe, if any
-        if(transport!=null) {
-            copy.transport = ((PipeCloner)cloner).copy(this.transport);
-            copy.address = this.address;
-        }
-
-        return copy;
+        return new DeferredTransportPipe(this,cloner);
     }
 }

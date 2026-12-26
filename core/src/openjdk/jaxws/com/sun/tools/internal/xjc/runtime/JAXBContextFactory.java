@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -96,7 +96,7 @@ public class JAXBContextFactory {
                 name = name.substring(0,name.length()-DOT_OBJECT_FACTORY.length())+IMPL_DOT_OBJECT_FACTORY;
 
                 try {
-                    c = c.getClassLoader().loadClass(name);
+                    c = getClassClassLoader(c).loadClass(name);
                 } catch (ClassNotFoundException e) {
                     throw new JAXBException(e);
                 }
@@ -153,4 +153,18 @@ public class JAXBContextFactory {
         // delegate to the JAXB provider in the system
         return JAXBContext.newInstance(classes.toArray(new Class[classes.size()]),properties);
     }
+
+    private static ClassLoader getClassClassLoader(final Class c) {
+        if (System.getSecurityManager() == null) {
+            return c.getClassLoader();
+        } else {
+            return (ClassLoader) java.security.AccessController.doPrivileged(
+                    new java.security.PrivilegedAction() {
+                        public java.lang.Object run() {
+                            return c.getClassLoader();
+                        }
+                    });
+        }
+    }
+
 }

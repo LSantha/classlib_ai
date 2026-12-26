@@ -36,7 +36,7 @@ import javax.activation.MimeType;
  * constructor. It also contains improved MIME parsing in the <code>equals
  * </code> method. Except for the improved parsing, its semantics are
  * identical to that of the JDK's DataFlavor class.
- * 
+ *
  * @since 1.6
  */
 
@@ -77,13 +77,13 @@ public class ActivationDataFlavor extends DataFlavor {
      * @param humanPresentableName the human presentable name of the flavor
      */
     public ActivationDataFlavor(Class representationClass,
-		      String mimeType, String humanPresentableName) {
-	super(mimeType, humanPresentableName); // need to call super
+                      String mimeType, String humanPresentableName) {
+        super(mimeType, humanPresentableName); // need to call super
 
-	// init private variables:
-	this.mimeType = mimeType;
-	this.humanPresentableName = humanPresentableName;
-	this.representationClass = representationClass;
+        // init private variables:
+        this.mimeType = mimeType;
+        this.humanPresentableName = humanPresentableName;
+        this.representationClass = representationClass;
     }
 
     /**
@@ -104,11 +104,11 @@ public class ActivationDataFlavor extends DataFlavor {
      * @param humanPresentableName the human presentable name of the flavor
      */
     public ActivationDataFlavor(Class representationClass,
-				String humanPresentableName) {
-	super(representationClass, humanPresentableName);
-	this.mimeType = super.getMimeType();
-	this.representationClass = representationClass;
-      	this.humanPresentableName = humanPresentableName;
+                                String humanPresentableName) {
+        super(representationClass, humanPresentableName);
+        this.mimeType = super.getMimeType();
+        this.representationClass = representationClass;
+        this.humanPresentableName = humanPresentableName;
     }
 
     /**
@@ -127,63 +127,63 @@ public class ActivationDataFlavor extends DataFlavor {
      * @param humanPresentableName the human presentable name of the flavor
      */
     public ActivationDataFlavor(String mimeType, String humanPresentableName) {
-	super(mimeType, humanPresentableName);
-	this.mimeType = mimeType;
-	try {
-	    this.representationClass = Class.forName("java.io.InputStream");
-	} catch (ClassNotFoundException ex) {
-	    // XXX - should never happen, ignore it
-	}
-      	this.humanPresentableName = humanPresentableName;
+        super(mimeType, humanPresentableName);
+        this.mimeType = mimeType;
+        try {
+            this.representationClass = Class.forName("java.io.InputStream");
+        } catch (ClassNotFoundException ex) {
+            // XXX - should never happen, ignore it
+        }
+        this.humanPresentableName = humanPresentableName;
     }
 
     /**
      * Return the MIME type for this DataFlavor.
      *
-     * @return	the MIME type
+     * @return  the MIME type
      */
     public String getMimeType() {
-	return mimeType;
+        return mimeType;
     }
 
     /**
      * Return the representation class.
      *
-     * @return	the representation class
+     * @return  the representation class
      */
     public Class getRepresentationClass() {
-	return representationClass;
+        return representationClass;
     }
 
     /**
      * Return the Human Presentable name.
      *
-     * @return	the human presentable name
+     * @return  the human presentable name
      */
     public String getHumanPresentableName() {
-	return humanPresentableName;
+        return humanPresentableName;
     }
 
     /**
      * Set the human presentable name.
      *
-     * @param humanPresentableName	the name to set
+     * @param humanPresentableName      the name to set
      */
     public void setHumanPresentableName(String humanPresentableName) {
-	this.humanPresentableName = humanPresentableName;
+        this.humanPresentableName = humanPresentableName;
     }
 
     /**
      * Compares the DataFlavor passed in with this DataFlavor; calls
      * the <code>isMimeTypeEqual</code> method.
      *
-     * @param dataFlavor	the DataFlavor to compare with
-     * @return			true if the MIME type and representation class
-     *				are the same
+     * @param dataFlavor        the DataFlavor to compare with
+     * @return                  true if the MIME type and representation class
+     *                          are the same
      */
     public boolean equals(DataFlavor dataFlavor) {
-	return (isMimeTypeEqual(dataFlavor) &&
-	 	dataFlavor.getRepresentationClass() == representationClass);
+        return (isMimeTypeEqual(dataFlavor) &&
+                dataFlavor.getRepresentationClass() == representationClass);
     }
 
     /**
@@ -195,21 +195,21 @@ public class ActivationDataFlavor extends DataFlavor {
      * Framework. This provides a more robust comparison than is normally
      * available in the DataFlavor class.
      *
-     * @param mimeType	the MIME type
-     * @return		true if the same MIME type
+     * @param mimeType  the MIME type
+     * @return          true if the same MIME type
      */
     public boolean isMimeTypeEqual(String mimeType) {
-	MimeType mt = null;
-	try {
-	    if (mimeObject == null)
-		mimeObject = new MimeType(this.mimeType);
-	    mt = new MimeType(mimeType);
+        MimeType mt = null;
+        try {
+            if (mimeObject == null)
+                mimeObject = new MimeType(this.mimeType);
+            mt = new MimeType(mimeType);
         } catch (MimeTypeParseException e) {
             // something didn't parse, do a crude comparison
             return this.mimeType.equalsIgnoreCase(mimeType);
         }
 
-	return mimeObject.match(mt);
+        return mimeObject.match(mt);
     }
 
     /**
@@ -222,14 +222,14 @@ public class ActivationDataFlavor extends DataFlavor {
      * return the normalized representation of the parameterValue.
      * This method is never invoked by this implementation.
      *
-     * @param parameterName	the parameter name
-     * @param parameterValue	the parameter value
-     * @return			the normalized parameter value
+     * @param parameterName     the parameter name
+     * @param parameterValue    the parameter value
+     * @return                  the normalized parameter value
      * @deprecated
      */
     protected String normalizeMimeTypeParameter(String parameterName,
-						String parameterValue) {
-	return parameterValue;
+                                                String parameterValue) {
+        return parameterValue;
     }
 
     /**
@@ -240,11 +240,11 @@ public class ActivationDataFlavor extends DataFlavor {
      * where none are present in the MIME type string passed in.
      * This method is never invoked by this implementation.
      *
-     * @param mimeType	the MIME type
-     * @return		the normalized MIME type
+     * @param mimeType  the MIME type
+     * @return          the normalized MIME type
      * @deprecated
      */
     protected String normalizeMimeType(String mimeType) {
-	return mimeType;
+        return mimeType;
     }
 }

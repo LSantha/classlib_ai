@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 /*
  * @(#)ParseException.java    1.3 02/03/27
  */
@@ -33,7 +34,7 @@ package com.sun.xml.internal.messaging.saaj.packaging.mime.internet;
 import com.sun.xml.internal.messaging.saaj.packaging.mime.MessagingException;
 
 /**
- * The exception thrown due to an error in parsing RFC822 
+ * The exception thrown due to an error in parsing RFC822
  * or MIME headers
  *
  * @author John Mani
@@ -45,14 +46,14 @@ public class ParseException extends MessagingException {
      * Constructs a ParseException with no detail message.
      */
     public ParseException() {
-	super();
+        super();
     }
 
     /**
      * Constructs a ParseException with the specified detail message.
-     * @param s		the detail message
+     * @param s         the detail message
      */
     public ParseException(String s) {
-	super(s);
+        super(s);
     }
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,7 +23,6 @@
  * questions.
  */
 
-
 package com.sun.tools.internal.ws.wsdl.parser;
 
 import com.sun.tools.internal.ws.wsdl.document.WSDLConstants;
@@ -45,35 +44,40 @@ public class WSDLInternalizationLogic implements InternalizationLogic{
      * and parses those documents referenced by them.
      */
     private static final class ReferenceFinder extends AbstractReferenceFinderImpl {
-        ReferenceFinder( DOMForest parent ) {
+        ReferenceFinder( DOMForest parent) {
             super(parent);
         }
 
+        @Override
         protected String findExternalResource( String nsURI, String localName, Attributes atts) {
             if(WSDLConstants.NS_WSDL.equals(nsURI) && "import".equals(localName)){
-                if(parent.isExtensionMode()){
-                    //TODO: add support for importing schema using wsdl:import
-                }
+//                if(parent.isExtensionMode()){
+//                    //TODO: add support for importing schema using wsdl:import
+//                }
                 return atts.getValue("location");
             }
-            /*
-            We don't need to do this anymore, JAXB handles the schema imports, includes etc.
 
-            else if(SchemaConstants.NS_XSD.equals(nsURI) && "import".equals(localName)){
-                return atts.getValue("schemaLocation");
+            // We don't need to do this anymore, JAXB handles the schema imports, includes etc., but this is useful for the clientJar option in
+            // fetching  the imported schemas to package in the jar..
+            if (parent.options.clientjar != null) {
+                if (SchemaConstants.NS_XSD.equals(nsURI) && "import".equals(localName)) {
+                    return atts.getValue("schemaLocation");
+                }
             }
-            */
             return null;
         }
     }
+    @Override
     public XMLFilterImpl createExternalReferenceFinder(DOMForest parent) {
         return new ReferenceFinder(parent);
     }
 
+    @Override
     public boolean checkIfValidTargetNode(DOMForest parent, Element bindings, Element target) {
         return false;
     }
 
+    @Override
     public Element refineSchemaTarget(Element target) {
         // look for existing xs:annotation
         Element annotation = DOMUtils.getFirstChildElement(target, Constants.NS_XSD, "annotation");
@@ -88,9 +92,10 @@ public class WSDLInternalizationLogic implements InternalizationLogic{
             appinfo = insertXMLSchemaElement( annotation, "appinfo" );
 
         return appinfo;
-        
+
     }
 
+    @Override
     public Element refineWSDLTarget(Element target){
         // look for existing xs:annotation
         Element JAXWSBindings = DOMUtils.getFirstChildElement(target, JAXWSBindingsConstants.NS_JAXWS_BINDINGS, "bindings");
@@ -114,7 +119,7 @@ public class WSDLInternalizationLogic implements InternalizationLogic{
 
         return child;
     }
-    
+
 
     /**
      * Creates a new XML Schema element of the given local name

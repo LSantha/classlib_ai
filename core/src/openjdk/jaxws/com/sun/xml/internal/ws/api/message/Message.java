@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.api.message;
 
 import com.sun.istack.internal.NotNull;
@@ -33,6 +34,7 @@ import com.sun.xml.internal.ws.api.WSBinding;
 import com.sun.xml.internal.ws.api.addressing.AddressingVersion;
 import com.sun.xml.internal.ws.api.model.JavaMethod;
 import com.sun.xml.internal.ws.api.model.SEIModel;
+import com.sun.xml.internal.ws.api.model.WSDLOperationMapping;
 import com.sun.xml.internal.ws.api.model.wsdl.WSDLBoundOperation;
 import com.sun.xml.internal.ws.api.model.wsdl.WSDLBoundPortType;
 import com.sun.xml.internal.ws.api.model.wsdl.WSDLPort;
@@ -41,7 +43,9 @@ import com.sun.xml.internal.ws.api.pipe.Pipe;
 import com.sun.xml.internal.ws.api.streaming.XMLStreamReaderFactory;
 import com.sun.xml.internal.ws.client.dispatch.DispatchImpl;
 import com.sun.xml.internal.ws.message.AttachmentSetImpl;
+import com.sun.xml.internal.ws.message.StringHeader;
 import com.sun.xml.internal.ws.message.jaxb.JAXBMessage;
+import com.sun.xml.internal.ws.spi.db.XMLBridge;
 import com.sun.xml.internal.ws.fault.SOAPFaultBuilder;
 import com.sun.xml.internal.org.jvnet.staxex.XMLStreamReaderEx;
 import com.sun.xml.internal.org.jvnet.staxex.XMLStreamWriterEx;
@@ -53,9 +57,9 @@ import org.xml.sax.SAXParseException;
 import javax.xml.bind.JAXBException;
 import javax.xml.bind.Unmarshaller;
 import javax.xml.namespace.QName;
+import javax.xml.soap.MimeHeaders;
 import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
-import javax.xml.soap.Detail;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 import javax.xml.stream.XMLStreamWriter;
@@ -65,6 +69,8 @@ import javax.xml.ws.WebServiceException;
 import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -204,14 +210,14 @@ public abstract class Message {
      * <h3>Implementation Note</h3>
      * <p>
      * {@link Message} implementation is allowed to defer
-     * the construction of {@link HeaderList} object. So
+     * the construction of {@link MessageHeaders} object. So
      * if you only want to check for the existence of any header
      * element, use {@link #hasHeaders()}.
      *
      * @return
      *      always return the same non-null object.
      */
-    public abstract @NotNull HeaderList getHeaders();
+    public abstract @NotNull MessageHeaders getHeaders();
 
     /**
      * Gets the attachments of this message
@@ -236,12 +242,25 @@ public abstract class Message {
 
     private WSDLBoundOperation operation = null;
 
+    private WSDLOperationMapping wsdlOperationMapping = null;
+
+    private MessageMetadata messageMetadata = null;
+
+    public void setMessageMedadata(MessageMetadata metadata) {
+        messageMetadata = metadata;
+    }
+
+
     /**
      * Returns the operation of which this message is an instance of.
      *
      * <p>
      * This method relies on {@link WSDLBoundPortType#getOperation(String, String)} but
      * it does so in an efficient way.
+     *
+     * @deprecated  It is not always possible to uniquely identify the WSDL Operation from just the
+     * information in the Message. Instead, Use {@link com.sun.xml.internal.ws.api.message.Packet#getWSDLOperation()}
+     * to get it correctly.
      *
      * <p>
      * This method works only for a request. A pipe can determine an operation for a request,
@@ -259,7 +278,12 @@ public abstract class Message {
      *      or when we are on the client and the user appliation sends a random DOM through
      *      {@link Dispatch}, so this error needs to be handled gracefully.
      */
+    @Deprecated
     public final @Nullable WSDLBoundOperation getOperation(@NotNull WSDLBoundPortType boundPortType) {
+        if (operation == null && messageMetadata != null) {
+            if (wsdlOperationMapping == null) wsdlOperationMapping = messageMetadata.getWSDLOperationMapping();
+            if (wsdlOperationMapping != null) operation = wsdlOperationMapping.getWSDLBoundOperation();
+        }
         if(operation==null)
             operation = boundPortType.getOperation(getPayloadNamespaceURI(),getPayloadLocalPart());
         return operation;
@@ -268,7 +292,12 @@ public abstract class Message {
     /**
      * The same as {@link #getOperation(WSDLBoundPortType)} but
      * takes {@link WSDLPort} for convenience.
+     *
+     * @deprecated  It is not always possible to uniquely identify the WSDL Operation from just the
+     * information in the Message. Instead, Use {@link com.sun.xml.internal.ws.api.message.Packet#getWSDLOperation()}
+     * to get it correctly.
      */
+    @Deprecated
     public final @Nullable WSDLBoundOperation getOperation(@NotNull WSDLPort port) {
         return getOperation(port.getBinding());
     }
@@ -276,6 +305,9 @@ public abstract class Message {
     /**
      * Returns the java Method of which this message is an instance of.
      *
+     * It is not always possible to uniquely identify the WSDL Operation from just the
+     * information in the Message. Instead, Use {@link com.sun.xml.internal.ws.api.message.Packet#getWSDLOperation()}
+     * to get the QName of the associated wsdl operation correctly.
      *
      * <p>
      * This method works only for a request. A pipe can determine a {@link Method}
@@ -295,7 +327,15 @@ public abstract class Message {
      *      DOM through {@link Dispatch}, so this error needs to be handled
      *      gracefully.
      */
+    @Deprecated
     public final @Nullable JavaMethod getMethod(@NotNull SEIModel seiModel) {
+        if (wsdlOperationMapping == null && messageMetadata != null) {
+            wsdlOperationMapping = messageMetadata.getWSDLOperationMapping();
+        }
+        if (wsdlOperationMapping != null) {
+            return wsdlOperationMapping.getJavaMethod();
+        }
+        //fall back to the original logic which could be incorrect ...
         String localPart = getPayloadLocalPart();
         String nsUri;
         if (localPart == null) {
@@ -476,7 +516,7 @@ public abstract class Message {
      * @throws SOAPException
      *      if there's any error while creating a {@link SOAPMessage}.
      */
-    public abstract SOAPMessage readAsSOAPMessage() throws SOAPException ;
+    public abstract SOAPMessage readAsSOAPMessage() throws SOAPException;
 
     /**
      * Creates the equivalent {@link SOAPMessage} from this message. It also uses
@@ -493,6 +533,28 @@ public abstract class Message {
         return readAsSOAPMessage();
     }
 
+    public static Map<String, List<String>> getTransportHeaders(Packet packet) {
+        return getTransportHeaders(packet, packet.getState().isInbound());
+    }
+
+    public static Map<String, List<String>> getTransportHeaders(Packet packet, boolean inbound) {
+        Map<String, List<String>> headers = null;
+        String key = inbound ? Packet.INBOUND_TRANSPORT_HEADERS : Packet.OUTBOUND_TRANSPORT_HEADERS;
+        if (packet.supports(key)) {
+            headers = (Map<String, List<String>>)packet.get(key);
+        }
+        return headers;
+    }
+
+    public static void addSOAPMimeHeaders(MimeHeaders mh, Map<String, List<String>> headers) {
+        for(Map.Entry<String, List<String>> e : headers.entrySet()) {
+            if (!e.getKey().equalsIgnoreCase("Content-Type")) {
+                for(String value : e.getValue()) {
+                    mh.addHeader(e.getKey(), value);
+                }
+            }
+        }
+    }
     /**
      * Reads the payload as a JAXB object by using the given unmarshaller.
      *
@@ -508,12 +570,25 @@ public abstract class Message {
      *
      * This consumes the message.
      *
+     * @deprecated
      * @return null
      *      if there's no payload.
      * @throws JAXBException
      *      If JAXB reports an error during the processing.
      */
     public abstract <T> T readPayloadAsJAXB(Bridge<T> bridge) throws JAXBException;
+
+    /**
+     * Reads the payload as a Data-Bond object
+     *
+     * This consumes the message.
+     *
+     * @return null
+     *      if there's no payload.
+     * @throws JAXBException
+     *      If JAXB reports an error during the processing.
+     */
+    public abstract <T> T readPayloadAsJAXB(XMLBridge<T> bridge) throws JAXBException;
 
     /**
      * Reads the payload as a {@link XMLStreamReader}
@@ -535,6 +610,10 @@ public abstract class Message {
      * <p>
      * This method provides an opportunity for implementations to reuse
      * any reusable resources needed for representing the payload.
+     *
+     * <p>
+     * This method may not be called more than once since it may have
+     * released the reusable resources.
      */
     public void consume() {}
 
@@ -650,8 +729,6 @@ public abstract class Message {
     // and move the discussion about life scope there.
     public abstract Message copy();
 
-    private String uuid;
-
     /**
      * Retuns a unique id for the message. The id can be used for various things,
      * like debug assistance, logging, and MIME encoding(say for boundary).
@@ -671,6 +748,7 @@ public abstract class Message {
      * @param binding object created by {@link BindingID#createBinding()}
      *
      * @return unique id for the message
+     * @deprecated
      */
     public @NotNull String getID(@NotNull WSBinding binding) {
         return getID(binding.getAddressingVersion(), binding.getSOAPVersion());
@@ -683,16 +761,29 @@ public abstract class Message {
      * @param av WS-Addressing version
      * @param sv SOAP version
      * @return unique id for the message
+     * @deprecated
      */
     public @NotNull String getID(AddressingVersion av, SOAPVersion sv) {
+        String uuid = null;
+        if (av != null) {
+            uuid = AddressingUtils.getMessageID(getHeaders(), av, sv);
+        }
         if (uuid == null) {
-            if (av != null) {
-                uuid = getHeaders().getMessageID(av, sv);
-            }
-            if (uuid == null) {
-                uuid = "uuid:" + UUID.randomUUID().toString();
-            }
+            uuid = generateMessageID();
+            getHeaders().add(new StringHeader(av.messageIDTag, uuid));
         }
         return uuid;
+    }
+
+    /**
+     * Generates a UUID suitable for use as a MessageID value
+     * @return generated UUID
+     */
+    public static String generateMessageID() {
+        return "uuid:" + UUID.randomUUID().toString();
+    }
+
+    public SOAPVersion getSOAPVersion() {
+        return null;
     }
 }

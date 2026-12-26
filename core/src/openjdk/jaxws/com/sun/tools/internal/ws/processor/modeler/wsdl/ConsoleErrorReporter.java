@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -31,6 +31,7 @@ import org.xml.sax.SAXParseException;
 
 import java.io.OutputStream;
 import java.io.PrintStream;
+import java.net.UnknownHostException;
 
 public class ConsoleErrorReporter extends ErrorReceiver {
 
@@ -54,7 +55,11 @@ public class ConsoleErrorReporter extends ErrorReceiver {
         if(debug)
             e.printStackTrace();
         hasError = true;
-        print(WscompileMessages.WSIMPORT_ERROR_MESSAGE(e.getMessage()), e);
+        if((e.getSystemId() == null && e.getPublicId() == null) && (e.getCause() instanceof UnknownHostException)) {
+            print(WscompileMessages.WSIMPORT_ERROR_MESSAGE(e.toString()), e);
+        } else {
+            print(WscompileMessages.WSIMPORT_ERROR_MESSAGE(e.getMessage()), e);
+        }
     }
 
 

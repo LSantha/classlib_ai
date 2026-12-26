@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,7 +23,6 @@
  * questions.
  */
 
-
 package com.sun.xml.internal.xsom;
 
 import org.xml.sax.Locator;
@@ -32,8 +31,8 @@ import com.sun.xml.internal.xsom.parser.AnnotationParser;
 /**
  * <a href="http://www.w3.org/TR/xmlschema-1/#Annotation_details">
  * XML Schema annotation</a>.
- * 
- * 
+ *
+ *
  */
 public interface XSAnnotation
 {
@@ -42,7 +41,7 @@ public interface XSAnnotation
      * <p>
      * annotations are parsed by the user-specified
      * {@link AnnotationParser}.
-     * 
+     *
      * @return may return null
      */
     Object getAnnotation();

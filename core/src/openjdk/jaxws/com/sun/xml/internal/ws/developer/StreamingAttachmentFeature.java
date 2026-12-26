@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,6 +22,7 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.xml.internal.ws.developer;
 
 import com.sun.xml.internal.ws.api.FeatureConstructor;
@@ -30,6 +31,9 @@ import com.sun.istack.internal.Nullable;
 import javax.xml.ws.WebServiceFeature;
 
 import com.sun.xml.internal.org.jvnet.mimepull.MIMEConfig;
+
+import com.sun.org.glassfish.gmbal.ManagedAttribute;
+import com.sun.org.glassfish.gmbal.ManagedData;
 
 /**
  * Proxy needs to be created with this feature to configure StreamingAttachment
@@ -48,9 +52,10 @@ import com.sun.xml.internal.org.jvnet.mimepull.MIMEConfig;
  *
  * @author Jitendra Kotamraju
  */
+@ManagedData
 public final class StreamingAttachmentFeature extends WebServiceFeature {
     /**
-     * Constant value identifying the {@link @StreamingAttachment} feature.
+     * Constant value identifying the {@link StreamingAttachment} feature.
      */
     public static final String ID = "http://jax-ws.dev.java.net/features/mime";
 
@@ -71,6 +76,7 @@ public final class StreamingAttachmentFeature extends WebServiceFeature {
         this.memoryThreshold = memoryThreshold;
     }
 
+    @ManagedAttribute
     public String getID() {
         return ID;
     }
@@ -81,6 +87,7 @@ public final class StreamingAttachmentFeature extends WebServiceFeature {
      *
      * @return
      */
+    @ManagedAttribute
     public MIMEConfig getConfig() {
         if (config == null) {
             config = new MIMEConfig();
@@ -110,7 +117,7 @@ public final class StreamingAttachmentFeature extends WebServiceFeature {
      * After this threshold(no of bytes), large attachments are
      * written to file system
      */
-    public void setMemoryThreshold(int memoryThreshold) {
+    public void setMemoryThreshold(long memoryThreshold) {
         this.memoryThreshold = memoryThreshold;
     }
 

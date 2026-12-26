@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -25,7 +25,6 @@
  * THIS FILE WAS MODIFIED BY SUN MICROSYSTEMS, INC.
  */
 
-
 package com.sun.xml.internal.fastinfoset.stax.events;
 
 import javax.xml.stream.events.EntityDeclaration;
@@ -38,22 +37,22 @@ public class EntityDeclarationImpl extends EventBase implements EntityDeclaratio
     private String _entityName;
     private String _replacement;
     private String _notationName;
-    
+
     /** Creates a new instance of EntityDeclarationImpl */
     public EntityDeclarationImpl() {
         init();
     }
-    
+
     public EntityDeclarationImpl(String entityName , String replacement){
         init();
         _entityName = entityName;
         _replacement = replacement;
     }
-    
+
     /**
     * The entity's public identifier, or null if none was given
     * @return the public ID for this declaration or null
-    */    
+    */
     public String getPublicId(){
         return _publicId;
     }
@@ -64,7 +63,7 @@ public class EntityDeclarationImpl extends EventBase implements EntityDeclaratio
     */
     public String getSystemId(){
         return _systemId;
-    }    
+    }
 
     /**
     * The entity's name
@@ -73,7 +72,7 @@ public class EntityDeclarationImpl extends EventBase implements EntityDeclaratio
     public String getName(){
         return _entityName;
     }
-    
+
     /**
     * The name of the associated notation.
     * @return the notation name
@@ -100,31 +99,31 @@ public class EntityDeclarationImpl extends EventBase implements EntityDeclaratio
     public String getBaseURI() {
         return _baseURI;
     }
-  
+
     public void setPublicId(String publicId) {
         _publicId = publicId;
     }
-    
+
     public void setSystemId(String systemId) {
         _systemId = systemId;
     }
-    
+
     public void setBaseURI(String baseURI) {
         _baseURI = baseURI;
     }
-    
+
     public void setName(String entityName){
         _entityName = entityName;
-    }    
-    
+    }
+
     public void setReplacementText(String replacement){
         _replacement = replacement;
     }
-        
+
     public void setNotationName(String notationName){
         _notationName = notationName;
     }
-        
+
     protected void init(){
         setEventType(ENTITY_DECLARATION);
     }

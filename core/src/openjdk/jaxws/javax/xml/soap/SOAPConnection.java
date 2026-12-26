@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,12 +22,6 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
-/*
- * $Id: SOAPConnection.java,v 1.13 2006/03/30 00:59:40 ofung Exp $
- * $Revision: 1.13 $
- * $Date: 2006/03/30 00:59:40 $
- */
-
 
 package javax.xml.soap;
 
@@ -90,12 +84,12 @@ public abstract class SOAPConnection {
                                 throws SOAPException {
         throw new UnsupportedOperationException("All subclasses of SOAPConnection must override get()");
     }
-    
+
     /**
      * Closes this <code>SOAPConnection</code> object.
      *
      * @throws SOAPException if there is a SOAP error
      */
-    public abstract void close() 
-        throws SOAPException; 
+    public abstract void close()
+        throws SOAPException;
 }

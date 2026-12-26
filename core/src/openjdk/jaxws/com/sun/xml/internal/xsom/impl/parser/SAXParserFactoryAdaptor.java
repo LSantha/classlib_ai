@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -23,7 +23,6 @@
  * questions.
  */
 
-
 package com.sun.xml.internal.xsom.impl.parser;
 
 import com.sun.xml.internal.xsom.parser.XMLParser;
@@ -42,34 +41,36 @@ import java.io.IOException;
 /**
  * {@link SAXParserFactory} implementation that ultimately
  * uses {@link XMLParser} to parse documents.
- * 
+ *
+ * @deprecated
+ *
  * @author
  *     Kohsuke Kawaguchi (kohsuke.kawaguchi@sun.com)
  */
 public class SAXParserFactoryAdaptor extends SAXParserFactory {
-    
+
     private final XMLParser parser;
-    
+
     public SAXParserFactoryAdaptor( XMLParser _parser ) {
         this.parser = _parser;
     }
-    
+
     public SAXParser newSAXParser() throws ParserConfigurationException, SAXException {
         return new SAXParserImpl();
     }
 
     public void setFeature(String name, boolean value) {
-        ;
+        throw new UnsupportedOperationException("XSOM parser does not support JAXP features.");
     }
 
     public boolean getFeature(String name) {
         return false;
     }
-    
+
     private class SAXParserImpl extends SAXParser
     {
         private final XMLReaderImpl reader = new XMLReaderImpl();
-        
+
         /**
          * @deprecated
          */
@@ -96,7 +97,7 @@ public class SAXParserFactoryAdaptor extends SAXParserFactory {
             return null;
         }
     }
-    
+
     private class XMLReaderImpl extends XMLFilterImpl
     {
         public void parse(InputSource input) throws IOException, SAXException {

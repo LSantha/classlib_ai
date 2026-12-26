@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -36,7 +36,7 @@ package com.sun.xml.internal.bind.api;
  * <p>
  * This object allows you to treat multiple unrelated JAXB beans as a single tree.
  * This in turn allows you to marshal this tree in one marshal method invocation,
- * which is faster than multiple invocations of the marshal method. 
+ * which is faster than multiple invocations of the marshal method.
  *
  * <p>
  * The binding of this class is always known to {@link JAXBRIContext}, so it can be

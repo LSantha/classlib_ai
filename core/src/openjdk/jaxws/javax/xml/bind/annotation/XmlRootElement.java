@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2004, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -37,22 +37,22 @@ import static java.lang.annotation.ElementType.TYPE;
  * <p> <b>Usage</b> </p>
  * <p>
  * The &#64;XmlRootElement annotation can be used with the following program
- * elements: 
- * <ul> 
+ * elements:
+ * <ul>
  *   <li> a top level class </li>
  *   <li> an enum type </li>
  * </ul>
  *
  * <p>See "Package Specification" in javax.xml.bind.package javadoc for
  * additional common information.</p>
- * 
+ *
  * <p>
- * When a top level class or an enum type is annotated with the 
- * &#64;XmlRootElement annotation, then its value is represented 
+ * When a top level class or an enum type is annotated with the
+ * &#64;XmlRootElement annotation, then its value is represented
  * as XML element in an XML document.
  *
  * <p> This annotation can be used with the following annotations:
- * {@link XmlType}, {@link XmlEnum}, {@link XmlAccessorType}, 
+ * {@link XmlType}, {@link XmlEnum}, {@link XmlAccessorType},
  * {@link XmlAccessorOrder}.
  * <p>
 
@@ -73,33 +73,33 @@ import static java.lang.annotation.ElementType.TYPE;
  *     marshal( new Point(3,5), System.out);
  * </pre>
  *
- * <pre><xmp>
- *     <!-- Example: XML output -->
- *     <point>
- *       <x> 3 </x>
- *       <y> 5 </y>
- *     </point>
- * </xmp></pre>
+ * <pre>
+ *     &lt;!-- Example: XML output -->
+ *     &lt;point>
+ *       &lt;x> 3 </x>
+ *       &lt;y> 5 </y>
+ *     &lt;/point>
+ * </pre>
  *
  * The annotation causes an global element declaration to be produced
  * in the schema. The global element declaration is associated with
  * the XML schema type to which the class is mapped.
  *
- * <pre><xmp>
- *     <!-- Example: XML schema definition -->
- *     <xs:element name="point" type="point"/>
- *     <xs:complexType name="point">
- *       <xs:sequence>
- *         <xs:element name="x" type="xs:int"/>
- *         <xs:element name="y" type="xs:int"/>
- *       </xs:sequence>
- *     </xs:complexType>
- * </xmp></pre>
+ * <pre>
+ *     &lt;!-- Example: XML schema definition -->
+ *     &lt;xs:element name="point" type="point"/>
+ *     &lt;xs:complexType name="point">
+ *       &lt;xs:sequence>
+ *         &lt;xs:element name="x" type="xs:int"/>
+ *         &lt;xs:element name="y" type="xs:int"/>
+ *       &lt;/xs:sequence>
+ *     &lt;/xs:complexType>
+ * </pre>
  *
  * <p>
  *
  * <b>Example 2: Orthogonality to type inheritance </b>
- * 
+ *
  * <p>
  * An element declaration annotated on a type is not inherited by its
  * derived types. The following example shows this.
@@ -111,7 +111,7 @@ import static java.lang.annotation.ElementType.TYPE;
  *         Point3D(int _x,int _y,int _z) {super(_x,_y);z=_z;}
  *     }
  *
- *     //Example: Code fragment corresponding to XML output * 
+ *     //Example: Code fragment corresponding to XML output *
  *     marshal( new Point3D(3,5,0), System.out );
  *
  *     &lt;!-- Example: XML output -->
@@ -174,7 +174,7 @@ public @interface XmlRootElement {
      * local name of the XML element.
      * <p>
      * If the value is "##default", then the name is derived from the
-     * class name. 
+     * class name.
      *
      */
     String name() default "##default";

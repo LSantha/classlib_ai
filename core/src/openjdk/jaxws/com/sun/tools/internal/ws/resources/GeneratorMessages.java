@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1997, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -22,16 +22,17 @@
  * or visit www.oracle.com if you need additional information or have any
  * questions.
  */
+
 package com.sun.tools.internal.ws.resources;
 
-import com.sun.xml.internal.ws.util.localization.Localizable;
-import com.sun.xml.internal.ws.util.localization.LocalizableMessageFactory;
-import com.sun.xml.internal.ws.util.localization.Localizer;
+import com.sun.istack.internal.localization.Localizable;
+import com.sun.istack.internal.localization.LocalizableMessageFactory;
+import com.sun.istack.internal.localization.Localizer;
 
 
 /**
  * Defines string formatting method for each constant in the resource file
- * 
+ *
  */
 public final class GeneratorMessages {
 
@@ -68,7 +69,7 @@ public final class GeneratorMessages {
 
     /**
      * generator error: {0}
-     * 
+     *
      */
     public static String GENERATOR_NESTED_GENERATOR_ERROR(Object arg0) {
         return localizer.localize(localizableGENERATOR_NESTED_GENERATOR_ERROR(arg0));
@@ -80,7 +81,7 @@ public final class GeneratorMessages {
 
     /**
      * internal error (should not happen): {0}
-     * 
+     *
      */
     public static String GENERATOR_INTERNAL_ERROR_SHOULD_NOT_HAPPEN(Object arg0) {
         return localizer.localize(localizableGENERATOR_INTERNAL_ERROR_SHOULD_NOT_HAPPEN(arg0));
@@ -92,7 +93,7 @@ public final class GeneratorMessages {
 
     /**
      * WSDL has some characters which native java encoder can''t encode: "{0}"
-     * 
+     *
      */
     public static String GENERATOR_INDENTINGWRITER_CHARSET_CANTENCODE(Object arg0) {
         return localizer.localize(localizableGENERATOR_INDENTINGWRITER_CHARSET_CANTENCODE(arg0));
@@ -104,22 +105,10 @@ public final class GeneratorMessages {
 
     /**
      * can''t create directory: {0}
-     * 
+     *
      */
     public static String GENERATOR_CANNOT_CREATE_DIR(Object arg0) {
         return localizer.localize(localizableGENERATOR_CANNOT_CREATE_DIR(arg0));
-    }
-
-    public static Localizable localizableGENERATOR_CANT_WRITE(Object arg0) {
-        return messageFactory.getMessage("generator.cant.write", arg0);
-    }
-
-    /**
-     * can''t write file: {0}
-     * 
-     */
-    public static String GENERATOR_CANT_WRITE(Object arg0) {
-        return localizer.localize(localizableGENERATOR_CANT_WRITE(arg0));
     }
 
 }

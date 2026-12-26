@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2005, 2006, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2005, 2010, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -31,8 +31,8 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.RetentionPolicy;
 
-/** 
- * Used to annotate service specific exception classes to customize 
+/**
+ * Used to annotate service specific exception classes to customize
  * to the local and namespace name of the fault element and the name
  * of the fault bean.
  *
@@ -56,4 +56,12 @@ public @interface WebFault {
    *  Fault bean name.
   **/
   public String faultBean() default "";
+
+
+  /**
+   *  wsdl:Message's name. Default name is the exception's class name.
+   *  @since JAX-WS 2.2
+   */
+  public String messageName() default "";
+
 }
