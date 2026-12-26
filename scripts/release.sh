@@ -2,28 +2,43 @@
 set -eu
 
 # Local release helper: create tag, build artifacts, and publish a GitHub Release with artifacts.
-# Usage: ./scripts/release.sh [<tag>|auto] [--dry-run]
+# Usage: ./scripts/release.sh [<tag>|auto] [--dry-run] [--notes-file <file>]
 # If no tag is provided or 'auto' is given, the script will create a date-based tag of the form
 #   YYYY.MM.DD.N
 # where N is a sequence number starting at 1 for each date.
+#
+# Release notes: with --notes-file the given file is the body (curated
+# notes; the md5 lines are appended automatically). Without it the body
+# is a minimal default: "Release <tag>" plus the changelog of commit
+# subjects since the previous classlib-* tag, plus the md5 lines.
 
-# Parse arguments: optional tag (or 'auto') and optional --dry-run
+# Parse arguments: optional tag (or 'auto'), optional --dry-run, optional
+# --notes-file <file> (curated release notes; md5 lines are appended).
 TAG=""
 DRY_RUN=false
-if [ "$#" -eq 0 ]; then
-  TAG=""  # auto
-elif [ "$#" -eq 1 ]; then
-  if [ "$1" = "--dry-run" ]; then
-    DRY_RUN=true
-    TAG=""  # auto
-  else
-    TAG="$1"
-  fi
-else
-  TAG="$1"
-  if [ "${2-}" = "--dry-run" ]; then
-    DRY_RUN=true
-  fi
+NOTES_FILE=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --dry-run) DRY_RUN=true ;;
+    --notes-file)
+      if [ "$#" -lt 2 ]; then
+        echo "error: --notes-file requires an argument" >&2
+        exit 1
+      fi
+      NOTES_FILE="$2"
+      shift
+      ;;
+    --notes-file=*) NOTES_FILE="${1#--notes-file=}" ;;
+    auto) TAG="" ;;  # auto tag
+    *) TAG="$1" ;;
+  esac
+  shift
+done
+
+# A curated notes file replaces the default changelog; validate early.
+if [ -n "$NOTES_FILE" ] && [ ! -f "$NOTES_FILE" ]; then
+  echo "Notes file '$NOTES_FILE' does not exist." >&2
+  exit 1
 fi
 
 # If tag is empty or 'auto', compute date-based tag in the form
@@ -182,8 +197,48 @@ for f in ${ARTS}; do
   [ -f "${f}.md5" ] && echo " - ${f}.md5" || true
 done
 
+# Compose the release notes body: the curated --notes-file when given,
+# else the default changelog (commit subjects since the previous
+# classlib-* tag reachable from HEAD). The md5 lines are always
+# appended; in dry-run they are placeholders because no build ran.
+NOTES_FULL=$(mktemp)
+trap 'rm -f "$NOTES_FULL"' EXIT
+git fetch --tags origin >/dev/null 2>&1 || true
+PREV_TAG=$(git describe --tags --match 'classlib-*' --abbrev=0 2>/dev/null || true)
+{
+  echo "Release $TAG"
+  echo
+  if [ -n "$NOTES_FILE" ]; then
+    cat "$NOTES_FILE"
+    echo
+  elif [ -n "$PREV_TAG" ]; then
+    if [ -n "$(git log --format=%s "$PREV_TAG"..HEAD 2>/dev/null)" ]; then
+      echo "Changes since $PREV_TAG:"
+      echo
+      git log --format=' - %s' "$PREV_TAG"..HEAD
+      echo
+    else
+      echo "No new commits since $PREV_TAG."
+      echo
+    fi
+  fi
+  if [ "$DRY_RUN" = true ]; then
+    echo "md5 classlib.pack.gz: (appended from the sidecar asset)"
+    echo "md5 classlib-src.jar.bz2: (appended from the sidecar asset)"
+  else
+    echo "md5 classlib.pack.gz: $(cat ${ART_DIR}/classlib.pack.gz.md5)"
+    echo "md5 classlib-src.jar.bz2: $(cat ${ART_DIR}/classlib-src.jar.bz2.md5)"
+  fi
+} > "$NOTES_FULL"
+
 if [ "$DRY_RUN" = true ]; then
-  echo "DRY RUN: gh release create $GH_REPO_FLAG $TAG --title $TAG --notes 'Release $TAG' ${ARTS}";
+  echo ""
+  echo "DRY RUN: would create tag $TAG, push it, and create the release with:"
+  echo "  gh release create $GH_REPO_FLAG $TAG --title $TAG --notes-file <notes> ${ARTS} + .md5 sidecars"
+  echo ""
+  echo "--- release notes that would be published ---"
+  cat "$NOTES_FULL"
+  echo "--- end of notes ---"
   exit 0
 fi
 
@@ -210,6 +265,6 @@ if [ -z "$UPLOAD_ARGS" ]; then
   exit 1
 fi
 
-gh release create $GH_REPO_FLAG "$TAG" --title "$TAG" --notes "Release $TAG" $UPLOAD_ARGS
+gh release create $GH_REPO_FLAG "$TAG" --title "$TAG" --notes-file "$NOTES_FULL" $UPLOAD_ARGS
 
 echo "Release $TAG published."

@@ -12,6 +12,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # full history + tags: the release notes step uses git describe
+          # and git log against the previous classlib-* tag
+          fetch-depth: 0
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -55,10 +59,35 @@ jobs:
             fi
           done
 
+      - name: Generate release notes
+        if: steps.check_release.outputs.exists == 'false'
+        run: |
+          set -e
+          TAG=${GITHUB_REF#refs/tags/}
+          PREV=$(git describe --tags --match 'classlib-*' --abbrev=0 2>/dev/null || true)
+          {
+            echo "Release $TAG"
+            echo
+            if [ -n "$PREV" ]; then
+              if [ -n "$(git log --format=%s "$PREV"..HEAD 2>/dev/null)" ]; then
+                echo "Changes since $PREV:"
+                echo
+                git log --format=' - %s' "$PREV"..HEAD
+                echo
+              else
+                echo "No new commits since $PREV."
+                echo
+              fi
+            fi
+            echo "md5 classlib.pack.gz: $(cat all/build/classlib.pack.gz.md5)"
+            echo "md5 classlib-src.jar.bz2: $(cat all/build/classlib-src.jar.bz2.md5)"
+          } > all/build/release-notes.md
+
       - name: Create GitHub Release and upload assets
         if: steps.check_release.outputs.exists == 'false'
         uses: softprops/action-gh-release@v1
         with:
+          body_path: all/build/release-notes.md
           files: |
             all/build/classlib.pack.gz
             all/build/classlib.pack.gz.md5

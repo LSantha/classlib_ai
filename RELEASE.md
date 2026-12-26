@@ -7,6 +7,7 @@ Scope
 -----
 - The GitHub release flow builds the same artifacts the existing Ant build produces and publishes them as GitHub Release assets.
 - The legacy FTP upload (Ant `upload`/`deploy`) remains available for now; FTP metadata (`ftp.properties`) is intentionally not attached to GitHub Releases. This keeps the two publishing channels separate while we migrate.
+- This document covers the classlib_ai-side publish only. The downstream half - pinning the release in the sibling jnode checkout (`jnode_ai/all/lib/classlib.properties`), validating the download path, boot-testing the built CD and following the jnode CI - is covered by the `classlib-release` skill (`.opencode/skills/classlib-release/SKILL.md`).
 
 Tag format used by the release script
 ------------------------------------
@@ -45,12 +46,11 @@ Or provide an explicit tag:
 
 What the script does
 - Computes a tag (auto or uses the given tag).
-- Creates an annotated tag and pushes it to `origin` (unless `--dry-run`).
 - Builds artifacts via the project's Ant build (`./build.sh` with -Djava.runtime.version=1.6 to satisfy the legacy check).
-- Generates per-artifact MD5 checksum files (e.g. `classlib.pack.gz.md5`) and uploads both artifacts and checksum files to the GitHub Release.
-- Creates an annotated tag and pushes it to `origin` (unless `--dry-run`). By default the script also creates the GitHub Release locally; the CI workflow includes a pre-check and will skip publishing if a release for the pushed tag already exists. This prevents duplicate releases when you run the local script.
-- Builds artifacts via the project's Ant build (`./build.sh` with -Djava.runtime.version=1.6 to satisfy the legacy check).
-- Generates per-artifact MD5 checksum files (e.g. `classlib.pack.gz.md5`) and uploads both artifacts and checksum files to the GitHub Release.
+- Verifies the pack200 artifact against the freshly built jar (entry names/counts), so a stale pack cannot ship.
+- Generates per-artifact MD5 checksum files (e.g. `classlib.pack.gz.md5`).
+- Composes the release notes body (see "Release notes" below).
+- Creates an annotated tag and pushes it to `origin` only after the build and verification succeeded (not on `--dry-run`), then creates the GitHub Release locally with the artifacts and the checksum files. The CI workflow includes a pre-check and will skip publishing if a release for the pushed tag already exists; this prevents duplicate releases when you run the local script.
 
 CI-based release
 -----------------
@@ -68,6 +68,24 @@ Artifacts and integrity data
   - `all/build/classlib.pack.gz.md5` (contains the hex MD5 digest)
   - `all/build/classlib-src.jar.bz2.md5`
 - FTP metadata (`ftp.properties`) is produced by the Ant `upload` target and remains part of the FTP workflow only; it is not attached to GitHub Releases.
+
+Release notes
+-------------
+Every release gets a non-empty notes body; the md5 lines are always
+appended at the end.
+- Default (no options): `Release <tag>` plus an automatically generated
+  changelog - the commit subjects since the previous `classlib-*` tag
+  reachable from HEAD - plus the md5 lines.
+- `--notes-file <file>` (or `--notes-file=<file>`): the given file is
+  the body (curated notes - e.g. a main theme line plus the important
+  changes of the release); the md5 lines are appended automatically.
+  This replaces the default changelog.
+- `--dry-run` prints the notes that would be published.
+- The CI fallback (`release.yml`) generates the same default changelog
+  body, so tag-only publishes are no longer empty.
+- Editing after the fact: `gh release edit <tag> --notes-file <file>`.
+- Releases before 2026.12.26 vary: `2026.12.24_*` (CI-published) have
+  empty bodies, `2026.12.25_01` has the old fixed one-liner.
 
 Dry-run details and network behavior
 ------------------------------------
@@ -89,7 +107,7 @@ Troubleshooting
 
 Extending or changing the workflow
 ---------------------------------
-- To add changelog generation, signature files, or alternative checksum algorithms (SHA-256), update `scripts/release.sh` and the workflow accordingly.
+- To add signature files or alternative checksum algorithms (SHA-256), update `scripts/release.sh` and the workflow accordingly. (Changelog generation is built in; see "Release notes".)
 - To re-enable FTP uploads from the GH workflow (not recommended by default), add a step that creates a `jnode.properties` file from repository secrets and runs the Ant `deploy` target. Be cautious: the Ant upload deletes old directories on the remote FTP server and needs correct credentials.
 
 Questions / next steps
@@ -97,3 +115,7 @@ Questions / next steps
   - add an optional `--ftp` flag to the release script to run the Ant `deploy` target (opt-in),
   - switch to SHA-256 checksums for the GH Release assets,
   - or add a retry-on-push loop to handle tag collisions automatically.
+
+Changelog generation in the release notes is implemented (see
+"Release notes"); a curated theme/summary remains a `--notes-file`
+input, not auto-detected.
