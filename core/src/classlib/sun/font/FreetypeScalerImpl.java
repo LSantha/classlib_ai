@@ -170,7 +170,8 @@ final class FreetypeScalerImpl {
     }
 
     private static final class ParsedFont {
-        final MemTrueTypeFont memFont;
+        final CharToGlyphMapper mapper;
+        final byte[] fontData;
         final int unitsPerEm;
         final int numGlyphs;
         final int ascender;
@@ -184,11 +185,25 @@ final class FreetypeScalerImpl {
             new HashMap<Integer, GlyphData>();
 
         ParsedFont(Font2D font2d) {
-            if (!(font2d instanceof MemTrueTypeFont)) {
+            if (font2d instanceof MemTrueTypeFont) {
+                MemTrueTypeFont memFont = (MemTrueTypeFont) font2d;
+                this.fontData = memFont.data;
+                this.mapper = memFont.getMapper();
+            } else if (font2d instanceof TrueTypeFont) {
+                // File-backed font (e.g. installed via
+                // FontManager.registerFontFile): read the same
+                // bytes the memory path uses, via streams only
+                // (the channel-based reads JIT-fail in-guest).
+                TrueTypeFont ttf = (TrueTypeFont) font2d;
+                try {
+                    this.fontData = readAllBytes(ttf.platName);
+                } catch (Exception ex) {
+                    throw new IllegalArgumentException(ex);
+                }
+                this.mapper = ttf.getMapper();
+            } else {
                 throw new IllegalArgumentException("not a MemTrueTypeFont");
             }
-            memFont = (MemTrueTypeFont) font2d;
-            final byte[] fontData = memFont.data;
             final int[] headE = tableEntry(fontData, TrueTypeFont.headTag);
             final int[] maxpE = tableEntry(fontData, TrueTypeFont.maxpTag);
             final int[] hheaE = tableEntry(fontData, TrueTypeFont.hheaTag);
@@ -230,6 +245,24 @@ final class FreetypeScalerImpl {
                 for (int g = 0; g <= numGlyphs; g++) {
                     loca[g] = (int) u32(locaRaw, g * 4);
                 }
+            }
+        }
+
+        private static byte[] readAllBytes(String path) throws Exception {
+            java.io.InputStream in = new java.io.FileInputStream(path);
+            try {
+                java.io.ByteArrayOutputStream bos =
+                    new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) >= 0) {
+                    if (n > 0) {
+                        bos.write(buf, 0, n);
+                    }
+                }
+                return bos.toByteArray();
+            } finally {
+                in.close();
             }
         }
 
@@ -657,7 +690,7 @@ final class FreetypeScalerImpl {
             return 0;
         }
         try {
-            return entry.font.memFont.getMapper().charToGlyph(ch) & 0xffff;
+            return entry.font.mapper.charToGlyph(ch) & 0xffff;
         } catch (Throwable t) {
             return 0;
         }
@@ -832,7 +865,7 @@ final class FreetypeScalerImpl {
         if (ctx == null) {
             return null;
         }
-        return ctx.scaler.font.memFont.getMapper();
+        return ctx.scaler.font.mapper;
     }
 
     static long glyphImage(long ctxId, int glyphCode) {
