@@ -1122,8 +1122,9 @@ public class FontManager {
     // initialised" from "initialised, but the guest GE is not a
     // SunGraphicsEnvironment (sgEnv stays null)". All sgEnv
     // dereferences in this class are null-guarded accordingly;
-    // fonts are served from memory via findViaMemFonts instead
-    // of disk registration.
+    // fonts are registered from the OS side
+    // (FontManagerImpl.registerShippedFonts) instead of disk
+    // registration via fontconfig.
     private static boolean sgEnvInitDone = false;
 
     static void initSGEnv() {
@@ -1736,49 +1737,6 @@ public class FontManager {
      * exist only in some other style. For non-native fonts the scaler
      * may be able to emulate the required style.
      */
-    // @vm-specific: the guest registers no fonts (there are no
-    // fontconfig directories in the image), so the logical /
-    // physical fallbacks below resolve to a NullFont with no
-    // glyphs. Serve the lookup from the TTFs shipped in
-    // jnode-fonts.jar via MemTrueTypeFont instead. The mapping
-    // mirrors FontManagerImpl on the OS side (which serves the
-    // SunGraphics2D native getFont2D path).
-    // @vm-specific cache of memory fonts by shipped file name.
-    // Deliberately NOT stored in fontNameCache: the dialog slot
-    // there is cast to CompositeFont by getDefaultLogicalFont.
-    private static final java.util.Map<String, Font2D> memFontCache =
-        new java.util.HashMap<String, Font2D>();
-
-    private static Font2D findViaMemFonts(String name, int style) {
-        try {
-            final String lower = name.toLowerCase(java.util.Locale.ENGLISH);
-            final boolean bold = (style & java.awt.Font.BOLD) != 0;
-            final String file;
-            if (lower.indexOf("mono") >= 0 || lower.indexOf("fixed") >= 0
-                    || lower.indexOf("courier") >= 0
-                    || lower.indexOf("dialoginput") >= 0) {
-                file = bold ? "DejaVuSansMono-Bold.ttf" : "DejaVuSansMono.ttf";
-            } else if (lower.indexOf("serif") >= 0 || lower.indexOf("times") >= 0
-                    || lower.indexOf("roman") >= 0) {
-                file = "times.ttf";
-            } else {
-                file = bold ? "DejaVuSans-Bold.ttf" : "DejaVuSans.ttf";
-            }
-            synchronized (memFontCache) {
-                Font2D f = memFontCache.get(file);
-                if (f == null) {
-                    f = MemTrueTypeFont.load(file);
-                    if (f != null) {
-                        memFontCache.put(file, f);
-                    }
-                }
-                return f;
-            }
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
     private static boolean isUsableFont(Font2D f) {
         if (f == null) {
             return false;
@@ -2137,20 +2095,12 @@ public class FontManager {
 	    if (isUsableFont(f)) {
 		return f;
 	    }
-	    Font2D fb = findViaMemFonts(name, style);
-	    if (fb != null) {
-		return fb;
-	    }
 	    return f;
 	}
 	case LOGICAL_FALLBACK: {
 	    Font2D f = getDefaultLogicalFont(style);
 	    if (isUsableFont(f)) {
 		return f;
-	    }
-	    Font2D fb = findViaMemFonts(name, style);
-	    if (fb != null) {
-		return fb;
 	    }
 	    return f;
 	}
