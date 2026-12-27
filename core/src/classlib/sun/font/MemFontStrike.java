@@ -36,7 +36,7 @@ import sun.misc.Unsafe;
  * layout), so every classlib consumer (GlyphList, StrikeCache,
  * GlyphLayout, SunLayoutEngine) works unchanged.
  */
-final class MemFontStrike extends FontStrike {
+final class MemFontStrike extends PhysicalStrike {
 
     private final long ctxId;
     private final int numGlyphs;
@@ -44,6 +44,11 @@ final class MemFontStrike extends FontStrike {
     private final StrikeMetrics metrics;
 
     MemFontStrike(long scalerId, MemTrueTypeFont font, FontStrikeDesc desc) {
+        // PhysicalStrike's trivial ctor (plus the pScalerContext
+        // assignment below) satisfies CompositeStrike's cast to
+        // PhysicalStrike for composite logical fonts; all glyph
+        // operations are overridden below to use our own context.
+        super(font, desc);
         this.numGlyphs = font.getMapper().getNumGlyphs();
         double[] matrix = new double[4];
         desc.glyphTx.getMatrix(matrix);
@@ -61,6 +66,7 @@ final class MemFontStrike extends FontStrike {
         }
         this.ctxId = FreetypeScalerImpl.createScalerContext(scalerId, matrix,
             desc.aaHint, desc.fmHint, boldness, italic);
+        this.pScalerContext = this.ctxId;
         this.metrics = FreetypeScalerImpl.fontMetrics(this.ctxId);
         this.glyphPtrs = new long[this.numGlyphs];
     }
