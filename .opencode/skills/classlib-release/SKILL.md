@@ -193,16 +193,24 @@ plus a PR-only `heal` job (agent-driven CI healing of the maintainer's
 failing PRs - it never runs for master pushes, so it shows up as
 skipped here).
 
-Known flaky jobs:
-- `boot32` OOMed once during JIT compilation of xerces classes at boot
-  (run 51835334554, 2026.12.25) and passed with the larger 2026.12.26
-  classlib (run 51998527301). A `boot32`-only OOM with everything else
-  green is the known issue, not a regression - re-run the job before
-  investigating.
-- `boot32-L2` runs near the heap edge even when green (the 51835334554
-  log reached the shell through `<oom/><mark/><sweep/>` loops) and has a
-  history of distinct failure modes (OOM at 1024MB, TCG slowness,
-  early-boot `int_die_halt` crashes). Its step waits the full 1800s per
-  attempt on a crashed guest, so a fast crash surfaces as a 60-min
-  job cancellation - check the uploaded boot log before concluding
-  "timeout".
+Known flaky jobs (state after the 2026.12.27 CI fixes):
+- `boot32`: the L1A boot oom-livelocked at 1024MB at shutdown (run
+  52020873021: the serial-agent input pump queueing bytes against a
+  full heap; its earlier flake was an OOM in the JIT compile phase,
+  run 51835334554). Fixed in jnode_ai (37e463be4e): a 2048MB guest
+  plus the panic fast-fail.
+- `boot32-L2`: the L2 boot oom-livelocked at 2048MB, both while
+  L2-compiling and at shutdown (reproduced locally with TCG and the
+  exact CI flags: 2048MB still livelocked after 40min, 3072MB completed
+  in ~12min). Fixed in jnode_ai (dba3c28e6c): a 3072MB guest plus the
+  panic fast-fail. Memory alone was not enough: on a slow CI runner the
+  3072MB boot still livelocked at shutdown (run 52026331955, stuck after
+  "stop jifs"), which motivated the serial input pump queue bound +
+  pump stop-on-close (8796992cfd) that removes the livelock's growth
+  term.
+- One residual `boot32-L2` flake: a GC mark race (`GCMarkError: NPE`,
+  a null-TIB object visited while marking thread roots) can hit the
+  oom-GC at shutdown on a heap-edge boot (seen once, run 52072700931;
+  the re-run of the same commit passed). The fast-fail makes such an
+  attempt cost minutes and the boot log carries the signature - re-run
+  the job before investigating.
