@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2008, 2010, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2008, 2012, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -51,10 +51,13 @@ public final class FontManagerFactory {
 
     private static final String DEFAULT_CLASS;
     static {
-        if (FontUtilities.isWindows)
+        if (FontUtilities.isWindows) {
             DEFAULT_CLASS = "sun.awt.Win32FontManager";
-        else
-            DEFAULT_CLASS = "sun.font.FontManager";
+        } else if (FontUtilities.isMacOSX) {
+            DEFAULT_CLASS = "sun.font.CFontManager";
+            } else {
+            DEFAULT_CLASS = "sun.awt.X11FontManager";
+            }
     }
 
     /**
@@ -76,37 +79,13 @@ public final class FontManagerFactory {
                             System.getProperty("sun.font.fontmanager",
                                                DEFAULT_CLASS);
                     ClassLoader cl = ClassLoader.getSystemClassLoader();
-                    Class fmClass;
-                    try {
-                        fmClass = Class.forName(fmClassName, true, cl);
-                    } catch (ClassNotFoundException cnfe) {
-                        // @vm-specific: there is no X11FontManager in
-                        // this classlib (and no way to know the
-                        // property before FontManager's own <clinit>
-                        // sets it); fall back to the concrete
-                        // sun.font.FontManager shipped here.
-                        try {
-                            fmClass = Class.forName(
-                                "sun.font.FontManager", true, cl);
-                        } catch (ClassNotFoundException cnfe2) {
-                            throw cnfe;
-                        }
-                    }
+                    Class fmClass = Class.forName(fmClassName, true, cl);
                     instance = (FontManager) fmClass.newInstance();
-                } catch (ClassNotFoundException ex) {
-                    InternalError err = new InternalError();
-                    err.initCause(ex);
-                    throw err;
+                } catch (ClassNotFoundException |
+                         InstantiationException |
+                         IllegalAccessException ex) {
+                    throw new InternalError(ex);
 
-                } catch (InstantiationException ex) {
-                    InternalError err = new InternalError();
-                    err.initCause(ex);
-                    throw err;
-
-                } catch (IllegalAccessException ex) {
-                    InternalError err = new InternalError();
-                    err.initCause(ex);
-                    throw err;
                 }
                 return null;
             }
