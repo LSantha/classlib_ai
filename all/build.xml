@@ -696,6 +696,30 @@ clean             Remove all intermediate build results.
                 <exclude name="sun/tools/jstack/**/*"/>
                 <exclude name="sun/tools/jstat/**/*"/>
                 <exclude name="sun/tools/jstatd/**/*"/>
+                <!-- Out of scope for JNode: DTrace tracing, the CORBA
+                     leftovers, the launcher, Unix printing, SDP
+                     (InfiniBand sockets) and Windows/fontconfig platform
+                     code. These are deliberately never shipped; excluding
+                     them keeps the compare worklist about real gaps. -->
+                <exclude name="com/sun/tracing/**/*"/>
+                <exclude name="sun/tracing/**/*"/>
+                <exclude name="com/sun/pept/**/*"/>
+                <exclude name="com/sun/jndi/cosnaming/**/*"/>
+                <exclude name="com/sun/jndi/url/corbaname/**/*"/>
+                <exclude name="com/sun/jndi/url/iiop/**/*"/>
+                <exclude name="com/sun/jndi/url/iiopname/**/*"/>
+                <exclude name="com/sun/jndi/toolkit/corba/**/*"/>
+                <exclude name="com/sun/jmx/remote/protocol/iiop/**/*"/>
+                <exclude name="sun/launcher/**/*"/>
+                <exclude name="sun/print/Unix*"/>
+                <exclude name="sun/print/CUPSPrinter.java"/>
+                <exclude name="sun/print/IPPPrintService.java"/>
+                <exclude name="sun/print/AttributeClass.java"/>
+                <exclude name="sun/awt/windows/**/*"/>
+                <exclude name="sun/awt/fontconfigs/**/*"/>
+                <exclude name="sun/net/sdp/**/*"/>
+                <exclude name="com/oracle/net/**/*"/>
+                <exclude name="java/net/SdpSocketImpl.java"/>
         </patternset>
 
         <delete dir="${build.dir}/openjdk8-compare"/>
@@ -759,6 +783,32 @@ clean             Remove all intermediate build results.
                 <fileset dir="${main.openjdk8.dir}/jdk/src/share/classes/">
                     <patternset refid="oj8-includes-pattern"/>
                     <patternset refid="oj8-sources-pattern"/>
+                </fileset>
+                <!-- Unix platform root: sun.nio.fs/sun.nio.ch (the
+                     selectors, file system), java.io.FileDescriptor, the
+                     management/security unix impls. Without it the compare
+                     reports the 94 classlib classes in these packages as
+                     vm-only although upstream has them here. -->
+                <fileset dir="${main.openjdk8.dir}/jdk/src/solaris/classes/">
+                    <patternset refid="oj8-includes-pattern"/>
+                    <patternset refid="oj8-sources-pattern"/>
+                    <!-- X11/XRender graphics and font native backends: useless
+                         for JNode (it has no X11; its java2d/font pipeline is
+                         its own). They are native, X11-only and never shipped
+                         here, so do not let them show up as openjdk8-only. -->
+                    <exclude name="sun/awt/X11/**"/>
+                    <exclude name="sun/awt/X11*.java"/>
+                    <exclude name="sun/awt/motif/**"/>
+                    <exclude name="sun/awt/UNIXToolkit.java"/>
+                    <exclude name="sun/awt/XSettings.java"/>
+                    <exclude name="sun/java2d/xr/**"/>
+                    <exclude name="sun/java2d/x11/**"/>
+                    <exclude name="sun/java2d/jules/**"/>
+                    <exclude name="sun/font/X11TextRenderer.java"/>
+                    <exclude name="sun/font/XMap.java"/>
+                    <exclude name="sun/font/XR*.java"/>
+                    <exclude name="sun/font/FcFontConfiguration.java"/>
+                    <exclude name="sun/font/FontConfigManager.java"/>
                 </fileset>
                 <fileset dir="${main.openjdk8.dir}/langtools/src/share/classes/">
                     <patternset refid="oj8-includes-pattern"/>
