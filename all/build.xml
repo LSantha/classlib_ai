@@ -730,6 +730,18 @@ clean             Remove all intermediate build results.
                 <fileset dir="${root.dir}/core/src/openjdk/sun">
                     <patternset refid="oj8-includes-pattern"/>
                 </fileset>
+                <!-- The JDK 8 subset that was folded into the openjdk tree
+                     (ef1ab610: java.lang.invoke, sun.invoke, the ASM
+                     jdk.internal.* classes, ...). Its fileset root is
+                     core/src/openjdk/jdk, so class paths start with the
+                     package name "jdk/..." (core/src/openjdk/jdk/jdk/...). -->
+                <fileset dir="${root.dir}/core/src/openjdk/jdk">
+                    <patternset refid="oj8-includes-pattern"/>
+                    <!-- jdk/Exported lives in the langtools tree (upstream
+                         ships it there too); skip the duplicate copy here
+                         so the compare does not see the same path twice. -->
+                    <exclude name="jdk/Exported.java"/>
+                </fileset>
                 <fileset dir="${root.dir}/core/src/openjdk/langtools">
                     <patternset refid="oj8-includes-pattern"/>
                     <exclude name="com/sun/tools/javah/**"/>
