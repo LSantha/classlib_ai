@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1996, 2005, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1996, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,18 +29,18 @@ import java.util.Enumeration;
 import java.util.NoSuchElementException;
 
 /**
- * Queue: implements a simple queue mechanism.  Allows for enumeration of the 
+ * Queue: implements a simple queue mechanism.  Allows for enumeration of the
  * elements.
  *
  * @author Herb Jellinek
  */
 
-public class Queue {
+public class Queue<T> {
 
     int length = 0;
 
-    QueueElement head = null;
-    QueueElement tail = null;
+    QueueElement<T> head = null;
+    QueueElement<T> tail = null;
 
     public Queue() {
     }
@@ -48,21 +48,21 @@ public class Queue {
     /**
      * Enqueue an object.
      */
-    public synchronized void enqueue(Object obj) {
-	
-	QueueElement newElt = new QueueElement(obj);
+    public synchronized void enqueue(T obj) {
 
-	if (head == null) {
-	    head = newElt;
-	    tail = newElt;
-	    length = 1;
-	} else {
-	    newElt.next = head;
-	    head.prev = newElt;
-	    head = newElt;
-	    length++;
-	}
-	notify();
+        QueueElement<T> newElt = new QueueElement<>(obj);
+
+        if (head == null) {
+            head = newElt;
+            tail = newElt;
+            length = 1;
+        } else {
+            newElt.next = head;
+            head.prev = newElt;
+            head = newElt;
+            length++;
+        }
+        notify();
     }
 
     /**
@@ -72,34 +72,34 @@ public class Queue {
      * @exception java.lang.InterruptedException if any thread has
      *              interrupted this thread.
      */
-    public Object dequeue() throws InterruptedException {
-	return dequeue(0L);
+    public T dequeue() throws InterruptedException {
+        return dequeue(0L);
     }
 
     /**
      * Dequeue the oldest object on the queue.
-     * @param timeOut the number of milliseconds to wait for something 
+     * @param timeOut the number of milliseconds to wait for something
      * to arrive.
      *
      * @return    the oldest object on the queue.
      * @exception java.lang.InterruptedException if any thread has
      *              interrupted this thread.
      */
-    public synchronized Object dequeue(long timeOut)
+    public synchronized T dequeue(long timeOut)
         throws InterruptedException {
-	
-	while (tail == null) {
-	    wait(timeOut);
-	}
-	QueueElement elt = tail;
-	tail = elt.prev;
-	if (tail == null) {
-	    head = null;
-	} else {
-	    tail.next = null;
-	}
-	length--;
-	return elt.obj;
+
+        while (tail == null) {
+            wait(timeOut);
+        }
+        QueueElement<T> elt = tail;
+        tail = elt.prev;
+        if (tail == null) {
+            head = null;
+        } else {
+            tail.next = null;
+        }
+        length--;
+        return elt.obj;
     }
 
     /**
@@ -107,7 +107,7 @@ public class Queue {
      * @return true if the queue is empty.
      */
     public synchronized boolean isEmpty() {
-	return (tail == null);
+        return (tail == null);
     }
 
     /**
@@ -115,8 +115,8 @@ public class Queue {
      * order. Use the Enumeration methods on the returned object to
      * fetch the elements sequentially.
      */
-    public final synchronized Enumeration elements() {
-	return new LIFOQueueEnumerator(this);
+    public final synchronized Enumeration<T> elements() {
+        return new LIFOQueueEnumerator<>(this);
     }
 
     /**
@@ -124,91 +124,91 @@ public class Queue {
      * order. Use the Enumeration methods on the returned object to
      * fetch the elements sequentially.
      */
-    public final synchronized Enumeration reverseElements() {
-	return new FIFOQueueEnumerator(this);
+    public final synchronized Enumeration<T> reverseElements() {
+        return new FIFOQueueEnumerator<>(this);
     }
 
     public synchronized void dump(String msg) {
-	System.err.println(">> "+msg);
-	System.err.println("["+length+" elt(s); head = "+
-			   (head == null ? "null" : (head.obj)+"")+
-			   " tail = "+(tail == null ? "null" : (tail.obj)+""));
-	QueueElement cursor = head;
-	QueueElement last = null;
-	while (cursor != null) {
-	    System.err.println("  "+cursor);
-	    last = cursor;
-	    cursor = cursor.next;
-	}
-	if (last != tail) {
-	    System.err.println("  tail != last: "+tail+", "+last);
-	}
-	System.err.println("]");
+        System.err.println(">> "+msg);
+        System.err.println("["+length+" elt(s); head = "+
+                           (head == null ? "null" : (head.obj)+"")+
+                           " tail = "+(tail == null ? "null" : (tail.obj)+""));
+        QueueElement<T> cursor = head;
+        QueueElement<T> last = null;
+        while (cursor != null) {
+            System.err.println("  "+cursor);
+            last = cursor;
+            cursor = cursor.next;
+        }
+        if (last != tail) {
+            System.err.println("  tail != last: "+tail+", "+last);
+        }
+        System.err.println("]");
     }
 }
 
-final class FIFOQueueEnumerator implements Enumeration {
-    Queue queue;
-    QueueElement cursor;
+final class FIFOQueueEnumerator<T> implements Enumeration<T> {
+    Queue<T> queue;
+    QueueElement<T> cursor;
 
-    FIFOQueueEnumerator(Queue q) {
-	queue = q;
-	cursor = q.tail;
+    FIFOQueueEnumerator(Queue<T> q) {
+        queue = q;
+        cursor = q.tail;
     }
 
     public boolean hasMoreElements() {
-	return (cursor != null);
+        return (cursor != null);
     }
 
-    public Object nextElement() {
-	synchronized (queue) {
-	    if (cursor != null) {
-		QueueElement result = cursor;
-		cursor = cursor.prev;
-		return result.obj;
-	    }
-	}
-	throw new NoSuchElementException("FIFOQueueEnumerator");
+    public T nextElement() {
+        synchronized (queue) {
+            if (cursor != null) {
+                QueueElement<T> result = cursor;
+                cursor = cursor.prev;
+                return result.obj;
+            }
+        }
+        throw new NoSuchElementException("FIFOQueueEnumerator");
     }
 }
 
-final class LIFOQueueEnumerator implements Enumeration {
-    Queue queue;
-    QueueElement cursor;
+final class LIFOQueueEnumerator<T> implements Enumeration<T> {
+    Queue<T> queue;
+    QueueElement<T> cursor;
 
-    LIFOQueueEnumerator(Queue q) {
-	queue = q;
-	cursor = q.head;
+    LIFOQueueEnumerator(Queue<T> q) {
+        queue = q;
+        cursor = q.head;
     }
 
     public boolean hasMoreElements() {
-	return (cursor != null);
+        return (cursor != null);
     }
 
-    public Object nextElement() {
-	synchronized (queue) {
-	    if (cursor != null) {
-		QueueElement result = cursor;
-		cursor = cursor.next;
-		return result.obj;
-	    }
-	}
-	throw new NoSuchElementException("LIFOQueueEnumerator");
+    public T nextElement() {
+        synchronized (queue) {
+            if (cursor != null) {
+                QueueElement<T> result = cursor;
+                cursor = cursor.next;
+                return result.obj;
+            }
+        }
+        throw new NoSuchElementException("LIFOQueueEnumerator");
     }
 }
 
-class QueueElement {
-    QueueElement next = null;
-    QueueElement prev = null;
+class QueueElement<T> {
+    QueueElement<T> next = null;
+    QueueElement<T> prev = null;
 
-    Object obj = null;
+    T obj = null;
 
-    QueueElement(Object obj) {
-	this.obj = obj;
+    QueueElement(T obj) {
+        this.obj = obj;
     }
 
     public String toString() {
-	return "QueueElement[obj="+obj+(prev == null ? " null" : " prev")+
-	    (next == null ? " null" : " next")+"]";
+        return "QueueElement[obj="+obj+(prev == null ? " null" : " prev")+
+            (next == null ? " null" : " next")+"]";
     }
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -38,21 +38,23 @@ import java.lang.LinkageError;
 public
 class InvalidJarIndexException extends RuntimeException {
 
+    static final long serialVersionUID = -6159797516569680148L;
+
     /**
-     * Constructs an <code>InvalidJarIndexException</code> with no 
+     * Constructs an <code>InvalidJarIndexException</code> with no
      * detail message.
      */
     public InvalidJarIndexException() {
-	super();
+        super();
     }
 
     /**
-     * Constructs an <code>InvalidJarIndexException</code> with the 
-     * specified detail message. 
+     * Constructs an <code>InvalidJarIndexException</code> with the
+     * specified detail message.
      *
      * @param   s   the detail message.
      */
     public InvalidJarIndexException(String s) {
-	super(s);
+        super(s);
     }
 }

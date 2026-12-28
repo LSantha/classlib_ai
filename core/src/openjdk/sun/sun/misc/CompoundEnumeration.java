@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1998, 2004, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1998, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -33,31 +33,31 @@ import java.util.NoSuchElementException;
  * enumerations.
  */
 public class CompoundEnumeration<E> implements Enumeration<E> {
-    private Enumeration[] enums;
+    private Enumeration<E>[] enums;
     private int index = 0;
 
-    public CompoundEnumeration(Enumeration[] enums) {
-	this.enums = enums;
+    public CompoundEnumeration(Enumeration<E>[] enums) {
+        this.enums = enums;
     }
 
     private boolean next() {
-	while (index < enums.length) {
-	    if (enums[index] != null && enums[index].hasMoreElements()) {
-		return true;
-	    }
-	    index++;
-	}
-	return false;
+        while (index < enums.length) {
+            if (enums[index] != null && enums[index].hasMoreElements()) {
+                return true;
+            }
+            index++;
+        }
+        return false;
     }
 
     public boolean hasMoreElements() {
-	return next();
+        return next();
     }
 
     public E nextElement() {
-	if (!next()) {
-	    throw new NoSuchElementException();
-	}
-	return (E)enums[index].nextElement();
+        if (!next()) {
+            throw new NoSuchElementException();
+        }
+        return enums[index].nextElement();
     }
 }

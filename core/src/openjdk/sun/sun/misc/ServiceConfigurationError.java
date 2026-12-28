@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, 2000, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -43,18 +43,20 @@ package sun.misc;
 
 public class ServiceConfigurationError extends Error {
 
+    static final long serialVersionUID = 8769866263384244465L;
+
     /**
      * Constructs a new instance with the specified detail string.
      */
     public ServiceConfigurationError(String msg) {
-	super(msg);
+        super(msg);
     }
 
     /**
      * Constructs a new instance that wraps the specified throwable.
      */
     public ServiceConfigurationError(Throwable x) {
-	super(x);
+        super(x);
     }
 
 }

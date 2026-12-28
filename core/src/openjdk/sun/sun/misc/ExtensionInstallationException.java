@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 1999, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 1999, 2011, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -26,7 +26,7 @@
 package sun.misc;
 
 /*
- * Exception when installation of an extension has failed for 
+ * Exception when installation of an extension has failed for
  * any reason
  *
  * @author  Jerome Dochez
@@ -34,12 +34,14 @@ package sun.misc;
 
 public class ExtensionInstallationException extends Exception {
 
+    static final long serialVersionUID = 3139688306909345924L;
+
     /*
      * <p>
      * Construct a new exception with an exception reason
      * </p>
      */
     public ExtensionInstallationException(String s) {
-	super(s);
+        super(s);
     }
 }
