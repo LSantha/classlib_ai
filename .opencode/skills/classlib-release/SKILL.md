@@ -149,33 +149,32 @@ Still in the jnode_ai root:
 sh build.sh cd-x86-lite
 ```
 
-Then boot a **throwaway** VM with the jnode-vbox / jnode-serial skills
-(they live in `../jnode_ai/.opencode/skills/`, run from the jnode_ai
-root):
+Boot the persistent validation VM with the jnode-vbox / jnode-serial
+skills (they live in `../jnode_ai/.opencode/skills/`, run from the
+jnode_ai root). The validation VM is `JNode-Phase1` (instance `p1`,
+1024 MB, IDE CD = `all/build/cdroms/jnode-x86-lite.iso`) - keep it
+around and reuse it: the next `sh build.sh cd-x86-lite` overwrites the
+ISO it has attached, so a `start` boots the freshly built CD.
 
 ```
-python3 .opencode/skills/jnode-vbox/scripts/jnode_vbox.py config \
-  --name JNode-Rel<NN> --instance rel<NN> \
-  --iso all/build/cdroms/jnode-x86-lite.iso --memory 1024
 python3 .opencode/skills/jnode-vbox/scripts/jnode_vbox.py start \
-  --name JNode-Rel<NN> --instance rel<NN> --wait-ready 300
+  --name JNode-Phase1 --instance p1 --wait-ready 300
 python3 .opencode/skills/jnode-serial/scripts/serial_cmd.py \
-  --instance rel<NN> --wait 120 'ls /' 'memory'
+  --instance p1 --wait 120 'ls /' 'memory'
 ```
+
+(If the VM is missing, recreate it exactly once:
+`jnode_vbox.py config --name JNode-Phase1 --instance p1
+--iso all/build/cdroms/jnode-x86-lite.iso --memory 1024`.)
 
 Acceptance: shell answers, `ls /` lists `devices jifs jnode`, and
-`/tmp/jnode/rel<NN>/boot.log` has no `LinkageError` /
-`NoClassDefFoundError` / plugin load failures (the only acceptable hits
-are ones caused by your own test commands after boot).
+`/tmp/jnode/p1/boot.log` has no `LinkageError` / `NoClassDefFoundError`
+/ plugin load failures (the only acceptable hits are ones caused by
+your own test commands after boot).
 
-Clean up afterwards - and never touch the user's long-lived VMs
-(e.g. `JNode-Nano`):
-
-```
-python3 .opencode/skills/jnode-vbox/scripts/jnode_vbox.py stop \
-  --name JNode-Rel<NN> --instance rel<NN>
-VBoxManage unregistervm JNode-Rel<NN> --delete
-```
+Stop the VM after the check with `jnode_vbox.py stop --name
+JNode-Phase1 --instance p1` - but do NOT delete it; never touch the
+user's other long-lived VMs (e.g. `JNode-Nano`).
 
 ## Step 6 - commit, push, follow CI
 
