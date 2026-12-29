@@ -54,7 +54,7 @@
     </copy>
   </target>
 
-  <target name="pre-compile" depends="prepare, generate-buffers">
+  <target name="pre-compile" depends="prepare, generate-buffers, generate-charsets, generate-locale-bundles">
     <jnode.compile>
       <src refid="classpath-sources" />
       <classpath refid="my-cp"/>
@@ -86,6 +86,57 @@
       <arg value="${my-src.dir}/openjdk/tools/nio"/>
       <arg value="${my-gen-src.dir}/java/nio"/>
       <!-- SPP must run on the same JVM that builds the classlib -->
+      <arg value="${java.home}/bin/java"/>
+    </exec>
+  </target>
+
+  <!-- Generate the sun.nio.cs charset classes from the vendored OpenJDK 8
+       charsetmapping tool + data (sbcs/extsbcs/dbcs/euctw/hkscs + the
+       sjis0213 data blob), mirroring GensrcCharsetMapping.gmk. The generated
+       sources go to ${my-gen-src.dir} (prepended to the source path); the
+       .dat is copied into the class dir so it is packaged with the classes. -->
+  <target name="generate-charsets" depends="prepare">
+    <property name="my-gen-src.dir" value="${my-build.dir}/gen-src"/>
+    <property name="my-gen-classes.dir" value="${my-build.dir}/gen-classes"/>
+    <mkdir dir="${my-gen-src.dir}"/>
+    <mkdir dir="${my-gen-classes.dir}"/>
+    <javac srcdir="${my-src.dir}/openjdk/tools/charsetmapping"
+           destdir="${my-gen-classes.dir}"
+           debug="off" optimize="on" fork="on"
+           includeJavaRuntime="true"
+           target="${java.target}" source="${java.source}"
+           encoding="${java.encoding}"/>
+    <exec executable="sh" failonerror="true">
+      <arg value="${my-src.dir}/openjdk/tools/charsetmapping/gen-charsets.sh"/>
+      <arg value="${my-gen-classes.dir}"/>
+      <arg value="${my-src.dir}/openjdk/tools/charsetmapping"/>
+      <arg value="${my-gen-src.dir}"/>
+      <arg value="${java.home}/bin/java"/>
+    </exec>
+    <mkdir dir="${my-classes.dir}/sun/nio/cs/ext"/>
+    <copy file="${my-gen-src.dir}/sun/nio/cs/ext/sjis0213.dat"
+          todir="${my-classes.dir}/sun/nio/cs/ext"/>
+  </target>
+
+  <!-- Generate the sun.util.resources locale bundle classes from their
+       .properties sources with the OpenJDK 8 CompileProperties tool
+       (GensrcProperties.gmk, SUN_UTIL group). -->
+  <target name="generate-locale-bundles" depends="prepare">
+    <property name="my-gen-src.dir" value="${my-build.dir}/gen-src"/>
+    <property name="my-gen-classes.dir" value="${my-build.dir}/gen-classes"/>
+    <mkdir dir="${my-gen-src.dir}"/>
+    <mkdir dir="${my-gen-classes.dir}"/>
+    <javac srcdir="${my-src.dir}/openjdk/tools/compileproperties"
+           destdir="${my-gen-classes.dir}"
+           debug="off" optimize="on" fork="on"
+           includeJavaRuntime="true"
+           target="${java.target}" source="${java.source}"
+           encoding="${java.encoding}"/>
+    <exec executable="sh" failonerror="true">
+      <arg value="${my-src.dir}/openjdk/tools/compileproperties/gen-locale-bundles.sh"/>
+      <arg value="${my-gen-classes.dir}"/>
+      <arg value="${my-src.dir}/openjdk/sun/sun/util/resources"/>
+      <arg value="${my-gen-src.dir}"/>
       <arg value="${java.home}/bin/java"/>
     </exec>
   </target>
