@@ -73,7 +73,8 @@ class ThreadGroup implements Thread.UncaughtExceptionHandler {
      * Creates an empty Thread group that is not in any Thread group.
      * This method is used to create the system Thread group.
      */
-    private ThreadGroup() {     // called from C code
+    // @vm-specific: package-private for JNode's NativeThread.getRootGroup().
+    ThreadGroup() {     // called from C code
         this.name = "system";
         this.maxPriority = Thread.MAX_PRIORITY;
         this.parent = null;
@@ -959,7 +960,8 @@ class ThreadGroup implements Thread.UncaughtExceptionHandler {
      * @param  t
      *         the Thread to be removed
      */
-    private void remove(Thread t) {
+    // @vm-specific: package-private for JNode's ThreadHelper.
+    void remove(Thread t) {
         synchronized (this) {
             if (destroyed) {
                 return;
