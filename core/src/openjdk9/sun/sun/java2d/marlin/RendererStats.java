@@ -332,8 +332,9 @@ public final class RendererStats implements MarlinConst {
             = new ConcurrentLinkedQueue<RendererStats>();
 
         private RendererStatsHolder() {
-            AccessController.doPrivileged(
-                (PrivilegedAction<Void>) () -> {
+            AccessController.doPrivileged(new PrivilegedAction<Void>() {
+                @Override
+                public Void run() {
                     final Thread hook = new Thread(
                         ThreadGroupUtils.getRootThreadGroup(),
                         new Runnable() {
@@ -358,14 +359,20 @@ public final class RendererStats implements MarlinConst {
                     }
                     return null;
                 }
-            );
+            });
         }
 
         void add(final Object parent, final RendererStats stats) {
             allStats.add(stats);
 
             // Register a cleaning function to ensure removing dead entries:
-            CleanerFactory.cleaner().register(parent, () -> remove(stats));
+            final RendererStats statsRef = stats;
+            CleanerFactory.cleaner().register(parent, new Runnable() {
+                @Override
+                public void run() {
+                    remove(statsRef);
+                }
+            });
         }
 
         void remove(final RendererStats stats) {

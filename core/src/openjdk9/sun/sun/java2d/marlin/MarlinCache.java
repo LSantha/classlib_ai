@@ -608,7 +608,8 @@ public final class MarlinCache implements MarlinConst {
         rowAAPos[row] = 0L; // position = 0
 
         // update row index to current position:
-        return (rowAAChunkIndex[row] = rowAAChunkPos);
+        rowAAChunkIndex[row] = rowAAChunkPos;
+        return rowAAChunkPos;
     }
 
     private void expandRowAAChunk(final long needSize) {
