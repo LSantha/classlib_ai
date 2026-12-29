@@ -676,6 +676,10 @@ clean             Remove all intermediate build results.
              that no longer exist upstream in 8 are inert, new 8-era noise
              gets added here. -->
         <patternset id="oj8-sources-pattern">
+                <!-- java.util.zip now comes from OpenJDK 9 (core/src/openjdk9,
+                     the pure-Java ZipFile rewrite); it is compared by
+                     oj9-compare instead of being tracked as a JDK 8 gap. -->
+                <exclude name="java/util/zip/**"/>
                 <exclude name="com/sun/demo/**/*"/>
                 <exclude name="com/sun/imageio/plugins/jpeg/**/*"/>
                 <exclude name="com/sun/java/swing/plaf/gtk/**/*"/>
@@ -844,6 +848,48 @@ clean             Remove all intermediate build results.
                 </fileset>
             </classpathsources>
         </cp8-compare>
+    </target>
+
+    <!-- Compare the early OpenJDK 9 imports (core/src/openjdk9) against the
+         OpenJDK 9 peer repo in ../openjdk9 (tag jdk-9+181; see that tree's
+         JNODE_UPSTREAM.txt). The tree is deliberately scoped to the packages
+         already taken from oj9 (first: java.util.zip plus the intrinsic
+         annotation): it is the incremental worklist for the eventual full
+         oj9 integration, not a whole-java.base compare. The upstream
+         filesets below grow as new packages are imported. -->
+    <target name="oj9-compare" depends="assemble" description="compare the early OpenJDK 9 imports with OpenJDK 9">
+        <fail message="main.openjdk9.dir not set in jnode.properties">
+            <condition><not><isset property="main.openjdk9.dir"/></not></condition>
+        </fail>
+
+        <taskdef name="cp9-compare" classname="org.jnode.ant.taskdefs.classpath.CompareTask" classpathref="cp-jnode"/>
+
+        <patternset id="oj9-includes-pattern">
+            <include name="**/*.java"/>
+            <include name="**/*.properties"/>
+            <include name="**/package.html"/>
+        </patternset>
+
+        <delete dir="${build.dir}/openjdk9-compare"/>
+        <cp9-compare destdir="${build.dir}/openjdk9-compare" type="openjdk9">
+            <vmsources>
+                <fileset dir="${root.dir}/core/src/openjdk9/java">
+                    <patternset refid="oj9-includes-pattern"/>
+                </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk9/jdk">
+                    <patternset refid="oj9-includes-pattern"/>
+                </fileset>
+            </vmsources>
+            <vmspecificsources>
+            </vmspecificsources>
+            <classpathsources>
+                <!-- Scoped exactly to the packages imported into the tree so
+                     far; the generic oj9-includes-pattern would union in the
+                     whole java.base tree. -->
+                <fileset dir="${main.openjdk9.dir}/jdk/src/java.base/share/classes/"
+                         includes="java/util/zip/**,jdk/internal/HotSpotIntrinsicCandidate.java"/>
+            </classpathsources>
+        </cp9-compare>
     </target>
 
     <!-- The java.nio SPP templates and the SPP preprocessor live in

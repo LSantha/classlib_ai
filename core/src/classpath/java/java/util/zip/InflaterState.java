@@ -37,13 +37,16 @@ exception statement from your version. */
 
 package java.util.zip;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /* Written using on-line Java Platform 1.2 API Specification
  * and JCL book.
  * Believed complete and correct.
  */
 
 /**
- * Inflater is used to decompress data that has been compressed according 
+ * Inflater is used to decompress data that has been compressed according
  * to the "deflate" standard described in rfc1950.
  *
  * The usage is as following.  First you have to set some input with
@@ -51,10 +54,10 @@ package java.util.zip;
  * inflate any bytes there may be three reasons:
  * <ul>
  * <li>needsInput() returns true because the input buffer is empty.
- * You have to provide more input with <code>setInput()</code>.  
+ * You have to provide more input with <code>setInput()</code>.
  * NOTE: needsInput() also returns true when, the stream is finished.
  * </li>
- * <li>needsDictionary() returns true, you have to provide a preset 
+ * <li>needsDictionary() returns true, you have to provide a preset
  *     dictionary with <code>setDictionary()</code>.</li>
  * <li>finished() returns true, the inflater has finished.</li>
  * </ul>
@@ -66,18 +69,23 @@ package java.util.zip;
  * @date May 17, 1999
  * @since JDK 1.1
  */
-public class Inflater
+/**
+ * Holds the pure-Java inflate state for one native zlib stream.
+ * Backed by the GNU Classpath inflate engine; see NativeInflater for the
+ * stateless native bridge.
+ */
+final class InflaterState
 {
 	/* Copy lengths for literal codes 257..285 */
-  private static final int CPLENS[] = 
-  { 
+  private static final int CPLENS[] =
+  {
     3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31,
     35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258
   };
 
 	/* Extra bits for literal codes 257..285 */
-  private static final int CPLEXT[] = 
-  { 
+  private static final int CPLEXT[] =
+  {
     0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
     3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0
   };
@@ -92,7 +100,7 @@ public class Inflater
 	/* Extra bits for distance codes */
   private static final int CPDEXT[] = {
     0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
-    7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 
+    7, 7, 8, 8, 9, 9, 10, 10, 11, 11,
     12, 12, 13, 13
   };
 
@@ -122,10 +130,10 @@ public class Inflater
 	 * Only valid if mode is DECODE_DICT or DECODE_CHKSUM.
 	 */
 	private int readAdler;
-	/** 
+	/**
 	 * The number of bits needed to complete the current state.  This
 	 * is valid, if mode is DECODE_DICT, DECODE_CHKSUM,
-	 * DECODE_HUFFMAN_LENBITS or DECODE_HUFFMAN_DISTBITS.  
+	 * DECODE_HUFFMAN_LENBITS or DECODE_HUFFMAN_DISTBITS.
 	 */
 	private int neededBits;
 	private int repLength, repDist;
@@ -133,7 +141,7 @@ public class Inflater
 	/**
 	 * True, if the last block flag was set in the last block of the
 	 * inflated stream.  This means that the stream ends after the
-	 * current block.  
+	 * current block.
 	 */
 	private boolean isLastBlock;
 
@@ -143,7 +151,7 @@ public class Inflater
   private long totalOut;
 	/**
 	 * The total number of bytes set with setInput().  This is not the
-	 * value returned by getTotalIn(), since this also includes the 
+	 * value returned by getTotalIn(), since this also includes the
 	 * unprocessed input.
 	 */
   private long totalIn;
@@ -163,7 +171,7 @@ public class Inflater
 	/**
 	 * Creates a new inflater.
 	 */
-  public Inflater ()
+  InflaterState ()
   {
     this (false);
 	}
@@ -175,7 +183,7 @@ public class Inflater
 	 * Sun JDK you should provide one byte of input more than needed in
 	 * this case.
 	 */
-  public Inflater (boolean nowrap)
+  InflaterState (boolean nowrap)
   {
 		this.nowrap = nowrap;
 		this.adler = new Adler32();
@@ -183,6 +191,44 @@ public class Inflater
 		outputWindow = new OutputWindow();
 		mode = nowrap ? DECODE_BLOCKS : DECODE_HEADER;
 	}
+
+  /** Handle registry: the native long address maps to one state object. */
+  private static final Map<Long, InflaterState> HANDLES =
+    new HashMap<Long, InflaterState>();
+  private static long nextHandle = 1;
+
+  static long create(boolean nowrap)
+  {
+    InflaterState st = new InflaterState(nowrap);
+    synchronized (HANDLES)
+      {
+        long addr = nextHandle++;
+        HANDLES.put(Long.valueOf(addr), st);
+        return addr;
+      }
+  }
+
+  static InflaterState get(long addr)
+  {
+    synchronized (HANDLES)
+      {
+        InflaterState st = HANDLES.get(Long.valueOf(addr));
+        if (st == null)
+          throw new IllegalStateException("Invalid inflater address: " + addr);
+        return st;
+      }
+  }
+
+  static void release(long addr)
+  {
+    InflaterState st;
+    synchronized (HANDLES)
+      {
+        st = HANDLES.remove(Long.valueOf(addr));
+      }
+    if (st != null)
+      st.end();
+  }
 
 	/**
    * Finalizes this object.
@@ -198,9 +244,9 @@ public class Inflater
    * for the Sun implementation).  Exists only for compatibility
    * with Sun's JDK, where the compressor allocates native memory.
    * If you call any method (even reset) afterwards the behaviour is
-   * <i>undefined</i>.  
+   * <i>undefined</i>.
    */
-  public void end ()
+  void end ()
   {
     outputWindow = null;
     input = null;
@@ -214,7 +260,7 @@ public class Inflater
    * Returns true, if the inflater has finished.  This means, that no
    * input is needed and no output can be produced.
    */
-  public boolean finished() 
+  boolean finished()
   {
     return mode == FINISHED && outputWindow.getAvailable() == 0;
   }
@@ -226,28 +272,28 @@ public class Inflater
    * adler checksum of the expected dictionary.
    * @returns the adler checksum.
    */
-  public int getAdler()
+  int getAdler()
   {
     return needsDictionary() ? readAdler : (int) adler.getValue();
   }
-  
+
   /**
    * Gets the number of unprocessed input.  Useful, if the end of the
    * stream is reached and you want to further process the bytes after
-   * the deflate stream.  
+   * the deflate stream.
    * @return the number of bytes of the input which were not processed.
    */
-  public int getRemaining()
+  int getRemaining()
   {
     return input.getAvailableBytes();
   }
-  
+
   /**
    * Gets the total number of processed compressed input bytes.
    * @return the total number of bytes of processed input bytes.
    */
   @Deprecated
-  public int getTotalIn()
+  int getTotalIn()
   {
     return (int) (totalIn - getRemaining());
   }
@@ -257,7 +303,7 @@ public class Inflater
    * @return the total number of bytes of processed input bytes.
    * @since 1.5
    */
-  public long getBytesRead()
+  long getBytesRead()
   {
     return totalIn - getRemaining();
   }
@@ -267,7 +313,7 @@ public class Inflater
    * @return the total number of output bytes.
    */
   @Deprecated
-  public int getTotalOut()
+  int getTotalOut()
   {
     return (int) totalOut;
   }
@@ -277,7 +323,7 @@ public class Inflater
    * @return the total number of output bytes.
    * @since 1.5
    */
-  public long getBytesWritten()
+  long getBytesWritten()
   {
     return totalOut;
   }
@@ -285,15 +331,15 @@ public class Inflater
   /**
    * Inflates the compressed stream to the output buffer.  If this
    * returns 0, you should check, whether needsDictionary(),
-   * needsInput() or finished() returns true, to determine why no 
+   * needsInput() or finished() returns true, to determine why no
    * further output is produced.
    * @param buf the output buffer.
    * @return the number of bytes written to the buffer, 0 if no further
-   * output can be produced.  
+   * output can be produced.
    * @exception DataFormatException if deflated stream is invalid.
    * @exception IllegalArgumentException if buf has length 0.
    */
-  public int inflate (byte[] buf) throws DataFormatException
+  int inflate (byte[] buf) throws DataFormatException
   {
     return inflate (buf, 0, buf.length);
   }
@@ -301,17 +347,17 @@ public class Inflater
   /**
    * Inflates the compressed stream to the output buffer.  If this
    * returns 0, you should check, whether needsDictionary(),
-   * needsInput() or finished() returns true, to determine why no 
+   * needsInput() or finished() returns true, to determine why no
    * further output is produced.
    * @param buf the output buffer.
    * @param off the offset into buffer where the output should start.
    * @param len the maximum length of the output.
    * @return the number of bytes written to the buffer, 0 if no further
-   * output can be produced.  
+   * output can be produced.
    * @exception DataFormatException if deflated stream is invalid.
    * @exception IndexOutOfBoundsException if the off and/or len are wrong.
    */
-  public int inflate (byte[] buf, int off, int len) throws DataFormatException
+  int inflate (byte[] buf, int off, int len) throws DataFormatException
   {
     /* Special case: len may be zero */
     if (len == 0)
@@ -329,8 +375,8 @@ public class Inflater
 	     * checksum in the input stream.
 	     *
 	     * With this trick we have always:
-	     *   needsInput() and not finished() 
-	     *   implies more output can be produced.  
+	     *   needsInput() and not finished()
+	     *   implies more output can be produced.
 	     */
 	    more = outputWindow.copyOutput(buf, off, len);
 	    adler.update(buf, off, more);
@@ -350,7 +396,7 @@ public class Inflater
   /**
    * Returns true, if a preset dictionary is needed to inflate the input.
    */
-  public boolean needsDictionary ()
+  boolean needsDictionary ()
   {
     return mode == DECODE_DICT && neededBits == 0;
   }
@@ -361,7 +407,7 @@ public class Inflater
    *
    * <em>NOTE</em>: This method also returns true when the stream is finished.
    */
-  public boolean needsInput () 
+  boolean needsInput ()
   {
     return input.needsInput ();
   }
@@ -370,7 +416,7 @@ public class Inflater
 	 * Resets the inflater so that a new stream can be decompressed.  All
 	 * pending input and output will be discarded.
 	 */
-  public void reset ()
+  void reset ()
   {
 		mode = nowrap ? DECODE_BLOCKS : DECODE_HEADER;
 		totalIn = totalOut = 0;
@@ -391,9 +437,9 @@ public class Inflater
    * @param buffer the dictionary.
    * @exception IllegalStateException if no dictionary is needed.
    * @exception IllegalArgumentException if the dictionary checksum is
-   * wrong.  
+   * wrong.
    */
-  public void setDictionary (byte[] buffer)
+  void setDictionary (byte[] buffer)
   {
     setDictionary(buffer, 0, buffer.length);
   }
@@ -408,10 +454,10 @@ public class Inflater
    * @param len the length of the dictionary.
    * @exception IllegalStateException if no dictionary is needed.
    * @exception IllegalArgumentException if the dictionary checksum is
-   * wrong.  
+   * wrong.
    * @exception IndexOutOfBoundsException if the off and/or len are wrong.
    */
-  public void setDictionary (byte[] buffer, int off, int len)
+  void setDictionary (byte[] buffer, int off, int len)
   {
     if (!needsDictionary())
       throw new IllegalStateException();
@@ -430,7 +476,7 @@ public class Inflater
    * @param buf the input.
    * @exception IllegalStateException if no input is needed.
    */
-  public void setInput (byte[] buf) 
+  void setInput (byte[] buf)
   {
     setInput (buf, 0, buf.length);
   }
@@ -440,11 +486,11 @@ public class Inflater
    * returns true.
    * @param buf the input.
    * @param off the offset into buffer where the input starts.
-   * @param len the length of the input.  
+   * @param len the length of the input.
    * @exception IllegalStateException if no input is needed.
    * @exception IndexOutOfBoundsException if the off and/or len are wrong.
    */
-  public void setInput (byte[] buf, int off, int len) 
+  void setInput (byte[] buf, int off, int len)
   {
     input.setInput (buf, off, len);
     totalIn += len;
@@ -452,7 +498,7 @@ public class Inflater
 
   /**
 	 * Decodes the deflate header.
-	 * @return false if more input is needed. 
+	 * @return false if more input is needed.
 	 * @exception DataFormatException if header is invalid.
 	 */
   private boolean decodeHeader () throws DataFormatException
@@ -470,7 +516,7 @@ public class Inflater
 		if ((header & 0x0f00) != (Deflater.DEFLATED << 8))
 			throw new DataFormatException("Compression Method unknown");
 
-		/* Maximum size of the backwards window in bits. 
+		/* Maximum size of the backwards window in bits.
 		 * We currently ignore this, but we could use it to make the
 		 * inflater window more space efficient. On the other hand the
 		 * full window (15 bits) is needed most times, anyway.
@@ -491,7 +537,7 @@ public class Inflater
 
 	/**
 	 * Decodes the dictionary checksum after the deflate header.
-	 * @return false if more input is needed. 
+	 * @return false if more input is needed.
 	 */
   private boolean decodeDict ()
   {
@@ -511,7 +557,7 @@ public class Inflater
 	 * Decodes the huffman encoded symbols in the input stream.
 	 * @return false if more input is needed, true if output window is
 	 * full or the current block ends.
-	 * @exception DataFormatException if deflated stream is invalid.  
+	 * @exception DataFormatException if deflated stream is invalid.
 	 */
   private boolean decodeHuffman () throws DataFormatException
   {
@@ -569,7 +615,7 @@ public class Inflater
 					symbol = distTree.getSymbol(input);
 					if (symbol < 0)
 						return false;
-	    try 
+	    try
 	      {
 						repDist = CPDIST[symbol];
 						neededBits = CPDEXT[symbol];
@@ -602,7 +648,7 @@ public class Inflater
 
 	/**
 	 * Decodes the adler checksum after the deflate stream.
-	 * @return false if more input is needed. 
+	 * @return false if more input is needed.
 	 * @exception DataFormatException if checksum doesn't match.
 	 */
   private boolean decodeChksum () throws DataFormatException
@@ -626,12 +672,12 @@ public class Inflater
 
 	/**
 	 * Decodes the deflated stream.
-	 * @return false if more input is needed, or if finished. 
+	 * @return false if more input is needed, or if finished.
 	 * @exception DataFormatException if deflated stream is invalid.
 	 */
   private boolean decode () throws DataFormatException
   {
-    switch (mode) 
+    switch (mode)
       {
       case DECODE_HEADER:
 				return decodeHeader();

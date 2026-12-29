@@ -27,6 +27,10 @@
 	<!-- JDK 8 subset (jdk.internal.org.objectweb.asm, sun.invoke, ...),
 	     moved here from core/src/openjdk8 by the JDK 8 merge. -->
 	<pathelement location="${my-src.dir}/openjdk/jdk"/>
+    <!-- OpenJDK 9 early imports (first: java.util.zip). Same source-root
+         layout as core/src/openjdk: one directory per forest root. -->
+    <pathelement location="${my-src.dir}/openjdk9/java"/>
+    <pathelement location="${my-src.dir}/openjdk9/jdk"/>
     <pathelement location="${my-src.dir}/icedtea"/>
     <pathelement location="${my-src.dir}/classlib"/>
   </path>

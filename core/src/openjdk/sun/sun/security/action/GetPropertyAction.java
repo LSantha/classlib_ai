@@ -84,4 +84,23 @@ public class GetPropertyAction
         String value = System.getProperty(theProp);
         return (value == null) ? defaultVal : value;
     }
+
+    // @vm-specific: JDK 9 GetPropertyAction helpers, needed by the JDK 9
+    // java.util.zip import (ZipOutputStream uses privilegedGetProperty).
+    public static String privilegedGetProperty(String theProp) {
+        if (System.getSecurityManager() == null) {
+            return System.getProperty(theProp);
+        }
+        return java.security.AccessController.doPrivileged(
+                new GetPropertyAction(theProp));
+    }
+
+    public static String privilegedGetProperty(String theProp,
+            String defaultVal) {
+        if (System.getSecurityManager() == null) {
+            return System.getProperty(theProp, defaultVal);
+        }
+        return java.security.AccessController.doPrivileged(
+                new GetPropertyAction(theProp, defaultVal));
+    }
 }

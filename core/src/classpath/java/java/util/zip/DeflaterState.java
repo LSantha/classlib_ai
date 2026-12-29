@@ -37,7 +37,10 @@ exception statement from your version. */
 
 package java.util.zip;
 
-/** 
+import java.util.HashMap;
+import java.util.Map;
+
+/**
  * This is the Deflater class.  The deflater class compresses input
  * with the deflate algorithm described in RFC 1951.  It has several
  * compression levels and three different strategies described below.
@@ -48,48 +51,53 @@ package java.util.zip;
  * @author Jochen Hoenicke
  * @author Tom Tromey
  */
-public class Deflater
+/**
+ * Holds the pure-Java deflate state for one native zlib stream.
+ * Backed by the GNU Classpath deflate engine; see NativeDeflater for the
+ * stateless native bridge.
+ */
+final class DeflaterState
 {
   /**
    * The best and slowest compression level.  This tries to find very
-   * long and distant string repetitions.  
+   * long and distant string repetitions.
    */
-  public static final int BEST_COMPRESSION = 9;
+  static final int BEST_COMPRESSION = 9;
   /**
-   * The worst but fastest compression level.  
+   * The worst but fastest compression level.
    */
-  public static final int BEST_SPEED = 1;
+  static final int BEST_SPEED = 1;
   /**
    * The default compression level.
    */
-  public static final int DEFAULT_COMPRESSION = -1;
+  static final int DEFAULT_COMPRESSION = -1;
   /**
    * This level won't compress at all but output uncompressed blocks.
    */
-  public static final int NO_COMPRESSION = 0;
+  static final int NO_COMPRESSION = 0;
 
   /**
    * The default strategy.
    */
-  public static final int DEFAULT_STRATEGY = 0;
+  static final int DEFAULT_STRATEGY = 0;
   /**
    * This strategy will only allow longer string repetitions.  It is
    * useful for random data with a small character set.
    */
-  public static final int FILTERED = 1;
+  static final int FILTERED = 1;
 
-  /** 
+  /**
    * This strategy will not look for string repetitions at all.  It
    * only encodes with Huffman trees (which means, that more common
-   * characters get a smaller encoding.  
+   * characters get a smaller encoding.
    */
-  public static final int HUFFMAN_ONLY = 2;
+  static final int HUFFMAN_ONLY = 2;
 
   /**
    * The compression method.  This is the only method supported so far.
    * There is no need to use this constant at all.
    */
-  public static final int DEFLATED = 8;
+  static final int DEFLATED = 8;
 
   /*
    * The Deflater can do the following state transitions:
@@ -123,13 +131,13 @@ public class Deflater
    * (6) FINISHED_STATE is entered, when everything has been flushed to the
    *     internal pending output buffer.
    * (7) At any time (7)
-   * 
+   *
    */
 
   private static final int IS_SETDICT              = 0x01;
   private static final int IS_FLUSHING             = 0x04;
   private static final int IS_FINISHING            = 0x08;
-  
+
   private static final int INIT_STATE              = 0x00;
   private static final int SETDICT_STATE           = 0x01;
   private static final int INIT_FINISHING_STATE    = 0x08;
@@ -151,7 +159,7 @@ public class Deflater
 
   /** The total bytes of output written. */
   private long totalOut;
- 
+
   /** The pending output. */
   private DeflaterPending pending;
 
@@ -161,7 +169,7 @@ public class Deflater
   /**
    * Creates a new deflater with default compression level.
    */
-  public Deflater()
+  DeflaterState()
   {
     this(DEFAULT_COMPRESSION, false);
   }
@@ -169,10 +177,10 @@ public class Deflater
   /**
    * Creates a new deflater with given compression level.
    * @param lvl the compression level, a value between NO_COMPRESSION
-   * and BEST_COMPRESSION, or DEFAULT_COMPRESSION.  
+   * and BEST_COMPRESSION, or DEFAULT_COMPRESSION.
    * @exception IllegalArgumentException if lvl is out of range.
    */
-  public Deflater(int lvl)
+  DeflaterState(int lvl)
   {
     this(lvl, false);
   }
@@ -180,13 +188,13 @@ public class Deflater
   /**
    * Creates a new deflater with given compression level.
    * @param lvl the compression level, a value between NO_COMPRESSION
-   * and BEST_COMPRESSION.  
+   * and BEST_COMPRESSION.
    * @param nowrap true, iff we should suppress the deflate header at the
    * beginning and the adler checksum at the end of the output.  This is
    * useful for the GZIP format.
    * @exception IllegalArgumentException if lvl is out of range.
    */
-  public Deflater(int lvl, boolean nowrap)
+  DeflaterState(int lvl, boolean nowrap)
   {
     if (lvl == DEFAULT_COMPRESSION)
       lvl = 6;
@@ -201,80 +209,127 @@ public class Deflater
     reset();
   }
 
-  /** 
+  /**
+   * Creates a deflater with the given compression level and strategy.
+   */
+  DeflaterState(int lvl, int strategy, boolean nowrap)
+  {
+    this(lvl, nowrap);
+    setStrategy(strategy);
+  }
+
+  /** Handle registry: the native long address maps to one state object. */
+  private static final Map<Long, DeflaterState> HANDLES =
+    new HashMap<Long, DeflaterState>();
+  private static long nextHandle = 1;
+
+  static long create(int lvl, int strategy, boolean nowrap)
+  {
+    DeflaterState st = new DeflaterState(lvl, strategy, nowrap);
+    synchronized (HANDLES)
+      {
+        long addr = nextHandle++;
+        HANDLES.put(Long.valueOf(addr), st);
+        return addr;
+      }
+  }
+
+  static DeflaterState get(long addr)
+  {
+    synchronized (HANDLES)
+      {
+        DeflaterState st = HANDLES.get(Long.valueOf(addr));
+        if (st == null)
+          throw new IllegalStateException("Invalid deflater address: " + addr);
+        return st;
+      }
+  }
+
+  static void release(long addr)
+  {
+    DeflaterState st;
+    synchronized (HANDLES)
+      {
+        st = HANDLES.remove(Long.valueOf(addr));
+      }
+    if (st != null)
+      st.end();
+  }
+
+  /**
    * Resets the deflater.  The deflater acts afterwards as if it was
    * just created with the same compression level and strategy as it
-   * had before.  
+   * had before.
    */
-  public void reset() 
+  void reset()
   {
     state = (noHeader ? BUSY_STATE : INIT_STATE);
     totalOut = 0;
     pending.reset();
     engine.reset();
   }
-  
+
   /**
    * Frees all objects allocated by the compressor.  There's no
    * reason to call this, since you can just rely on garbage
    * collection.  Exists only for compatibility against Sun's JDK,
    * where the compressor allocates native memory.
    * If you call any method (even reset) afterwards the behaviour is
-   * <i>undefined</i>.  
+   * <i>undefined</i>.
    */
-  public void end()
+  void end()
   {
     engine = null;
     pending = null;
     state = CLOSED_STATE;
   }
 
-  /** 
+  /**
    * Gets the current adler checksum of the data that was processed so
    * far.
    */
-  public int getAdler()
+  int getAdler()
   {
     return engine.getAdler();
   }
 
-  /** 
+  /**
    * Gets the number of input bytes processed so far.
    */
   @Deprecated
-  public int getTotalIn()
+  int getTotalIn()
   {
     return (int) engine.getTotalIn();
   }
 
-  /** 
+  /**
    * Gets the number of input bytes processed so far.
    * @since 1.5
    */
-  public long getBytesRead()
+  long getBytesRead()
   {
     return engine.getTotalIn();
   }
 
-  /** 
+  /**
    * Gets the number of output bytes so far.
    */
   @Deprecated
-  public int getTotalOut()
+  int getTotalOut()
   {
     return (int) totalOut;
   }
 
-  /** 
+  /**
    * Gets the number of output bytes so far.
    * @since 1.5
    */
-  public long getBytesWritten()
+  long getBytesWritten()
   {
     return totalOut;
   }
 
-  /** 
+  /**
    * Finalizes this object.
    */
   protected void finalize()
@@ -282,7 +337,7 @@ public class Deflater
     /* Exists solely for compatibility.  We don't have any native state. */
   }
 
-  /** 
+  /**
    * Flushes the current input block.  Further calls to deflate() will
    * produce enough output to inflate everything in the current input
    * block.  This is not part of Sun's JDK so I have made it package
@@ -293,20 +348,20 @@ public class Deflater
     state |= IS_FLUSHING;
   }
 
-  /** 
+  /**
    * Finishes the deflater with the current input block.  It is an error
    * to give more input after this method was called.  This method must
    * be called to force all bytes to be flushed.
    */
-  public void finish() {
+  void finish() {
     state |= IS_FLUSHING | IS_FINISHING;
   }
 
-  /** 
+  /**
    * Returns true iff the stream was finished and no more output bytes
    * are available.
    */
-  public boolean finished()
+  boolean finished()
   {
     return state == FINISHED_STATE && pending.isFlushed();
   }
@@ -316,9 +371,9 @@ public class Deflater
    * You should then call setInput(). <br>
    *
    * <em>NOTE</em>: This method can also return true when the stream
-   * was finished.  
+   * was finished.
    */
-  public boolean needsInput()
+  boolean needsInput()
   {
     return engine.needsInput();
   }
@@ -334,7 +389,7 @@ public class Deflater
    * @param input the buffer containing the input data.
    * @exception IllegalStateException if the buffer was finished() or ended().
    */
-  public void setInput(byte[] input)
+  void setInput(byte[] input)
   {
     setInput(input, 0, input.length);
   }
@@ -346,25 +401,25 @@ public class Deflater
    * true again.
    * @param input the buffer containing the input data.
    * @param off the start of the data.
-   * @param len the length of the data.  
+   * @param len the length of the data.
    * @exception IllegalStateException if the buffer was finished() or ended()
    * or if previous input is still pending.
    */
-  public void setInput(byte[] input, int off, int len)
+  void setInput(byte[] input, int off, int len)
   {
     if ((state & IS_FINISHING) != 0)
       throw new IllegalStateException("finish()/end() already called");
     engine.setInput(input, off, len);
   }
 
-  /** 
+  /**
    * Sets the compression level.  There is no guarantee of the exact
    * position of the change, but if you call this when needsInput is
    * true the change of compression level will occur somewhere near
-   * before the end of the so far given input.  
+   * before the end of the so far given input.
    * @param lvl the new compression level.
    */
-  public void setLevel(int lvl)
+  void setLevel(int lvl)
   {
     if (lvl == DEFAULT_COMPRESSION)
       lvl = 6;
@@ -379,14 +434,14 @@ public class Deflater
       }
   }
 
-  /** 
+  /**
    * Sets the compression strategy. Strategy is one of
    * DEFAULT_STRATEGY, HUFFMAN_ONLY and FILTERED.  For the exact
    * position where the strategy is changed, the same as for
    * setLevel() applies.
    * @param stgy the new compression strategy.
    */
-  public void setStrategy(int stgy)
+  void setStrategy(int stgy)
   {
     if (stgy != DEFAULT_STRATEGY && stgy != FILTERED
 	&& stgy != HUFFMAN_ONLY)
@@ -395,28 +450,28 @@ public class Deflater
   }
 
   /**
-   * Deflates the current input block to the given array.  It returns 
-   * the number of bytes compressed, or 0 if either 
+   * Deflates the current input block to the given array.  It returns
+   * the number of bytes compressed, or 0 if either
    * needsInput() or finished() returns true or length is zero.
    * @param output the buffer where to write the compressed data.
    */
-  public int deflate(byte[] output)
+  int deflate(byte[] output)
   {
     return deflate(output, 0, output.length);
   }
 
   /**
-   * Deflates the current input block to the given array.  It returns 
-   * the number of bytes compressed, or 0 if either 
+   * Deflates the current input block to the given array.  It returns
+   * the number of bytes compressed, or 0 if either
    * needsInput() or finished() returns true or length is zero.
    * @param output the buffer where to write the compressed data.
    * @param offset the offset into the output array.
    * @param length the maximum number of bytes that may be written.
    * @exception IllegalStateException if end() was called.
    * @exception IndexOutOfBoundsException if offset and/or length
-   * don't match the array length.  
+   * don't match the array length.
    */
-  public int deflate(byte[] output, int offset, int length)
+  int deflate(byte[] output, int offset, int length)
   {
     int origLength = length;
 
@@ -426,10 +481,10 @@ public class Deflater
     if (state < BUSY_STATE)
       {
 	/* output header */
-	int header = (DEFLATED + 
+	int header = (DEFLATED +
 		      ((DeflaterConstants.MAX_WBITS - 8) << 4)) << 8;
 	int level_flags = (level - 1) >> 1;
-	if (level_flags < 0 || level_flags > 3) 
+	if (level_flags < 0 || level_flags > 3)
 	  level_flags = 3;
 	header |= level_flags << 6;
 	if ((state & IS_SETDICT) != 0)
@@ -458,7 +513,7 @@ public class Deflater
 	if (length == 0 || state == FINISHED_STATE)
 	  break;
 
-	if (!engine.deflate((state & IS_FLUSHING) != 0, 
+	if (!engine.deflate((state & IS_FLUSHING) != 0,
 			    (state & IS_FINISHING) != 0))
 	  {
 	    if (state == BUSY_STATE)
@@ -469,7 +524,7 @@ public class Deflater
 		if (level != NO_COMPRESSION)
 		  {
 		    /* We have to supply some lookahead.  8 bit lookahead
-		     * are needed by the zlib inflater, and we must fill 
+		     * are needed by the zlib inflater, and we must fill
 		     * the next byte, so that all bits are flushed.
 		     */
 		    int neededbits = 8 + ((-pending.getBitCount()) & 7);
@@ -505,12 +560,12 @@ public class Deflater
   /**
    * Sets the dictionary which should be used in the deflate process.
    * This call is equivalent to <code>setDictionary(dict, 0,
-   * dict.length)</code>.  
-   * @param dict the dictionary.  
+   * dict.length)</code>.
+   * @param dict the dictionary.
    * @exception IllegalStateException if setInput () or deflate ()
-   * were already called or another dictionary was already set.  
+   * were already called or another dictionary was already set.
    */
-  public void setDictionary(byte[] dict)
+  void setDictionary(byte[] dict)
   {
     setDictionary(dict, 0, dict.length);
   }
@@ -528,7 +583,7 @@ public class Deflater
    * @exception IllegalStateException if setInput () or deflate () were
    * already called or another dictionary was already set.
    */
-  public void setDictionary(byte[] dict, int offset, int length)
+  void setDictionary(byte[] dict, int offset, int length)
   {
     if (state != INIT_STATE)
       throw new IllegalStateException();
