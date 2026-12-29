@@ -23,7 +23,7 @@ OpenJDK 9 integration and mirrors the source-root layout of
 | `java/java/util/zip/` | `jdk/src/java.base/share/classes/java/util/zip` | 27 (entire package) |
 | `java/javax/net/ssl/` | `jdk/src/java.base/share/classes/javax/net/ssl` | 42 |
 | `sun/sun/security/ssl/` | `jdk/src/java.base/share/classes/sun/security/ssl` | 87 |
-| `sun/sun/net/RegisteredDomain.java`, `sun/sun/security/{util,validator,provider/certpath,x509}/` | corresponding java.base paths | 25 support files |
+| `sun/sun/net/RegisteredDomain.java`, `sun/sun/security/{util,validator,provider/certpath,x509}/`, `java/java/security/cert/URICertStoreParameters.java` | corresponding java.base paths | TLS + PKIX validation support closure |
 | `jdk/jdk/internal/HotSpotIntrinsicCandidate.java` | `jdk/src/java.base/share/classes/jdk/internal/HotSpotIntrinsicCandidate.java` | 1 |
 
 The Java 9 `java.util.zip` rewrite replaces the native `ZipFile` (libzip C)

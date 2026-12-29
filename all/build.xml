@@ -700,6 +700,16 @@ clean             Remove all intermediate build results.
                 <exclude name="sun/security/validator/ValidatorException.java"/>
                 <exclude name="sun/security/validator/Validator.java"/>
                 <exclude name="sun/security/x509/PKIXExtensions.java"/>
+                <exclude name="sun/security/provider/certpath/AdaptableX509CertSelector.java"/>
+                <exclude name="sun/security/provider/certpath/DistributionPointFetcher.java"/>
+                <exclude name="sun/security/provider/certpath/ForwardBuilder.java"/>
+                <exclude name="sun/security/provider/certpath/OCSPRequest.java"/>
+                <exclude name="sun/security/provider/certpath/PKIX.java"/>
+                <exclude name="sun/security/provider/certpath/PKIXCertPathValidator.java"/>
+                <exclude name="sun/security/provider/certpath/RevocationChecker.java"/>
+                <exclude name="sun/security/provider/certpath/SunCertPathBuilder.java"/>
+                <exclude name="sun/security/provider/certpath/URICertStore.java"/>
+                <exclude name="sun/security/x509/AuthorityKeyIdentifierExtension.java"/>
                 <exclude name="com/sun/demo/**/*"/>
                 <exclude name="com/sun/imageio/plugins/jpeg/**/*"/>
                 <exclude name="com/sun/java/swing/plaf/gtk/**/*"/>
@@ -926,7 +936,6 @@ clean             Remove all intermediate build results.
                     <include name="sun/security/util/LegacyAlgorithmConstraints.java"/>
                     <include name="sun/security/util/MessageDigestSpi2.java"/>
                     <include name="sun/security/util/RegisteredDomain.java"/>
-                    <include name="sun/security/util/SecurityConstants.java"/>
                     <include name="sun/security/provider/certpath/AlgorithmChecker.java"/>
                     <include name="sun/security/provider/certpath/CertId.java"/>
                     <include name="sun/security/provider/certpath/OCSP.java"/>
@@ -940,6 +949,17 @@ clean             Remove all intermediate build results.
                     <include name="sun/security/validator/ValidatorException.java"/>
                     <include name="sun/security/validator/Validator.java"/>
                     <include name="sun/security/x509/PKIXExtensions.java"/>
+                    <include name="java/security/cert/URICertStoreParameters.java"/>
+                    <include name="sun/security/provider/certpath/AdaptableX509CertSelector.java"/>
+                    <include name="sun/security/provider/certpath/DistributionPointFetcher.java"/>
+                    <include name="sun/security/provider/certpath/ForwardBuilder.java"/>
+                    <include name="sun/security/provider/certpath/OCSPRequest.java"/>
+                    <include name="sun/security/provider/certpath/PKIX.java"/>
+                    <include name="sun/security/provider/certpath/PKIXCertPathValidator.java"/>
+                    <include name="sun/security/provider/certpath/RevocationChecker.java"/>
+                    <include name="sun/security/provider/certpath/SunCertPathBuilder.java"/>
+                    <include name="sun/security/provider/certpath/URICertStore.java"/>
+                    <include name="sun/security/x509/AuthorityKeyIdentifierExtension.java"/>
                 </fileset>
             </classpathsources>
         </cp9-compare>
