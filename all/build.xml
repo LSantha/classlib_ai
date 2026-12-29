@@ -720,6 +720,47 @@ clean             Remove all intermediate build results.
                 <exclude name="sun/net/sdp/**/*"/>
                 <exclude name="com/oracle/net/**/*"/>
                 <exclude name="java/net/SdpSocketImpl.java"/>
+                <!-- Unix/GLX/X11 native graphics bits: JNode has its own
+                     java2d/font pipeline (Pisces RenderingEngine via
+                     META-INF/services), no X11 and no hardware accel. -->
+                <exclude name="sun/java2d/UnixSurfaceManagerFactory.java"/>
+                <exclude name="sun/java2d/BackBufferCapsProvider.java"/>
+                <exclude name="sun/java2d/pipe/hw/AccelDeviceEventNotifier.java"/>
+                <exclude name="sun/java2d/pipe/hw/AccelTypedVolatileImage.java"/>
+                <exclude name="sun/dc/DuctusRenderingEngine.java"/>
+                <exclude name="sun/font/DelegateStrike.java"/>
+                <exclude name="sun/misc/GThreadHelper.java"/>
+                <!-- These upstream classes are implemented in the classlib's
+                     own trees (classpath / svm / classlib), which this
+                     compare does not scan - not actually missing. -->
+                <exclude name="java/io/UnixFileSystem.java"/>
+                <exclude name="java/lang/ClassLoader.java"/>
+                <exclude name="java/lang/ProcessEnvironment.java"/>
+                <exclude name="java/lang/ProcessImpl.java"/>
+                <exclude name="java/lang/SecurityManager.java"/>
+                <exclude name="java/lang/Terminator.java"/>
+                <exclude name="java/net/DefaultDatagramSocketImplFactory.java"/>
+                <exclude name="java/net/DefaultInterface.java"/>
+                <exclude name="java/net/PlainDatagramSocketImpl.java"/>
+                <exclude name="java/net/PlainSocketImpl.java"/>
+                <exclude name="java/security/AccessControlContext.java"/>
+                <exclude name="java/security/AccessController.java"/>
+                <exclude name="java/util/Random.java"/>
+                <exclude name="java/util/prefs/FileSystemPreferences.java"/>
+                <exclude name="java/util/prefs/FileSystemPreferencesFactory.java"/>
+                <exclude name="sun/font/NativeFont.java"/>
+                <exclude name="sun/font/NativeGlyphMapper.java"/>
+                <exclude name="sun/font/NativeStrike.java"/>
+                <exclude name="sun/font/NativeStrikeDisposer.java"/>
+                <exclude name="sun/java2d/SurfaceManagerFactory.java"/>
+                <exclude name="sun/misc/FileURLMapper.java"/>
+                <exclude name="sun/misc/OSEnvironment.java"/>
+                <exclude name="sun/net/NetHooks.java"/>
+                <exclude name="sun/net/PortConfig.java"/>
+                <exclude name="sun/net/dns/ResolverConfigurationImpl.java"/>
+                <exclude name="sun/net/www/protocol/http/ntlm/NTLMAuthentication.java"/>
+                <exclude name="sun/net/www/protocol/jar/JarFileFactory.java"/>
+                <exclude name="sun/nio/ch/NativeThread.java"/>
         </patternset>
 
         <delete dir="${build.dir}/openjdk8-compare"/>
