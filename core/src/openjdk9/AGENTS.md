@@ -21,6 +21,9 @@ OpenJDK 9 integration and mirrors the source-root layout of
 | path | upstream path | files |
 |---|---|---|
 | `java/java/util/zip/` | `jdk/src/java.base/share/classes/java/util/zip` | 27 (entire package) |
+| `java/javax/net/ssl/` | `jdk/src/java.base/share/classes/javax/net/ssl` | 42 |
+| `sun/sun/security/ssl/` | `jdk/src/java.base/share/classes/sun/security/ssl` | 87 |
+| `sun/sun/net/RegisteredDomain.java`, `sun/sun/security/{util,validator,provider/certpath,x509}/` | corresponding java.base paths | 25 support files |
 | `jdk/jdk/internal/HotSpotIntrinsicCandidate.java` | `jdk/src/java.base/share/classes/jdk/internal/HotSpotIntrinsicCandidate.java` | 1 |
 
 The Java 9 `java.util.zip` rewrite replaces the native `ZipFile` (libzip C)
@@ -57,5 +60,21 @@ remain native. The native implementations are JNode helpers:
    byte-identical to upstream.
 5. `CRC32C.java` — imports `sun.misc.Unsafe` instead of
    `jdk.internal.misc.Unsafe` (the constants/methods used are identical).
+
+6. JDK 9 JSSE (ALPN, OCSP stapling, DTLS): `javax.net.ssl` and
+   `sun.security.ssl` come from `jdk-9+181`, together with the supporting
+   `sun.security.util` / `validator` / `provider.certpath` / `x509` updates.
+   Build-8 adaptations: anonymous `PrivilegedAction<>` diamond → explicit type
+   argument, `ByteBuffer.position()` casts, `BigInteger.TWO` →
+   `BigInteger.valueOf(2)`, `SecurityConstants.PROVIDER_VER` parsed for the
+   JDK 8 `Provider` constructor, `@Deprecated(since="9")` → `@Deprecated`,
+   `SSLSocketImpl` uses the 3-arg `Thread` constructor and no
+   `JavaNetInetAddressAccess` original-host lookup, and `BaseSSLSocketImpl`
+   omits the JDK 9 `SocketOption` overrides.
+7. `BaseSSLSocketImpl.finalize` — no-op on JNode: calling the synchronized
+   SSL/socket close path from the GC finalizer thread panics in
+   `MonitorManager`; explicit `close()` remains the cleanup path.
+8. `sun.security.util.AnchorCertificates` — local `getFingerprint` helper
+   because the JDK 8 `X509CertImpl` lacks the static overload.
 
 Everything else is byte-identical to the upstream `jdk-9+181` sources.

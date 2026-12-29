@@ -680,6 +680,26 @@ clean             Remove all intermediate build results.
                      the pure-Java ZipFile rewrite); it is compared by
                      oj9-compare instead of being tracked as a JDK 8 gap. -->
                 <exclude name="java/util/zip/**"/>
+                <!-- JDK 9 JSSE (ALPN, OCSP stapling, DTLS) now comes from
+                     core/src/openjdk9; compared by oj9-compare instead of
+                     being tracked as JDK 8 gaps. -->
+                <exclude name="javax/net/ssl/**"/>
+                <exclude name="sun/security/ssl/**"/>
+                <exclude name="sun/net/RegisteredDomain.java"/>
+                <exclude name="sun/security/provider/certpath/AlgorithmChecker.java"/>
+                <exclude name="sun/security/provider/certpath/CertId.java"/>
+                <exclude name="sun/security/provider/certpath/OCSP.java"/>
+                <exclude name="sun/security/provider/certpath/OCSPResponse.java"/>
+                <exclude name="sun/security/util/DisabledAlgorithmConstraints.java"/>
+                <exclude name="sun/security/util/HostnameChecker.java"/>
+                <exclude name="sun/security/util/KeyUtil.java"/>
+                <exclude name="sun/security/util/SecurityConstants.java"/>
+                <exclude name="sun/security/validator/EndEntityChecker.java"/>
+                <exclude name="sun/security/validator/PKIXValidator.java"/>
+                <exclude name="sun/security/validator/SimpleValidator.java"/>
+                <exclude name="sun/security/validator/ValidatorException.java"/>
+                <exclude name="sun/security/validator/Validator.java"/>
+                <exclude name="sun/security/x509/PKIXExtensions.java"/>
                 <exclude name="com/sun/demo/**/*"/>
                 <exclude name="com/sun/imageio/plugins/jpeg/**/*"/>
                 <exclude name="com/sun/java/swing/plaf/gtk/**/*"/>
@@ -879,6 +899,9 @@ clean             Remove all intermediate build results.
                 <fileset dir="${root.dir}/core/src/openjdk9/jdk">
                     <patternset refid="oj9-includes-pattern"/>
                 </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk9/sun">
+                    <patternset refid="oj9-includes-pattern"/>
+                </fileset>
             </vmsources>
             <vmspecificsources>
             </vmspecificsources>
@@ -886,8 +909,38 @@ clean             Remove all intermediate build results.
                 <!-- Scoped exactly to the packages imported into the tree so
                      far; the generic oj9-includes-pattern would union in the
                      whole java.base tree. -->
-                <fileset dir="${main.openjdk9.dir}/jdk/src/java.base/share/classes/"
-                         includes="java/util/zip/**,jdk/internal/HotSpotIntrinsicCandidate.java"/>
+                <fileset dir="${main.openjdk9.dir}/jdk/src/java.base/share/classes/">
+                    <include name="java/util/zip/**"/>
+                    <include name="jdk/internal/HotSpotIntrinsicCandidate.java"/>
+                    <include name="javax/net/ssl/**"/>
+                    <include name="sun/security/ssl/**"/>
+                    <include name="sun/net/RegisteredDomain.java"/>
+                    <include name="sun/security/util/AbstractAlgorithmConstraints.java"/>
+                    <include name="sun/security/util/AlgorithmDecomposer.java"/>
+                    <include name="sun/security/util/AnchorCertificates.java"/>
+                    <include name="sun/security/util/ConstraintsParameters.java"/>
+                    <include name="sun/security/util/DisabledAlgorithmConstraints.java"/>
+                    <include name="sun/security/util/HexDumpEncoder.java"/>
+                    <include name="sun/security/util/HostnameChecker.java"/>
+                    <include name="sun/security/util/KeyUtil.java"/>
+                    <include name="sun/security/util/LegacyAlgorithmConstraints.java"/>
+                    <include name="sun/security/util/MessageDigestSpi2.java"/>
+                    <include name="sun/security/util/RegisteredDomain.java"/>
+                    <include name="sun/security/util/SecurityConstants.java"/>
+                    <include name="sun/security/provider/certpath/AlgorithmChecker.java"/>
+                    <include name="sun/security/provider/certpath/CertId.java"/>
+                    <include name="sun/security/provider/certpath/OCSP.java"/>
+                    <include name="sun/security/provider/certpath/OCSPResponse.java"/>
+                    <include name="sun/security/provider/certpath/PKIXExtendedParameters.java"/>
+                    <include name="sun/security/provider/certpath/ResponderId.java"/>
+                    <include name="sun/security/validator/EndEntityChecker.java"/>
+                    <include name="sun/security/validator/PKIXValidator.java"/>
+                    <include name="sun/security/validator/SimpleValidator.java"/>
+                    <include name="sun/security/validator/TrustStoreUtil.java"/>
+                    <include name="sun/security/validator/ValidatorException.java"/>
+                    <include name="sun/security/validator/Validator.java"/>
+                    <include name="sun/security/x509/PKIXExtensions.java"/>
+                </fileset>
             </classpathsources>
         </cp9-compare>
     </target>

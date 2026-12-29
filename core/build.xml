@@ -31,6 +31,7 @@
          layout as core/src/openjdk: one directory per forest root. -->
     <pathelement location="${my-src.dir}/openjdk9/java"/>
     <pathelement location="${my-src.dir}/openjdk9/jdk"/>
+    <pathelement location="${my-src.dir}/openjdk9/sun"/>
     <pathelement location="${my-src.dir}/icedtea"/>
     <pathelement location="${my-src.dir}/classlib"/>
   </path>
