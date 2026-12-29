@@ -413,7 +413,7 @@ public class SecurityManager
   public void checkAccess(Thread thread)
   {
     if (thread.getThreadGroup() != null 
-	&& thread.getThreadGroup().parent == null)
+	&& thread.getThreadGroup().getParent() == null)
             checkPermission(new RuntimePermission("modifyThread"));
         }
 
@@ -446,7 +446,7 @@ public class SecurityManager
      */
   public void checkAccess(ThreadGroup g)
   {
-    if (g.parent == null)
+    if (g.getParent() == null)
                 checkPermission(new RuntimePermission("modifyThreadGroup"));
     }
 
