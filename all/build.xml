@@ -710,6 +710,7 @@ clean             Remove all intermediate build results.
                 <exclude name="sun/security/provider/certpath/SunCertPathBuilder.java"/>
                 <exclude name="sun/security/provider/certpath/URICertStore.java"/>
                 <exclude name="sun/security/x509/AuthorityKeyIdentifierExtension.java"/>
+                <exclude name="sun/java2d/pipe/RenderingEngine.java"/>
                 <exclude name="com/sun/demo/**/*"/>
                 <exclude name="com/sun/imageio/plugins/jpeg/**/*"/>
                 <exclude name="com/sun/java/swing/plaf/gtk/**/*"/>
@@ -950,6 +951,14 @@ clean             Remove all intermediate build results.
                     <include name="sun/security/validator/Validator.java"/>
                     <include name="sun/security/x509/PKIXExtensions.java"/>
                     <include name="java/security/cert/URICertStoreParameters.java"/>
+                    <include name="jdk/internal/math/FloatConsts.java"/>
+                    <include name="sun/awt/util/ThreadGroupUtils.java"/>
+                    <include name="sun/java2d/marlin/**"/>
+                    <include name="sun/java2d/pipe/RenderingEngine.java"/>
+                    <include name="sun/java2d/ReentrantContext.java"/>
+                    <include name="sun/java2d/ReentrantContextProvider.java"/>
+                    <include name="sun/java2d/ReentrantContextProviderCLQ.java"/>
+                    <include name="sun/java2d/ReentrantContextProviderTL.java"/>
                     <include name="sun/security/provider/certpath/AdaptableX509CertSelector.java"/>
                     <include name="sun/security/provider/certpath/DistributionPointFetcher.java"/>
                     <include name="sun/security/provider/certpath/ForwardBuilder.java"/>
@@ -960,6 +969,15 @@ clean             Remove all intermediate build results.
                     <include name="sun/security/provider/certpath/SunCertPathBuilder.java"/>
                     <include name="sun/security/provider/certpath/URICertStore.java"/>
                     <include name="sun/security/x509/AuthorityKeyIdentifierExtension.java"/>
+                </fileset>
+                <fileset dir="${main.openjdk9.dir}/jdk/src/java.desktop/share/classes/">
+                    <include name="sun/awt/util/ThreadGroupUtils.java"/>
+                    <include name="sun/java2d/marlin/**"/>
+                    <include name="sun/java2d/pipe/RenderingEngine.java"/>
+                    <include name="sun/java2d/ReentrantContext.java"/>
+                    <include name="sun/java2d/ReentrantContextProvider.java"/>
+                    <include name="sun/java2d/ReentrantContextProviderCLQ.java"/>
+                    <include name="sun/java2d/ReentrantContextProviderTL.java"/>
                 </fileset>
             </classpathsources>
         </cp9-compare>

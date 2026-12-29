@@ -25,6 +25,9 @@ OpenJDK 9 integration and mirrors the source-root layout of
 | `sun/sun/security/ssl/` | `jdk/src/java.base/share/classes/sun/security/ssl` | 87 |
 | `sun/sun/net/RegisteredDomain.java`, `sun/sun/security/{util,validator,provider/certpath,x509}/`, `java/java/security/cert/URICertStoreParameters.java` | corresponding java.base paths | TLS + PKIX validation support closure |
 | `jdk/jdk/internal/HotSpotIntrinsicCandidate.java` | `jdk/src/java.base/share/classes/jdk/internal/HotSpotIntrinsicCandidate.java` | 1 |
+| `sun/sun/java2d/marlin/` | `jdk/src/java.desktop/share/classes/sun/java2d/marlin` | 26 |
+| `sun/sun/java2d/ReentrantContext*.java`, `sun/sun/awt/util/ThreadGroupUtils.java`, `sun/sun/java2d/pipe/RenderingEngine.java` | `java.desktop` equivalents | 6 |
+| `jdk/jdk/internal/math/FloatConsts.java` | `jdk/src/java.base/share/classes/jdk/internal/math/FloatConsts.java` | 1 |
 
 The Java 9 `java.util.zip` rewrite replaces the native `ZipFile` (libzip C)
 with the pure-Java reader; only `Adler32`/`CRC32` and `Deflater`/`Inflater`
@@ -76,5 +79,13 @@ remain native. The native implementations are JNode helpers:
    `MonitorManager`; explicit `close()` remains the cleanup path.
 8. `sun.security.util.AnchorCertificates` — local `getFingerprint` helper
    because the JDK 8 `X509CertImpl` lacks the static overload.
+
+9. Marlin (JDK 9 `sun.java2d.marlin`): imported with `sun.java2d.ReentrantContext*`,
+   `sun.awt.util.ThreadGroupUtils`, the JDK 9 `RenderingEngine` (Marlin as the
+   default), and `jdk.internal.math.FloatConsts`.  JNode-owned
+   `core/src/classlib/jdk/internal/misc/Unsafe.java` and
+   `core/src/classlib/jdk/internal/ref/CleanerFactory.java` compatibility shims
+   delegate JDK 9 internal calls to `sun.misc.Unsafe` / `sun.misc.Cleaner`, so
+   the Marlin sources stay unmodified.
 
 Everything else is byte-identical to the upstream `jdk-9+181` sources.
