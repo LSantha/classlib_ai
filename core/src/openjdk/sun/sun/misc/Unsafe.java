@@ -83,7 +83,7 @@ public final class Unsafe {
      *             <code>checkPropertiesAccess</code> method doesn't allow
      *             access to the system properties.
      */
-    /* jnode: @CallerSensitive intentionally dropped. JNode has no
+    /* @vm-specific jnode: @CallerSensitive intentionally dropped. JNode has no
        caller-sensitive dispatch, and the annotation lookup itself can
        re-enter SharedSecrets.<clinit> while it is running (AnnotationType
        -> SharedSecrets.getJavaLangAccess), faulting the boot. */
