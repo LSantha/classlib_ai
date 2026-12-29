@@ -54,7 +54,7 @@
     </copy>
   </target>
 
-  <target name="pre-compile" depends="prepare, generate-buffers, generate-charsets, generate-locale-bundles">
+  <target name="pre-compile" depends="prepare, generate-buffers, generate-charsets, generate-locale-bundles, generate-exceptions, generate-standard-charsets">
     <jnode.compile>
       <src refid="classpath-sources" />
       <classpath refid="my-cp"/>
@@ -136,6 +136,42 @@
       <arg value="${my-src.dir}/openjdk/tools/compileproperties/gen-locale-bundles.sh"/>
       <arg value="${my-gen-classes.dir}"/>
       <arg value="${my-src.dir}/openjdk/sun/sun/util/resources"/>
+      <arg value="${my-gen-src.dir}"/>
+      <arg value="${java.home}/bin/java"/>
+    </exec>
+  </target>
+
+  <!-- Generate the java.nio / java.nio.channels exception classes from the
+       vendored OpenJDK 8 genExceptions.sh + its spec lists
+       (GensrcExceptions.gmk). -->
+  <target name="generate-exceptions" depends="prepare">
+    <property name="my-gen-src.dir" value="${my-build.dir}/gen-src"/>
+    <mkdir dir="${my-gen-src.dir}"/>
+    <exec executable="sh" failonerror="true">
+      <arg value="${my-src.dir}/openjdk/tools/exceptions/gen-exceptions.sh"/>
+      <arg value="${my-src.dir}/openjdk/tools/exceptions"/>
+      <arg value="${my-gen-src.dir}"/>
+      <arg value="sh"/>
+    </exec>
+  </target>
+
+  <!-- Generate sun.nio.cs.StandardCharsets with the OpenJDK 8
+       genCharsetProvider.sh (GensrcCharsetMapping.gmk) and the Hasher tool. -->
+  <target name="generate-standard-charsets" depends="prepare">
+    <property name="my-gen-src.dir" value="${my-build.dir}/gen-src"/>
+    <property name="my-gen-classes.dir" value="${my-build.dir}/gen-classes"/>
+    <mkdir dir="${my-gen-src.dir}"/>
+    <mkdir dir="${my-gen-classes.dir}"/>
+    <javac srcdir="${my-src.dir}/openjdk/tools/charsetprovider/hasher"
+           destdir="${my-gen-classes.dir}"
+           debug="off" optimize="on" fork="on"
+           includeJavaRuntime="true"
+           target="${java.target}" source="${java.source}"
+           encoding="${java.encoding}"/>
+    <exec executable="sh" failonerror="true">
+      <arg value="${my-src.dir}/openjdk/tools/charsetprovider/gen-standard-charsets.sh"/>
+      <arg value="${my-gen-classes.dir}"/>
+      <arg value="${my-src.dir}/openjdk/tools/charsetprovider"/>
       <arg value="${my-gen-src.dir}"/>
       <arg value="${java.home}/bin/java"/>
     </exec>
