@@ -131,7 +131,6 @@
             <fileset dir="${root.dir}/core/src/classpath/gnu" includes="**/*.java"/>
             <fileset dir="${root.dir}/core/src/classpath/java" includes="**/*.java"/>
             <fileset dir="${root.dir}/core/src/classpath/tools" includes="**/*.java"/>
-            <fileset dir="${root.dir}/core/src/icedtea" includes="**/*.java"/>
             <fileset dir="${root.dir}/core/src/openjdk/com" includes="**/*.java"/>
             <fileset dir="${root.dir}/core/src/openjdk/java" includes="**/*.java"/>
             <fileset dir="${root.dir}/core/src/openjdk/javax" includes="**/*.java"/>
@@ -319,7 +318,6 @@ clean             Remove all intermediate build results.
                 <pathelement location="${root.dir}/core/src/classpath/java"/>
                 <pathelement location="${root.dir}/core/src/classpath/ext"/>
                 <pathelement location="${root.dir}/core/src/classpath/vm"/>
-                <pathelement location="${root.dir}/core/src/icedtea"/>
                 <pathelement location="${root.dir}/core/src/openjdk/com"/>
                 <pathelement location="${root.dir}/core/src/openjdk/java"/>
                 <pathelement location="${root.dir}/core/src/openjdk/javax"/>
@@ -339,7 +337,6 @@ clean             Remove all intermediate build results.
                 <pathelement location="${root.dir}/core/src/classpath/java"/>
                 <pathelement location="${root.dir}/core/src/classpath/ext"/>
                 <pathelement location="${root.dir}/core/src/classpath/vm"/>
-                <pathelement location="${root.dir}/core/src/icedtea"/>
                 <pathelement location="${root.dir}/core/src/openjdk/com"/>
                 <pathelement location="${root.dir}/core/src/openjdk/java"/>
                 <pathelement location="${root.dir}/core/src/openjdk/javax"/>
@@ -828,6 +825,29 @@ clean             Remove all intermediate build results.
                 <fileset dir="${root.dir}/core/src/openjdk/tools/generatenimbus">
                     <include name="**/*.java"/>
                 </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk/java">
+                    <include name="java/nio/charset/Charset-X-Coder.java.template"/>
+                </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk/sun">
+                    <include name="sun/util/CoreResourceBundleControl-XLocales.java.template"/>
+                </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk/tools/generatecharacter">
+                    <include name="*.java"/>
+                </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk/tools/generatecharacter/templates">
+                    <include name="*.java.template"/>
+                </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk/tools/generatecharacter/unicodedata">
+                    <include name="UnicodeData.txt"/>
+                    <include name="SpecialCasing.txt"/>
+                    <include name="PropList.txt"/>
+                </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk/tools/locale">
+                    <include name="localelist.sh"/>
+                </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk/tools/exceptions/charset">
+                    <include name="exceptions"/>
+                </fileset>
             </vmsources>
             <vmspecificsources>
             </vmspecificsources>
@@ -890,6 +910,27 @@ clean             Remove all intermediate build results.
                 </fileset>
                 <fileset dir="${main.openjdk8.dir}/jdk/make/src/classes/build/tools/generatenimbus">
                     <include name="**/*.java"/>
+                </fileset>
+                <fileset dir="${main.openjdk8.dir}/jdk/src/share/classes/">
+                    <include name="java/nio/charset/Charset-X-Coder.java.template"/>
+                    <include name="sun/util/CoreResourceBundleControl-XLocales.java.template"/>
+                </fileset>
+                <fileset dir="${main.openjdk8.dir}/jdk/src/share/classes/java/nio/charset">
+                    <include name="exceptions"/>
+                </fileset>
+                <fileset dir="${main.openjdk8.dir}/jdk/make/src/classes/build/tools/generatecharacter">
+                    <include name="*.java"/>
+                </fileset>
+                <fileset dir="${main.openjdk8.dir}/jdk/make/data/characterdata">
+                    <include name="*.java.template"/>
+                </fileset>
+                <fileset dir="${main.openjdk8.dir}/jdk/make/data/unicodedata">
+                    <include name="UnicodeData.txt"/>
+                    <include name="SpecialCasing.txt"/>
+                    <include name="PropList.txt"/>
+                </fileset>
+                <fileset dir="${main.openjdk8.dir}/jdk/make/scripts">
+                    <include name="localelist.sh"/>
                 </fileset>
             </classpathsources>
         </cp8-compare>

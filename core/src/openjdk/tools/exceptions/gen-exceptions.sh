@@ -15,3 +15,5 @@ export SCRIPTS="$TOOL_DIR"
 
 "$SH_CMD" "$TOOL_DIR/genExceptions.sh" "$TOOL_DIR/nio-exceptions" "$OUT/java/nio" > /dev/null
 "$SH_CMD" "$TOOL_DIR/genExceptions.sh" "$TOOL_DIR/nio-channels-exceptions" "$OUT/java/nio/channels" > /dev/null
+mkdir -p "$OUT/java/nio/charset"
+"$SH_CMD" "$TOOL_DIR/genExceptions.sh" "$TOOL_DIR/charset/exceptions" "$OUT/java/nio/charset" > /dev/null

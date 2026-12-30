@@ -32,7 +32,6 @@
     <pathelement location="${my-src.dir}/openjdk9/java"/>
     <pathelement location="${my-src.dir}/openjdk9/jdk"/>
     <pathelement location="${my-src.dir}/openjdk9/sun"/>
-    <pathelement location="${my-src.dir}/icedtea"/>
     <pathelement location="${my-src.dir}/classlib"/>
   </path>
   <path id="classpath-sources-jaxws">
@@ -59,7 +58,7 @@
     </copy>
   </target>
 
-  <target name="pre-compile" depends="prepare, generate-buffers, generate-charsets, generate-locale-bundles, generate-exceptions, generate-standard-charsets, generate-nimbus">
+  <target name="pre-compile" depends="prepare, generate-buffers, generate-charsets, generate-locale-bundles, generate-exceptions, generate-standard-charsets, generate-nimbus, generate-characterdata, generate-charset-coder, generate-crbc">
     <jnode.compile>
       <src refid="classpath-sources" />
       <classpath refid="my-cp"/>
@@ -213,6 +212,59 @@
     </delete>
   </target>
 
+  <!-- Generate java.lang.CharacterData* with the OpenJDK 8 GenerateCharacter
+       tool and the vendored characterdata/unicodedata inputs
+       (GensrcCharacterData.gmk). -->
+  <target name="generate-characterdata" depends="prepare">
+    <property name="my-gen-src.dir" value="${my-build.dir}/gen-src"/>
+    <property name="my-gen-classes.dir" value="${my-build.dir}/gen-classes"/>
+    <mkdir dir="${my-gen-src.dir}"/>
+    <mkdir dir="${my-gen-classes.dir}"/>
+    <javac srcdir="${my-src.dir}/openjdk/tools/generatecharacter"
+           destdir="${my-gen-classes.dir}"
+           debug="off" optimize="on" fork="on"
+           includeJavaRuntime="true"
+           target="${java.target}" source="${java.source}"
+           encoding="${java.encoding}"/>
+    <exec executable="sh" failonerror="true">
+      <arg value="${my-src.dir}/openjdk/tools/generatecharacter/gen-characterdata.sh"/>
+      <arg value="${my-gen-classes.dir}"/>
+      <arg value="${my-src.dir}/openjdk/tools/generatecharacter"/>
+      <arg value="${my-gen-src.dir}"/>
+      <arg value="${java.home}/bin/java"/>
+    </exec>
+  </target>
+
+  <!-- Generate CharsetDecoder/CharsetEncoder with SPP and the vendored
+       Charset-X-Coder.java.template (GensrcCharsetCoder.gmk). -->
+  <target name="generate-charset-coder" depends="generate-buffers">
+    <property name="my-gen-src.dir" value="${my-build.dir}/gen-src"/>
+    <property name="my-gen-classes.dir" value="${my-build.dir}/gen-classes"/>
+    <exec executable="sh" failonerror="true">
+      <arg value="${my-src.dir}/openjdk/tools/spp/gen-charset-coder.sh"/>
+      <arg value="${my-gen-classes.dir}"/>
+      <arg value="${my-src.dir}/openjdk/java/java/nio/charset/Charset-X-Coder.java.template"/>
+      <arg value="${my-gen-src.dir}/java/nio/charset"/>
+      <arg value="${java.home}/bin/java"/>
+    </exec>
+  </target>
+
+  <!-- Generate sun.util.CoreResourceBundleControl from the JDK 8 template
+       and localelist.sh (GensrcLocaleDataMetaInfo.gmk). -->
+  <target name="generate-crbc" depends="prepare">
+    <property name="my-gen-src.dir" value="${my-build.dir}/gen-src"/>
+    <mkdir dir="${my-gen-src.dir}/sun/util"/>
+    <exec executable="sh" failonerror="true">
+      <env key="NAWK" value="awk"/>
+      <env key="SED" value="sed"/>
+      <env key="SH" value="sh"/>
+      <arg value="${my-src.dir}/openjdk/tools/locale/localelist.sh"/>
+      <arg value="en en_US de_DE es_ES fr_FR it_IT ja_JP ko_KR sv_SE zh"/>
+      <arg value="${my-src.dir}/openjdk/sun/sun/util/CoreResourceBundleControl-XLocales.java.template"/>
+      <arg value="${my-gen-src.dir}/sun/util/CoreResourceBundleControl.java"/>
+    </exec>
+  </target>
+
   <!-- Compile all subproject java files -->
   <target name="compile" depends="pre-compile">
     <!-- jaxws and langtools cross-reference each other - jaxws resolves
@@ -244,7 +296,6 @@
 	    <fileset dir="${my-src.dir}/openjdk/jdk" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/openjdk/jaxws" excludes="${my-non-resources}"/>
 	    <fileset dir="${my-src.dir}/openjdk/langtools" excludes="${my-non-resources}"/>
-	    <fileset dir="${my-src.dir}/icedtea" excludes="${my-non-resources}"/>
     </copy>
 
    </target>
