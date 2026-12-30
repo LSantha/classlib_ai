@@ -693,7 +693,6 @@ clean             Remove all intermediate build results.
                 <exclude name="sun/security/util/DisabledAlgorithmConstraints.java"/>
                 <exclude name="sun/security/util/HostnameChecker.java"/>
                 <exclude name="sun/security/util/KeyUtil.java"/>
-                <exclude name="sun/security/util/SecurityConstants.java"/>
                 <exclude name="sun/security/validator/EndEntityChecker.java"/>
                 <exclude name="sun/security/validator/PKIXValidator.java"/>
                 <exclude name="sun/security/validator/SimpleValidator.java"/>
@@ -793,6 +792,11 @@ clean             Remove all intermediate build results.
                 <fileset dir="${root.dir}/core/src/openjdk/javax">
                     <patternset refid="oj8-includes-pattern"/>
                 </fileset>
+                <!-- OpenJDK 8 Nimbus skin/templates: inputs to the generatenimbus tool. -->
+                <fileset dir="${root.dir}/core/src/openjdk/javax">
+                    <include name="javax/swing/plaf/nimbus/*.template"/>
+                    <include name="javax/swing/plaf/nimbus/skin.laf"/>
+                </fileset>
                 <fileset dir="${root.dir}/core/src/openjdk/org">
                     <patternset refid="oj8-includes-pattern"/>
                 </fileset>
@@ -820,6 +824,9 @@ clean             Remove all intermediate build results.
                 </fileset>
                 <fileset dir="${root.dir}/core/src/openjdk/jaxws">
                     <patternset refid="oj8-includes-pattern"/>
+                </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk/tools/generatenimbus">
+                    <include name="**/*.java"/>
                 </fileset>
             </vmsources>
             <vmspecificsources>
@@ -876,6 +883,13 @@ clean             Remove all intermediate build results.
                 <fileset dir="${main.openjdk8.dir}/jaxws/src/share/jaf_classes/">
                     <patternset refid="oj8-includes-pattern"/>
                     <patternset refid="oj8-sources-pattern"/>
+                </fileset>
+                <fileset dir="${main.openjdk8.dir}/jdk/src/share/classes/">
+                    <include name="javax/swing/plaf/nimbus/*.template"/>
+                    <include name="javax/swing/plaf/nimbus/skin.laf"/>
+                </fileset>
+                <fileset dir="${main.openjdk8.dir}/jdk/make/src/classes/build/tools/generatenimbus">
+                    <include name="**/*.java"/>
                 </fileset>
             </classpathsources>
         </cp8-compare>

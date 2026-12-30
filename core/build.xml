@@ -59,7 +59,7 @@
     </copy>
   </target>
 
-  <target name="pre-compile" depends="prepare, generate-buffers, generate-charsets, generate-locale-bundles, generate-exceptions, generate-standard-charsets">
+  <target name="pre-compile" depends="prepare, generate-buffers, generate-charsets, generate-locale-bundles, generate-exceptions, generate-standard-charsets, generate-nimbus">
     <jnode.compile>
       <src refid="classpath-sources" />
       <classpath refid="my-cp"/>
@@ -180,6 +180,37 @@
       <arg value="${my-gen-src.dir}"/>
       <arg value="${java.home}/bin/java"/>
     </exec>
+  </target>
+
+  <!-- Generate the javax.swing.plaf.nimbus generated sources from the
+       OpenJDK 8 skin.laf and templates with the vendored generatenimbus tool
+       (GensrcSwing.gmk).  The OpenJDK 8 build compiles all generated files
+       except the seven painters listed in EXFILES; drop them here too. -->
+  <target name="generate-nimbus" depends="prepare">
+    <property name="my-gen-src.dir" value="${my-build.dir}/gen-src"/>
+    <property name="my-gen-classes.dir" value="${my-build.dir}/gen-classes"/>
+    <mkdir dir="${my-gen-src.dir}"/>
+    <mkdir dir="${my-gen-classes.dir}"/>
+    <javac srcdir="${my-src.dir}/openjdk/tools/generatenimbus"
+           destdir="${my-gen-classes.dir}"
+           debug="off" optimize="on" fork="on"
+           includeJavaRuntime="true"
+           target="${java.target}" source="${java.source}"
+           encoding="${java.encoding}"/>
+    <mkdir dir="${my-gen-classes.dir}/build/tools/generatenimbus/resources"/>
+    <copy todir="${my-gen-classes.dir}/build/tools/generatenimbus/resources">
+      <fileset dir="${my-src.dir}/openjdk/javax/javax/swing/plaf/nimbus" includes="*.template"/>
+    </copy>
+    <exec executable="sh" failonerror="true">
+      <arg value="${my-src.dir}/openjdk/tools/generatenimbus/gen-nimbus.sh"/>
+      <arg value="${my-gen-classes.dir}"/>
+      <arg value="${my-src.dir}/openjdk/javax/javax/swing/plaf/nimbus"/>
+      <arg value="${my-gen-src.dir}"/>
+      <arg value="${java.home}/bin/java"/>
+    </exec>
+    <delete>
+      <fileset dir="${my-gen-src.dir}/javax/swing/plaf/nimbus" includes="InternalFrameTitlePanePainter.java,OptionPaneMessageAreaPainter.java,ScrollBarPainter.java,SliderPainter.java,SpinnerPainter.java,SplitPanePainter.java,TabbedPanePainter.java"/>
+    </delete>
   </target>
 
   <!-- Compile all subproject java files -->

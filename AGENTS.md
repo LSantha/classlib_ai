@@ -55,7 +55,7 @@ The build expects this sibling layout under one parent dir (all local-only):
 | `core/src/openjdk9/` | Early OpenJDK 9 GA (jdk-9+181) imports in the same source-root layout (`java/`, `jdk/`): currently `java.util.zip` (pure-Java `ZipFile`) + `jdk.internal.HotSpotIntrinsicCandidate`; see its `AGENTS.md` |
 | `core/src/openjdk8/` | OpenJDK 8 (jdk8-b132) sources the classlib ships: `java/lang/invoke`, `sun/invoke`, `jdk.internal.org.objectweb.asm`, `sun.reflect` support. Upstream, byte-identical except the `@vm-specific`-marked divergences — see its `AGENTS.md` |
 | `core/src/classpath/{gnu,java,javax,tools}` | GNU Classpath subset (518 files) |
-| `core/src/icedtea/` | IcedTea gap-fillers (129 files) |
+| `core/src/icedtea/` | IcedTea gap-fillers (13 files) |
 | `core/src/classlib/` | JNode-owned only: `org.jnode.annotation.*`, `org.jnode.java.*`, `java/lang/ProcessImpl.java` (20 files) |
 | `builder/src/builder/.../taskdefs/classpath/` | Build tooling incl. `CompareTask.java` |
 | `all/conf/` | `openjdk-annotations.properties`, `oj7-compare-excludes.txt` (live) + `oj-compare-excludes.txt` (legacy 6 baseline), plugin lists |
