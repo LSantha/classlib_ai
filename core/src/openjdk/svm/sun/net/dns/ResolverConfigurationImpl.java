@@ -237,6 +237,7 @@ public class ResolverConfigurationImpl
 
 
     // --- Native methods --
+    // @vm-specific JNode: the VM provides the resolver configuration via natives.
 
     static native String localDomain0();
 

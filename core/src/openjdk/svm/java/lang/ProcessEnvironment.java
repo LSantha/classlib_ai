@@ -59,6 +59,7 @@ import java.util.*;
 
 final class ProcessEnvironment
 {
+    // @vm-specific JNode: the JVM supplies the environment through natives.
     // FIXME ... this class needs some work for JNode,  Redo / remove the
     // code that populates the map from the 'C environment' and maybe even
     // get rid of StringEnvironment and replace it with a simple HashMap.

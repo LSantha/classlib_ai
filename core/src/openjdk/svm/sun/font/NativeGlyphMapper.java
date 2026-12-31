@@ -1,12 +1,12 @@
 /*
- * Copyright 2003-2005 Sun Microsystems, Inc.  All Rights Reserved.
+ * Copyright (c) 2003, 2005, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
  * under the terms of the GNU General Public License version 2 only, as
- * published by the Free Software Foundation.  Sun designates this
+ * published by the Free Software Foundation.  Oracle designates this
  * particular file as subject to the "Classpath" exception as provided
- * by Sun in the LICENSE file that accompanied this code.
+ * by Oracle in the LICENSE file that accompanied this code.
  *
  * This code is distributed in the hope that it will be useful, but WITHOUT
  * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
@@ -18,9 +18,9 @@
  * 2 along with this work; if not, write to the Free Software Foundation,
  * Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA.
  *
- * Please contact Sun Microsystems, Inc., 4150 Network Circle, Santa Clara,
- * CA 95054 USA or visit www.sun.com if you need additional information or
- * have any questions.
+ * Please contact Oracle, 500 Oracle Parkway, Redwood Shores, CA 94065 USA
+ * or visit www.oracle.com if you need additional information or have any
+ * questions.
  */
 
 package sun.font;
@@ -49,57 +49,57 @@ public class NativeGlyphMapper extends CharToGlyphMapper {
     int numGlyphs;
 
     NativeGlyphMapper(NativeFont f) {
-	font = f;
-	xmapper = XMap.getXMapper(font.encoding);
-	numGlyphs = f.getNumGlyphs();
-	missingGlyph = 0;
+        font = f;
+        xmapper = XMap.getXMapper(font.encoding);
+        numGlyphs = f.getNumGlyphs();
+        missingGlyph = 0;
     }
 
     public int getNumGlyphs() {
-	return numGlyphs;
+        return numGlyphs;
     }
 
     public int charToGlyph(char unicode) {
-	if (unicode >= xmapper.convertedGlyphs.length) {
-	    return 0;
-	} else {
-	    return xmapper.convertedGlyphs[unicode];
-	}
+        if (unicode >= xmapper.convertedGlyphs.length) {
+            return 0;
+        } else {
+            return xmapper.convertedGlyphs[unicode];
+        }
     }
 
     public int charToGlyph(int unicode) {
-	if (unicode >= xmapper.convertedGlyphs.length) {
-	    return 0;
-	} else {
-	    return xmapper.convertedGlyphs[unicode];
-	}
+        if (unicode >= xmapper.convertedGlyphs.length) {
+            return 0;
+        } else {
+            return xmapper.convertedGlyphs[unicode];
+        }
     }
-    
+
     public void charsToGlyphs(int count, char[] unicodes, int[] glyphs) {
-	for (int i=0; i<count; i++) {
-	    char code = unicodes[i];
-	    if (code >= xmapper.convertedGlyphs.length) {
-		glyphs[i] = 0;
-	    } else {
-		glyphs[i] = xmapper.convertedGlyphs[code];
-	    }
-	}
+        for (int i=0; i<count; i++) {
+            char code = unicodes[i];
+            if (code >= xmapper.convertedGlyphs.length) {
+                glyphs[i] = 0;
+            } else {
+                glyphs[i] = xmapper.convertedGlyphs[code];
+            }
+        }
     }
 
     public boolean charsToGlyphsNS(int count, char[] unicodes, int[] glyphs) {
-	charsToGlyphs(count, unicodes, glyphs);
-	return false;
+        charsToGlyphs(count, unicodes, glyphs);
+        return false;
     }
 
     public void charsToGlyphs(int count, int[] unicodes, int[] glyphs) {
-	for (int i=0; i<count; i++) {
-	    char code = (char)unicodes[i];
-	    if (code >= xmapper.convertedGlyphs.length) {
-		glyphs[i] = 0;
-	    } else {
-		glyphs[i] = xmapper.convertedGlyphs[code];
-	    }
-	}
+        for (int i=0; i<count; i++) {
+            char code = (char)unicodes[i];
+            if (code >= xmapper.convertedGlyphs.length) {
+                glyphs[i] = 0;
+            } else {
+                glyphs[i] = xmapper.convertedGlyphs[code];
+            }
+        }
     }
 
 }

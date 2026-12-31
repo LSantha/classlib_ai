@@ -30,6 +30,7 @@ import sun.awt.image.BufImgVolatileSurfaceManager;
  * platform-specific instance of a particular SurfaceManager.  Each platform
  * (Windows, Unix, etc.) has its own specialized SurfaceManagerFactory.
  */
+// @vm-specific JNode: JNode-owned surface manager replacement.
 public class SurfaceManagerFactory {
 
     /**

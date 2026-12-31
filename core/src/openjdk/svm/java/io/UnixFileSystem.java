@@ -254,7 +254,7 @@ class UnixFileSystem extends FileSystem {
     /* -- File operations -- */
 
     /**
-     * jnode: implements the abstract method 7 added to java.io.FileSystem.
+     * @vm-specific JNode: implements the abstract method 7 added to java.io.FileSystem.
      * JNode's own variant takes a second "restrictive" flag, so this delegates
      * with the non-restrictive setting, which is what 7's one-arg form asks for.
      */

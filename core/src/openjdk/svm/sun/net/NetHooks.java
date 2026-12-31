@@ -73,6 +73,7 @@ public final class NetHooks {
      * be changed to use the ServiceLoader facility to allow the deployment of
      * other providers.
      */
+    // @vm-specific JNode: no InfiniBand/SDP stack, so this is a no-op provider.
     private static final Provider provider = new JNodeProvider();
 
     /**

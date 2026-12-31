@@ -29,6 +29,7 @@ package sun.nio.ch;
 // Signalling operations on native threads
 
 
+// @vm-specific JNode: no native-thread signalling support; both operations are no-ops.
 public class NativeThread {
 
     public static long current() { return -1; }
