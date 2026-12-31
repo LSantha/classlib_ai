@@ -29,6 +29,8 @@ import java.util.zip.ZipFile;
 
 public interface JavaUtilZipFileAccess {
     public boolean startsWithLocHeader(ZipFile zip);
+    // @vm-specific: the JDK 9 ZipFile import still implements this helper
+    // (JarFile uses it through the shared-secret interface).
     public String[] getMetaInfEntryNames(ZipFile zip);
 }
 

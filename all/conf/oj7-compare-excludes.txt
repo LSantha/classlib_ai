@@ -85,3 +85,14 @@ sun/reflect/misc/ReflectUtil.java
 sun/nio/ch/DevPollSelectorProvider.java
 sun/nio/ch/DevPollSelectorImpl.java
 sun/nio/ch/DevPollArrayWrapper.java
+
+# --- stale JDK 6/7-era leftovers removed by the OpenJDK 8 cleanup -------
+# These were unreferenced duplicates/helpers that OpenJDK 8 deleted;
+# removing them from the tree makes 7's old copies show up as upstream-
+# missing rows, so hide them here (they are intentional deletions).
+com/sun/tools/apt/Main.java
+java/util/XMLUtils.java
+sun/awt/VariableGridLayout.java
+sun/beans/editors/**
+sun/misc/JavaxSecurityAuthKerberosAccess.java
+sunw/**

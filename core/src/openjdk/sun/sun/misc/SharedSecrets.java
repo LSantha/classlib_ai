@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2002, 2011, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2002, 2013, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -29,7 +29,6 @@ import java.util.jar.JarFile;
 import java.io.Console;
 import java.io.FileDescriptor;
 import java.security.ProtectionDomain;
-import javax.security.auth.kerberos.KeyTab;
 
 import java.security.AccessController;
 
@@ -53,8 +52,8 @@ public class SharedSecrets {
     private static JavaIOFileDescriptorAccess javaIOFileDescriptorAccess;
     private static JavaSecurityProtectionDomainAccess javaSecurityProtectionDomainAccess;
     private static JavaSecurityAccess javaSecurityAccess;
-    private static JavaxSecurityAuthKerberosAccess javaxSecurityAuthKerberosAccess;
     private static JavaUtilZipFileAccess javaUtilZipFileAccess;
+    private static JavaAWTAccess javaAWTAccess;
 
     public static JavaUtilJarAccess javaUtilJarAccess() {
         if (javaUtilJarAccess == null) {
@@ -164,34 +163,16 @@ public class SharedSecrets {
         javaUtilZipFileAccess = access;
     }
 
-    public static void setJavaxSecurityAuthKerberosAccess
-            (JavaxSecurityAuthKerberosAccess jsaka) {
-        javaxSecurityAuthKerberosAccess = jsaka;
+    public static void setJavaAWTAccess(JavaAWTAccess jaa) {
+        javaAWTAccess = jaa;
     }
 
-    public static JavaxSecurityAuthKerberosAccess
-            getJavaxSecurityAuthKerberosAccess() {
-        if (javaxSecurityAuthKerberosAccess == null)
-            unsafe.ensureClassInitialized(KeyTab.class);
-        return javaxSecurityAuthKerberosAccess;
-    }
-
-    /**
-     * jnode: our JNe sun.awt.AppContext port installs a JavaAWTAccess from its
-     * static initializer (that file was not moved to 7, so it still uses the
-     * 6-era SharedSecrets shape). 7 removed this accessor along with the
-     * console-restore hook it fed, so the carrier is kept here for the JNode
-     * side, referencing the port's own sun.misc.JavaAWTAccess rather than a new
-     * nested interface - which also keeps the anonymous impl in AppContext type-
-     * compatible.
-     */
-    private static sun.misc.JavaAWTAccess javaAWTAccess;
-
-    public static void setJavaAWTAccess(sun.misc.JavaAWTAccess acc) {
-        javaAWTAccess = acc;
-    }
-
-    public static sun.misc.JavaAWTAccess getJavaAWTAccess() {
+    public static JavaAWTAccess getJavaAWTAccess() {
+        // this may return null in which case calling code needs to
+        // provision for.
+        if (javaAWTAccess == null) {
+            return null;
+        }
         return javaAWTAccess;
     }
 }
