@@ -607,6 +607,9 @@ clean             Remove all intermediate build results.
                     <fileset dir="${root.dir}/core/src/openjdk/sun">
                         <patternset refid="oj7-includes-pattern"/>
                     </fileset>
+                    <fileset dir="${root.dir}/core/src/openjdk/svm">
+                        <patternset refid="oj7-includes-pattern"/>
+                    </fileset>
                     <fileset dir="${root.dir}/core/src/openjdk/jaxws">
                         <patternset refid="oj7-includes-pattern"/>
                     </fileset>
@@ -798,6 +801,14 @@ clean             Remove all intermediate build results.
                     <patternset refid="oj8-includes-pattern"/>
                 </fileset>
                 <fileset dir="${root.dir}/core/src/openjdk/sun">
+                    <patternset refid="oj8-includes-pattern"/>
+                </fileset>
+                <!-- OpenJDK platform/VM classes imported from the old JDK
+                     solaris/linux-specific trees (Terminator, UNIXProcess,
+                     PlainSocketImpl, ...); they are OpenJDK sources, just
+                     not under the shared platform-neutral tree, so compare
+                     them too instead of reporting them as openjdk8-only. -->
+                <fileset dir="${root.dir}/core/src/openjdk/svm">
                     <patternset refid="oj8-includes-pattern"/>
                 </fileset>
                 <!-- The JDK 8 subset that was folded into the openjdk tree
