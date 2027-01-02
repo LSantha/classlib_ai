@@ -58,7 +58,7 @@
     </copy>
   </target>
 
-  <target name="pre-compile" depends="prepare, generate-buffers, generate-charsets, generate-locale-bundles, generate-exceptions, generate-standard-charsets, generate-nimbus, generate-characterdata, generate-charset-coder, generate-crbc">
+  <target name="pre-compile" depends="prepare, generate-buffers, generate-charsets, generate-locale-bundles, generate-exceptions, generate-standard-charsets, generate-nimbus, generate-characterdata, generate-charset-coder, generate-crbc, generate-jdwp">
     <jnode.compile>
       <src refid="classpath-sources" />
       <classpath refid="my-cp"/>
@@ -262,6 +262,30 @@
       <arg value="en en_US de_DE es_ES fr_FR it_IT ja_JP ko_KR sv_SE zh"/>
       <arg value="${my-src.dir}/openjdk/sun/sun/util/CoreResourceBundleControl-XLocales.java.template"/>
       <arg value="${my-gen-src.dir}/sun/util/CoreResourceBundleControl.java"/>
+    </exec>
+  </target>
+
+  <!-- Generate com.sun.tools.jdi.JDWP (the JDI client's JDWP wire
+       bindings) from the OpenJDK 8 jdwp.spec using the OpenJDK 8
+       build.tools.jdwpgen generator (GensrcJDWP.gmk). -->
+  <target name="generate-jdwp" depends="prepare">
+    <property name="my-gen-src.dir" value="${my-build.dir}/gen-src"/>
+    <property name="my-gen-classes.dir" value="${my-build.dir}/gen-classes"/>
+    <mkdir dir="${my-gen-src.dir}/com/sun/tools/jdi"/>
+    <mkdir dir="${my-gen-classes.dir}"/>
+    <javac srcdir="${my-src.dir}/openjdk/tools/jdwpgen"
+           destdir="${my-gen-classes.dir}"
+           debug="off" optimize="on" fork="on"
+           includeJavaRuntime="true"
+           target="${java.target}" source="${java.source}"
+           encoding="${java.encoding}"/>
+    <exec executable="${java.home}/bin/java" failonerror="true">
+      <arg value="-cp"/>
+      <arg value="${my-gen-classes.dir}"/>
+      <arg value="build.tools.jdwpgen.Main"/>
+      <arg value="${my-src.dir}/openjdk/tools/jdwpgen/jdwp.spec"/>
+      <arg value="-jdi"/>
+      <arg value="${my-gen-src.dir}/com/sun/tools/jdi/JDWP.java"/>
     </exec>
   </target>
 

@@ -859,6 +859,10 @@ clean             Remove all intermediate build results.
                 <fileset dir="${root.dir}/core/src/openjdk/tools/exceptions/charset">
                     <include name="exceptions"/>
                 </fileset>
+                <fileset dir="${root.dir}/core/src/openjdk/tools/jdwpgen">
+                    <include name="*.java"/>
+                    <include name="jdwp.spec"/>
+                </fileset>
             </vmsources>
             <vmspecificsources>
             </vmspecificsources>
@@ -942,6 +946,12 @@ clean             Remove all intermediate build results.
                 </fileset>
                 <fileset dir="${main.openjdk8.dir}/jdk/make/scripts">
                     <include name="localelist.sh"/>
+                </fileset>
+                <fileset dir="${main.openjdk8.dir}/jdk/make/src/classes/build/tools/jdwpgen">
+                    <include name="*.java"/>
+                </fileset>
+                <fileset dir="${main.openjdk8.dir}/jdk/make/data/jdwp">
+                    <include name="jdwp.spec"/>
                 </fileset>
             </classpathsources>
         </cp8-compare>
