@@ -156,10 +156,10 @@ public class ServerMain {
         }
 
         if (outNode instanceof OutNode) {
-            emitDto("Args", ((OutNode) outNode).components, true, false);
+            emitDto("Args", ((OutNode) outNode).components, true, true);
         }
         if (replyNode instanceof ReplyNode) {
-            emitDto("Reply", ((ReplyNode) replyNode).components, false, true);
+            emitDto("Reply", ((ReplyNode) replyNode).components, true, true);
         }
 
         out.println("        }");
@@ -292,7 +292,17 @@ public class ServerMain {
     }
 
     private static void emitHandler(RootNode root) {
-        out.println("    public interface Handler {");
+        out.println("    public static abstract class Handler {");
+        out.println("        /**");
+        out.println("         * Optional raw-command fallback. The default per-command methods");
+        out.println("         * marshal the generated DTOs and delegate here; subclasses can");
+        out.println("         * either override individual methods or implement this bridge.");
+        out.println("         */");
+        out.println("        protected byte[] handleRaw(int commandSet, int command, byte[] request)");
+        out.println("                throws JdwpException, IOException {");
+        out.println("            throw new JdwpException(Error.NOT_IMPLEMENTED);");
+        out.println("        }");
+        out.println();
         for (Node csNode : root.components) {
             if (!(csNode instanceof CommandSetNode)) {
                 continue;
@@ -309,8 +319,22 @@ public class ServerMain {
                 String csName = safeName(cs.name());
                 String cmdName = safeName(cmd.name());
                 String method = methodName(cs.name(), cmd.name());
-                out.println("        " + csName + "." + cmdName + ".Reply " + method
-                        + "(" + csName + "." + cmdName + ".Args args) throws JdwpException;");
+                out.println("        public " + csName + "." + cmdName + ".Reply " + method
+                        + "(" + csName + "." + cmdName + ".Args args) throws JdwpException {");
+                out.println("            try {");
+                out.println("                JdwpOutput out = new JdwpOutput();");
+                out.println("                args.write(out);");
+                out.println("                byte[] response = handleRaw(" + csName + ".COMMAND_SET, "
+                        + csName + "." + cmdName + ".COMMAND, out.toByteArray());");
+                out.println("                JdwpInput in = new JdwpInput(response);");
+                out.println("                " + csName + "." + cmdName + ".Reply reply = new "
+                        + csName + "." + cmdName + ".Reply();");
+                out.println("                reply.read(in);");
+                out.println("                return reply;");
+                out.println("            } catch (IOException e) {");
+                out.println("                throw new JdwpException(Error.INTERNAL);");
+                out.println("            }");
+                out.println("        }");
             }
         }
         out.println("    }");
