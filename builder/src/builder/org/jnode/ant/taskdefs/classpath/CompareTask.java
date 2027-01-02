@@ -599,7 +599,7 @@ public class CompareTask extends Task {
 
     protected void reportPackageDiff(PrintWriter out, String pkg,
                                      String diffFileName, Flags flags) {
-        out.println("<tr class='needsmerge'>");
+        out.println("<tr class='" + flagsToStyleClass(flags.asInt()) + "'>");
         out.println("<td>" + pkg + "</td>");
         out.println("<td>&nbsp;</td>");
         out.println("<td><a href='" + diffFileName + "'>diff</a>");
