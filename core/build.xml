@@ -290,7 +290,7 @@
     <!-- JNode-owned server-side glue generator, compiled as an extra
          package-private companion in the same build.tools.jdwpgen package
          so it can reuse the upstream AST without modifying it. -->
-    <javac srcdir="${my-src.dir}/openjdk/tools/jdwpgen-server"
+    <javac srcdir="${my-src.dir}/tools/jdwpgen-server"
            destdir="${my-gen-classes.dir}"
            debug="off" optimize="on" fork="on"
            includeJavaRuntime="true"

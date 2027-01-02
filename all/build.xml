@@ -143,6 +143,8 @@
             <fileset dir="${root.dir}/core/build/gen-src" includes="**/*.java"/>
             <!-- The templates + SPP preprocessor that generate them -->
             <fileset dir="${root.dir}/core/src/openjdk/tools" includes="**/*"/>
+            <!-- JNode-owned build-time generators (e.g. JDWP server glue) -->
+            <fileset dir="${root.dir}/core/src/tools" includes="**/*"/>
         </jar>
     </target>
 
