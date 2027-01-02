@@ -38,8 +38,8 @@ The build expects this sibling layout under one parent dir (all local-only):
   `github.com/openjdk/jdk7` tag `jdk7-b147` — the base the tree was lifted to),
   `<parent>/openjdk/JNODE_UPSTREAM.txt` (b27 bundle, 26 Oct 2012 — the base of
   the *old* 6-era integration, kept only as that baseline),
-  `<parent>/openjdk8/JNODE_UPSTREAM.txt` (jdk8-b132, JDK 8 GA — the base for
-  `core/src/openjdk8`, the OpenJDK 8 tree the classlib ships for
+  `<parent>/openjdk8/JNODE_UPSTREAM.txt` (jdk8-b132, JDK 8 GA — the peer for
+  the OpenJDK 8 subset published under `core/src/openjdk`, e.g.
   java.lang.invoke/ASM; 8u tip is intentionally not used: it raises the source
   level past 1.7) and
   `<parent>/classpath/JNODE_UPSTREAM.txt` (0.99, Mar 2012; authoritative markers
@@ -51,10 +51,11 @@ The build expects this sibling layout under one parent dir (all local-only):
 
 | Path | Purpose |
 |------|---------|
-| `core/src/openjdk/` | Full OpenJDK 7 snapshot: `java`, `javax`, `com`, `sun`, `org`, `jaxws`, `langtools`, `svm`, `tools` (13.2k files). No overlay dir exists here by design |
+| `core/src/openjdk/` | Full OpenJDK 7 snapshot at the per-root layout (`java`, `javax`, `com`, `sun`, `org`, `jdk`, `jaxws`, `langtools`, `svm`, `tools`, ~13.2k files) with selective OpenJDK 8 imports under the same roots. `svm/` holds the imported OpenJDK platform/VM sources (old solaris/tools copies and a few JNode replacements) and is included in the oj7/oj8 compares. No overlay dir exists here by design |
 | `core/src/openjdk9/` | Early OpenJDK 9 GA (jdk-9+181) imports in the same source-root layout (`java/`, `jdk/`, `sun/`): `java.util.zip`, JSSE/TLS, Marlin plus `jdk.internal.HotSpotIntrinsicCandidate`; see its `AGENTS.md` |
-| `core/src/classpath/{gnu,java,javax,tools}` | GNU Classpath subset (518 files) |
-| `core/src/classlib/` | JNode-owned only: `org.jnode.annotation.*`, `org.jnode.java.*`, `java/lang/ProcessImpl.java` (20 files) |
+| `core/src/classpath/{gnu,java,javax,tools}` | GNU Classpath subset (legacy gap-fillers; most has been replaced by OpenJDK 8) |
+| `core/src/classlib/` | JNode-owned only: `org.jnode.annotation.*`, `org.jnode.java.*`, `java/lang/ProcessImpl.java`, plus JNode runtime/support shims (e.g. the JDWP protocol runtime support in `org.jnode.jdwp.protocol`) |
+| `core/src/tools/` | JNode-owned build-time generator sources kept out of the upstream `openjdk/` tree. Currently `jdwpgen-server/` (the `build.tools.jdwpgen.ServerMain` server-side JDWP glue generator, compiled alongside the upstream jdwpgen) |
 | `builder/src/builder/.../taskdefs/classpath/` | Build tooling incl. `CompareTask.java` |
 | `all/conf/` | `openjdk-annotations.properties`, `oj7-compare-excludes.txt` (live) + `oj-compare-excludes.txt` (legacy 6 baseline), plugin lists |
 | `all/build.xml`, `core/build.xml` | Master + core build files |
