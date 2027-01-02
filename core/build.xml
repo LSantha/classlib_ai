@@ -287,6 +287,27 @@
       <arg value="-jdi"/>
       <arg value="${my-gen-src.dir}/com/sun/tools/jdi/JDWP.java"/>
     </exec>
+    <!-- JNode-owned server-side glue generator, compiled as an extra
+         package-private companion in the same build.tools.jdwpgen package
+         so it can reuse the upstream AST without modifying it. -->
+    <javac srcdir="${my-src.dir}/openjdk/tools/jdwpgen-server"
+           destdir="${my-gen-classes.dir}"
+           debug="off" optimize="on" fork="on"
+           includeJavaRuntime="true"
+           target="${java.target}" source="${java.source}"
+           encoding="${java.encoding}">
+      <classpath>
+        <pathelement location="${my-gen-classes.dir}"/>
+      </classpath>
+    </javac>
+    <mkdir dir="${my-gen-src.dir}/org/jnode/jdwp/protocol"/>
+    <exec executable="${java.home}/bin/java" failonerror="true">
+      <arg value="-cp"/>
+      <arg value="${my-gen-classes.dir}"/>
+      <arg value="build.tools.jdwpgen.ServerMain"/>
+      <arg value="${my-src.dir}/openjdk/tools/jdwpgen/jdwp.spec"/>
+      <arg value="${my-gen-src.dir}/org/jnode/jdwp/protocol/JDWPProtocol.java"/>
+    </exec>
   </target>
 
   <!-- Compile all subproject java files -->
