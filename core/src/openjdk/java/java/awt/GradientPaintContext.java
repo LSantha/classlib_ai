@@ -253,43 +253,65 @@ class GradientPaintContext implements PaintContext {
         int irowrel = ((int) (rowrel * (1 << 30))) << 1;
         int idx = (int) (-dx * (1 << 31));
         int idy = (int) (-dy * (1 << 31));
+        // @vm-specific: with a horizontal gradient (idy == 0) every
+        // row is identical; fill the first row and System.arraycopy
+        // the rest instead of recomputing the table lookup per pixel.
+        final boolean sameRows = (h > 1) && (idy == 0);
+        final int start = off;
+        int row = 0;
         while (--h >= 0) {
-            int icolrel = irowrel;
-            for (int j = w; j > 0; j--) {
-                pixels[off++] = interp[icolrel >>> 23];
-                icolrel += idx;
+            if (sameRows && row > 0) {
+                System.arraycopy(pixels, start, pixels, off, w);
+                off += w;
+            } else {
+                int icolrel = irowrel;
+                for (int j = w; j > 0; j--) {
+                    pixels[off++] = interp[icolrel >>> 23];
+                    icolrel += idx;
+                }
             }
-
             off += adjust;
             irowrel += idy;
+            row++;
         }
     }
 
     void clipFillRaster(int[] pixels, int off, int adjust, int w, int h,
                         double rowrel, double dx, double dy) {
+        // @vm-specific: with a horizontal gradient (dy == 0) every row
+        // is identical; fill the first row and System.arraycopy the
+        // rest instead of recomputing the table lookup per pixel.
+        final boolean sameRows = (h > 1) && (dy == 0.0);
+        final int start = off;
+        int row = 0;
         while (--h >= 0) {
-            double colrel = rowrel;
-            int j = w;
-            if (colrel <= 0.0) {
-                int rgb = interp[0];
-                do {
-                    pixels[off++] = rgb;
+            if (sameRows && row > 0) {
+                System.arraycopy(pixels, start, pixels, off, w);
+                off += w;
+            } else {
+                double colrel = rowrel;
+                int j = w;
+                if (colrel <= 0.0) {
+                    int rgb = interp[0];
+                    do {
+                        pixels[off++] = rgb;
+                        colrel += dx;
+                    } while (--j > 0 && colrel <= 0.0);
+                }
+                while (colrel < 1.0 && --j >= 0) {
+                    pixels[off++] = interp[(int) (colrel * 256)];
                     colrel += dx;
-                } while (--j > 0 && colrel <= 0.0);
+                }
+                if (j > 0) {
+                    int rgb = interp[256];
+                    do {
+                        pixels[off++] = rgb;
+                    } while (--j > 0);
+                }
             }
-            while (colrel < 1.0 && --j >= 0) {
-                pixels[off++] = interp[(int) (colrel * 256)];
-                colrel += dx;
-            }
-            if (j > 0) {
-                int rgb = interp[256];
-                do {
-                    pixels[off++] = rgb;
-                } while (--j > 0);
-            }
-
             off += adjust;
             rowrel += dy;
+            row++;
         }
     }
 }
