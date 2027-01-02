@@ -75,6 +75,9 @@ public class ServerMain {
         out.println("    public static final int JDWP_MAJOR = 1;");
         out.println("    public static final int JDWP_MINOR = 6;");
         out.println();
+        out.println("    public static final byte PACKET_FLAG_REPLY = (byte) 0x80;");
+        out.println("    public static final byte PACKET_FLAG_EVENT = (byte) 0x40;");
+        out.println();
 
         // Constants
         for (Node node : root.components) {
@@ -101,8 +104,11 @@ public class ServerMain {
         }
 
         emitHandler(root);
+        emitCommandSetHandlers(root);
+        emitDelegatingHandler(root);
         emitDispatcher(root);
         emitMetadata(root);
+        emitEventHelpers(root);
 
         out.println("}");
     }
@@ -445,6 +451,126 @@ public class ServerMain {
                 out.println("        }");
             }
         }
+        out.println("    }");
+        out.println();
+    }
+
+    private static void emitCommandSetHandlers(RootNode root) {
+        for (Node csNode : root.components) {
+            if (!(csNode instanceof CommandSetNode)) {
+                continue;
+            }
+            CommandSetNode cs = (CommandSetNode) csNode;
+            if (isEmptyRequestSet(cs)) {
+                continue;
+            }
+            String csName = safeName(cs.name());
+            out.println("    public static abstract class " + csName + "Handler {");
+            out.println("        protected byte[] handleRaw(int commandSet, int command, byte[] request)");
+            out.println("                throws JdwpException, IOException {");
+            out.println("            throw new JdwpException(Error.NOT_IMPLEMENTED);");
+            out.println("        }");
+            out.println();
+            for (Node cnNode : cs.components) {
+                if (!(cnNode instanceof CommandNode)) {
+                    continue;
+                }
+                CommandNode cmd = (CommandNode) cnNode;
+                if (isEvent(cmd)) {
+                    continue;
+                }
+                emitHandlerMethod(cs, cmd, 2, "        ");
+            }
+            out.println("    }");
+            out.println();
+        }
+    }
+
+    private static void emitDelegatingHandler(RootNode root) {
+        out.println("    public static final class DelegatingHandler extends Handler {");
+        for (Node csNode : root.components) {
+            if (!(csNode instanceof CommandSetNode)) {
+                continue;
+            }
+            CommandSetNode cs = (CommandSetNode) csNode;
+            if (isEmptyRequestSet(cs)) {
+                continue;
+            }
+            out.println("        public " + safeName(cs.name()) + "Handler "
+                    + lowerFirst(safeName(cs.name())) + "Handler;");
+        }
+        out.println();
+        for (Node csNode : root.components) {
+            if (!(csNode instanceof CommandSetNode)) {
+                continue;
+            }
+            CommandSetNode cs = (CommandSetNode) csNode;
+            if (isEmptyRequestSet(cs)) {
+                continue;
+            }
+            String csName = safeName(cs.name());
+            String field = lowerFirst(csName) + "Handler";
+            for (Node cnNode : cs.components) {
+                if (!(cnNode instanceof CommandNode)) {
+                    continue;
+                }
+                CommandNode cmd = (CommandNode) cnNode;
+                if (isEvent(cmd)) {
+                    continue;
+                }
+                String cmdName = safeName(cmd.name());
+                String method = methodName(cs.name(), cmd.name());
+                out.println("        @Override");
+                out.println("        public " + csName + "." + cmdName + ".Reply " + method
+                        + "(" + csName + "." + cmdName + ".Args args) throws JdwpException {");
+                out.println("            if (" + field + " != null) {");
+                out.println("                return " + field + "." + method + "(args);");
+                out.println("            }");
+                out.println("            return super." + method + "(args);");
+                out.println("        }");
+            }
+        }
+        out.println("    }");
+        out.println();
+    }
+
+    private static boolean isEmptyRequestSet(CommandSetNode cs) {
+        for (Node n : cs.components) {
+            if (n instanceof CommandNode && !isEvent((CommandNode) n)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void emitHandlerMethod(CommandSetNode cs, CommandNode cmd, int depth, String ind) {
+        String csName = safeName(cs.name());
+        String cmdName = safeName(cmd.name());
+        String method = methodName(cs.name(), cmd.name());
+        out.println(ind + "public " + csName + "." + cmdName + ".Reply " + method
+                + "(" + csName + "." + cmdName + ".Args args) throws JdwpException {");
+        out.println(ind + "    try {");
+        out.println(ind + "        JdwpOutput out = new JdwpOutput();");
+        out.println(ind + "        args.write(out);");
+        out.println(ind + "        byte[] response = handleRaw(" + csName + ".COMMAND_SET, "
+                + csName + "." + cmdName + ".COMMAND, out.toByteArray());");
+        out.println(ind + "        JdwpInput in = new JdwpInput(response);");
+        out.println(ind + "        " + csName + "." + cmdName + ".Reply reply = new "
+                + csName + "." + cmdName + ".Reply();");
+        out.println(ind + "        reply.read(in);");
+        out.println(ind + "        return reply;");
+        out.println(ind + "    } catch (IOException e) {");
+        out.println(ind + "        throw new JdwpException(Error.INTERNAL);");
+        out.println(ind + "    }");
+        out.println(ind + "}");
+    }
+
+    private static void emitEventHelpers(RootNode root) {
+        out.println("    /** Encode an Event.Composite reply body into event-packet payload bytes. */");
+        out.println("    public static byte[] encodeEventBody(Event.Composite.Reply event) throws IOException {");
+        out.println("        JdwpOutput out = new JdwpOutput();");
+        out.println("        event.write(out);");
+        out.println("        return out.toByteArray();");
         out.println("    }");
         out.println();
     }
